@@ -15,6 +15,7 @@ import {
   DEFAULT_PULL_REQUEST_SORT,
   PULL_REQUEST_PAGE,
   isPullRequestSortBy,
+  linesChanged,
   pullRequestDate,
   type PullRequestMinutes,
   type PullRequestReport,
@@ -26,7 +27,7 @@ import { isoTime, type ExportColumn } from "@/lib/table-export";
 import type { TimeRange } from "@/lib/time-range";
 import { formatDate, shortDate } from "@/lib/time-zone";
 import { money } from "@/lib/usage";
-import { percent } from "@/lib/utils";
+import { count, exact, percent } from "@/lib/utils";
 import { ChartCard } from "@/components/chart-card";
 import { Byline } from "@/components/commit";
 import { RunFilterBar } from "@/components/run-filters";
@@ -248,6 +249,10 @@ const EXPORT_COLUMNS: ExportColumn<PullRequestMinutes>[] = [
   { header: "Minutes", value: (pr) => pr.minutes },
   { header: "Re-run minutes", value: (pr) => pr.rerunMinutes },
   { header: "Commits", value: (pr) => pr.commits },
+  { header: "Lines added", value: (pr) => pr.size?.additions ?? null },
+  { header: "Lines removed", value: (pr) => pr.size?.deletions ?? null },
+  { header: "Files changed", value: (pr) => pr.size?.files ?? null },
+  { header: "Base branch", value: (pr) => pr.base },
   { header: "Author", value: (pr) => pr.author },
   { header: "Agents", value: (pr) => agentIds(pr.agent).join(" ") },
   { header: "Est. spend (USD)", value: (pr) => pr.cost },
@@ -273,6 +278,21 @@ function dateTitle(pr: PullRequestMinutes) {
   return `${label} ${formatDate(at)}`;
 }
 
+/** Lines a pull request adds and removes, with how many files on hover. */
+function SizeCell({ pr }: { pr: PullRequestMinutes }) {
+  if (!pr.size) return "–";
+  const { additions, deletions, files } = pr.size;
+  return (
+    <span
+      className="whitespace-nowrap"
+      title={`${exact(additions)} added, ${exact(deletions)} removed in ${exact(files)} ${files === 1 ? "file" : "files"}`}
+    >
+      <span className="text-emerald-600 dark:text-emerald-400">+{count(additions)}</span>{" "}
+      <span className="text-destructive">−{count(deletions)}</span>
+    </span>
+  );
+}
+
 /** A pull request's title over two lines at most, with its number (and repo) under it. */
 function PullRequestCell({ pr }: { pr: PullRequestMinutes }) {
   const { showRepository } = useTableContext();
@@ -296,6 +316,12 @@ function PullRequestCell({ pr }: { pr: PullRequestMinutes }) {
           <span className="truncate">
             #{pr.number}
             {showRepository && <span className="font-mono"> · {pr.repository}</span>}
+            {pr.base && (
+              <span title={`Merges into ${pr.base}, not the default branch`}>
+                {" "}
+                into <span className="font-mono">{pr.base}</span>
+              </span>
+            )}
           </span>
           <Byline login={pr.author} agent={pr.agent} />
         </span>
@@ -353,6 +379,18 @@ const columns = column.columns([
     sortDescFirst: true,
     meta: { ...NUM, hideOnPhone: true, info: "Commits that ran CI in the range." },
     cell: ({ getValue }) => <Count value={getValue()} />,
+  }),
+  column.accessor(linesChanged, {
+    id: "lines",
+    header: "Size",
+    sortFn: "basic",
+    sortDescFirst: true,
+    meta: {
+      ...NUM,
+      hideOnPhone: true,
+      info: "Lines it adds and removes, as GitHub last reported.",
+    },
+    cell: ({ row: { original: pr } }) => <SizeCell pr={pr} />,
   }),
   column.accessor("cost", {
     header: "Est. spend",

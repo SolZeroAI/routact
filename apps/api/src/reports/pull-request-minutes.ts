@@ -25,6 +25,7 @@ import {
   PULL_REQUEST_PAGE,
   type PullRequestMinutes,
   type PullRequestReport,
+  type PullRequestSize,
   pullRequestPage,
   type PullRequestSort,
   isAgentLogin,
@@ -180,6 +181,7 @@ async function pullRequestRows(
       title: run.displayTitle,
       firstPerson: FIRST_PERSON,
       agents: sql<string | null>`group_concat(distinct ${run.agent})`,
+      defaultBranch: sql<string | null>`max(${run.defaultBranch})`,
     })
     .from(job)
     .innerJoin(run, and(eq(run.id, job.runId), eq(run.runAttempt, job.runAttempt)))
@@ -209,12 +211,24 @@ async function pullRequestRows(
     ...dateFields,
     authorLogin: prs.authorLogin,
     assigneeLogin: prs.assigneeLogin,
+    baseRef: prs.baseRef,
+    additions: prs.additions,
+    deletions: prs.deletions,
+    changedFiles: prs.changedFiles,
   })
     .catch((error) => {
-      // Before the migration that adds who opened it, the dates alone.
+      // Before the migration that adds who opened it and its size, the dates alone.
       if (isMissingColumn(error))
         return readDates(dateFields).then((rows) =>
-          rows.map((row) => ({ ...row, authorLogin: null, assigneeLogin: null })),
+          rows.map((row) => ({
+            ...row,
+            authorLogin: null,
+            assigneeLogin: null,
+            baseRef: null,
+            additions: null,
+            deletions: null,
+            changedFiles: null,
+          })),
         );
       throw error;
     })
@@ -279,6 +293,8 @@ async function pullRequestRows(
       firstRunAt: Number(row.firstAt),
       author: null,
       agent: null,
+      size: sizeOf(dates),
+      base: null,
     };
     pr.firstRunAt = Math.min(pr.firstRunAt, Number(row.firstAt));
     pr.minutes += minutes;
@@ -290,6 +306,7 @@ async function pullRequestRows(
   }
   // Each pull request's first person and its groups' agents, across its branches.
   const people = new Map<string, string>();
+  const defaults = new Map<string, string>();
   const agents = new Map<string, (RunAgent | null)[]>();
   for (const meta of metas) {
     const number = numberOf(meta);
@@ -301,12 +318,14 @@ async function pullRequestRows(
     const first = people.get(key);
     if (meta.firstPerson && (!first || meta.firstPerson < first)) people.set(key, meta.firstPerson);
     agents.set(key, [...(agents.get(key) ?? []), runAgent(meta.agents, meta.branch)]);
+    if (meta.defaultBranch) defaults.set(key, meta.defaultBranch);
   }
 
   const all = [...pullRequests].map(([key, pr]) => ({
     ...pr,
     author: authorOf(datesOf.get(key)) ?? people.get(key)?.split("|")[1] ?? null,
     agent: mergeAgents(agents.get(key) ?? []),
+    base: baseOf(datesOf.get(key)?.baseRef, defaults.get(key)),
     minutes: tenths(pr.minutes),
     rerunMinutes: tenths(pr.rerunMinutes),
     cost: cents(pr.cost),
@@ -328,3 +347,17 @@ function authorOf(row: { authorLogin: string | null; assigneeLogin: string | nul
     return row.assigneeLogin;
   return undefined;
 }
+
+/** A pull request's size from its row, when GitHub has said all of it. */
+function sizeOf(
+  row:
+    | { additions: number | null; deletions: number | null; changedFiles: number | null }
+    | undefined,
+): PullRequestSize | null {
+  if (row?.additions == null || row.deletions == null || row.changedFiles == null) return null;
+  return { additions: row.additions, deletions: row.deletions, files: row.changedFiles };
+}
+
+/** The branch it merges into, unless that's the repo's default branch (or either isn't known). */
+const baseOf = (baseRef: string | null | undefined, defaultBranch: string | undefined) =>
+  baseRef && defaultBranch && baseRef !== defaultBranch ? baseRef : null;

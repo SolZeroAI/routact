@@ -62,6 +62,16 @@ export function samplePullRequests(
         i % 5 === 0 ? "claude,codex" : i % 3 === 0 ? "claude" : null,
         i % 7 === 2 ? "copilot/x" : null,
       ),
+      // Older ones from before sizes were kept have none; one merges into a release branch.
+      size:
+        i % 9 === 8
+          ? null
+          : {
+              additions: Math.round(commits * (20 + random() * 120)),
+              deletions: Math.round(commits * random() * 60),
+              files: 1 + Math.floor(commits * random() * 4),
+            },
+      base: i % 11 === 4 ? "release/2.4" : null,
     };
   });
   const repo = query.get("repo");

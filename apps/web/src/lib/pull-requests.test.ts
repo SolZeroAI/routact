@@ -16,6 +16,8 @@ const pr: PullRequestMinutes = {
   firstRunAt: 100,
   author: null,
   agent: null,
+  size: null,
+  base: null,
 };
 
 describe("pull request minute bars", () => {

@@ -131,6 +131,11 @@ describe("pull request minutes", () => {
       // An agent's account opened it for someone: they're its author, over its runs' first person.
       authorLogin: "Copilot",
       assigneeLogin: "grace",
+      // Into a branch other than the default one, which the list names.
+      baseRef: "release",
+      additions: 120,
+      deletions: 30,
+      changedFiles: 4,
     });
     // Each one's first job: #12's is the branch push before it opened.
     const firstRun = (index: number) => runs[index]!.jobs[0]!.startedAt!.getTime();
@@ -165,6 +170,8 @@ describe("pull request minutes", () => {
           firstRunAt: firstRun(2),
           author: "grace",
           agent: { id: "claude", likely: false },
+          size: { additions: 120, deletions: 30, files: 4 },
+          base: "release",
         },
         {
           repository: "acme/app",
@@ -180,6 +187,8 @@ describe("pull request minutes", () => {
           firstRunAt: firstRun(3),
           author: null,
           agent: { id: "codex", likely: true },
+          size: null,
+          base: null,
         },
       ],
       outside: [{ repository: "acme/app", minutes: 6.5 }],

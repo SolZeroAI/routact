@@ -30,7 +30,21 @@ export interface PullRequestMinutes {
   author: string | null;
   /** The coding agents its runs came from, `likely` when only its branch name says so. */
   agent: RunAgent | null;
+  /** Lines it adds and removes and files it changes, as GitHub last said. Null when not known. */
+  size: PullRequestSize | null;
+  /** The branch it merges into, when that isn't the repo's default branch. */
+  base: string | null;
 }
+
+export interface PullRequestSize {
+  additions: number;
+  deletions: number;
+  files: number;
+}
+
+/** Lines a pull request changes (added plus removed), or null when not known. */
+export const linesChanged = (pr: PullRequestMinutes) =>
+  pr.size ? pr.size.additions + pr.size.deletions : null;
 
 /** The median and p90 of some values, their mean and their sum. Zeros when there are none. */
 export interface Spread {
@@ -94,6 +108,7 @@ export const PULL_REQUEST_SORTS = [
   "date",
   "rerunMinutes",
   "commits",
+  "lines",
   "cost",
 ] as const;
 export type PullRequestSortBy = (typeof PULL_REQUEST_SORTS)[number];
@@ -130,6 +145,8 @@ const SORT_VALUE: Record<PullRequestSortBy, (pr: PullRequestMinutes) => number> 
   date: (pr) => pullRequestDate(pr).at,
   rerunMinutes: (pr) => pr.rerunMinutes,
   commits: (pr) => pr.commits,
+  // Unknown sizes sort below every known one.
+  lines: (pr) => linesChanged(pr) ?? -1,
   cost: (pr) => pr.cost,
 };
 

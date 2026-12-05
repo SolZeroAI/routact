@@ -274,7 +274,7 @@ export function registerTools(server: McpServer, context: ToolContext) {
     {
       title: "Usage",
       description:
-        "What the workspace's CI used and saved: jobs under a minute and what GitHub's round-up to whole minutes cost, what optimized checks saved, each connected GitHub account's Actions minutes this billing cycle with when they'll run out at this pace (an org in a GitHub enterprise shows its enterprise's shared minutes, named by `enterprise`), and, with `pullRequests`, the pull requests that used the most CI minutes (minutes, re-run minutes, estimated cost, commits, author and the coding agents behind it each; outsidePullRequests is minutes no pull request could be found for). The run filters narrow the job counts to those runs (the last 62 days only) and leave out optimized checks; of them, only agent narrows the pull requests.",
+        "What the workspace's CI used and saved: jobs under a minute and what GitHub's round-up to whole minutes cost, what optimized checks saved, each connected GitHub account's Actions minutes this billing cycle with when they'll run out at this pace (an org in a GitHub enterprise shows its enterprise's shared minutes, named by `enterprise`), and, with `pullRequests`, the pull requests that used the most CI minutes (minutes, re-run minutes, estimated cost, commits, lines and files changed, the base branch when it isn't the default, author and the coding agents behind it each; outsidePullRequests is minutes no pull request could be found for). The run filters narrow the job counts to those runs (the last 62 days only) and leave out optimized checks; of them, only agent narrows the pull requests.",
       inputSchema: z.object({
         workspace: workspaceArg,
         days: days(90, 30),
