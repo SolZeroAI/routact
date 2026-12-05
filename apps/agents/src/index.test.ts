@@ -199,8 +199,11 @@ describe("mcp server", () => {
       "set_job_size",
       "set_retries",
       "set_ai",
+      "set_skip_stalled",
       "pause_runner",
       "resume_runner",
+      "set_runner_sharing",
+      "set_notification",
     ]);
 
     const called = (await (
@@ -618,6 +621,8 @@ describe("mcp server", () => {
         ],
       },
       "/api/machines/m1/pause": { machine: { id: "m1", name: "Mac", paused: { by: "Ada" } } },
+      "/api/workspaces/w1/provider-health": { enabled: false, previous: true },
+      "/api/machines/m1/sharing": { machine: { id: "m1", name: "Mac", sharing: "only_me" } },
     });
     const call = async (name: string, args: object) =>
       (await (
@@ -655,12 +660,86 @@ describe("mcp server", () => {
       { enabled: true },
     ]);
 
+    // Skipping stalled runners and a runner's sharing go through the dashboard's routes too.
+    await call("set_skip_stalled", { enabled: false });
+    const shared = await call("set_runner_sharing", { runner: "Mac", sharing: "only_me" });
+    expect(JSON.parse(shared.result.content[0].text)).toEqual({
+      runner: { id: "m1", name: "Mac", sharing: "only_me" },
+    });
+    expect(asked.filter((path) => !path.startsWith("/")).slice(-2)).toEqual([
+      "PUT /api/workspaces/w1/provider-health",
+      "PUT /api/machines/m1/sharing @w1",
+    ]);
+    expect(posted.slice(-2)).toEqual([{ enabled: false }, { sharing: "only_me" }]);
+
     // A size the providers don't offer and a name two runners share are tool errors the model
     // can fix.
     expect((await call("set_default_size", { size: 3 })).result.isError).toBe(true);
     expect((await call("resume_runner", { runner: "twin" })).result.content[0].text).toContain(
       "More than one runner",
     );
+  });
+
+  test("set_notification changes the person's own email, one workspace at a time", async () => {
+    const { env, asked, posted } = fakeEnv(
+      {
+        "/api/me/notifications": {
+          notifications: [
+            { type: "machine-connected", operator: false, enabled: true },
+            {
+              type: "weekly-digest",
+              operator: false,
+              enabled: true,
+              workspaces: [{ id: "w1", name: "Acme", slug: "acme", enabled: true }],
+            },
+          ],
+        },
+        "/api/me/notifications/weekly-digest": { type: "weekly-digest", enabled: false },
+        "/api/me/notifications/machine-connected": { type: "machine-connected", enabled: false },
+      },
+      { workspaceIds: ["w1", "w2"], names: { w1: "Acme", w2: "Beta" } },
+    );
+    const call = async (name: string, args: object) =>
+      (await (
+        await rpc(env, { method: "tools/call", params: { name, arguments: args } })
+      ).json()) as { result: { content: { text: string }[]; isError?: boolean } };
+    const text = async (name: string, args: object) =>
+      (await call(name, args)).result.content[0].text;
+
+    // The dashboard's slug isn't useful to an agent.
+    expect(JSON.parse(await text("get_notifications", {})).notifications[1].workspaces).toEqual([
+      { id: "w1", name: "Acme", enabled: true },
+    ]);
+    expect(
+      JSON.parse(
+        await text("set_notification", {
+          workspace: "Acme",
+          type: "weekly-digest",
+          enabled: false,
+        }),
+      ),
+    ).toEqual({ type: "weekly-digest", workspace: "Acme", enabled: false, previous: true });
+    expect(
+      JSON.parse(await text("set_notification", { type: "machine-connected", enabled: false })),
+    ).toEqual({ type: "machine-connected", enabled: false, previous: true });
+    expect(asked.filter((path) => path.startsWith("PUT"))).toEqual([
+      "PUT /api/me/notifications/weekly-digest",
+      "PUT /api/me/notifications/machine-connected",
+    ]);
+    expect(posted).toEqual([{ enabled: false, workspaceId: "w1" }, { enabled: false }]);
+
+    // An email about a workspace needs one this connection reads that the person manages, and an
+    // unknown type names where to look.
+    expect(await text("set_notification", { type: "weekly-digest", enabled: false })).toContain(
+      "Pass workspace",
+    );
+    expect(
+      await text("set_notification", { workspace: "Beta", type: "weekly-digest", enabled: false }),
+    ).toContain("only for workspaces you own or admin");
+    expect(await text("set_notification", { type: "nope", enabled: false })).toContain(
+      "See get_notifications",
+    );
+    expect(posted).toHaveLength(2);
   });
 
   test("changes that stop or drop something ask the person first where the client can", async () => {
@@ -727,6 +806,8 @@ describe("mcp server", () => {
       ["set_retries", { enabled: true }, "Turn automatic retries on in Acme?"],
       ["set_default_size", { size: 4 }, "Run auto jobs in Acme at 4 vCPUs"],
       ["set_job_size", { job: 7, size: 8, first: null }, "Change auto job 7 in Acme to 8 vCPUs"],
+      ["set_skip_stalled", { enabled: false }, "Stop skipping hosted runner types"],
+      ["set_runner_sharing", { runner: "mac", sharing: "anyone" }, "Share Mac?"],
     ] as const) {
       const before = changes().length;
       const asked = await modernRpc(env, "tools/call", { name, arguments: args }, elicitation);

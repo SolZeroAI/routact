@@ -657,15 +657,15 @@ export async function setMachinePaused(
 }
 
 /**
- * Sets whose jobs a machine takes and logs it in Activity, as its owner. Setting what's already the
- * case changes nothing and logs nothing.
- * Returns the machine as it is now, or null if it's gone or revoked.
+ * Sets whose jobs a machine takes and logs it in Activity, as its owner: from the dashboard,
+ * through an agent, or from the machine's CLI. Setting what's already the case changes nothing and
+ * logs nothing. Returns the machine as it is now, or null if it's gone or revoked.
  */
 export async function setMachineSharing(
   db: Db,
   machineId: string,
   sharing: MachineSharing,
-  ownerId: string,
+  { userId: ownerId, ...via }: ChangeActor | { userId: string; via: "cli" },
 ) {
   const [current] = await db
     .select()
@@ -681,7 +681,7 @@ export async function setMachineSharing(
     .returning();
   await recordMachineEvents(db, machine, {
     type: "machine.sharing_changed",
-    data: { machineName: machine.name, sharing },
+    data: { machineName: machine.name, sharing, ...via },
     machineId: machine.id,
     actorUserId: ownerId,
   });

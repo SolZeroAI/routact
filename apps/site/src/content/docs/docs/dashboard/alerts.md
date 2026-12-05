@@ -16,4 +16,4 @@ You get one email when a problem starts, then up to two reminders over the next 
 
 ## Turn alerts off
 
-Each kind has its own switch in **Account settings → Email**. If you own or admin more than one workspace, you can turn each one off per workspace. Every alert email also has an unsubscribe link for that workspace.
+Each kind has its own switch in **Account settings → Email**. If you own or admin more than one workspace, you can turn each one off per workspace. Every alert email also has an unsubscribe link for that workspace. An [AI agent](/docs/reference/mcp) with Allow changes on can change these for you too, one workspace at a time.

@@ -135,7 +135,10 @@ export const machineTokenRoutes = new Hono<MachineEnv>()
     const body = SharingBody.safeParse(await c.req.json().catch(() => null));
     if (!body.success) throw new AppError("INVALID_REQUEST");
     if (!machine.userId) throw new AppError("MACHINE_NOT_OWNED");
-    const result = await setMachineSharing(db, machine.id, body.data.sharing, machine.userId);
+    const result = await setMachineSharing(db, machine.id, body.data.sharing, {
+      userId: machine.userId,
+      via: "cli",
+    });
     if (!result) throw new AppError("NOT_FOUND");
     return c.json({
       machine: {

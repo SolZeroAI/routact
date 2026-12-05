@@ -18,6 +18,7 @@ import {
   Plus,
   RotateCw,
   ScrollText,
+  SkipForward,
   Sparkles,
   Trash2,
   Unplug,
@@ -142,6 +143,10 @@ function settingsSentence(item: ActivityItem) {
       return item.data.enabled ? "turned on AI labels" : "turned off AI labels";
     case "settings.ai_answers_deleted":
       return "deleted saved AI labels";
+    case "settings.skip_unhealthy":
+      return item.data.enabled
+        ? "turned on skipping hosted runners that stop picking up jobs"
+        : "turned off skipping hosted runners that stop picking up jobs";
     case "settings.agent_writes":
       return item.data.enabled
         ? `let ${item.data.client} change settings`
@@ -203,6 +208,7 @@ const EVENT_ICONS = {
   "settings.retries": RotateCw,
   "settings.ai": Sparkles,
   "settings.ai_answers_deleted": Trash2,
+  "settings.skip_unhealthy": SkipForward,
   "settings.agent_writes": Bot,
   "settings.job_logs": ScrollText,
   "settings.log_bucket": Archive,

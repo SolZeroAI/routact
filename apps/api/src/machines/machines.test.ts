@@ -1312,8 +1312,8 @@ describe("sharing a machine (#242)", () => {
     const { items } = (await (await call("/activity", cookie)).json()) as ActivityPage;
     const changes = items.filter((item) => item.type === "machine.sharing_changed");
     expect(changes).toMatchObject([
-      { data: { machineName: "studio", sharing: "only_me" }, actor: {} },
-      { data: { machineName: "studio", sharing: "anyone" }, actor: {} },
+      { data: { machineName: "studio", sharing: "only_me", via: "dashboard" }, actor: {} },
+      { data: { machineName: "studio", sharing: "anyone", via: "dashboard" }, actor: {} },
     ]);
     expect(changes[0].actor).not.toBeNull();
   });
@@ -1388,7 +1388,9 @@ describe("sharing from the machine's own CLI (#244)", () => {
 
     const { items } = (await (await call("/activity", cookie)).json()) as ActivityPage;
     const [change] = items.filter((item) => item.type === "machine.sharing_changed");
-    expect(change).toMatchObject({ data: { machineName: "studio", sharing: "anyone" } });
+    expect(change).toMatchObject({
+      data: { machineName: "studio", sharing: "anyone", via: "cli" },
+    });
     expect(change.actor).not.toBeNull();
   });
 

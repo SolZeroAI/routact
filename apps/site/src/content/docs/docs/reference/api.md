@@ -45,15 +45,18 @@ Send the access token as `Authorization: Bearer <token>`. Tokens last 15 minutes
 | `GET /workspaces/{id}/unroutable`                        | Why jobs couldn't route, with the latest job for each reason           |
 | `GET /workspaces/{id}/auto-jobs`                         | Auto jobs' sizes and first providers, and the default size             |
 | `GET /workspaces/{id}/retry-settings`, `/ai`             | Automatic retries, and whether AI is on                                |
+| `GET /workspaces/{id}/provider-health`                   | Whether stalled hosted runner types are skipped                        |
+| `GET /me/notifications`                                  | Which emails you get, in the token's workspaces                        |
 | `POST /feedback`                                         | Reports a bug, confusing result or missing feature to the team         |
 
 These change settings. They work only in workspaces where the person turned on **Allow changes** for the connection under **Settings → Agents**, and only for changes the person could make in the dashboard:
 
 - Owners and admins can change workspace settings.
 - Anyone who can push to a repo can change its jobs' sizes and its own runner order (`?repo=owner/name` on the runner order routes).
-- Pausing follows the dashboard's rules.
+- Pausing follows the dashboard's rules, and only a machine's owner can change whose jobs it takes.
+- Your own emails: an email about a workspace one workspace at a time (`workspaceId`), in a workspace the token covers.
 
-Elsewhere they answer `403` with `AGENT_CHANGES_OFF` or `FORBIDDEN`. Each change shows in the workspace's Activity, and each answer includes the value it replaced as `previous`.
+Elsewhere they answer `403` with `AGENT_CHANGES_OFF` or `FORBIDDEN`. Each workspace change shows in the workspace's Activity, and most answers include the value they replaced as `previous`.
 
 | Route                                        | What it changes                                                       |
 | -------------------------------------------- | --------------------------------------------------------------------- |
@@ -63,7 +66,10 @@ Elsewhere they answer `403` with `AGENT_CHANGES_OFF` or `FORBIDDEN`. Each change
 | `PUT /workspaces/{id}/auto-jobs/{jobId}`     | One auto job's size and first provider                                |
 | `PUT /workspaces/{id}/retry-settings`        | Automatic retries                                                     |
 | `PUT /workspaces/{id}/ai`                    | AI features, on or off                                                |
+| `PUT /workspaces/{id}/provider-health`       | Whether stalled hosted runner types are skipped                       |
 | `POST /machines/{id}/pause`, `/resume`       | Whether jobs route to a runner                                        |
+| `PUT /machines/{id}/sharing`                 | Whether your machine takes only your jobs or anyone's                 |
+| `PUT /me/notifications/{type}`               | One of your own emails, on or off                                     |
 
 A failed request answers with a code and a message, such as `{"error": {"code": "INVALID_REQUEST", "message": "The request isn't valid."}}`. [Errors](/docs/reference/errors) lists every code.
 

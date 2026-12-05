@@ -115,7 +115,12 @@ export const machineRoutes = new Hono<AppEnv>()
       .limit(1);
     if (!machine) throw new AppError("NOT_FOUND");
     if (machine.userId !== c.var.user!.id) throw new AppError("MACHINE_NOT_OWNED");
-    const result = await setMachineSharing(c.var.db, machine.id, body.data.sharing, c.var.user!.id);
+    const result = await setMachineSharing(
+      c.var.db,
+      machine.id,
+      body.data.sharing,
+      await changeActor(c),
+    );
     if (!result) throw new AppError("NOT_FOUND");
     return c.json({
       machine: {

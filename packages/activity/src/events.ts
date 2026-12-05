@@ -334,10 +334,16 @@ export const ActivityEvent = z.discriminatedUnion("type", [
     type: z.literal("machine.resumed"),
     data: z.object({ ...machineData, ...changeData }),
   }),
-  // The machine's owner changed whose jobs it takes. Actor: the owner.
+  // The machine's owner changed whose jobs it takes. Actor: the owner. `via` is left out of
+  // events from before it was recorded.
   z.object({
     type: z.literal("machine.sharing_changed"),
-    data: z.object({ ...machineData, sharing: z.enum(MACHINE_SHARING) }),
+    data: z.object({
+      ...machineData,
+      sharing: z.enum(MACHINE_SHARING),
+      ...changeData,
+      via: changeData.via.optional(),
+    }),
   }),
   // The machine's owner put it in this workspace, or took it out (#363): it takes jobs here, or
   // stops. Actor: the owner.
@@ -387,6 +393,11 @@ export const ActivityEvent = z.discriminatedUnion("type", [
   }),
   z.object({
     type: z.literal("settings.ai"),
+    data: z.object({ ...changeData, enabled: z.boolean() }),
+  }),
+  // Whether the Router skips hosted runner types that stop picking up jobs.
+  z.object({
+    type: z.literal("settings.skip_unhealthy"),
     data: z.object({ ...changeData, enabled: z.boolean() }),
   }),
   // Someone let their own agent change settings in this workspace, or stopped it (Settings →

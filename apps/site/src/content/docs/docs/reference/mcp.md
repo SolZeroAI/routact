@@ -51,9 +51,11 @@ The first time the agent uses it, your browser opens. Sign in with GitHub, pick 
 
 ## Allow changes
 
-An agent can only read until you turn on **Allow changes** for it under **Settings → Agents**, in each workspace. Then it can change the runner order, job sizes, automatic retries and AI, and pause or resume runners. It still acts as you: it can't change what you can't change in the dashboard.
+An agent can only read until you turn on **Allow changes** for it under **Settings → Agents**, in each workspace. Then it can change the runner order, job sizes, automatic retries, AI and skipping of stalled hosted runners, pause or resume runners, make your own machines personal or shared, and turn your own emails on or off. It still acts as you: it can't change what you can't change in the dashboard.
 
-Every change shows in **Activity** with your name and the agent's, such as "Ada set the default size for auto jobs to 4 vCPU through Claude". Agents ask before they change something, and each change answers the previous value, so you can ask the agent to undo it. In clients that support it, RelayRunner also asks you directly before every change. Turning Allow changes off takes effect at once. Agents can't delete anything or touch members, installs or billing.
+Every workspace change shows in **Activity** with your name and the agent's, such as "Ada set the default size for auto jobs to 4 vCPU through Claude". Agents ask before they change something, and each change answers the previous value, so you can ask the agent to undo it. In clients that support it, RelayRunner also asks you directly before every change. Turning Allow changes off takes effect at once. Agents can't delete anything or touch members, installs, credentials or billing.
+
+Emails are yours alone, so an agent only changes your own, and they don't show in Activity. It changes an email about a workspace one workspace at a time, only in workspaces you gave it with Allow changes on. It can't flip the switch for every workspace at once, since that would reach workspaces it can't see.
 
 ## Skills
 
@@ -95,6 +97,7 @@ Use `.claude/skills` inside a repo instead to share it with everyone who works t
 - "Which workflows aren't routed yet?"
 - "Run the e2e job on 8 vCPU." (needs Allow changes)
 - "Pause my Mac until tomorrow's demo is over." (needs Allow changes)
+- "Stop sending me the weekly digest for this workspace." (needs Allow changes)
 
 ## Prompts
 
@@ -127,7 +130,8 @@ The server also offers ready-made questions as MCP prompts. In Claude Code they'
 | `get_signals`         | What's making CI slow, costly or busier than it needs to be             |
 | `get_breakdown`       | Runs, minutes, cost and failures by workflow, person, agent and more    |
 | `get_providers`       | How each provider performed, and where the Router sent jobs             |
-| `get_router_settings` | Auto jobs' sizes, the default size, automatic retries and AI            |
+| `get_router_settings` | Auto jobs' sizes, the default size, retries, AI and stalled runners     |
+| `get_notifications`   | Which emails you get, and in which workspaces                           |
 | `send_feedback`       | Reports a bug, confusing result or missing tool to the RelayRunner team |
 
 These change settings, with Allow changes on:
@@ -139,6 +143,9 @@ These change settings, with Allow changes on:
 | `set_job_size`                  | One auto job's size and the provider it tries first                     |
 | `set_retries`                   | Automatic retries, on or off                                            |
 | `set_ai`                        | AI features, on or off                                                  |
+| `set_skip_stalled`              | Whether the Router skips hosted runner types that stop picking up jobs  |
 | `pause_runner`, `resume_runner` | Whether jobs route to a runner                                          |
+| `set_runner_sharing`            | Whether your own machine takes only your jobs or anyone's               |
+| `set_notification`              | One of your own emails, on or off, one workspace at a time              |
 
 Every tool takes an optional `workspace`, needed only when the agent can read more than one.

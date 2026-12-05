@@ -4,6 +4,7 @@ import { type Context, Hono } from "hono";
 import { z } from "zod";
 import { accountDeletionPlan, canDeleteAccount, deleteAccount } from "../account-deletion.ts";
 import type { AppEnv } from "../app.ts";
+import { agentMayChooseEmail } from "../auth/agent-auth.ts";
 import { createDb, schema } from "../db/index.ts";
 import { requireUser } from "../middleware/session.ts";
 import {
@@ -65,10 +66,21 @@ export const meRoutes = new Hono<AppEnv>()
   .get("/", requireUser, (c) =>
     c.json({ user: c.var.user, ...(c.var.agent && { agent: c.var.agent }) }),
   )
-  // The emails the user can turn on or off (src/notifications.ts), and whether each is on.
-  .get("/notifications", requireUser, async (c) =>
-    c.json({ notifications: await notificationSettings(createDb(c.env.DB), c.var.user!) }),
-  )
+  // The emails the user can turn on or off (src/notifications.ts), and whether each is on. An agent
+  // sees only the workspaces its grant covers.
+  .get("/notifications", requireUser, async (c) => {
+    const notifications = await notificationSettings(createDb(c.env.DB), c.var.user!);
+    const { agent } = c.var;
+    if (!agent) return c.json({ notifications });
+    const granted = new Set(agent.workspaces.map(({ id }) => id));
+    return c.json({
+      notifications: notifications.map((setting) =>
+        setting.workspaces
+          ? { ...setting, workspaces: setting.workspaces.filter(({ id }) => granted.has(id)) }
+          : setting,
+      ),
+    });
+  })
   .put("/notifications/:type", requireUser, async (c) => {
     const type = c.req.param("type");
     if (!isNotificationType(type) || !notificationTypesFor(c.var.user!).includes(type)) {
@@ -78,6 +90,7 @@ export const meRoutes = new Hono<AppEnv>()
     if (!body.success) throw new AppError("INVALID_REQUEST");
     const db = createDb(c.env.DB);
     const { enabled, workspaceId } = body.data;
+    if (c.var.agent) agentMayChooseEmail(c.var.agent, type, workspaceId);
     if (workspaceId === undefined) {
       await setNotification(db, c.var.user!.id, type, enabled);
       return c.json({ type, enabled });

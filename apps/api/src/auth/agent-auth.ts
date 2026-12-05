@@ -23,6 +23,7 @@ import { decodeProtectedHeader } from "jose";
 import type { Auth, Session } from "./auth.ts";
 import { createDb, schema, type Db } from "../db/index.ts";
 import type { Env } from "../env.ts";
+import { NOTIFICATION_TYPES, type NotificationType } from "../notifications.ts";
 import { and, desc, eq, gt } from "drizzle-orm";
 
 const AGENT_READ_SCOPE = "workspace:read";
@@ -157,6 +158,29 @@ export function agentWorkspaceId(
   return granted.id;
 }
 
+/**
+ * An agent changes its person's emails only within its grant: an email about a workspace one
+ * workspace at a time, in a workspace where it may make changes, since the person's choice for
+ * every workspace would reach workspaces it can't see; any other email where it may make changes
+ * in at least one of its workspaces.
+ */
+export function agentMayChooseEmail(
+  agent: AgentPrincipal,
+  type: NotificationType,
+  workspaceId: string | undefined,
+) {
+  if (workspaceId !== undefined) {
+    if (agentWorkspaceId(agent, workspaceId, "PUT") === null) throw new AppError("NOT_FOUND");
+    return;
+  }
+  if (NOTIFICATION_TYPES[type].workspace) {
+    throw new AppError("INVALID_REQUEST", {
+      message: "Agents choose emails about a workspace one workspace at a time. Pass workspaceId.",
+    });
+  }
+  if (!agent.workspaces.some(({ canWrite }) => canWrite)) throw new AppError("AGENT_CHANGES_OFF");
+}
+
 // Keeps verified signing keys per isolate (5 minutes, refetched on an unknown key id) instead of
 // reading the jwks table on every agent request.
 const JWKS_CACHE_KEY = {};
@@ -221,8 +245,10 @@ export function agentIssuer(env: Env) {
 // id in the path only accept the token's workspaces (requireMember in routes/workspaces.ts).
 const AGENT_ROUTES: RegExp[] = [
   /^\/api\/me$/,
+  // The person's own email choices, limited to the grant's workspaces (routes/me.ts).
+  /^\/api\/me\/notifications$/,
   /^\/api\/workspaces\/current$/,
-  /^\/api\/workspaces\/[^/]+\/(runner-order|router-setup|auto-jobs|retry-settings|ai|route-outcomes|unroutable)$/,
+  /^\/api\/workspaces\/[^/]+\/(runner-order|router-setup|auto-jobs|retry-settings|ai|provider-health|route-outcomes|unroutable)$/,
   /^\/api\/machines$/,
   /^\/api\/runs$/,
   /^\/api\/runs\/\d+\/\d+\/\d+\/(jobs|failures)$/,
@@ -238,11 +264,16 @@ const AGENT_ROUTES: RegExp[] = [
 ];
 
 // The settings an agent may change, by method, in a workspace that allows it changes
-// (agentWorkspaceId). Each is a dashboard route that logs the change in Activity and checks the user's
-// role itself. None deletes data or touches members, installs or billing: the one DELETE puts a repo
-// back on the workspace's runner order.
+// (agentWorkspaceId). Each is a dashboard route that checks the user's role itself, and logs the
+// change in Activity, apart from the person's own emails (agentMayChooseEmail), which belong to no
+// workspace's log. None deletes data or touches members, installs, credentials or billing: the one
+// DELETE puts a repo back on the workspace's runner order.
 const AGENT_WRITE_ROUTES: Record<string, RegExp[]> = {
-  PUT: [/^\/api\/workspaces\/[^/]+\/(runner-order|auto-size|auto-jobs\/\d+|retry-settings|ai)$/],
+  PUT: [
+    /^\/api\/workspaces\/[^/]+\/(runner-order|auto-size|auto-jobs\/\d+|retry-settings|ai|provider-health)$/,
+    /^\/api\/machines\/[^/]+\/sharing$/,
+    /^\/api\/me\/notifications\/[^/]+$/,
+  ],
   POST: [/^\/api\/machines\/[^/]+\/(pause|resume)$/],
   DELETE: [/^\/api\/workspaces\/[^/]+\/runner-order$/],
 };

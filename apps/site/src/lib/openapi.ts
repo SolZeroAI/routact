@@ -12,6 +12,7 @@ import {
   ACTIVITY_RESULTS,
   FEEDBACK_CATEGORIES,
   FEEDBACK_LIMITS,
+  MACHINE_SHARING,
 } from "@relayrunner/activity";
 import {
   AGENT_FILTERS,
@@ -142,12 +143,13 @@ const change = (
     parameters = [workspacePath],
     method = "put",
     required = Object.keys(body),
-  }: { parameters?: object[]; method?: string; required?: string[] } = {},
+    logged = true,
+  }: { parameters?: object[]; method?: string; required?: string[]; logged?: boolean } = {},
 ): object => ({
   [method]: {
     operationId,
     summary,
-    description: `${description} Needs Allow changes for the agent in the workspace (Settings › Agents); otherwise 403 AGENT_CHANGES_OFF. Logged in Activity.`,
+    description: `${description} Needs Allow changes for the agent in the workspace (Settings › Agents); otherwise 403 AGENT_CHANGES_OFF.${logged ? " Logged in Activity." : ""}`,
     parameters: [workspaceHeader, ...parameters],
     ...(Object.keys(body).length > 0 && {
       requestBody: {
@@ -183,6 +185,24 @@ export const openApi = {
       "Get the current user",
       "The signed-in user and the workspaces this token may read.",
       object("The user and the token's grant.", { user: record, agent: record }),
+    ),
+    "/me/notifications": read(
+      "listNotifications",
+      "List your email choices",
+      "Each email you can turn on or off and whether it's on. Emails about a workspace (`workspaces`) also list the token's workspaces you own or admin, each with whether it's on there.",
+      object("Your email choices.", { notifications: list }),
+    ),
+    "/me/notifications/{type}": change(
+      "setNotification",
+      "Turn an email on or off",
+      "Turns one of your own emails on or off, by its type from listNotifications. An email about a workspace takes `workspaceId`, a workspace the token covers that you own or admin; an agent can't change it for every workspace at once. Your own setting, so not logged in Activity.",
+      { enabled: { type: "boolean" }, workspaceId: { type: "string" } },
+      object("The new choice.", { type: { type: "string" }, enabled: { type: "boolean" } }),
+      {
+        required: ["enabled"],
+        logged: false,
+        parameters: [{ name: "type", in: "path", required: true, schema: { type: "string" } }],
+      },
     ),
     "/workspaces/current": read(
       "getWorkspace",
@@ -312,6 +332,25 @@ export const openApi = {
         }),
       ),
     },
+    "/workspaces/{workspaceId}/provider-health": {
+      ...read(
+        "getSkipUnhealthy",
+        "Get skipping of stalled runners",
+        "Whether the Router skips hosted runner types that stop picking up jobs, until one job gets through again.",
+        object("Whether skipping is on.", { enabled: { type: "boolean" } }),
+        [workspacePath],
+      ),
+      ...change(
+        "setSkipUnhealthy",
+        "Turn skipping of stalled runners on or off",
+        "Owners and admins.",
+        { enabled: { type: "boolean" } },
+        object("Whether skipping is on now, and before.", {
+          enabled: { type: "boolean" },
+          previous: { type: "boolean" },
+        }),
+      ),
+    },
     "/workspaces/{workspaceId}/router-setup": read(
       "listWorkflows",
       "List workflows",
@@ -348,6 +387,16 @@ export const openApi = {
       object("The runner.", { machine: record }),
       {
         method: "post",
+        parameters: [{ name: "machineId", in: "path", required: true, schema: { type: "string" } }],
+      },
+    ),
+    "/machines/{machineId}/sharing": change(
+      "setRunnerSharing",
+      "Set whose jobs a runner takes",
+      "Whose jobs a connected machine takes, in every workspace it's in: only its owner's (`only_me`) or anyone's (`anyone`). Only the machine's owner.",
+      { sharing: { type: "string", enum: MACHINE_SHARING } },
+      object("The runner.", { machine: record }),
+      {
         parameters: [{ name: "machineId", in: "path", required: true, schema: { type: "string" } }],
       },
     ),

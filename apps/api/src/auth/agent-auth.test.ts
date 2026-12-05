@@ -695,6 +695,7 @@ describe("agent changes", () => {
       ["auto-size", { size: 8 }],
       ["retry-settings", { enabled: true, runner: "any", max: 2 }],
       ["ai", { enabled: false }],
+      ["provider-health", { enabled: false }],
     ] as const) {
       const response = await asAgent(
         `/workspaces/${workspace.id}/${route}`,
@@ -714,6 +715,7 @@ describe("agent changes", () => {
     });
     items.reverse();
     expect(items.map((item) => item.type)).toEqual([
+      "settings.skip_unhealthy",
       "settings.ai",
       "settings.retries",
       "settings.auto_size",
@@ -737,6 +739,72 @@ describe("agent changes", () => {
       json({ size: 2 }),
     );
     expect(off.status).toBe(403);
+  });
+
+  test("change only their own person's emails, within the grant", async () => {
+    const { cookie } = await testing.signIn(env);
+    const { workspace: other, cookie: first } = await testing.createWorkspace(
+      env,
+      cookie,
+      "emails-other",
+      "emails-other",
+    );
+    const { workspace, cookie: jar } = await testing.createWorkspace(
+      env,
+      first,
+      "emails",
+      "emails",
+    );
+    const { access_token } = await signInAgent(jar, { workspaceIds: [workspace.id] });
+    const listed = (await (await testing.call(env, "/agents", jar)).json()) as {
+      agents: { id: string }[];
+    };
+    const path = "/me/notifications/weekly-digest";
+    const put = (body: unknown) => asAgent(path, access_token, json(body));
+
+    // The list names only the granted workspace.
+    const read = (await (await asAgent("/me/notifications", access_token)).json()) as {
+      notifications: { type: string; workspaces?: { id: string }[] }[];
+    };
+    const digest = read.notifications.find(({ type }) => type === "weekly-digest");
+    expect(digest?.workspaces?.map(({ id }) => id)).toEqual([workspace.id]);
+
+    expect(await (await put({ enabled: false, workspaceId: workspace.id })).json()).toMatchObject({
+      error: { code: "AGENT_CHANGES_OFF" },
+    });
+    expect((await allowChanges(jar, listed.agents[0].id, true)).status).toBe(200);
+
+    expect(await (await put({ enabled: false, workspaceId: workspace.id })).json()).toEqual({
+      type: "weekly-digest",
+      workspaceId: workspace.id,
+      enabled: false,
+    });
+    // Not every workspace at once, and not one outside the grant.
+    expect((await put({ enabled: false })).status).toBe(400);
+    expect((await put({ enabled: false, workspaceId: other.id })).status).toBe(404);
+    // An email about no workspace is the person's alone.
+    const connected = await asAgent(
+      "/me/notifications/machine-connected",
+      access_token,
+      json({ enabled: false }),
+    );
+    expect(connected.status).toBe(200);
+
+    const after = (await (await testing.call(env, "/me/notifications", jar)).json()) as {
+      notifications: {
+        type: string;
+        enabled: boolean;
+        workspaces?: { id: string; enabled: boolean }[];
+      }[];
+    };
+    const byType = new Map(after.notifications.map((n) => [n.type, n]));
+    expect(byType.get("machine-connected")?.enabled).toBe(false);
+    expect(byType.get("weekly-digest")?.workspaces).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: workspace.id, enabled: false }),
+        expect.objectContaining({ id: other.id, enabled: true }),
+      ]),
+    );
   });
 
   test("members can allow their own agent, which can't do more than they can", async () => {
