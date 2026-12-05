@@ -73,22 +73,34 @@ const BY_ID = new Map(AGENTS.map((agent) => [agent.id, agent]));
 
 export const agentById = (id: string): Agent | undefined => BY_ID.get(id as AgentId);
 
+/** An agent's name, or its id when it's none we know. */
+export const agentName = (id: string) => agentById(id)?.name ?? id;
+
 /**
- * The agent a run came from by what it says outright: the account that started it, else its head
- * commit's message. Null when neither names one.
+ * The agents a run came from by what it says outright: the account that started it, then its head
+ * commit's message, which can name more than one (a co-author trailer each). Empty when neither
+ * names one.
  */
-export function explicitAgent(
+export function explicitAgents(
   logins: readonly (string | null | undefined)[],
   message: string | null | undefined,
-): AgentId | null {
+): AgentId[] {
   const lower = logins.flatMap((login) => (login ? [login.toLowerCase()] : []));
-  for (const agent of AGENTS)
-    if (agent.logins.some((login) => lower.includes(login))) return agent.id;
-  if (message)
-    for (const agent of AGENTS)
-      if (agent.trailers.some((trailer) => trailer.test(message))) return agent.id;
-  return null;
+  const byLogin = AGENTS.filter((agent) => agent.logins.some((login) => lower.includes(login)));
+  const byTrailer = message
+    ? AGENTS.filter((agent) => agent.trailers.some((trailer) => trailer.test(message)))
+    : [];
+  return [...new Set([...byLogin, ...byTrailer].map((agent) => agent.id))];
 }
+
+// workflow_run.agent holds a run's agents comma-separated, the one that started it first.
+
+/** The agents as workflow_run.agent stores them: null for none. */
+export const agentColumn = (ids: readonly AgentId[]) => (ids.length ? ids.join(",") : null);
+
+/** The agents a stored workflow_run.agent names, known ones only. */
+export const storedAgents = (stored: string | null | undefined): AgentId[] =>
+  stored ? (stored.split(",").filter((id) => agentById(id)) as AgentId[]) : [];
 
 /** The agent a branch name suggests, which is only a guess: people can name branches anything. */
 export function branchAgent(branch: string | null | undefined): AgentId | null {
@@ -100,14 +112,46 @@ export function branchAgent(branch: string | null | undefined): AgentId | null {
   );
 }
 
-/** A run's agent: `likely` when only its branch name points to it. */
-export type RunAgent = { id: AgentId; likely: boolean };
+/**
+ * A run's agent: `likely` when only its branch name points to it. `others` are more agents its
+ * commit names as co-authors, left out when there are none.
+ */
+export type RunAgent = { id: AgentId; likely: boolean; others?: AgentId[] };
 
 export function runAgent(
   stored: string | null | undefined,
   branch: string | null | undefined,
 ): RunAgent | null {
-  if (stored && agentById(stored)) return { id: stored as AgentId, likely: false };
+  const [id, ...others] = storedAgents(stored);
+  if (id) return others.length ? { id, likely: false, others } : { id, likely: false };
   const guess = branchAgent(branch);
   return guess ? { id: guess, likely: true } : null;
 }
+
+/** Every agent a run names, its first one first. */
+export const agentIds = (agent: RunAgent | null): AgentId[] =>
+  agent ? [agent.id, ...(agent.others ?? [])] : [];
+
+/**
+ * Several runs' agents as one, as for a pull request's runs: every agent they name, else the first
+ * one a branch name suggests.
+ */
+export function mergeAgents(agents: Iterable<RunAgent | null>): RunAgent | null {
+  const ids = new Set<AgentId>();
+  let guess: RunAgent | null = null;
+  for (const agent of agents) {
+    if (agent?.likely) guess ??= agent;
+    else for (const id of agentIds(agent)) ids.add(id);
+  }
+  const [id, ...others] = ids;
+  if (!id) return guess;
+  return others.length ? { id, likely: false, others } : { id, likely: false };
+}
+
+/** Whether a GitHub login is one an agent pushes or opens pull requests as. */
+export const isAgentLogin = (login: string) =>
+  AGENTS.some((agent) => agent.logins.includes(login.toLowerCase()));
+
+/** Whether a login is a person's: not a bot's or an agent's account. */
+export const isPersonLogin = (login: string | null | undefined): login is string =>
+  !!login && !login.endsWith("[bot]") && !isAgentLogin(login);

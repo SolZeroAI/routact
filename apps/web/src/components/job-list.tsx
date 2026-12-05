@@ -11,7 +11,7 @@ import { DurationChart, jobPoints } from "@/components/duration-chart";
 import { SectionBoundary } from "@/components/error-boundary";
 import { TimeRangePicker } from "@/components/range-picker";
 import { CommitBy } from "@/components/commit";
-import { AgentMark, RunFilterBar } from "@/components/run-filters";
+import { RunFilterBar } from "@/components/run-filters";
 import { parseRunFilters } from "@relayrunner/api-types";
 import { RunLink } from "@/components/run-sheet";
 import { RunnerLink, type RunnerRef } from "@/components/runner-link";
@@ -271,8 +271,7 @@ function JobCell({ job, inRun }: { job: Row; inRun: boolean }) {
               </>
             )}
           </span>
-          <CommitBy actor={job.actor} sha={job.sha} repository={job.repository} />
-          <AgentMark agent={job.agent} />
+          <CommitBy actor={job.actor} agent={job.agent} sha={job.sha} repository={job.repository} />
         </span>
       )}
       {/* Phones leave out the Ran on and Result columns, so the runner and any result that
@@ -299,8 +298,12 @@ function RunHeading({ job }: { job: Row }) {
       >
         {job.workflow ?? "Unnamed workflow"}
       </RunLink>
-      <CommitBy actor={job.byline ? job.actor : null} sha={job.sha} repository={job.repository} />
-      <AgentMark agent={job.agent} />
+      <CommitBy
+        actor={job.byline ? job.actor : null}
+        agent={job.agent}
+        sha={job.sha}
+        repository={job.repository}
+      />
       <span className="shrink-0">{timeAgo(job.completedAt)}</span>
     </span>
   );

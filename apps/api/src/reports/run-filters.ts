@@ -40,13 +40,16 @@ function branchLike(prefixes: readonly string[]): SQL {
 
 const ANY_BRANCH_PREFIX = AGENTS.flatMap((agent) => agent.branchPrefixes);
 
-/** A run from the agent the filter names, by its stored agent or else its branch name. */
+/**
+ * A run from the agent the filter names, by its stored agents (comma-separated, so matched with
+ * commas around them) or else its branch name.
+ */
 function agentSql(agent: AgentFilter): SQL {
   const any = sql`(${runs.agent} is not null or (${branchLike(ANY_BRANCH_PREFIX)}))`;
   if (agent === "any") return any;
   if (agent === "none") return sql`not ${any}`;
   const prefixes = agentById(agent)?.branchPrefixes ?? [];
-  return sql`(${runs.agent} = ${agent} or (${runs.agent} is null and (${branchLike(prefixes)})))`;
+  return sql`((',' || ${runs.agent} || ',') like ${`%,${agent},%`} or (${runs.agent} is null and (${branchLike(prefixes)})))`;
 }
 
 /** The conditions on a workflow_run row, but the workflow (which job_timing has too). */

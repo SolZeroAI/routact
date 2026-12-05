@@ -209,7 +209,18 @@ describe("toWebhookMessage", () => {
       action,
       installation: { id: 7 },
       repository: { id: 1, full_name: "acme/app" },
-      pull_request: { number: 3, title: "feat: x", head: { sha: "abc" }, body: "long" },
+      pull_request: {
+        number: 3,
+        title: "feat: x",
+        head: { sha: "abc", ref: "feature" },
+        base: { ref: "main" },
+        body: "long",
+        user: { login: "ada" },
+        assignees: [{ login: "grace" }],
+        additions: 10,
+        deletions: 2,
+        changed_files: 3,
+      },
       ...extra,
     });
 
@@ -231,6 +242,13 @@ describe("toWebhookMessage", () => {
           mergedAt: null,
           closedAt: null,
           updatedAt: null,
+          author: "ada",
+          assignee: "grace",
+          headRef: "feature",
+          baseRef: "main",
+          additions: 10,
+          deletions: 2,
+          changedFiles: 3,
         },
       });
     });

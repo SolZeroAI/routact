@@ -15,7 +15,7 @@ import {
 import { PageHeader } from "@/components/page-header";
 import { PublicRepoMark } from "@/components/public-repo";
 import { RepoSelect, repositoriesOf } from "@/components/repo-select";
-import { AgentMark, RunFilterBar } from "@/components/run-filters";
+import { RunFilterBar } from "@/components/run-filters";
 import { HISTORY_TABS as TABS, PageTabs, viewOf } from "@/components/page-tabs";
 import { TimeRangePicker } from "@/components/range-picker";
 import { type Environments, RunLink, RunSheet, runJobsQuery } from "@/components/run-sheet";
@@ -441,8 +441,7 @@ const RunRow = memo(function RunRow({
             )}
           </span>
           <span className="flex min-w-0 items-center gap-2.5 text-xs text-muted-foreground">
-            <CommitBy actor={run.actor} sha={run.sha} className="shrink-0" />
-            <AgentMark agent={run.agent} />
+            <CommitBy actor={run.actor} agent={run.agent} sha={run.sha} className="shrink-0" />
             <span className="truncate">
               {meta.map((part, i) => (
                 <Fragment key={i}>

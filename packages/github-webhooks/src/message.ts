@@ -93,6 +93,18 @@ export interface PullRequest {
   mergedAt: string | null;
   closedAt: string | null;
   updatedAt: string | null;
+  // Read from deliveries since #1014, so optional: messages queued before then lack them.
+  // The login of the account that opened it, and of its first assignee (who asked, when an agent's
+  // account opened it).
+  author?: string | null;
+  assignee?: string | null;
+  // Its branch and the branch it merges into.
+  headRef?: string | null;
+  baseRef?: string | null;
+  // Its size when delivered: lines added and deleted, and files changed.
+  additions?: number | null;
+  deletions?: number | null;
+  changedFiles?: number | null;
 }
 
 export interface InstallationRepo {
@@ -367,6 +379,13 @@ export function toWebhookMessage(
           mergedAt: stringOrNull(pr.merged_at),
           closedAt: stringOrNull(pr.closed_at),
           updatedAt: stringOrNull(pr.updated_at),
+          author: loginOf(pr.user),
+          assignee: Array.isArray(pr.assignees) ? loginOf(pr.assignees[0]) : null,
+          headRef: stringOrNull(pr.head.ref),
+          baseRef: isRecord(pr.base) ? stringOrNull(pr.base.ref) : null,
+          additions: numberOrNull(pr.additions),
+          deletions: numberOrNull(pr.deletions),
+          changedFiles: numberOrNull(pr.changed_files),
         },
       };
     }
@@ -443,6 +462,11 @@ function repos(value: unknown): InstallationRepo[] {
 function stringOrNull(value: unknown) {
   return typeof value === "string" ? value : null;
 }
+
+const numberOrNull = (value: unknown) => (typeof value === "number" ? value : null);
+
+/** A GitHub account's login, from a user object. */
+const loginOf = (user: unknown) => (isRecord(user) ? stringOrNull(user.login) : null);
 
 function isRecord(value: unknown): value is Record<string, any> {
   return typeof value === "object" && value !== null && !Array.isArray(value);

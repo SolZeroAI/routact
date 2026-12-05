@@ -811,8 +811,9 @@ export const workflowRun = sqliteTable(
     headBranch: text("head_branch"),
     headSha: text("head_sha").notNull(),
     pullRequestNumber: integer("pull_request_number"),
-    // The coding agent the run came from (AgentId in @relayrunner/api-types), from the account that
-    // started it or a trailer in its head commit's message. Null for none, and for runs stored before it was read.
+    // The coding agents the run came from (AgentIds in @relayrunner/api-types, comma-separated), from
+    // the account that started it, then the co-author trailers in its head commit's message. Null
+    // for none, and for runs stored before it was read.
     agent: text("agent"),
     // 'requested', 'queued', 'in_progress' or 'completed'.
     status: text("status").notNull(),
@@ -850,6 +851,17 @@ export const pullRequest = sqliteTable(
     openedAt: integer("opened_at", { mode: "timestamp_ms" }),
     mergedAt: integer("merged_at", { mode: "timestamp_ms" }),
     closedAt: integer("closed_at", { mode: "timestamp_ms" }),
+    // From deliveries since #1014; null on older rows. The login of the account that opened it, and
+    // of its first assignee (who asked, when an agent's account opened it).
+    authorLogin: text("author_login"),
+    assigneeLogin: text("assignee_login"),
+    // Its branch and the branch it merges into.
+    headRef: text("head_ref"),
+    baseRef: text("base_ref"),
+    // Its size at the latest delivery: lines added and deleted, and files changed.
+    additions: integer("additions"),
+    deletions: integer("deletions"),
+    changedFiles: integer("changed_files"),
     // The pull request's updated_at on GitHub. Deliveries are unordered, so a row only takes a newer one.
     githubUpdatedAt: integer("github_updated_at", { mode: "timestamp_ms" }).notNull(),
     ...timestamps,

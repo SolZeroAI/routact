@@ -75,7 +75,15 @@ describe("pull request minutes", () => {
     });
     await testing.useInstallation(env, workspace.id, INSTALLATION);
 
-    const first = run([4, 6], { pullRequestNumber: 12, displayTitle: "Add login", hoursAgo: 5 });
+    const startedAt = (hoursAgo: number) => new Date(Date.now() - hoursAgo * HOUR_MS - 60_000);
+    const first = run([4, 6], {
+      pullRequestNumber: 12,
+      displayTitle: "Add login",
+      hoursAgo: 5,
+      actorLogin: "ada",
+      runStartedAt: startedAt(5),
+      agent: "claude",
+    });
     const runs = [
       first,
       // The same run tried again.
@@ -85,11 +93,16 @@ describe("pull request minutes", () => {
         pullRequestNumber: 12,
         displayTitle: "Add login",
         hoursAgo: 4,
+        // Someone else re-ran it later: the first person stays its author.
+        actorLogin: "ada",
+        startedByLogin: "grace",
+        runStartedAt: startedAt(4),
       }),
-      // A push before the pull request opened: no number, matched by branch.
-      run([2], { event: "push", hoursAgo: 6 }),
-      // Another pull request.
-      run([1], { pullRequestNumber: 13, headBranch: "docs", displayTitle: "Fix typo" }),
+      // A push before the pull request opened: no number, matched by branch. An agent's account
+      // pushed it, which isn't an author.
+      run([2], { event: "push", hoursAgo: 6, actorLogin: "Copilot", runStartedAt: startedAt(6) }),
+      // Another pull request, on a branch whose name suggests an agent.
+      run([1], { pullRequestNumber: 13, headBranch: "codex/docs", displayTitle: "Fix typo" }),
       // The default branch never counts toward a pull request.
       run([5], { event: "push", headBranch: "main" }),
       // A branch no pull request named.
@@ -115,6 +128,9 @@ describe("pull request minutes", () => {
       mergedAt: new Date(merged),
       closedAt: new Date(merged),
       githubUpdatedAt: new Date(merged),
+      // An agent's account opened it for someone: they're its author, over its runs' first person.
+      authorLogin: "Copilot",
+      assigneeLogin: "grace",
     });
     // Each one's first job: #12's is the branch push before it opened.
     const firstRun = (index: number) => runs[index]!.jobs[0]!.startedAt!.getTime();
@@ -131,6 +147,7 @@ describe("pull request minutes", () => {
         prShare: 16 / 22.5,
         rerunShare: 3 / 16,
         buckets: expect.any(Array),
+        agents: { with: { count: 2, median: 8 }, without: { count: 0, median: 0 } },
       },
       repositories: ["acme/app"],
       pullRequests: [
@@ -146,6 +163,8 @@ describe("pull request minutes", () => {
           mergedAt: merged,
           closedAt: merged,
           firstRunAt: firstRun(2),
+          author: "grace",
+          agent: { id: "claude", likely: false },
         },
         {
           repository: "acme/app",
@@ -159,6 +178,8 @@ describe("pull request minutes", () => {
           mergedAt: null,
           closedAt: null,
           firstRunAt: firstRun(3),
+          author: null,
+          agent: { id: "codex", likely: true },
         },
       ],
       outside: [{ repository: "acme/app", minutes: 6.5 }],
@@ -182,6 +203,14 @@ describe("pull request minutes", () => {
       now,
     );
     expect(next.pullRequests.map((pr) => pr.number)).toEqual([13]);
+
+    // Only the pull requests from one agent, against every job's minutes.
+    const codex = await pullRequestReport(db, INSTALLATION, window, { agent: "codex" }, now);
+    expect(codex.pullRequests.map((pr) => pr.number)).toEqual([13]);
+    expect(codex.summary).toMatchObject({ count: 1, prShare: 1 / 22.5 });
+    expect(codex.outside).toEqual([{ repository: "acme/app", minutes: 6.5 }]);
+    const none = await pullRequestReport(db, INSTALLATION, window, { agent: "none" }, now);
+    expect(none.summary.count).toBe(0);
 
     // Another repo has none, and still lists every repo to pick from.
     const other = await pullRequestReport(db, INSTALLATION, window, { repository: "acme/x" }, now);

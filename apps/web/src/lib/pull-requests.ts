@@ -1,4 +1,5 @@
 import {
+  type AgentFilter,
   DEFAULT_PULL_REQUEST_SORT,
   type MinuteBucket,
   pullRequestSortParam,
@@ -19,13 +20,22 @@ export const PULL_REQUEST_RANGES: RangeOptions = {
 export const sortSearchParam = (sort: PullRequestSort) =>
   unlessDefault(pullRequestSortParam(sort), pullRequestSortParam(DEFAULT_PULL_REQUEST_SORT));
 
-/** One page of the pull requests: one repo's ("all" for every one), in `sort` order, from `offset`. */
+/**
+ * One page of the pull requests: one repo's ("all" for every one), from the coding agents `agent`
+ * names, in `sort` order, from `offset`.
+ */
 export function getPullRequests(
   range: TimeRange,
-  { repository, sort, offset }: { repository: string; sort: PullRequestSort; offset: number },
+  {
+    repository,
+    agent,
+    sort,
+    offset,
+  }: { repository: string; agent?: AgentFilter; sort: PullRequestSort; offset: number },
 ) {
   const query = rangeQuery(range, {
     repo: unlessDefault(repository, "all"),
+    agent,
     sort: sortSearchParam(sort),
     offset: offset ? String(offset) : undefined,
   });

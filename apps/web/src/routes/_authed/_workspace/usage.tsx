@@ -18,6 +18,7 @@ import {
 import { PageTabs, USAGE_TABS as TABS, viewOf } from "@/components/page-tabs";
 import { RunFilterBar } from "@/components/run-filters";
 import {
+  type AgentFilter,
   hasRunFilters,
   parsePullRequestSort,
   parseRunFilters,
@@ -94,7 +95,7 @@ function pullRequestRange(search: UsageSearch): TimeRange {
 const usageQuery = (range: TimeRange, filters: RunFilters) =>
   pageQuery(["usage", range, filters], () => load(range, filters));
 // The Pull requests view: one repo's, in the URL's order, read a page at a time.
-type PullRequestList = { repository: string; sort: PullRequestSort };
+type PullRequestList = { repository: string; agent?: AgentFilter; sort: PullRequestSort };
 const pullRequestsQuery = (range: TimeRange, list: PullRequestList) =>
   pagedQuery(
     ["usage", "pull-requests", range, list],
@@ -106,6 +107,7 @@ const pullRequestsQuery = (range: TimeRange, list: PullRequestList) =>
   );
 const listOf = (search: UsageSearch): PullRequestList => ({
   repository: search.repo ?? "all",
+  agent: search.agent,
   sort: parsePullRequestSort(search.sort),
 });
 
@@ -182,6 +184,8 @@ function PullRequests({ loaded }: { loaded: InfiniteData<PullRequestReport, numb
         onRange={(next) => setSearch(ranges.toSearch(next))}
         repository={list.repository}
         onRepository={(next) => setSearch({ repo: unlessDefault(next, "all") })}
+        agent={list.agent}
+        onAgent={(agent) => setSearch({ agent })}
         sort={list.sort}
         onSort={(sort) => setSearch({ sort: sortSearchParam(sort) })}
         onMore={more}

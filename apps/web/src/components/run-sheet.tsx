@@ -306,7 +306,12 @@ function RunView({
             {header.repository}
             <PublicRepoMark repository={header.repository} />
           </span>
-          <CommitBy actor={header.actor} sha={header.sha} repository={header.repository} />
+          <CommitBy
+            actor={header.actor}
+            agent={header.agent}
+            sha={header.sha}
+            repository={header.repository}
+          />
         </SheetDescription>
       </header>
 
@@ -491,7 +496,12 @@ function JobView({
             {header.repository}
             <PublicRepoMark repository={header.repository} />
           </span>
-          <CommitBy actor={header.actor} sha={header.sha} repository={header.repository} />
+          <CommitBy
+            actor={header.actor}
+            agent={header.agent}
+            sha={header.sha}
+            repository={header.repository}
+          />
         </SheetDescription>
       </header>
 

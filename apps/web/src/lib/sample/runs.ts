@@ -74,24 +74,43 @@ const now = Date.now();
 
 const MIN = 60_000;
 
+// `agents` as workflow_run.agent stores them: the agents a commit names.
 const SAMPLE_PRS = [
-  { branch: "fix-flaky-cache", pullRequest: 214, title: "Fix the flaky cache test" },
-  { branch: "main", pullRequest: null, title: "Bump the Node version" },
-  { branch: "faster-builds", pullRequest: 211, title: "Build packages in parallel" },
-  { branch: "claude/run-filters", pullRequest: 216, title: "Add filters to the History page" },
+  {
+    branch: "fix-flaky-cache",
+    pullRequest: 214,
+    title: "Fix the flaky cache test",
+    agents: "claude",
+  },
+  { branch: "main", pullRequest: null, title: "Bump the Node version", agents: null },
+  {
+    branch: "faster-builds",
+    pullRequest: 211,
+    title: "Build packages in parallel",
+    agents: "claude,codex",
+  },
+  {
+    branch: "claude/run-filters",
+    pullRequest: 216,
+    title: "Add filters to the History page",
+    agents: null,
+  },
 ];
 
 /** A made-up branch and pull request for sample run `n`. */
 const sampleBranch = (n: number) => SAMPLE_PRS[n % SAMPLE_PRS.length]!;
 
 /** Sample run `n`'s commit, who started it, and its branch and pull request. */
-export const sampleRunInfo = (n: number) => ({
-  sha: sampleSha(n),
-  actor: sampleActor(n),
-  agent: runAgent(null, sampleBranch(n).branch),
-  defaultBranch: "main",
-  ...sampleBranch(n),
-});
+export function sampleRunInfo(n: number) {
+  const { agents, ...branch } = sampleBranch(n);
+  return {
+    sha: sampleSha(n),
+    actor: sampleActor(n),
+    agent: runAgent(agents, branch.branch),
+    defaultBranch: "main",
+    ...branch,
+  };
+}
 
 function sampleRun(run: Partial<Run> & Pick<Run, "runId">): Run {
   const sample: Omit<Run, "jobMs"> = {
@@ -234,6 +253,7 @@ export function sampleRuns(): RunsReport {
         event: "pull_request",
         pullRequest: 211,
         branch: "faster-builds",
+        agent: runAgent("claude,codex", null),
         startedAt: now - 5 * 60 * MIN,
         updatedAt: now - 5 * 60 * MIN + 2 * MIN,
         wallMs: 118_000,
@@ -245,6 +265,7 @@ export function sampleRuns(): RunsReport {
         event: "pull_request",
         pullRequest: 211,
         branch: "faster-builds",
+        agent: runAgent("claude", null),
         startedAt: now - 6 * 60 * MIN,
         updatedAt: now - 6 * 60 * MIN + 3 * MIN,
         wallMs: 171_000,
@@ -305,6 +326,7 @@ export function sampleRunJobs(run: Pick<Run, "runId">): RunJobs {
     status: "completed",
     conclusion: "success",
     ...listed,
+    agent: listed?.agent ?? null,
   };
   if (!listed) {
     const jobs = sampleJobs(14).jobs.filter((job) => job.runId === run.runId);

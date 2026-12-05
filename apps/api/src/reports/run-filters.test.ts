@@ -1,4 +1,11 @@
-import { branchAgent, explicitAgent, parseRunFilters, runAgent } from "@relayrunner/api-types";
+import {
+  agentColumn,
+  branchAgent,
+  explicitAgents,
+  mergeAgents,
+  parseRunFilters,
+  runAgent,
+} from "@relayrunner/api-types";
 import type { WebhookMessage } from "@relayrunner/github-webhooks";
 import { beforeAll, describe, expect, test } from "vitest";
 import { createDb, schema } from "../db/index.ts";
@@ -20,27 +27,51 @@ beforeAll(async () => {
 
 describe("agents", () => {
   test("names an agent from the account that started the run", () => {
-    expect(explicitAgent(["zach", "Copilot"], null)).toBe("copilot");
-    expect(explicitAgent(["devin-ai-integration[bot]"], null)).toBe("devin");
-    expect(explicitAgent(["zach"], null)).toBeNull();
+    expect(explicitAgents(["zach", "Copilot"], null)).toEqual(["copilot"]);
+    expect(explicitAgents(["devin-ai-integration[bot]"], null)).toEqual(["devin"]);
+    expect(explicitAgents(["zach"], null)).toEqual([]);
   });
 
-  test("names an agent from a commit trailer", () => {
+  test("names agents from commit trailers", () => {
     expect(
-      explicitAgent(["zach"], "fix: x\n\nCo-Authored-By: Claude <noreply@anthropic.com>"),
-    ).toBe("claude");
-    expect(explicitAgent(["zach"], "feat: y\n\nCo-authored-by: Cursor Agent <a@cursor.com>")).toBe(
-      "cursor",
-    );
+      explicitAgents(["zach"], "fix: x\n\nCo-Authored-By: Claude <noreply@anthropic.com>"),
+    ).toEqual(["claude"]);
+    expect(
+      explicitAgents(["zach"], "feat: y\n\nCo-authored-by: Cursor Agent <a@cursor.com>"),
+    ).toEqual(["cursor"]);
     // Mentioning one in the subject isn't a trailer.
-    expect(explicitAgent(["zach"], "docs: how to use Claude")).toBeNull();
+    expect(explicitAgents(["zach"], "docs: how to use Claude")).toEqual([]);
   });
 
-  test("guesses from a branch name, but a stored agent wins", () => {
+  test("names every co-author, the account that started the run first", () => {
+    const message = "feat: z\n\nCo-authored-by: Claude <a@b.c>\nCo-authored-by: Codex <d@e.f>";
+    expect(explicitAgents(["Copilot"], message)).toEqual(["copilot", "claude", "codex"]);
+    expect(agentColumn(explicitAgents(["zach"], message))).toBe("claude,codex");
+    expect(agentColumn([])).toBeNull();
+  });
+
+  test("guesses from a branch name, but stored agents win", () => {
     expect(branchAgent("codex/fix-login")).toBe("codex");
     expect(branchAgent("main")).toBeNull();
     expect(runAgent(null, "claude/add-filters")).toEqual({ id: "claude", likely: true });
     expect(runAgent("copilot", "claude/add-filters")).toEqual({ id: "copilot", likely: false });
+    expect(runAgent("claude,codex,nobody", null)).toEqual({
+      id: "claude",
+      likely: false,
+      others: ["codex"],
+    });
+  });
+
+  test("merges several runs' agents, a branch's guess only when none names one", () => {
+    const claude = { id: "claude", likely: false } as const;
+    const codex = { id: "codex", likely: true } as const;
+    expect(mergeAgents([null, codex, claude, { ...claude, others: ["copilot"] }])).toEqual({
+      id: "claude",
+      likely: false,
+      others: ["copilot"],
+    });
+    expect(mergeAgents([null, codex])).toEqual(codex);
+    expect(mergeAgents([null])).toBeNull();
   });
 
   test("reads only known filters", () => {
@@ -129,7 +160,8 @@ async function workspaceWithRuns() {
   };
 
   await addRun("ada", {
-    headCommitMessage: "fix: x\n\nCo-Authored-By: Claude <noreply@anthropic.com>",
+    headCommitMessage:
+      "fix: x\n\nCo-Authored-By: Claude <noreply@anthropic.com>\nCo-authored-by: Codex <c@d.e>",
   });
   await addRun("ada", { headBranch: "codex/tidy" });
   await addRun("grace", { event: "push", headBranch: "main" });
@@ -138,12 +170,12 @@ async function workspaceWithRuns() {
 }
 
 describe("run filters", () => {
-  test("stores the agent a run's commit names", async () => {
+  test("stores the agents a run's commit names", async () => {
     const { db, workspaceId } = await workspaceWithRuns();
     const report = await listRuns(db, workspaceId, lastDays(1));
     expect(report.runs.map((run) => run.agent)).toEqual(
       expect.arrayContaining([
-        { id: "claude", likely: false },
+        { id: "claude", likely: false, others: ["codex"] },
         { id: "codex", likely: true },
         null,
       ]),
@@ -176,7 +208,8 @@ describe("run filters", () => {
     expect(await count({ agent: "any" })).toBe(2);
     expect(await count({ agent: "none" })).toBe(2);
     expect(await count({ agent: "claude" })).toBe(1);
-    expect(await count({ agent: "codex", person: "ada" })).toBe(1);
+    // A co-author counts as much as the agent that started it.
+    expect(await count({ agent: "codex", person: "ada" })).toBe(2);
   });
 
   test("lists what each filter can be set to, busiest first", async () => {

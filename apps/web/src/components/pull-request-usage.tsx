@@ -10,6 +10,8 @@ import { RepoSelect } from "@/components/repo-select";
 import { Button } from "@/components/ui/button";
 import { minutesText } from "@/lib/job-times";
 import {
+  type AgentFilter,
+  agentIds,
   DEFAULT_PULL_REQUEST_SORT,
   PULL_REQUEST_PAGE,
   isPullRequestSortBy,
@@ -26,6 +28,8 @@ import { formatDate, shortDate } from "@/lib/time-zone";
 import { money } from "@/lib/usage";
 import { percent } from "@/lib/utils";
 import { ChartCard } from "@/components/chart-card";
+import { Byline } from "@/components/commit";
+import { RunFilterBar } from "@/components/run-filters";
 
 const minutesOf = (minutes: number) => minutesText(minutes * 60_000);
 const min = (minutes: number) => `${minutesOf(minutes)} min`;
@@ -33,7 +37,8 @@ const min = (minutes: number) => `${minutesOf(minutes)} min`;
 /**
  * Usage › Pull requests: CI minutes per pull request across its pushes and re-runs, the typical
  * pull request over the range, and each one's estimated spend. The API narrows it to `repository`
- * ("all" for every one), sorts it by `sort` and sends a page of it; `onMore` asks for another.
+ * ("all" for every one) and the coding agents `agent` names, sorts it by `sort` and sends a page of
+ * it; `onMore` asks for another.
  */
 export function PullRequestUsage({
   report,
@@ -41,6 +46,8 @@ export function PullRequestUsage({
   onRange,
   repository,
   onRepository,
+  agent,
+  onAgent,
   sort,
   onSort,
   onMore,
@@ -51,6 +58,8 @@ export function PullRequestUsage({
   onRange: (range: TimeRange) => void;
   repository: string;
   onRepository: (repository: string) => void;
+  agent: AgentFilter | undefined;
+  onAgent: (agent: AgentFilter | undefined) => void;
   sort: PullRequestSort;
   onSort: (sort: PullRequestSort) => void;
   onMore: () => void;
@@ -70,6 +79,12 @@ export function PullRequestUsage({
       <div className="flex flex-wrap items-center gap-3">
         <TimeRangePicker {...PULL_REQUEST_RANGES} value={range} onChange={onRange} />
         <RepoSelect value={repository} repositories={report.repositories} onChange={onRepository} />
+        <RunFilterBar
+          range={range}
+          value={{ agent }}
+          onChange={(patch) => onAgent(patch.agent)}
+          keys={AGENT_KEY}
+        />
       </div>
 
       {summary.count === 0 ? (
@@ -96,6 +111,8 @@ export function PullRequestUsage({
               detail={`${percent(summary.prShare)} of CI minutes, ${percent(summary.rerunShare)} from re-runs`}
             />
           </div>
+
+          {!agent && <WithAgents summary={summary} />}
 
           <Spread summary={summary} />
 
@@ -132,6 +149,23 @@ export function PullRequestUsage({
         per-minute estimates as the Overview, after GitHub rounds each job up to a whole minute.
       </p>
     </div>
+  );
+}
+
+const AGENT_KEY = ["agent"] as const;
+
+// The fewest pull requests on each side for the typical ones with and without agents to mean much.
+const FEW = 3;
+
+/** The typical pull request with coding agents and without, in one quiet line. */
+function WithAgents({ summary }: { summary: PullRequestReport["summary"] }) {
+  const { with: withAgent, without } = summary.agents;
+  if (withAgent.count < FEW || without.count < FEW) return null;
+  return (
+    <p className="-mt-3 text-sm text-muted-foreground">
+      Typical with coding agents {min(withAgent.median)} over <Count value={withAgent.count} /> pull
+      requests, without {min(without.median)} over <Count value={without.count} />.
+    </p>
   );
 }
 
@@ -214,6 +248,8 @@ const EXPORT_COLUMNS: ExportColumn<PullRequestMinutes>[] = [
   { header: "Minutes", value: (pr) => pr.minutes },
   { header: "Re-run minutes", value: (pr) => pr.rerunMinutes },
   { header: "Commits", value: (pr) => pr.commits },
+  { header: "Author", value: (pr) => pr.author },
+  { header: "Agents", value: (pr) => agentIds(pr.agent).join(" ") },
   { header: "Est. spend (USD)", value: (pr) => pr.cost },
 ];
 
@@ -256,9 +292,12 @@ function PullRequestCell({ pr }: { pr: PullRequestMinutes }) {
             {pr.title}
           </span>
         )}
-        <span className="truncate text-xs text-muted-foreground">
-          #{pr.number}
-          {showRepository && <span className="font-mono"> · {pr.repository}</span>}
+        <span className="flex min-w-0 items-center gap-2.5 text-xs text-muted-foreground">
+          <span className="truncate">
+            #{pr.number}
+            {showRepository && <span className="font-mono"> · {pr.repository}</span>}
+          </span>
+          <Byline login={pr.author} agent={pr.agent} />
         </span>
       </span>
     </a>

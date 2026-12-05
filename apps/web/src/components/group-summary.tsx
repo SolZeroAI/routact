@@ -1,3 +1,4 @@
+import { isPersonLogin, mergeAgents, type RunAgent } from "@relayrunner/api-types";
 import { ChevronRightIcon, GitBranchIcon, GitPullRequestIcon } from "lucide-react";
 import { type ReactNode, useCallback, useState } from "react";
 import { StatusIcon } from "@/components/status-icon";
@@ -14,9 +15,28 @@ import { minutesText, plural } from "@/lib/job-times";
 import { isFailure, pullRequestUrl } from "@/lib/runs";
 import { readFlag, saveFlag } from "@/lib/stored-flag";
 import { cn } from "@/lib/utils";
+import { Byline } from "@/components/commit";
 
-/** A run or job's result; finished jobs have no status, so a missing one means completed. */
-type Resulted = { sha: string | null; status?: string; conclusion: string | null };
+/**
+ * Who a pull request group's runs came from: whoever started its oldest one that a person started, and every
+ * coding agent behind any of them.
+ */
+function groupByline(items: Resulted[]) {
+  const person = items.findLast((item) => isPersonLogin(item.actor))?.actor ?? null;
+  return { login: person, agent: mergeAgents(items.map((item) => item.agent ?? null)) };
+}
+
+/**
+ * A run or job's result; finished jobs have no status, so a missing one means completed. With who
+ * started it and its coding agents, for the group's byline.
+ */
+type Resulted = {
+  sha: string | null;
+  status?: string;
+  conclusion: string | null;
+  actor?: string | null;
+  agent?: RunAgent | null;
+};
 type Result = { status: string; conclusion: string | null };
 
 /**
@@ -69,6 +89,8 @@ export function GroupSummary<Item extends Resulted>({
   ].filter(Boolean);
   const result = latestResult(group.items);
   const name = pr ? (pr.title ?? group.branch) : group.branch;
+  // A pull request's people; a branch's, like main's, are too many to name one.
+  const byline = pr ? groupByline(group.items) : null;
   return (
     <div
       className={cn(
@@ -105,13 +127,21 @@ export function GroupSummary<Item extends Resulted>({
             </a>
           )}
         </span>
-        <span className="block truncate text-xs text-muted-foreground">
-          {meta.map((part, i) => (
-            <span key={i}>
-              {i > 0 && " · "}
-              {part}
+        <span className="flex min-w-0 items-center gap-2.5 text-xs text-muted-foreground">
+          {/* Over the row's button, so its names show on hover. */}
+          {byline && (
+            <span className="relative min-w-0">
+              <Byline {...byline} />
             </span>
-          ))}
+          )}
+          <span className="truncate">
+            {meta.map((part, i) => (
+              <span key={i}>
+                {i > 0 && " · "}
+                {part}
+              </span>
+            ))}
+          </span>
         </span>
       </span>
       <span className="flex items-center gap-2">

@@ -14,7 +14,8 @@ import { environmentFor, nameMachines } from "./environments.ts";
 import { DURATION_MS, inWorkspace, PICK, RAN_ON_RUNNER } from "./job-sql.ts";
 import type { RouteWalk } from "@relayrunner/activity";
 import {
-  explicitAgent,
+  agentColumn,
+  explicitAgents,
   type PerformanceReport,
   type RunAgent,
   type RunFilters,
@@ -94,9 +95,11 @@ export function workflowRunValues(message: WorkflowRunMessage) {
     headBranch: run.headBranch,
     headSha: run.headSha,
     pullRequestNumber: run.pullRequestNumber,
-    agent: explicitAgent(
-      [run.startedBy?.login, run.triggeredBy?.login, run.actorLogin],
-      run.headCommitMessage,
+    agent: agentColumn(
+      explicitAgents(
+        [run.startedBy?.login, run.triggeredBy?.login, run.actorLogin],
+        run.headCommitMessage,
+      ),
     ),
     status: run.status,
     conclusion: run.conclusion,
@@ -626,6 +629,7 @@ export type RunHeader = Pick<
   | "title"
   | "event"
   | "actor"
+  | "agent"
   | "sha"
   | "branch"
   | "pullRequest"

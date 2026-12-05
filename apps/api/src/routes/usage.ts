@@ -83,6 +83,7 @@ export const usageRoutes = new Hono<AppEnv>()
     return c.json(
       await pullRequestReport(c.var.db, c.var.workspace.installationId, window, {
         repository: repo,
+        agent: parseRunFilters(query).agent,
         ...page,
       }),
     );

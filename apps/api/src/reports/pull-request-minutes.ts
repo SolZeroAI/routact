@@ -18,28 +18,55 @@
  * Reads job_timing's own rows, so the route keeps the window within RAW_RETENTION_DAYS.
  */
 import {
+  type AgentFilter,
+  agentMatches,
+  AGENTS,
   DEFAULT_PULL_REQUEST_SORT,
   PULL_REQUEST_PAGE,
   type PullRequestMinutes,
   type PullRequestReport,
   pullRequestPage,
   type PullRequestSort,
+  isAgentLogin,
+  isPersonLogin,
+  mergeAgents,
+  runAgent,
+  type RunAgent,
 } from "@relayrunner/api-types";
 import { and, eq, gte, lt, sql } from "drizzle-orm";
-import { type Db, isMissingTable, schema } from "../db/index.ts";
+import { type Db, isMissingColumn, isMissingTable, schema } from "../db/index.ts";
 import { loadPriceBook } from "../providers/prices.ts";
 import { BILLED_MINUTES, DURATION_MS, RAN_ON_RUNNER } from "./job-sql.ts";
 import type { Window } from "./report-window.ts";
 import { cached, LIVE_MS, roundDown } from "../report-cache.ts";
 import { cents, pricePeriods, tenths } from "./runner-rates.ts";
 import { minuteRate } from "./provider-report.ts";
+import { PERSON } from "./run-filters.ts";
 
 const job = schema.jobTiming;
 const run = schema.workflowRun;
 
-/** Which pull requests to list: one repo's (all when not given), in an order, a page at a time. */
+// Logins an agent pushes as, which aren't a pull request's author.
+const AGENT_LOGINS = AGENTS.flatMap((agent) => agent.logins);
+
+/**
+ * Of a group's runs, who started the first one a person started (isPersonLogin, in SQL), as "<start ms, padded>|<login>"
+ * so the earliest sorts first across groups too. Null when only bots and agents did.
+ */
+const FIRST_PERSON = sql<string | null>`min(case
+  when ${PERSON} not like '%[bot]' and lower(${PERSON}) not in (${sql.join(
+    AGENT_LOGINS.map((login) => sql`${login}`),
+    sql`, `,
+  )})
+  then printf('%015d|', coalesce(${run.runStartedAt}, 0)) || ${PERSON} end)`;
+
+/**
+ * Which pull requests to list: one repo's (all when not given), from the coding agents `agent`
+ * names, in an order, a page at a time.
+ */
 export interface PullRequestQuery {
   repository?: string;
+  agent?: AgentFilter;
   sort?: PullRequestSort;
   offset?: number;
   limit?: number;
@@ -57,6 +84,7 @@ export async function pullRequestReport(
   { from, to }: Window,
   {
     repository,
+    agent,
     sort = DEFAULT_PULL_REQUEST_SORT,
     offset = 0,
     limit = PULL_REQUEST_PAGE,
@@ -75,7 +103,16 @@ export async function pullRequestReport(
   const { all, outsideRows, repositories } = await cached(key, LIVE_MS, () =>
     pullRequestRows(db, installationId, { from, to }, repository, now),
   );
-  return { ...pullRequestPage(all, outsideRows, { sort, offset, limit }), repositories };
+  if (!agent)
+    return { ...pullRequestPage(all, outsideRows, { sort, offset, limit }), repositories };
+  // The rest still count toward every job's minutes, as minutes outside the ones shown.
+  const shown: PullRequestMinutes[] = [];
+  const hidden = [...outsideRows];
+  for (const pr of all)
+    if (agentMatches(agent, pr.agent)) shown.push(pr);
+    else hidden.push({ repository: pr.repository, minutes: pr.minutes });
+  const page = pullRequestPage(shown, hidden, { sort, offset, limit });
+  return { ...page, outside: outsideRows, repositories };
 }
 
 /** Every pull request's minutes in the window, and the repos that ran jobs in it. */
@@ -141,28 +178,46 @@ async function pullRequestRows(
       commits: sql<number>`count(distinct ${run.headSha})`,
       lastAt: sql<number>`max(${job.completedAt})`,
       title: run.displayTitle,
+      firstPerson: FIRST_PERSON,
+      agents: sql<string | null>`group_concat(distinct ${run.agent})`,
     })
     .from(job)
     .innerJoin(run, and(eq(run.id, job.runId), eq(run.runAttempt, job.runAttempt)))
     .where(and(counted, offDefault))
     .groupBy(job.repositoryFullName, run.pullRequestNumber, run.headBranch);
 
-  const datesQuery = db
-    .select({
-      repository: schema.pullRequest.repositoryFullName,
-      number: schema.pullRequest.number,
-      openedAt: schema.pullRequest.openedAt,
-      mergedAt: schema.pullRequest.mergedAt,
-      closedAt: schema.pullRequest.closedAt,
+  const prs = schema.pullRequest;
+  const dateFields = {
+    repository: prs.repositoryFullName,
+    number: prs.number,
+    openedAt: prs.openedAt,
+    mergedAt: prs.mergedAt,
+    closedAt: prs.closedAt,
+  };
+  const readDates = <Fields extends typeof dateFields>(fields: Fields) =>
+    db
+      .select(fields)
+      .from(prs)
+      // Only pull requests a run in the window named (the primary key answers each).
+      .where(
+        sql`(${prs.repositoryId}, ${prs.number}) in (
+          select distinct ${job.repositoryId}, ${run.pullRequestNumber} from ${job}
+          inner join ${run} on ${run.id} = ${job.runId} and ${run.runAttempt} = ${job.runAttempt}
+          where ${counted} and ${run.pullRequestNumber} is not null)`,
+      );
+  const datesQuery = readDates({
+    ...dateFields,
+    authorLogin: prs.authorLogin,
+    assigneeLogin: prs.assigneeLogin,
+  })
+    .catch((error) => {
+      // Before the migration that adds who opened it, the dates alone.
+      if (isMissingColumn(error))
+        return readDates(dateFields).then((rows) =>
+          rows.map((row) => ({ ...row, authorLogin: null, assigneeLogin: null })),
+        );
+      throw error;
     })
-    .from(schema.pullRequest)
-    // Only pull requests a run in the window named (the primary key answers each).
-    .where(
-      sql`(${schema.pullRequest.repositoryId}, ${schema.pullRequest.number}) in (
-        select distinct ${job.repositoryId}, ${run.pullRequestNumber} from ${job}
-        inner join ${run} on ${run.id} = ${job.runId} and ${run.runAttempt} = ${job.runAttempt}
-        where ${counted} and ${run.pullRequestNumber} is not null)`,
-    )
     // Before its migration has run, every pull request goes without dates.
     .catch((error) => {
       if (isMissingTable(error)) return [];
@@ -222,6 +277,8 @@ async function pullRequestRows(
       mergedAt: dates?.mergedAt?.getTime() ?? null,
       closedAt: dates?.closedAt?.getTime() ?? null,
       firstRunAt: Number(row.firstAt),
+      author: null,
+      agent: null,
     };
     pr.firstRunAt = Math.min(pr.firstRunAt, Number(row.firstAt));
     pr.minutes += minutes;
@@ -231,14 +288,25 @@ async function pullRequestRows(
       minuteRate(book, row.labels, row.runnerGroupName, row.private, prices.at(Number(row.period)));
     pullRequests.set(key, pr);
   }
+  // Each pull request's first person and its groups' agents, across its branches.
+  const people = new Map<string, string>();
+  const agents = new Map<string, (RunAgent | null)[]>();
   for (const meta of metas) {
     const number = numberOf(meta);
-    const pr = number === undefined ? undefined : pullRequests.get(prKey(meta.repository, number));
-    if (pr) pr.commits += Number(meta.commits);
+    if (number === undefined) continue;
+    const key = prKey(meta.repository, number);
+    const pr = pullRequests.get(key);
+    if (!pr) continue;
+    pr.commits += Number(meta.commits);
+    const first = people.get(key);
+    if (meta.firstPerson && (!first || meta.firstPerson < first)) people.set(key, meta.firstPerson);
+    agents.set(key, [...(agents.get(key) ?? []), runAgent(meta.agents, meta.branch)]);
   }
 
-  const all = [...pullRequests.values()].map((pr) => ({
+  const all = [...pullRequests].map(([key, pr]) => ({
     ...pr,
+    author: authorOf(datesOf.get(key)) ?? people.get(key)?.split("|")[1] ?? null,
+    agent: mergeAgents(agents.get(key) ?? []),
     minutes: tenths(pr.minutes),
     rerunMinutes: tenths(pr.rerunMinutes),
     cost: cents(pr.cost),
@@ -248,4 +316,15 @@ async function pullRequestRows(
     minutes: tenths(minutes),
   }));
   return { all, outsideRows, repositories: repositories.sort() };
+}
+
+/**
+ * Who opened a pull request, as its row says: the person, or the person it was assigned to when an
+ * agent's account opened it. Undefined when its row names no person.
+ */
+function authorOf(row: { authorLogin: string | null; assigneeLogin: string | null } | undefined) {
+  if (isPersonLogin(row?.authorLogin)) return row.authorLogin;
+  if (row?.authorLogin && isAgentLogin(row.authorLogin) && isPersonLogin(row.assigneeLogin))
+    return row.assigneeLogin;
+  return undefined;
 }

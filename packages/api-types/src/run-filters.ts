@@ -2,7 +2,7 @@
 // query params (apps/api/src/reports/run-filters.ts), and the dashboard keeps them in the URL. The
 // parsing and matching live here so the API, the dashboard and its sample data agree.
 
-import { AGENTS, type AgentId, type RunAgent } from "./agents.ts";
+import { AGENTS, type AgentId, agentIds, type RunAgent } from "./agents.ts";
 
 /** Every GitHub login ending in `[bot]`, as one person. */
 export const BOTS = "bots";
@@ -98,10 +98,14 @@ export function runMatches(filters: RunFilters, run: FilterableRun): boolean {
   if (person && person !== BOTS && run.person !== person) return false;
   if (branch && run.branch !== branch) return false;
   if (trigger && run.event !== trigger) return false;
-  if (agent === "any" && !run.agent) return false;
-  if (agent === "none" && run.agent) return false;
-  if (agent && agent !== "any" && agent !== "none" && run.agent?.id !== agent) return false;
-  return true;
+  return !agent || agentMatches(agent, run.agent);
+}
+
+/** Whether a run's (or pull request's) agents match the agent filter. */
+export function agentMatches(filter: AgentFilter, agent: RunAgent | null) {
+  if (filter === "any") return agent !== null;
+  if (filter === "none") return agent === null;
+  return agentIds(agent).includes(filter);
 }
 
 /** One value a filter can take over a window, with how many runs had it. */
@@ -124,6 +128,7 @@ export function tallyRunFilters(runs: Iterable<FilterableRun & { runs?: number }
     add("person", run.person, n);
     add("branch", run.branch, n);
     add("trigger", run.event, n);
+    // Its first agent only, so the agents add up to the runs that had one.
     add("agent", run.agent?.id, n);
   }
   return Object.fromEntries(

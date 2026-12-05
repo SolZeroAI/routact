@@ -22,6 +22,8 @@ const pr = (minutes: number, rerunMinutes = 0): PullRequestMinutes => ({
   mergedAt: null,
   closedAt: null,
   firstRunAt: 100,
+  author: null,
+  agent: null,
 });
 
 describe("pull request summary", () => {
@@ -37,6 +39,15 @@ describe("pull request summary", () => {
     );
     expect(summary).toMatchObject({ count: 2, prShare: 0.4, rerunShare: 0.15 });
     expect(summary.minutes.median).toBe(20);
+  });
+
+  test("splits the typical pull request by whether an agent worked on it", () => {
+    const agent = { id: "claude", likely: false } as const;
+    const summary = summarizePullRequests([{ ...pr(30), agent }, { ...pr(10), agent }, pr(4)], []);
+    expect(summary.agents).toEqual({
+      with: { count: 2, median: 20 },
+      without: { count: 1, median: 4 },
+    });
   });
 
   test("sorts by date, newest number first among ties", () => {

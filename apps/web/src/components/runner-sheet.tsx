@@ -473,7 +473,7 @@ function RecentJobRow({
                 {job.repository}
                 <PublicRepoMark repository={job.repository} />
               </span>
-              <CommitBy actor={job.actor} sha={job.sha} />
+              <CommitBy actor={job.actor} agent={job.agent} sha={job.sha} />
             </span>
             {/* Phones have no room for the time columns, so the times go under the job. */}
             <span className="mt-0.5 flex flex-wrap gap-x-2.5 text-xs text-muted-foreground tabular-nums sm:hidden">

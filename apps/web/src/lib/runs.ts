@@ -81,6 +81,7 @@ export type RunHeader = Pick<
   | "title"
   | "event"
   | "actor"
+  | "agent"
   | "sha"
   | "branch"
   | "pullRequest"

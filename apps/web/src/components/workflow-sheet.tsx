@@ -182,7 +182,7 @@ function RunItem({ run }: { run: Run }) {
           </span>
           <span className="flex flex-wrap items-center gap-x-2.5 text-xs text-muted-foreground">
             <span>{[triggerText(run), run.branch].filter(Boolean).join(" on ")}</span>
-            <CommitBy actor={run.actor} sha={run.sha} />
+            <CommitBy actor={run.actor} agent={run.agent} sha={run.sha} />
             {run.startedAt !== null && <span>{timeAgo(run.startedAt)}</span>}
           </span>
         </span>

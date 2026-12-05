@@ -1,19 +1,18 @@
 // The filter bar History, Performance and Usage share: a Filter menu with each kind of filter and
 // what it can be set to over the range, busiest first, and each filter that's set as a button that
-// clears it. Also the mark a run or job from a coding agent gets.
+// clears it.
 import {
-  agentById,
+  agentName,
   BOTS,
   isBotLogin,
   RUN_FILTER_KEYS,
-  type RunAgent,
   type RunFilterChoice,
   type RunFilterKey,
   type RunFilterOptions,
   type RunFilters,
 } from "@relayrunner/api-types";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { BotIcon, ListFilterIcon, XIcon } from "lucide-react";
+import { ListFilterIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -26,12 +25,11 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { api } from "@/lib/api";
 import { pageQuery } from "@/lib/query";
 import { triggerName } from "@/lib/signals";
 import { reportQuery, type TimeRange } from "@/lib/time-range";
-import { cn, count } from "@/lib/utils";
+import { count } from "@/lib/utils";
 
 const FILTER_NAMES: Record<RunFilterKey, string> = {
   workflow: "Workflow",
@@ -47,7 +45,7 @@ function valueLabel(key: RunFilterKey, value: string) {
   if (key === "person" && value === BOTS) return "Bots";
   if (key === "agent" && value === "any") return "Any agent";
   if (key === "agent" && value === "none") return "No agent";
-  if (key === "agent") return agentById(value)?.name ?? value;
+  if (key === "agent") return agentName(value);
   return value;
 }
 
@@ -154,26 +152,5 @@ export function RunFilterBar({
         </Button>
       ))}
     </>
-  );
-}
-
-/** A run's or job's coding agent, as a small mark with its name on hover. */
-export function AgentMark({ agent, className }: { agent: RunAgent | null; className?: string }) {
-  if (!agent) return null;
-  const name = agentById(agent.id)?.name ?? agent.id;
-  const text = agent.likely ? `Likely ${name}, from its branch name` : `From ${name}`;
-  return (
-    <TooltipProvider>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <BotIcon
-            role="img"
-            aria-label={text}
-            className={cn("size-3.5 shrink-0 text-muted-foreground", className)}
-          />
-        </TooltipTrigger>
-        <TooltipContent>{text}</TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
   );
 }

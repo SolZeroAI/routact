@@ -14,11 +14,14 @@ beforeAll(async () => {
 const INSTALLATION = 9200;
 const at = (day: number) => `2026-11-${day}T00:00:00.000Z`;
 
+type Message = Extract<WebhookMessage, { event: "pull_request" }>;
+
 function delivery(
   action: string,
   dates: { mergedAt?: string; closedAt?: string; updatedAt: string },
   installationId = INSTALLATION,
-): Extract<WebhookMessage, { event: "pull_request" }> {
+  details: Partial<Message["pullRequest"]> = {},
+): Message {
   return {
     deliveryId: action,
     action,
@@ -36,6 +39,7 @@ function delivery(
       mergedAt: dates.mergedAt ?? null,
       closedAt: dates.closedAt ?? null,
       updatedAt: dates.updatedAt,
+      ...details,
     },
   };
 }
@@ -65,6 +69,35 @@ describe("recordPullRequest", () => {
         closedAt: new Date(at(22)),
       },
     ]);
+  });
+
+  test("keeps who opened it, its branches and size", async () => {
+    const db = createDb(env.DB);
+    const details = {
+      author: "ada",
+      assignee: null,
+      headRef: "feature",
+      baseRef: "main",
+      additions: 10,
+      deletions: 2,
+      changedFiles: 3,
+    };
+    await recordPullRequest(
+      db,
+      delivery("synchronize", { updatedAt: at(23) }, INSTALLATION, details),
+    );
+    // A message queued before the details were read leaves them.
+    await recordPullRequest(db, delivery("edited", { updatedAt: at(24) }));
+    const [row] = await db.select().from(schema.pullRequest);
+    expect(row).toMatchObject({
+      authorLogin: "ada",
+      assigneeLogin: null,
+      headRef: "feature",
+      baseRef: "main",
+      additions: 10,
+      deletions: 2,
+      changedFiles: 3,
+    });
   });
 
   test("skips installations it doesn't know", async () => {
