@@ -58,6 +58,9 @@ describe("runnerSize", () => {
     ["homemade", "homemade-small", "4 vCPU · 8 GB"],
     ["groundbox", "groundbox-windows-2vcpu", "2 vCPU · 8 GB"],
     ["groundbox", "groundbox-windows-16vcpu", "16 vCPU · 64 GB"],
+    ["groundbox", "groundbox-arm", "4 vCPU · 16 GB"],
+    ["groundbox", "groundbox-2vcpu-arm", "2 vCPU · 8 GB"],
+    ["groundbox", "groundbox-16vcpu-ubuntu-2404-arm", "16 vCPU · 64 GB"],
   ])("%s %s is %s", (provider, label, text) => {
     expect(sizeText(runnerSize(provider, label))).toBe(text);
   });

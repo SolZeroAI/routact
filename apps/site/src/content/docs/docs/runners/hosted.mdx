@@ -114,6 +114,8 @@ Lizard runs Linux x64 in three sizes: `lizard-small-ubuntu-2404` (2 vCPU), `liza
 
 Groundbox runs Linux x64 in four sizes: `groundbox-2vcpu`, `groundbox-4vcpu`, `groundbox-8vcpu` and `groundbox-16vcpu`, each of which can end in `-ubuntu-2404`. The bare `groundbox` label lets Groundbox pick a size for each job from its earlier runs, so the dashboard can't tell its size or price. `groundbox-flex` (4 vCPU) and `groundbox-flex-2vcpu` through `-16vcpu` cost half as much but only run in spare room, so jobs on them may wait.
 
+Linux arm64 (Ubuntu 24.04 on Google Axion) runs on `groundbox-2vcpu-arm`, `groundbox-4vcpu-arm`, `groundbox-8vcpu-arm` and `groundbox-16vcpu-arm`, at $0.003, $0.006, $0.012 and $0.024 a minute, billed per second. The bare `groundbox-arm` is 4 vCPU, and each label can have `-ubuntu-2404` before `-arm`. Arm64 jobs run at the size their label names: the bare `groundbox` label and flex runners are x64 only.
+
 Windows Server 2025 (x64) runs on `groundbox-windows-2vcpu`, `-4vcpu`, `-8vcpu` and `-16vcpu`, at $0.006, $0.012, $0.022 and $0.042 a minute. The bare `groundbox-windows` is 4 vCPU. On the Free plan a Windows minute uses free minutes at 2x its size, so a 4 vCPU minute uses 4.
 
 `groundbox-macos` runs macOS 26 with Xcode 27.2 in one size, 12 vCPU on Apple silicon with 12 GB of memory, at $0.05 a minute. On the Free plan a macOS minute uses 15 free minutes.

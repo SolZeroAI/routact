@@ -111,6 +111,10 @@ const QUIRKS: Partial<Record<IntegrationId, Quirks>> = {
         a: "groundbox-flex and groundbox-flex-2vcpu through -16vcpu are the same sizes at half price. They only run in Groundbox's spare room, so a job on one may wait before it starts.",
       },
       {
+        q: "Does Groundbox run Linux arm64 jobs?",
+        a: "Yes: runs-on groundbox-2vcpu-arm, -4vcpu-arm, -8vcpu-arm or -16vcpu-arm (bare groundbox-arm is 4 vCPU) gets a fresh Ubuntu 24.04 arm64 VM per job on Google Axion, with 4 GB of memory a vCPU. It's $0.003, $0.006, $0.012 and $0.024 a minute, billed per second.",
+      },
+      {
         q: "Does Groundbox run Windows jobs?",
         a: "Yes: runs-on groundbox-windows-2vcpu, -4vcpu, -8vcpu or -16vcpu (bare groundbox-windows is 4 vCPU) gets a fresh Windows Server 2025 Datacenter VM per job, with 4 GB of memory a vCPU. It's $0.006, $0.012, $0.022 and $0.042 a minute, billed per second, and boot time isn't billed. On the free plan a Windows minute uses free minutes at 2x its size.",
       },

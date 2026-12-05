@@ -84,6 +84,18 @@ describe("runnerCatalog", () => {
     });
   });
 
+  test("lists Groundbox's Linux arm64 runners, priced per runner", () => {
+    const arm = runnerCatalog(BASE_BOOK, "groundbox").find((row) => row.platform === "arm");
+    expect(arm?.runners.map((runner) => [runner.label, runner.size, runner.usd])).toEqual([
+      ["groundbox-2vcpu-arm", { vcpus: 2, memoryGb: 8 }, 0.003],
+      ["groundbox-4vcpu-arm", { vcpus: 4, memoryGb: 16 }, 0.006],
+      ["groundbox-8vcpu-arm", { vcpus: 8, memoryGb: 32 }, 0.012],
+      ["groundbox-16vcpu-arm", { vcpus: 16, memoryGb: 64 }, 0.024],
+    ]);
+    const row = RUNNER_TABLE_ROWS.find((row) => row.id === "groundbox");
+    expect(row?.cells["arm-16"]).toMatchObject({ label: "groundbox-16vcpu-arm", usd: 0.024 });
+  });
+
   test("lists nothing for a provider without list prices", () => {
     expect(runnerCatalog(BASE_BOOK, "namespace")).toEqual([]);
   });

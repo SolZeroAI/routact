@@ -40,6 +40,8 @@ describe("hosted provider labels", () => {
     ["groundbox-macos", "groundbox"],
     ["groundbox-windows", "groundbox"],
     ["groundbox-windows-8vcpu", "groundbox"],
+    ["groundbox-arm", "groundbox"],
+    ["groundbox-8vcpu-arm", "groundbox"],
     ["ubuntu-latest", null],
     ["self-hosted", null],
   ])("%s belongs to %s", (label, id) => {

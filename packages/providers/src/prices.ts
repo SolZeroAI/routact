@@ -160,6 +160,10 @@ export const RATES = {
     "groundbox-windows-4vcpu": "runner",
     "groundbox-windows-8vcpu": "runner",
     "groundbox-windows-16vcpu": "runner",
+    "groundbox-2vcpu-arm": "runner",
+    "groundbox-4vcpu-arm": "runner",
+    "groundbox-8vcpu-arm": "runner",
+    "groundbox-16vcpu-arm": "runner",
   },
   checklane: { linux: "vcpu" },
   // Avrea's half-memory sizes (-4-vcpu-8gb, -8-vcpu-16gb) cost less per vCPU than the 4 GB-a-vCPU
@@ -367,6 +371,12 @@ export const BASE_PRICES: PriceRow[] = [
   { provider: "groundbox", rate: "groundbox-windows-4vcpu", usd: 0.014, from: "2026-12-01" },
   { provider: "groundbox", rate: "groundbox-windows-8vcpu", usd: 0.026, from: "2026-12-01" },
   { provider: "groundbox", rate: "groundbox-windows-16vcpu", usd: 0.049, from: "2026-12-01" },
+  // Groundbox Linux arm64, Ubuntu 24.04 on Google Axion: per minute 2vcpu (2/8) $0.003, 4vcpu
+  // (4/16) $0.006, 8vcpu (8/32) $0.012, 16vcpu (16/64) $0.024. https://groundbox.dev/docs/ci/arm64
+  { provider: "groundbox", rate: "groundbox-2vcpu-arm", usd: 0.003, from: "2026-11-30" },
+  { provider: "groundbox", rate: "groundbox-4vcpu-arm", usd: 0.006, from: "2026-11-30" },
+  { provider: "groundbox", rate: "groundbox-8vcpu-arm", usd: 0.012, from: "2026-11-30" },
+  { provider: "groundbox", rate: "groundbox-16vcpu-arm", usd: 0.024, from: "2026-11-30" },
   // Checklane: $0.001 per vCPU-minute at every size (2, 4, 8, 16 vCPU), billed per second.
   // https://checklane.sh/docs/billing
   { provider: "checklane", rate: "linux", usd: 0.001, from: "2026-11-29" },
@@ -631,8 +641,8 @@ function flamewillSize(label: string): RunnerSize | null {
   return [2, 4, 8, 16].includes(vcpus) ? { vcpus, memoryGb } : null;
 }
 
-// Groundbox's sizes, 4 GB a vCPU, on Linux and Windows. https://groundbox.dev/pricing and
-// https://groundbox.dev/windows-ci
+// Groundbox's sizes, 4 GB a vCPU, on Linux x64, Linux arm64 and Windows.
+// https://groundbox.dev/pricing, https://groundbox.dev/docs/ci/arm64 and https://groundbox.dev/windows-ci
 const GROUNDBOX_VCPUS = [2, 4, 8, 16];
 
 // Groundbox's one macOS size, a 12 vCPU M6 with 12 GB. https://groundbox.dev/macos-ci
@@ -640,12 +650,19 @@ const GROUNDBOX_MACOS: RunnerSize = { vcpus: 12, memoryGb: 12 };
 
 // The Groundbox rate a label asks for: `groundbox-4vcpu-ubuntu-2404` is groundbox-4vcpu, a bare
 // `groundbox-flex` is groundbox-flex-4vcpu, a bare `groundbox-windows` is groundbox-windows-4vcpu,
+// `groundbox-arm` is groundbox-4vcpu-arm, `groundbox-8vcpu-ubuntu-2404-arm` groundbox-8vcpu-arm,
 // and `groundbox-macos` is macos. Null for the auto size (`groundbox`, `groundbox-auto-<name>`),
 // which picks a size per job, so the label doesn't say.
 function groundboxRate(label: string): { rate: string; vcpus: number } | null {
   if (label === "groundbox-macos") return { rate: "macos", vcpus: GROUNDBOX_MACOS.vcpus };
   if (label === "groundbox-flex") return { rate: "groundbox-flex-4vcpu", vcpus: 4 };
   if (label === "groundbox-windows") return { rate: "groundbox-windows-4vcpu", vcpus: 4 };
+  if (label === "groundbox-arm") return { rate: "groundbox-4vcpu-arm", vcpus: 4 };
+  const arm = /^groundbox-(\d+)vcpu(?:-ubuntu-2404)?-arm$/.exec(label);
+  if (arm) {
+    const vcpus = Number(arm[1]);
+    return GROUNDBOX_VCPUS.includes(vcpus) ? { rate: `groundbox-${vcpus}vcpu-arm`, vcpus } : null;
+  }
   const windows = /^groundbox-windows-(\d+)vcpu$/.exec(label);
   if (windows) {
     const vcpus = Number(windows[1]);

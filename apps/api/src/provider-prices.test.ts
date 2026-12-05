@@ -46,6 +46,10 @@ describe("list prices", () => {
     ["groundbox", "groundbox-windows-2vcpu", 0.007],
     ["groundbox", "groundbox-windows-8vcpu", 0.026],
     ["groundbox", "groundbox-windows-16vcpu", 0.049],
+    ["groundbox", "groundbox-arm", 0.006],
+    ["groundbox", "groundbox-2vcpu-arm", 0.003],
+    ["groundbox", "groundbox-8vcpu-ubuntu-2404-arm", 0.012],
+    ["groundbox", "groundbox-16vcpu-arm", 0.024],
   ] as const)("%s %s costs $%d a minute", (provider, label, usd) => {
     expect(rate(provider, label)).toBeCloseTo(usd, 6);
   });

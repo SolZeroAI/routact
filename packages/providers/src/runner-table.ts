@@ -119,7 +119,7 @@ const RUNNERS: Partial<Record<ProviderId, RunnerOf>> = {
   groundbox: (platform, n) =>
     ({
       linux: sized(`groundbox-${n}vcpu`, n),
-      arm: null,
+      arm: sized(`groundbox-${n}vcpu-arm`, n),
       windows: sized(`groundbox-windows-${n}vcpu`, n),
       macos: sized("groundbox-macos", 12),
     })[platform],
