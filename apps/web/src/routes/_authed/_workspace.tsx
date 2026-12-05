@@ -33,6 +33,7 @@ import {
   ServerIcon,
   SettingsIcon,
   SlidersHorizontalIcon,
+  StoreIcon,
   TagIcon,
   UsersIcon,
   WaypointsIcon,
@@ -60,7 +61,7 @@ import { setWorkspace } from "@/lib/analytics";
 import { authDisabled } from "@/lib/auth-client";
 import { loadFlags } from "@/lib/flags";
 import { isGitHubOutcome } from "@/lib/github";
-import { loadProviderCatalog } from "@/lib/provider-catalog";
+import { loadProviderCatalog, providerInfo } from "@/lib/provider-catalog";
 import { isOperator } from "@/lib/roles";
 import { textParam } from "@/lib/search-params";
 import { rangeOrDaysParam, type TimeRange, timeRangeParam } from "@/lib/time-range";
@@ -94,6 +95,7 @@ const devWorkspace: CurrentWorkspace = {
   },
   role: "owner",
   installations: [],
+  provider: null,
 };
 
 // Pathless layout for pages that act on a workspace. Sends users without one to /welcome (installing
@@ -283,7 +285,7 @@ function WorkspaceLayout() {
             <SettingsNav workspace={current.workspace} />
           ) : (
             <>
-              <PageNav showAdmin={showAdmin} />
+              <PageNav showAdmin={showAdmin} provider={current.provider} />
               <SidebarFoot inMenu />
             </>
           )}
@@ -305,7 +307,7 @@ function WorkspaceLayout() {
                 onSwitching={setSwitching}
               />
             </SectionBoundary>
-            <PageNav showAdmin={showAdmin} collapsed={collapsed} />
+            <PageNav showAdmin={showAdmin} provider={current.provider} collapsed={collapsed} />
             <SidebarFoot collapsed={collapsed} />
             <SidebarToggle collapsed={collapsed} onToggle={toggle} />
           </TooltipProvider>
@@ -371,7 +373,16 @@ function MobileMenu({ children }: { children: ReactNode }) {
 }
 
 /** Every page of the dashboard, in its groups. Admin pages show to operators only. */
-function PageNav({ showAdmin, collapsed = false }: { showAdmin: boolean; collapsed?: boolean }) {
+function PageNav({
+  showAdmin,
+  provider,
+  collapsed = false,
+}: {
+  showAdmin: boolean;
+  /** The runner provider this workspace speaks for, whose listing it manages on /provider. */
+  provider: string | null;
+  collapsed?: boolean;
+}) {
   return (
     <>
       <nav className="flex flex-col gap-0.5 px-1 group-data-[collapsed]/sidebar:px-0">
@@ -386,6 +397,16 @@ function PageNav({ showAdmin, collapsed = false }: { showAdmin: boolean; collaps
           ))}
         </NavGroup>
       </nav>
+      {provider && (
+        <nav aria-label="Provider" className="px-1 group-data-[collapsed]/sidebar:px-0">
+          <NavGroup label="Provider">
+            <NavLink
+              item={{ to: "/provider", label: providerInfo(provider).name, icon: StoreIcon }}
+              collapsed={collapsed}
+            />
+          </NavGroup>
+        </nav>
+      )}
       {showAdmin && <AdminNav collapsed={collapsed} />}
     </>
   );

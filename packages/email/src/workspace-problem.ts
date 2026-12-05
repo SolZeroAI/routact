@@ -2,12 +2,13 @@ import { escapeHtml, renderEmailCard, type RenderedEmail, withUnsubscribe } from
 
 /**
  * Something in a workspace that needs one of its owners or admins (apps/api/src/alerts): an
- * integration that stopped working, a runner that's offline, low on disk, removed on GitHub or
+ * integration that stopped working (including a provider's own price file that can't be read), a runner that's offline, low on disk, removed on GitHub or
  * failing jobs in setup, or jobs that couldn't be routed.
  */
 export type WorkspaceProblem =
   | { kind: "app-suspended"; account: string; settingsUrl: string }
   | { kind: "provider-token"; providerName: string }
+  | { kind: "price-file"; providerName: string; error: string }
   | { kind: "telemetry-paused" }
   | { kind: "log-bucket-paused" }
   | ({ kind: "github-minutes-unread" } & UnreadGitHubMinutes)
@@ -170,6 +171,13 @@ function copy(ctx: WorkspaceProblem & { workspace: string; dashboardUrl: string;
         body: `${ctx.providerName} refused the API token saved for this workspace, so its usage stopped syncing. Add a new token to pick up where it left off.`,
         url: page(ctx, "/settings/providers"),
         label: "Update the token",
+      };
+    case "price-file":
+      return {
+        title: `${ctx.providerName}'s price file can't be read`,
+        body: `The daily price check couldn't read ${ctx.providerName}'s price file: ${ctx.error}. Prices stay as they were until it reads again. Fix the file, then press Check now on the Provider page.`,
+        url: page(ctx, "/provider"),
+        label: "Open the Provider page",
       };
     case "telemetry-paused":
       return {

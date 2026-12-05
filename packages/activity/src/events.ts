@@ -433,6 +433,16 @@ export const ActivityEvent = z.discriminatedUnion("type", [
       name: z.string(),
     }),
   }),
+  // An owner or admin of a provider's own workspace changed its listing on the Provider page: its
+  // text and links, its price file (set or removed), or took it off the Providers page.
+  z.object({
+    type: z.literal("settings.provider_listing"),
+    data: z.object({
+      ...changeData,
+      provider: z.string(),
+      change: z.enum(["listing", "price_file", "price_file_removed", "hidden"]),
+    }),
+  }),
   // Someone left the workspace (`left`): their GitHub sign-in can no longer see its installation
   // (#317). Actor: them. Older rows may also be an owner or admin removing them (`left: false`).
   z.object({

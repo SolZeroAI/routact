@@ -1,6 +1,7 @@
 /**
  * Workspace integrations that stopped working and need someone in the workspace to fix them: the
- * App paused (suspended) on GitHub, a provider rejecting its API token, a telemetry export or log
+ * App paused (suspended) on GitHub, a provider rejecting its API token, a provider's own price file
+ * that can't be read (to the provider's workspace), a telemetry export or log
  * bucket that paused after days of failed sends, or GitHub minutes that can't be read while a
  * GitHub step has a minutes limit. Unreadable minutes alone aren't one: GitHub already asks owners
  * to accept new permissions and the dashboard shows what's missing. With a limit, though, the
@@ -19,7 +20,7 @@ import {
   type WorkspaceProblem,
 } from "@relayrunner/email";
 import { providerName } from "@relayrunner/providers";
-import { type Db, schema } from "../db/index.ts";
+import { type Db, isMissingTable, schema } from "../db/index.ts";
 import type { Env } from "../env.ts";
 import { installationSettingsUrl } from "../github/github.ts";
 import { workspacesLimitingGitHubMinutes } from "../routing/runner-orders.ts";
@@ -36,7 +37,7 @@ const w = schema.workspace;
 
 /** Every problem open now, by its health issue key. */
 export async function findIntegrationProblems(db: Db): Promise<IntegrationProblem[]> {
-  const [suspended, providers, exports, buckets, unread] = await Promise.all([
+  const [suspended, providers, exports, buckets, unread, priceFiles] = await Promise.all([
     db
       .select({
         workspaceId: w.id,
@@ -63,6 +64,7 @@ export async function findIntegrationProblems(db: Db): Promise<IntegrationProble
       .from(schema.logBucket)
       .where(isNotNull(schema.logBucket.pausedAt)),
     unreadGitHubMinutes(db),
+    unreadPriceFiles(db),
   ]);
   return [
     ...suspended.map(({ workspaceId, ...installation }) => ({
@@ -79,6 +81,14 @@ export async function findIntegrationProblems(db: Db): Promise<IntegrationProble
       kind: "provider-token" as const,
       providerName: providerName(provider),
       summary: `${providerName(provider)} rejected its API token`,
+    })),
+    ...priceFiles.map(({ workspaceId, provider, error }) => ({
+      key: `integration:price-file:${workspaceId}:${provider}`,
+      workspaceId,
+      kind: "price-file" as const,
+      providerName: providerName(provider),
+      error,
+      summary: `${providerName(provider)}'s price file can't be read: ${error}`,
     })),
     ...exports.map(({ workspaceId }) => ({
       key: `integration:telemetry-paused:${workspaceId}`,
@@ -100,6 +110,29 @@ export async function findIntegrationProblems(db: Db): Promise<IntegrationProble
       summary: `the GitHub minutes limit is off: ${account.account}'s minutes can't be read (${account.reason})`,
     })),
   ];
+}
+
+/**
+ * Providers whose own price file the last price check couldn't read, with the workspace that speaks
+ * for them (provider_workspace). A page RelayRunner reads for a provider isn't theirs to fix.
+ */
+async function unreadPriceFiles(db: Db) {
+  const check = schema.priceCheck;
+  const link = schema.providerWorkspace;
+  try {
+    const rows = await db
+      .select({ workspaceId: link.workspaceId, provider: link.provider, error: check.error })
+      .from(link)
+      .innerJoin(check, eq(check.provider, link.provider))
+      .innerJoin(schema.provider, eq(schema.provider.id, link.provider))
+      .where(and(isNotNull(check.error), isNotNull(schema.provider.priceUrl)));
+    // The query keeps only rows with an error.
+    return rows.map((row) => ({ ...row, error: row.error! }));
+  } catch (error) {
+    // Before provider_workspace's migration, no workspace speaks for a provider.
+    if (isMissingTable(error)) return [];
+    throw error;
+  }
 }
 
 /**

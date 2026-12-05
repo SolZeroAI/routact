@@ -1691,6 +1691,21 @@ export const provider = sqliteTable("provider", {
     .$onUpdate(() => new Date()),
 });
 
+// The workspace that speaks for a provider: its own GitHub organization's. An operator links them
+// in Admin › Providers; that workspace's owners and admins then edit the provider's listing and
+// price file on its Provider page, and get told when the file can't be read.
+export const providerWorkspace = sqliteTable("provider_workspace", {
+  provider: text("provider").primaryKey(),
+  workspaceId: text("workspace_id")
+    .notNull()
+    .unique()
+    .references(() => workspace.id, { onDelete: "cascade" }),
+  linkedBy: text("linked_by").notNull(),
+  linkedAt: integer("linked_at", { mode: "timestamp_ms" })
+    .notNull()
+    .$defaultFn(() => new Date()),
+});
+
 // Emails a person turned off, one row per type (src/notifications.ts lists the types). No row
 // means the email is on. Emails that keep an account safe, like a machine taken over, always send.
 export const notificationSetting = sqliteTable(

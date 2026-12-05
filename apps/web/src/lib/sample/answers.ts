@@ -83,6 +83,17 @@ const ACME_ENTERPRISE = {
 
 const ANSWERS: [RegExp, Answer][] = [
   [
+    /^\/provider-account$/,
+    () => {
+      const provider = BASE_CATALOG.find((p) => p.id === "groundbox")!;
+      return {
+        provider: { ...provider, priceUrl: "https://groundbox.dev/.well-known/runner-prices.json" },
+        check: { checkedAt: new Date(Date.now() - 3 * 3_600_000).toISOString(), error: null },
+        waiting: [],
+      };
+    },
+  ],
+  [
     /^\/me\/deletion$/,
     () => ({
       deleted: [{ id: "sample-personal", name: "ada" }],

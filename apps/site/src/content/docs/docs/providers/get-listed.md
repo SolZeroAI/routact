@@ -21,6 +21,7 @@ Send these to [feedback@relayrunner.app](mailto:feedback@relayrunner.app). A mai
 - Its logo as an SVG.
 - Whether it runs public repos' jobs and personal accounts' jobs, so routing skips it where it would refuse a job.
 - Its runner sizes and list prices.
+- Your GitHub organization, with the RelayRunner App installed on at least one repository. Its workspace gets a page where your team edits the listing and price file.
 - If it has an API that reports usage per job with a read-only token, say so. People can then connect their account and see what their jobs actually cost, alongside the estimates.
 
 ## Or open a pull request

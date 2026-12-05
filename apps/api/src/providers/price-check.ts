@@ -128,38 +128,52 @@ function priceSources(files: { id: string; priceUrl?: string }[]): PriceSource[]
   return [...fromFiles, ...PRICE_SOURCES.filter((source) => !withFile.has(source.provider))];
 }
 
-/** Checks every price page, saves what changed, and emails operators about anything new. */
+/**
+ * Checks every price page, or only `only`'s (a provider pressing Check now on its Provider page),
+ * saves what changed, and emails operators about anything new.
+ */
 export async function checkPrices(
   env: Env,
   now = new Date(),
   fetcher: typeof fetch = fetch,
+  only?: string,
 ): Promise<PriceCheckResult[]> {
   const db = createDb(env.DB);
   const [book, earlier, lastChecks, catalog] = await Promise.all([
     readPriceBook(db),
-    db.select().from(schema.priceFinding),
-    db.select().from(schema.priceCheck),
+    db
+      .select()
+      .from(schema.priceFinding)
+      .where(only ? eq(schema.priceFinding.provider, only) : undefined),
+    db
+      .select()
+      .from(schema.priceCheck)
+      .where(only ? eq(schema.priceCheck.provider, only) : undefined),
     loadCatalog(db),
   ]);
   const today = dayOf(now);
 
   const results = await Promise.all(
-    priceSources(catalog).map(async (source): Promise<PriceCheckResult> => {
-      const { provider } = source;
-      try {
-        const prices = await read(source, fetcher);
-        const result: PriceCheckResult = { provider, error: null, found: [], applied: [] };
-        for (const change of newFindings(source, prices, book, earlier, now)) {
-          const auto = source.fromProvider && autoApplies(change, today);
-          (auto ? result.applied : result.found).push(change.finding);
+    priceSources(catalog)
+      .filter((source) => !only || source.provider === only)
+      .map(async (source): Promise<PriceCheckResult> => {
+        const { provider } = source;
+        try {
+          const prices = await read(source, fetcher);
+          const result: PriceCheckResult = { provider, error: null, found: [], applied: [] };
+          for (const change of newFindings(source, prices, book, earlier, now)) {
+            const auto = source.fromProvider && autoApplies(change, today);
+            (auto ? result.applied : result.found).push(change.finding);
+          }
+          return result;
+        } catch (error) {
+          return { provider, error: errorMessage(error), found: [], applied: [] };
         }
-        return result;
-      } catch (error) {
-        return { provider, error: errorMessage(error), found: [], applied: [] };
-      }
-    }),
+      }),
   );
 
+  // A provider with neither a price file nor a page to read has nothing to check.
+  if (!results.length) return [];
   const found = results.flatMap((result) => result.found);
   const applied = results.flatMap((result) => result.applied);
   const [first, ...rest] = [

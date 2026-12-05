@@ -30,6 +30,8 @@ export type CurrentWorkspace = {
    */
   ownerPending?: boolean;
   installations: Installation[];
+  /** The runner provider this workspace speaks for, which gives it a Provider page. */
+  provider: string | null;
 };
 
 export function getCurrentWorkspace() {

@@ -26,6 +26,7 @@ import { runnerAlerts } from "./runner-issues.ts";
 const PROBLEM_TYPES = {
   "app-suspended": "integration-problem",
   "provider-token": "integration-problem",
+  "price-file": "integration-problem",
   "telemetry-paused": "integration-problem",
   "log-bucket-paused": "integration-problem",
   "github-minutes-unread": "integration-problem",

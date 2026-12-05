@@ -113,6 +113,16 @@ export const ERRORS = {
     status: 409,
     message: "Another provider, or GitHub's own runners, already use labels like that.",
   },
+  PROVIDER_NOT_LINKED: {
+    status: 404,
+    message:
+      "This workspace doesn't manage a provider listing. Email feedback@relayrunner.app to link one.",
+  },
+  PROVIDER_WORKSPACE_TAKEN: {
+    status: 409,
+    message: "That workspace already manages another provider.",
+  },
+  WORKSPACE_UNKNOWN: { status: 404, message: "There's no workspace with that slug." },
   PROVIDER_NOT_CONNECTED: { status: 404, message: "That provider isn't connected." },
   PROVIDER_SIGN_IN_UNAVAILABLE: {
     status: 404,

@@ -52,6 +52,7 @@ import {
 } from "../routing/auto-jobs.ts";
 import { log } from "../log.ts";
 import { workspaceEnterprises } from "../github/enterprise.ts";
+import { linkedProvider } from "../providers/provider-listing.ts";
 
 // Any member of the workspace in the path. Someone outside it gets a 404, so ids don't leak.
 // An agent token (agent-auth.ts) only reaches the workspaces it was granted, and changes one only
@@ -78,11 +79,15 @@ const requireMember = createMiddleware<AppEnv>(async (c, next) => {
 export const workspaceRoutes = new Hono<AppEnv>()
   .get("/current", requireUser, requireWorkspace, async (c) => {
     const { workspace, role, db } = c.var;
-    const installations = await db
-      .select()
-      .from(schema.githubInstallation)
-      .where(eq(schema.githubInstallation.id, workspace.installationId))
-      .orderBy(asc(schema.githubInstallation.accountLogin));
+    const [installations, provider] = await Promise.all([
+      db
+        .select()
+        .from(schema.githubInstallation)
+        .where(eq(schema.githubInstallation.id, workspace.installationId))
+        .orderBy(asc(schema.githubInstallation.accountLogin)),
+      // The runner provider this workspace speaks for, which gives it a Provider page.
+      linkedProvider(db, workspace.id),
+    ]);
     const { runnerOrder: _, ...rest } = workspace;
     // Right after installing on an org, the Setup URL usually lands before GitHub's
     // `installation.created` webhook, which is what names the installer as owner (#317). Until it
@@ -94,6 +99,7 @@ export const workspaceRoutes = new Hono<AppEnv>()
       workspace: rest,
       role,
       ownerPending,
+      provider,
       installations: installations.map(present),
     });
   })
