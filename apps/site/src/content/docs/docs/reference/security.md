@@ -47,7 +47,13 @@ Removing a machine in the dashboard revokes its token straight away.
 
 ## The GitHub App
 
-The App can't read your code, apart from `relayrunner.yml`, and never receives secrets. It reads a job's log only to show you why a failed job failed, or to send it to your own endpoint or bucket when you turn on [job logs](/docs/dashboard/telemetry#job-logs) or a [log archive](/docs/dashboard/telemetry#log-archive), and never stores it. See [GitHub App](/docs/reference/github-app) for every permission and why.
+The App can't read your code, apart from `relayrunner.yml`. It reads a job's log only to show you why a failed job failed, or to send it to your own endpoint or bucket when you turn on [job logs](/docs/dashboard/telemetry#job-logs) or a [log archive](/docs/dashboard/telemetry#log-archive), and never stores it. See [GitHub App](/docs/reference/github-app) for every permission and why.
+
+## Relay jobs
+
+RelayRunner answers a relay job the way a runner would, so GitHub hands it that job's `GITHUB_TOKEN`. From relay.yml 1.2.1, which `@v1` follows, the relay job sets `permissions: {}` and `cache-mode: none`: its token has no scopes and can't read or write your Actions cache. RelayRunner uses only the job's runtime token, to report the pick and the job's log.
+
+When a hosted provider never picks up a job routed to it, RelayRunner claims that job on the provider's label and fails it with the reason, so the relay can pick again. GitHub sends a claimed job its secrets and token, so RelayRunner receives them for that job. It doesn't run the job's steps, and doesn't store the secrets or token.
 
 ## Report a vulnerability
 
