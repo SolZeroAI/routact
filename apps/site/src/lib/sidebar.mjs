@@ -50,6 +50,7 @@ export const SIDEBAR = [
       { label: "All guides", link: "/docs/guides" },
       "docs/guides/self-hosted-fallback",
       "docs/guides/waiting-for-runner",
+      "docs/guides/private-repo-routing",
       "docs/guides/spend-controls",
       "docs/guides/laptop-ci",
       "docs/guides/mac-builds",
