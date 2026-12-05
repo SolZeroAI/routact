@@ -22,8 +22,8 @@ import {
 import { providerOfEnvironment } from "@relayrunner/providers";
 import { sql } from "drizzle-orm";
 import { type Db, schema } from "../db/index.ts";
-import { loadPriceBook } from "../providers/prices.ts";
-import { isCatalogProvider } from "../providers/provider-catalog.ts";
+import { loadPriceBook } from "../providers/prices/prices.ts";
+import { isCatalogProvider } from "../providers/catalog/provider-catalog.ts";
 import { DAY_MS, RAW_RETENTION_DAYS } from "../time.ts";
 import { environmentFor, MACHINE, nameMachines } from "./environments.ts";
 import { BILLED_MINUTES, windowWhere } from "./job-sql.ts";

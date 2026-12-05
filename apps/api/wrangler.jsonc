@@ -133,7 +133,7 @@
     { "stream": "d58e74a7d6f24aaa9256afb55c475eab", "binding": "CI_RUNS_ARCHIVE" },
   ],
   // Hourly dead-letter growth check (src/ingest/dead-letter-alert.ts), and the 15-minute Actions usage
-  // poll (src/providers/actions-billing.ts) plus the relay sweep (src/routing/pick-sweep.ts), the daily price
+  // poll (src/providers/minutes/actions-billing.ts) plus the relay sweep (src/routing/pick-sweep.ts), the daily price
   // check, and the operator digests at 13:00 UTC, 8 AM US Eastern in winter and 9 AM in summer
   // (src/operator/operator-digest.ts). src/index.ts tells them apart by the cron string.
   "triggers": { "crons": ["0 * * * *", "*/15 * * * *", "30 6 * * *", "0 13 * * *"] },
@@ -161,7 +161,7 @@
       "store_id": "eac3493b9fef4234a832f5f3fdcc8a41",
       "secret_name": "GITHUB_SPEND_APP_PRIVATE_KEY",
     },
-    // Encrypts the read-only provider tokens workspaces paste (src/providers/provider-tokens.ts): 32 random
+    // Encrypts the read-only provider tokens workspaces paste (src/providers/connections/provider-tokens.ts): 32 random
     // bytes, base64. Create it once with
     //   cf secrets-store secrets create eac3493b9fef4234a832f5f3fdcc8a41 \
     //     --body "$(jq -n --arg v "$(openssl rand -base64 32)" '[{name: "PROVIDER_TOKEN_KEY", value: $v, scopes: ["workers"]}]')"
@@ -170,7 +170,7 @@
       "store_id": "eac3493b9fef4234a832f5f3fdcc8a41",
       "secret_name": "PROVIDER_TOKEN_KEY",
     },
-    // The Boat OAuth app's client secret (src/providers/boat-oauth.ts). Its client id is
+    // The Boat OAuth app's client secret (src/providers/connections/boat-oauth.ts). Its client id is
     // BOAT_OAUTH_CLIENT_ID in vars. Create it once with
     //   cf secrets-store secrets create eac3493b9fef4234a832f5f3fdcc8a41 \
     //     --body "$(jq -n --arg v "<secret>" '[{name: "BOAT_OAUTH_CLIENT_SECRET", value: $v, scopes: ["workers"]}]')"

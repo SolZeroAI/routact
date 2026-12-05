@@ -52,7 +52,7 @@ import {
 } from "../github/actions-api.ts";
 import { appInstallationToken } from "../github/github-app.ts";
 import { repoDefaultBranch } from "../github/repos-api.ts";
-import { loadPriceBook } from "../providers/prices.ts";
+import { loadPriceBook } from "../providers/prices/prices.ts";
 import { hostedRunner } from "../ingest/runner-waits.ts";
 const DAY_MS = 24 * 60 * 60 * 1000;
 import type { JobContext } from "../routing/routing.ts";

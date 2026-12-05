@@ -11,7 +11,7 @@ import { and, eq, gte, isNull, lt, sql } from "drizzle-orm";
 import { type Db, schema } from "../db/index.ts";
 import { createCheckRun } from "../github/repos-api.ts";
 import { workspaceIdForInstallation } from "../github/installations.ts";
-import { loadPriceBook } from "../providers/prices.ts";
+import { loadPriceBook } from "../providers/prices/prices.ts";
 import { type Window, windowDays } from "../reports/report-window.ts";
 
 const table = schema.activityEvent;

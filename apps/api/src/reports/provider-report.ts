@@ -30,8 +30,8 @@ import {
 import { type SQL, sql } from "drizzle-orm";
 import { type Db, schema } from "../db/index.ts";
 import { cachedPrior } from "../report-cache.ts";
-import { loadPriceBook } from "../providers/prices.ts";
-import { isCatalogProvider } from "../providers/provider-catalog.ts";
+import { loadPriceBook } from "../providers/prices/prices.ts";
+import { isCatalogProvider } from "../providers/catalog/provider-catalog.ts";
 import {
   type Buckets,
   bucketStarts,

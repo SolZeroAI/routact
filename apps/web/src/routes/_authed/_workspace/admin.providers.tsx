@@ -48,7 +48,7 @@ import { setProviderCatalog } from "@/lib/provider-catalog";
 import { cn } from "@/lib/utils";
 
 // Operator admin, behind Cloudflare Access and an operator session
-// (apps/api/src/routes/admin-providers.ts).
+// (apps/api/src/providers/routes/admin-providers.ts).
 export const Route = createFileRoute("/_authed/_workspace/admin/providers")({
   loader: async () => {
     const data = await listProviders();

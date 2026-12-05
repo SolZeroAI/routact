@@ -30,7 +30,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { type Db, schema } from "../db/index.ts";
 import { EVALUABLE_PROVIDERS, jobRate, median } from "./evaluations.ts";
 import { type Environment, FEW_RUNS } from "./job-times.ts";
-import { loadPriceBook } from "../providers/prices.ts";
+import { loadPriceBook } from "../providers/prices/prices.ts";
 import { type Window, windowDays } from "./report-window.ts";
 
 const timing = schema.jobTiming;

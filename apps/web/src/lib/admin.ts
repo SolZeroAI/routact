@@ -167,7 +167,7 @@ export function removePrice(id: string) {
   return api<{ ok: true }>(`/admin/prices/${encodeURIComponent(id)}`, { method: "DELETE" });
 }
 
-/** What an operator saves for a provider (apps/api/src/routes/admin-providers.ts). */
+/** What an operator saves for a provider (apps/api/src/providers/routes/admin-providers.ts). */
 export type ProviderFields = {
   name: string;
   summary: string;

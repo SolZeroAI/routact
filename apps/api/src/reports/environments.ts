@@ -5,9 +5,9 @@ import { and, inArray } from "drizzle-orm";
 import { runnerSize } from "@relayrunner/providers";
 import { INSTANCE, usesContainerRunner } from "../routing/container-runner.ts";
 import { type Db, schema } from "../db/index.ts";
-import { cloudProviderFor, isGitHubHostedLabel } from "../providers/cloud-providers.ts";
+import { cloudProviderFor, isGitHubHostedLabel } from "../providers/catalog/cloud-providers.ts";
 import { inWorkspace as machineInWorkspace } from "../machines/machines.ts";
-import { currentProviders } from "../providers/provider-catalog.ts";
+import { currentProviders } from "../providers/catalog/provider-catalog.ts";
 import { asksForSelfHosted } from "../routing/routing.ts";
 import { GITHUB_HOSTED_GROUP, RUNNER_LABELS, runnerClass } from "./runner-rates.ts";
 

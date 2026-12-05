@@ -1,4 +1,4 @@
-import { pollActionsUsage } from "./providers/actions-billing.ts";
+import { pollActionsUsage } from "./providers/minutes/actions-billing.ts";
 import { syncAppInstallations } from "./github/enterprise.ts";
 import { syncSpendInstallations } from "./github/spend-app.ts";
 import { app } from "./app.ts";
@@ -7,13 +7,13 @@ import { checkDeadLetterGrowth } from "./ingest/dead-letter-alert.ts";
 import { createDb, type Db } from "./db/index.ts";
 import type { Env } from "./env.ts";
 import { purgeOldJobTimings } from "./ingest/job-timings.ts";
-import { loadCatalog } from "./providers/provider-catalog.ts";
+import { loadCatalog } from "./providers/catalog/provider-catalog.ts";
 import { sendOperatorDigests } from "./operator/operator-digest.ts";
 import { enqueueWeeklyDigests } from "./reports/weekly-digest.ts";
 import { handleOperatorPingBatch, sendOperatorPings } from "./operator/operator-pings.ts";
 import { OPERATOR_PINGS_QUEUE, type OperatorPingMessage } from "./operator/ping-queue.ts";
 import { sendProductEvents } from "./operator/product-events.ts";
-import { checkPrices } from "./providers/price-check.ts";
+import { checkPrices } from "./providers/prices/price-check.ts";
 import { purgeExpiredAiAnswers, purgeOldActivity } from "./ingest/retention.ts";
 import { purgeOldWorkflowRuns } from "./reports/runs.ts";
 import { releasesToken, syncRunnerReleases } from "./machines/runner-releases.ts";
@@ -25,7 +25,10 @@ import { alertWorkspaces } from "./alerts/workspace-alerts.ts";
 import { sweepPicks } from "./routing/pick-sweep.ts";
 import { enqueueSignalRollups } from "./reports/signals.ts";
 import { sweepProviderHealth } from "./routing/provider-health.ts";
-import { purgeOldProviderUsage, syncProviderConnections } from "./providers/provider-sync.ts";
+import {
+  purgeOldProviderUsage,
+  syncProviderConnections,
+} from "./providers/connections/provider-sync.ts";
 import { handleInstallationTaskBatch } from "./github/installation-tasks.ts";
 import { INSTALLATION_TASK_QUEUE, type InstallationTask } from "./github/installation-queue.ts";
 import {
@@ -96,10 +99,10 @@ export default {
   // webhook dead letters pile up, drop job timings, workflow runs and Activity rows past retention, reconcile
   // which orgs installed the Spend App (src/github/spend-app.ts) and which enterprises installed the App
   // (src/github/enterprise.ts), and queue a sync of each connected
-  // provider account and drop its old usage (src/providers/provider-sync.ts), drop expired cached AI
+  // provider account and drop its old usage (src/providers/connections/provider-sync.ts), drop expired cached AI
   // answers (src/ingest/retention.ts), and queue each installation's
   // signals (src/reports/signals.ts), and save new actions/runner releases (src/machines/runner-releases.ts). Daily: check providers' price pages
-  // (src/providers/price-check.ts), post the operator digests to Slack (src/operator/operator-digest.ts),
+  // (src/providers/prices/price-check.ts), post the operator digests to Slack (src/operator/operator-digest.ts),
   // and on Mondays queue each workspace's weekly CI digest email (src/reports/weekly-digest.ts).
   async scheduled(controller, env) {
     const at = new Date(controller.scheduledTime);

@@ -10,7 +10,7 @@ function waitRunner(labels: string[], runnerGroupName: string | null) {
   const runner = hostedRunner(labels, runnerGroupName);
   return runner && waitKey(runner);
 }
-import { accountSpend, monthOf, workspaceSpend } from "../providers/provider-spend.ts";
+import { accountSpend, monthOf, workspaceSpend } from "../providers/prices/provider-spend.ts";
 import { BASE_BOOK, listRate } from "@relayrunner/providers";
 import * as testing from "../testing.ts";
 

@@ -754,7 +754,7 @@ export const runnerWaitDay = sqliteTable(
 );
 
 // What each GitHub account spent on each priced hosted provider per UTC calendar month, at list
-// prices, counted once when job_timing first records a job finished (src/providers/provider-spend.ts). A
+// prices, counted once when job_timing first records a job finished (src/providers/prices/provider-spend.ts). A
 // hosted step with a spend limit reads its row when it's reached, so the check is one key lookup.
 // Months that start before JOB_TIMING_RETENTION_DAYS are purged hourly.
 export const providerSpendMonth = sqliteTable(
@@ -1215,7 +1215,7 @@ export const routeDecision = sqliteTable(
 );
 
 // GitHub Actions usage this billing cycle from each org's billing usage report (#116,
-// src/providers/actions-billing.ts): one row per installation, cycle, repo and SKU, summed over the cycle's
+// src/providers/minutes/actions-billing.ts): one row per installation, cycle, repo and SKU, summed over the cycle's
 // days and replaced on every poll. Keyed by installation, never workspace, because each GitHub
 // account has its own included quota.
 export const actionsUsage = sqliteTable(
@@ -1251,7 +1251,7 @@ export const actionsUsage = sqliteTable(
 
 // Each UTC day's private-repo Actions minutes this cycle (Linux 2-core quota minutes), so the
 // dashboard can project when an account's included minutes run out at its recent pace
-// (src/providers/minutes-projection.ts). Every poll replaces the installation's rows, so only the
+// (src/providers/minutes/minutes-projection.ts). Every poll replaces the installation's rows, so only the
 // current cycle is kept.
 export const actionsUsageDay = sqliteTable(
   "actions_usage_day",
@@ -1626,7 +1626,7 @@ export const providerPrice = sqliteTable(
   ],
 );
 
-/** The daily price check's last run per provider's price page (apps/api/src/providers/price-check.ts). */
+/** The daily price check's last run per provider's price page (apps/api/src/providers/prices/price-check.ts). */
 export const priceCheck = sqliteTable("price_check", {
   provider: text("provider").primaryKey(),
   checkedAt: integer("checked_at", { mode: "timestamp_ms" }).notNull(),
@@ -1660,7 +1660,7 @@ export const runnerRelease = sqliteTable("runner_release", {
 });
 
 /**
- * Providers as operators saved them in the admin (apps/api/src/routes/admin-providers.ts), on top of
+ * Providers as operators saved them in the admin (apps/api/src/providers/routes/admin-providers.ts), on top of
  * the code list in @relayrunner/providers (see its catalog.ts). A row for a provider in code
  * replaces its text and links; a row with a new id adds a provider, matched by its label prefixes.
  * Deleting a row puts a provider in code back as it was, or removes an added one.
@@ -1744,9 +1744,9 @@ export const notificationWorkspaceSetting = sqliteTable(
 );
 
 // A third-party runner provider account a workspace connected for real usage and billing
-// (src/provider-billing): the read-only API token its owner or an admin pasted, encrypted with
-// PROVIDER_TOKEN_KEY (src/providers/provider-tokens.ts). The token is never sent back; the dashboard sees
-// only its last four characters. The hourly cron syncs each connection (src/providers/provider-sync.ts).
+// (src/providers/connections/billing): the read-only API token its owner or an admin pasted, encrypted with
+// PROVIDER_TOKEN_KEY (src/providers/connections/provider-tokens.ts). The token is never sent back; the dashboard sees
+// only its last four characters. The hourly cron syncs each connection (src/providers/connections/provider-sync.ts).
 export const providerConnection = sqliteTable(
   "provider_connection",
   {
@@ -1835,7 +1835,7 @@ export const providerDailyUsage = sqliteTable(
 
 // Where a workspace sends its CI traces (Settings → Telemetry, src/telemetry): each finished run
 // and job as OpenTelemetry spans, POSTed to `endpoint` as OTLP/HTTP JSON. The header values (API
-// keys) are one JSON object, encrypted like provider tokens (src/providers/provider-tokens.ts) and never sent
+// keys) are one JSON object, encrypted like provider tokens (src/providers/connections/provider-tokens.ts) and never sent
 // back; the dashboard sees each header's name and last four characters. One per workspace.
 // How a telemetry export or log bucket is doing, and which jobs' logs it takes. Both tables have
 // these, so src/telemetry/otlp.ts records sends the same way for either.

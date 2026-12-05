@@ -1,6 +1,6 @@
 // Providers a workspace can connect with a read-only API token, so RelayRunner reads what they
 // actually billed instead of estimating it from job times. The API's adapters
-// (apps/api/src/provider-billing) and the dashboard's Settings → Providers page share this list.
+// (apps/api/src/providers/connections/billing) and the dashboard's Settings → Providers page share this list.
 
 import type { ProviderId } from "./index.ts";
 

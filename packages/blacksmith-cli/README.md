@@ -11,13 +11,13 @@ The API's `BlacksmithSyncer` Durable Object (one per workspace) starts this cont
 3. Runs `blacksmith usage` for the window, one row per day, and pages through `blacksmith jobs list` back to the window's start.
 4. Deletes the home directory, and answers with Blacksmith's JSON unparsed.
 
-The API's adapter (`apps/api/src/provider-billing/blacksmith.ts`) reads that JSON.
+The API's adapter (`apps/api/src/providers/connections/billing/blacksmith.ts`) reads that JSON.
 
 ## Rules
 
 - Only the read commands in `src/commands.ts` ever run, whatever the request says. Never add `jobs logs`, `testbox`, `cache` or `stickydisk` commands: an org token can do more than read.
 - The token only goes to the CLI on stdin, and is scrubbed from any output that comes back in an error.
-- The CLI is pinned in the `Dockerfile` and checked against the SHA-256 Blacksmith publishes. Auto-update is off. To move to a new version, change `BLACKSMITH_VERSION` and `BLACKSMITH_SHA256` and check that the fixtures in `apps/api/src/provider-billing/fixtures/` still match its output.
+- The CLI is pinned in the `Dockerfile` and checked against the SHA-256 Blacksmith publishes. Auto-update is off. To move to a new version, change `BLACKSMITH_VERSION` and `BLACKSMITH_SHA256` and check that the fixtures in `apps/api/src/providers/connections/billing/fixtures/` still match its output.
 - Never ship the Blacksmith binary in anything we hand to customers. It only runs here, in our own container.
 
 ## Files

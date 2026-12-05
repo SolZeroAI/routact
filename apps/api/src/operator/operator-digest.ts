@@ -12,7 +12,7 @@ import { and, eq, gte, isNotNull, lt, sql } from "drizzle-orm";
 import { type Db, createDb, isMissingTable, schema } from "../db/index.ts";
 import type { Env } from "../env.ts";
 import { log } from "../log.ts";
-import { currentProviders } from "../providers/provider-catalog.ts";
+import { currentProviders } from "../providers/catalog/provider-catalog.ts";
 import { DURATION_MS, RAN } from "../reports/job-sql.ts";
 import { DAY_MS, HOUR_MS } from "../time.ts";
 import { machineMilestones } from "./admin-adoption.ts";

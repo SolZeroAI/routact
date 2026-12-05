@@ -1,7 +1,7 @@
 /**
  * Per-installation work the crons hand out: reading each account's Actions usage
- * (src/providers/actions-billing.ts), removing leftover pick runners in each org or repo
- * (src/routing/pick-sweep.ts), and, hourly, syncing each connected provider account (src/providers/provider-sync.ts)
+ * (src/providers/minutes/actions-billing.ts), removing leftover pick runners in each org or repo
+ * (src/routing/pick-sweep.ts), and, hourly, syncing each connected provider account (src/providers/connections/provider-sync.ts)
  * and working out each installation's signals (src/reports/signals.ts). The cron only lists the installations and queues one message each, so the
  * work spreads over consumer invocations and runs in parallel instead of in one invocation, one
  * installation after another, that grows with every org that connects.
@@ -11,10 +11,10 @@
  * history runs only once, so it gets ONE_OFF_ATTEMPTS tries with backoff (max_retries in
  * wrangler.jsonc), and one that uses them all opens a `lost` health issue for operators.
  */
-import { pollAccount } from "../providers/actions-billing.ts";
+import { pollAccount } from "../providers/minutes/actions-billing.ts";
 import type { Env } from "../env.ts";
 import { removeLeftoverRunnersIn } from "../routing/pick-sweep.ts";
-import { syncConnection } from "../providers/provider-sync.ts";
+import { syncConnection } from "../providers/connections/provider-sync.ts";
 import type { InstallationTask } from "./installation-queue.ts";
 import { createDb } from "../db/index.ts";
 import { syncPullRequestPaths } from "../checks/pull-request-paths.ts";

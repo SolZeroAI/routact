@@ -8,19 +8,22 @@ import {
   type RunnerKey,
 } from "@relayrunner/runner-order";
 import { Recent } from "../recent.ts";
-import { accountUsage } from "../providers/actions-billing.ts";
-import { accountSpend } from "../providers/provider-spend.ts";
+import { accountUsage } from "../providers/minutes/actions-billing.ts";
+import { accountSpend } from "../providers/prices/provider-spend.ts";
 import { resolveRunnerOrder } from "../routing/runner-orders.ts";
-import { blacksmithMinutes, type BlacksmithMinutes } from "../providers/blacksmith-minutes.ts";
-import { checklaneMinutes, type ChecklaneMinutes } from "../providers/checklane-minutes.ts";
-import { readBoatStarts, StartBudget } from "../providers/boat-limits.ts";
+import {
+  blacksmithMinutes,
+  type BlacksmithMinutes,
+} from "../providers/minutes/blacksmith-minutes.ts";
+import { checklaneMinutes, type ChecklaneMinutes } from "../providers/minutes/checklane-minutes.ts";
+import { readBoatStarts, StartBudget } from "../providers/connections/boat-limits.ts";
 import {
   ACCOUNT_TTL_MS,
   groundboxHeld,
   groundboxMinutes,
   type GroundboxReading,
   readGroundboxAccount,
-} from "../providers/groundbox-account.ts";
+} from "../providers/connections/groundbox-account.ts";
 import { DurableObject } from "cloudflare:workers";
 import { and, eq, isNotNull, isNull, or } from "drizzle-orm";
 import { createDb, schema } from "../db/index.ts";
@@ -241,7 +244,7 @@ export class Router extends DurableObject<Env> {
   private spend = new Recent<string, { account: string; spentUsd: number }>();
   private freeMinutes = new Recent<string, BlacksmithMinutes>();
   private checklaneMinutes = new Recent<number, ChecklaneMinutes>();
-  // Boat's job starts left, from the workspace's Boat connection (src/providers/boat-limits.ts).
+  // Boat's job starts left, from the workspace's Boat connection (src/providers/connections/boat-limits.ts).
   private boatStarts = new StartBudget();
   // Groundbox's account (free minutes, holds), from the workspace's connection.
   private groundbox = new Recent<string, GroundboxReading>(1_000);

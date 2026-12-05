@@ -5,7 +5,7 @@ import {
   type RunnerOrder,
   runnerOrderSchema,
 } from "@relayrunner/runner-order";
-import type { AccountUsage } from "../providers/actions-billing.ts";
+import type { AccountUsage } from "../providers/minutes/actions-billing.ts";
 import type { MinutesUsage } from "./minutes-rule.ts";
 import { describe, expect, test, vi } from "vitest";
 import {

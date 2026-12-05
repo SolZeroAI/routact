@@ -4,7 +4,7 @@ import { createMiddleware } from "hono/factory";
 import { AppError } from "@relayrunner/errors";
 import { schema } from "../../db/index.ts";
 import type { MachineEnv } from "../../middleware/machine.ts";
-import { chooseWorkspace } from "../../providers/provider-connections.ts";
+import { chooseWorkspace } from "../../providers/connections/provider-connections.ts";
 import { evaluationHandlers } from "../evaluations.ts";
 
 // `relayrunner eval`: the dashboard's evaluation routes (routes/evaluations.ts), called with the

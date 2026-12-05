@@ -28,7 +28,7 @@ These are what the code needs. When you change a permission on the App, every ac
 | Permission          | Access       | Why                                                                                                                                                                                                                                             |
 | ------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Self-hosted runners | Read & write | Registers one-job runners in the org (container runners, and pick and machine runners when the repo is refused), deletes them, reads runner groups to explain blocked relays, and lists and labels existing runners an org adds to RelayRunner. |
-| Administration      | Read         | Reads the org's plan, Actions billing usage and Actions budget for the minutes rule (`apps/api/src/providers/actions-billing.ts`).                                                                                                              |
+| Administration      | Read         | Reads the org's plan, Actions billing usage and Actions budget for the minutes rule (`apps/api/src/providers/minutes/actions-billing.ts`).                                                                                                      |
 
 ### Account permissions
 

@@ -25,16 +25,16 @@ import { workspaceRecipients } from "../notifications.ts";
 import { sendEmail } from "../email.ts";
 import type { Env } from "../env.ts";
 import { enqueueInstallationTasks } from "../github/installation-queue.ts";
-import { workspaceActionsUsage } from "../providers/actions-billing.ts";
-import { blacksmithMinutes } from "../providers/blacksmith-minutes.ts";
+import { workspaceActionsUsage } from "../providers/minutes/actions-billing.ts";
+import { blacksmithMinutes } from "../providers/minutes/blacksmith-minutes.ts";
 import { workspacesLimitingGitHubMinutes } from "../routing/runner-orders.ts";
-import { checklaneMinutes } from "../providers/checklane-minutes.ts";
+import { checklaneMinutes } from "../providers/minutes/checklane-minutes.ts";
 import {
   type GroundboxReading,
   groundboxMinutesView,
   readGroundboxAccount,
-} from "../providers/groundbox-account.ts";
-import { currentProviders, isCatalogProvider } from "../providers/provider-catalog.ts";
+} from "../providers/connections/groundbox-account.ts";
+import { currentProviders, isCatalogProvider } from "../providers/catalog/provider-catalog.ts";
 import { DAY_MS, utcDay } from "../time.ts";
 import { unsubscribeUrl } from "../unsubscribe.ts";
 import { breakdown } from "./breakdown.ts";

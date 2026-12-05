@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import type { Context } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
-import { pollAccount } from "../providers/actions-billing.ts";
+import { pollAccount } from "../providers/minutes/actions-billing.ts";
 import type { AppEnv } from "../app.ts";
 import { createDb, schema } from "../db/index.ts";
 import { missingPermissions } from "../github/app-permissions.ts";

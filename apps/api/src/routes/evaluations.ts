@@ -16,10 +16,10 @@ import { requireUser } from "../middleware/session.ts";
 import { requireWorkspace } from "../middleware/workspace.ts";
 import { canManage, requireManager } from "../auth/roles.ts";
 import { jobFailure } from "../reports/job-failures.ts";
-import { workspaceProviderApps } from "../providers/provider-apps.ts";
+import { workspaceProviderApps } from "../providers/connections/provider-apps.ts";
 import { AppError } from "@relayrunner/errors";
 import { AUTO_SIZES, labelForSize, providerPlans } from "@relayrunner/providers";
-import { currentProviders } from "../providers/provider-catalog.ts";
+import { currentProviders } from "../providers/catalog/provider-catalog.ts";
 
 const StartBody = z.object({
   repositoryId: z.number().int().positive(),

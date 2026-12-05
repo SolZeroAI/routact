@@ -1,6 +1,6 @@
 // A price file: the prices a provider publishes on its own site for RelayRunner to read, so a
 // price change needs no pull request. An operator sets the file's URL in Admin › Providers and the
-// daily price check reads it (apps/api/src/providers/price-check.ts). The format is strict: one
+// daily price check reads it (apps/api/src/providers/prices/price-check.ts). The format is strict: one
 // field out of place and the whole file is ignored, so a broken file never applies half its prices.
 // The docs page "Publish your prices" (apps/site) describes it for providers.
 import { type FoundPrice, found, type PriceSource } from "./price-sources.ts";

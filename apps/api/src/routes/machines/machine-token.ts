@@ -20,7 +20,7 @@ import {
   connectProvider,
   managedWorkspaces,
   parseOptions,
-} from "../../providers/provider-connections.ts";
+} from "../../providers/connections/provider-connections.ts";
 import { AppError } from "@relayrunner/errors";
 import { machineJobFailure } from "../../reports/job-failures.ts";
 import {

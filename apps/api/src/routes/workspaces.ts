@@ -27,7 +27,7 @@ import {
   saveRepoRunnerOrder,
 } from "../routing/runner-orders.ts";
 import { HOSTED_PROVIDER_IDS } from "@relayrunner/providers";
-import { workspaceProviderApps } from "../providers/provider-apps.ts";
+import { workspaceProviderApps } from "../providers/connections/provider-apps.ts";
 import { present } from "./github.ts";
 import { AppError } from "@relayrunner/errors";
 import { annotate } from "../tracing.ts";
@@ -52,7 +52,7 @@ import {
 } from "../routing/auto-jobs.ts";
 import { log } from "../log.ts";
 import { workspaceEnterprises } from "../github/enterprise.ts";
-import { linkedProvider } from "../providers/provider-listing.ts";
+import { linkedProvider } from "../providers/catalog/provider-listing.ts";
 
 // Any member of the workspace in the path. Someone outside it gets a 404, so ids don't leak.
 // An agent token (agent-auth.ts) only reaches the workspaces it was granted, and changes one only

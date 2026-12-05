@@ -5,7 +5,7 @@ type Change = { name: string; price: string; from: string };
 const changeLine = ({ name, price, from }: Change) => `${name}: ${price} from ${from}`;
 
 /**
- * Operator alert from the daily price check (apps/api/src/providers/price-check.ts): prices that
+ * Operator alert from the daily price check (apps/api/src/providers/prices/price-check.ts): prices that
  * changed on a provider's page, waiting for approval; prices a provider's own price file changed,
  * already applied; and pages that stopped reading.
  */

@@ -12,9 +12,9 @@ import { z } from "zod";
 import type { AppEnv } from "../app.ts";
 import { createDb, schema } from "../db/index.ts";
 import { who } from "../middleware/admin.ts";
-import { checkPrices } from "../providers/price-check.ts";
-import { forgetPriceBook, readPriceBook } from "../providers/prices.ts";
-import { readCatalog } from "../providers/provider-catalog.ts";
+import { checkPrices } from "../providers/prices/price-check.ts";
+import { forgetPriceBook, readPriceBook } from "../providers/prices/prices.ts";
+import { readCatalog } from "../providers/catalog/provider-catalog.ts";
 import { AppError } from "@relayrunner/errors";
 import { log } from "../log.ts";
 

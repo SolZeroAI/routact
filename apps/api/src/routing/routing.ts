@@ -49,7 +49,7 @@ import type {
   MachineUnhealthy,
   NotSharedMachine,
 } from "@relayrunner/activity";
-import type { AccountUsage } from "../providers/actions-billing.ts";
+import type { AccountUsage } from "../providers/minutes/actions-billing.ts";
 import { minutesCheck, type MinutesSkip, type MinutesUsage } from "./minutes-rule.ts";
 import { context, dictionary, scalar } from "./pipeline-context.ts";
 
@@ -731,14 +731,14 @@ export interface SkippedStep {
   vcpus?: number;
 }
 
-// What the job's GitHub account has spent on a hosted provider this month (src/providers/provider-spend.ts).
+// What the job's GitHub account has spent on a hosted provider this month (src/providers/prices/provider-spend.ts).
 export type SpendCheck = (key: HostedProviderId) => Promise<{ account: string; spentUsd: number }>;
 
-// Whether a hosted provider's plan has job starts left (src/providers/boat-limits.ts): null when it does or
+// Whether a hosted provider's plan has job starts left (src/providers/connections/boat-limits.ts): null when it does or
 // can't be read, or the window that ran out. Only providers whose plans cap starts ever say no.
 export type StartCheck = (key: HostedProviderId) => Promise<StartLimit | null>;
 
-// Whether a hosted provider would hold the job rather than run it (src/providers/groundbox-account.ts): null
+// Whether a hosted provider would hold the job rather than run it (src/providers/connections/groundbox-account.ts): null
 // when it would run it or can't be read. Only providers whose connection says so ever say no.
 export type HeldCheck = (key: HostedProviderId) => Promise<ProviderHeld | null>;
 

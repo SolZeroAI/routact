@@ -4,7 +4,7 @@ import { count, exact } from "./utils";
 
 // Each connected GitHub account's Actions minutes this billing cycle, read from GitHub billing
 // (#116, GET /api/usage/actions). Per account, never pooled: each has its own included quota. The
-// shape mirrors AccountUsage in apps/api/src/providers/actions-billing.ts.
+// shape mirrors AccountUsage in apps/api/src/providers/minutes/actions-billing.ts.
 export type AccountUsageReason =
   | "enterprise"
   | "enterprise_permission"
@@ -38,7 +38,7 @@ export interface AccountUsage {
   enterprise: string | null;
   // With `enterprise`: this org's own share of the enterprise's used minutes.
   orgUsedMinutes?: number;
-  // Where the cycle is headed at the recent pace (apps/api/src/providers/minutes-projection.ts).
+  // Where the cycle is headed at the recent pace (apps/api/src/providers/minutes/minutes-projection.ts).
   // Null without a quota or on the cycle's first day.
   projection?: MinutesProjection | null;
 }

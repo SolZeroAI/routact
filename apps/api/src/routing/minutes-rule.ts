@@ -1,6 +1,6 @@
 // The GitHub step's minutes limit (#117): while a step has `limit`, it takes a job only while the
 // job's own GitHub account (its installation) has room left in its included Actions quota. Usage
-// comes from the billing poll (#116, src/providers/actions-billing.ts) and is judged per account, never
+// comes from the billing poll (#116, src/providers/minutes/actions-billing.ts) and is judged per account, never
 // pooled across the workspace.
 //
 // Billing lags GitHub by up to ~90 minutes and the poll adds up to 15 more, so the step also stops
@@ -8,7 +8,7 @@
 // still fit under the quota.
 //
 // The Blacksmith step's limit works the same way on Blacksmith's free minutes
-// (src/providers/blacksmith-minutes.ts).
+// (src/providers/minutes/blacksmith-minutes.ts).
 
 /** What a minutes limit reads: a GitHub account's usage (AccountUsage), or Blacksmith's. */
 export interface MinutesUsage {

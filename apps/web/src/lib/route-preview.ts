@@ -242,7 +242,7 @@ export function previewRoute(
       reason = spendText(label, { account: "This workspace", ...over });
       skip = until;
     }
-    // Groundbox would hold the job: the Router passes it on (apps/api/src/providers/groundbox-account.ts).
+    // Groundbox would hold the job: the Router passes it on (apps/api/src/providers/connections/groundbox-account.ts).
     if (takes && step.key === "groundbox" && free.groundbox?.held) {
       takes = false;
       reason = heldText("Groundbox", { reason: free.groundbox.held });

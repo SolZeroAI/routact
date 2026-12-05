@@ -42,7 +42,7 @@ export type UnreadGitHubMinutes = {
 
 /**
  * Why an account's minutes can't be read that someone has to fix. The billing poll backs these
- * off too (REFUSALS in apps/api/src/providers/actions-billing.ts). The dashboard words the same
+ * off too (REFUSALS in apps/api/src/providers/minutes/actions-billing.ts). The dashboard words the same
  * three in apps/web/src/lib/actions-usage.ts (unavailableText).
  */
 export const UNREAD_REASONS = [

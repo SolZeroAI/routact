@@ -6,7 +6,7 @@
 //
 // An enterprise install is a github_installation row with account_type "Enterprise" and the
 // enterprise's slug as its login. It never gets a workspace: the billing poll reads its usage
-// (src/providers/actions-billing.ts), learns which orgs belong to it from the report, and each of those
+// (src/providers/minutes/actions-billing.ts), learns which orgs belong to it from the report, and each of those
 // orgs' workspaces is judged against the enterprise's minutes.
 import { and, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";

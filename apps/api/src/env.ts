@@ -129,15 +129,15 @@ export interface Env extends AccessEnv {
   GITHUB_SPEND_APP_ID: string;
   GITHUB_SPEND_APP_PRIVATE_KEY: SecretsStoreSecret;
   // AES-256 key (32 bytes, base64) that encrypts the provider tokens workspaces paste
-  // (src/providers/provider-tokens.ts), from the Secrets Store. Optional so tests and local dev run without
+  // (src/providers/connections/provider-tokens.ts), from the Secrets Store. Optional so tests and local dev run without
   // it; connecting a provider fails until it's set.
   PROVIDER_TOKEN_KEY?: SecretsStoreSecret;
-  // The "RelayRunner" OAuth app on Boat (src/providers/boat-oauth.ts): connecting Boat in one click.
+  // The "RelayRunner" OAuth app on Boat (src/providers/connections/boat-oauth.ts): connecting Boat in one click.
   // The client id is a var; the secret is in the Secrets Store. Without the id, Boat connects only
   // with a pasted API key, as before.
   BOAT_OAUTH_CLIENT_ID?: string;
   BOAT_OAUTH_CLIENT_SECRET?: SecretsStoreSecret;
-  // The "RelayRunner" partner app on Groundbox (src/providers/groundbox-oauth.ts): connecting
+  // The "RelayRunner" partner app on Groundbox (src/providers/connections/groundbox-oauth.ts): connecting
   // Groundbox in one click. Groundbox's apps are public clients, so there's no secret. Without the
   // id, Groundbox connects only with a pasted API key, as before.
   GROUNDBOX_OAUTH_CLIENT_ID?: string;

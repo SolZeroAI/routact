@@ -39,7 +39,7 @@ export function hostedRunner(
   return { provider, label: labelOfEnvironment(env.key), size: env.size };
 }
 
-/** A job that just finished, as the rollups in this file and src/providers/provider-spend.ts read it. */
+/** A job that just finished, as the rollups in this file and src/providers/prices/provider-spend.ts read it. */
 export interface FinishedJob {
   installationId: number;
   runner: HostedRunner | null;
