@@ -22,7 +22,7 @@ import {
   runAgent,
 } from "@relayrunner/api-types";
 import type { WebhookMessage } from "@relayrunner/github-webhooks";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { type Db, schema } from "../db/index.ts";
 import { findInstallation } from "../github/installations.ts";
 import {
@@ -63,12 +63,22 @@ export async function recordWorkflowRun(db: Db, message: WorkflowRunMessage): Pr
   const { installationId, run } = message;
   if (!installationId || !(await findInstallation(db, installationId))) return false;
   const values = workflowRunValues(message);
+  // What an attempt never changes stays out of the update: those columns are indexed, and D1 bills
+  // a write to each index an update names.
+  const {
+    installationId: _installation,
+    repositoryId: _repository,
+    headBranch: _branch,
+    headSha: _sha,
+    runStartedAt: _started,
+    ...changing
+  } = values;
   await db
     .insert(table)
     .values({ id: run.id, runAttempt: run.runAttempt, ...values })
     .onConflictDoUpdate({
       target: [table.id, table.runAttempt],
-      set: { ...values, updatedAt: new Date() },
+      set: { ...changing, updatedAt: new Date() },
       setWhere: sql`excluded.github_updated_at >= ${table.githubUpdatedAt}`,
     });
   return true;
@@ -271,9 +281,12 @@ function runConclusion(github: string | null | undefined, jobs: JobConclusions |
   return github ?? (jobs ? conclusionOfJobs(jobs) : null);
 }
 
-function runStatus(status: string | undefined): RunStatus {
+// A run's status from its workflow_run row and whether any of its jobs has started. The ingress
+// drops GitHub's `in_progress` for runs (their jobs say the same, more often), so a run that isn't
+// completed is in progress once a job started. Rows stored before that can still say in_progress.
+function runStatus(status: string | undefined, jobStarted: boolean): RunStatus {
   if (status === undefined || status === "completed") return "completed";
-  return status === "in_progress" ? "in_progress" : "queued";
+  return status === "in_progress" || jobStarted ? "in_progress" : "queued";
 }
 
 const runKey = (repositoryId: number, runId: number, runAttempt: number) =>
@@ -354,7 +367,7 @@ export const workflowKey = (repositoryId: number, workflow: string | null) =>
  * `filters`, only the runs they match.
  */
 async function runSummaries(db: Db, workspaceId: string, window: Window, filters: RunFilters = {}) {
-  const [groups, rows] = await Promise.all([
+  const [groups, rows, going] = await Promise.all([
     db.all<JobGroup>(jobGroupsQuery(workspaceId, window)),
     db
       .select(summaryColumns)
@@ -366,7 +379,24 @@ async function runSummaries(db: Db, workspaceId: string, window: Window, filters
           sql`${table.githubUpdatedAt} < ${window.to}`,
         ),
       ),
+    // Runs with a job running now. Finished jobs are in `groups`.
+    db
+      .selectDistinct({
+        repositoryId: timing.repositoryId,
+        runId: timing.runId,
+        runAttempt: timing.runAttempt,
+      })
+      .from(timing)
+      .where(
+        and(
+          isNull(timing.completedAt),
+          isNotNull(timing.startedAt),
+          inWorkspace(workspaceId),
+          sql`not ${PICK}`,
+        ),
+      ),
   ]);
+  const running = new Set(going.map((run) => runKey(run.repositoryId, run.runId, run.runAttempt)));
 
   // First the cheap parts of every run: enough for the usual times and the order.
   const sources = new Map<string, { group?: JobGroup; row?: SummaryRow }>();
@@ -377,11 +407,11 @@ async function runSummaries(db: Db, workspaceId: string, window: Window, filters
     sources.set(key, { ...sources.get(key), row });
   }
   const summaries = [];
-  for (const { group, row } of sources.values()) {
+  for (const [key, { group, row }] of sources) {
     // A run seen only as a pick (its jobs still running, no workflow_run yet) has nothing to show.
     if (!row && !Number(group?.jobs)) continue;
     if (!rowMatches(filters, row, row?.workflowName ?? group?.workflow_name ?? null)) continue;
-    const status = runStatus(row?.status);
+    const status = runStatus(row?.status, Number(group?.jobs) > 0 || running.has(key));
     const startedAt = row?.runStartedAt?.getTime() ?? group?.first_queued ?? null;
     const completedAt =
       status === "completed"
@@ -687,7 +717,10 @@ export async function runJobs(
   if (repository) {
     // Without a workflow_run row, the run is going while any of its jobs is.
     const status = row
-      ? runStatus(row.status)
+      ? runStatus(
+          row.status,
+          rows.some((each) => each.startedAt),
+        )
       : rows.some((each) => !each.completedAt)
         ? "in_progress"
         : "completed";

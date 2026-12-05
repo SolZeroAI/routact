@@ -226,7 +226,8 @@ async function importRuns(env: Env, db: Db, installationId: number, now: number)
           },
           receivedAt,
         ) as JobMessage | null;
-        if (message) jobs.push(message);
+        // Skipped jobs never ran, and reports leave them out (as recordJobTiming does).
+        if (message && message.job.conclusion !== "skipped") jobs.push(message);
       }
     }
     await writeInBatches(

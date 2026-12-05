@@ -1,4 +1,5 @@
 import {
+  activityCursor,
   dollars,
   type ActivityItem,
   type ActivityPage,
@@ -78,14 +79,14 @@ export function compactActivityItem(item: ActivityItem) {
 
 /**
  * The first `limit` entries of a page. When that cuts the page short, nextBefore points just past
- * the last entry kept (the API pages by event id), so the next call picks up there.
+ * the last entry kept, so the next call picks up there.
  */
 export function compactActivityPage(page: ActivityPage, limit: number, detail: boolean) {
   const items = page.items.slice(0, limit);
   const cut = items.length < page.items.length;
   return {
     items: detail ? items : items.map(compactActivityItem),
-    nextBefore: cut ? items[items.length - 1].id : page.nextBefore,
+    nextBefore: cut ? activityCursor(items[items.length - 1]) : page.nextBefore,
   };
 }
 

@@ -43,7 +43,8 @@ export interface JobStep {
 }
 
 // A workflow run (one attempt), for the Runs page: what started it and how it ended. Every action
-// (requested, in_progress, completed) carries the whole run, so the newest `updatedAt` wins.
+// (requested, completed) carries the whole run, so the newest `updatedAt` wins. The ingress drops
+// `in_progress`.
 export interface WorkflowRun {
   id: number;
   runAttempt: number;
@@ -229,6 +230,10 @@ export function toWebhookMessage(
         typeof repo.full_name !== "string"
       )
         return null;
+      const labels = Array.isArray(job.labels)
+        ? job.labels.filter((label): label is string => typeof label === "string")
+        : [];
+      if (skippedElsewhere(job, labels)) return null;
       return {
         ...base,
         event,
@@ -241,9 +246,7 @@ export function toWebhookMessage(
           workflowName: stringOrNull(job.workflow_name),
           status: String(job.status ?? ""),
           conclusion: stringOrNull(job.conclusion),
-          labels: Array.isArray(job.labels)
-            ? job.labels.filter((label): label is string => typeof label === "string")
-            : [],
+          labels,
           headBranch: stringOrNull(job.head_branch),
           headSha: String(job.head_sha ?? ""),
           // GitHub sends "" for both when a job ended before any runner took it (cancelled while
@@ -264,6 +267,9 @@ export function toWebhookMessage(
     case "workflow_run": {
       const run = payload.workflow_run;
       const repo = payload.repository;
+      // `in_progress` only says the run started, which its jobs say too (the Runs page reads it from
+      // them), and GitHub sends it more than once per run.
+      if (base.action === "in_progress") return null;
       if (
         !isRecord(run) ||
         !isRecord(repo) ||
@@ -457,6 +463,20 @@ function repos(value: unknown): InstallationRepo[] {
     fullName: String(repo.full_name),
     private: repo.private === true,
   }));
+}
+
+// A job GitHub skipped (its `if:` was false, or a job it needs failed) that never asked for a
+// RelayRunner runner. It never ran and every report leaves skipped jobs out, so it isn't worth a
+// queue message or a row. Jobs with no labels stay: a relay that couldn't route leaves its
+// dependents skipped with no labels, and Activity names them. The label rules match the API's
+// usesRelayRunner, routeIdFromLabels, routingLabelFromLabels and CONTAINER_LABEL.
+function skippedElsewhere(job: Record<string, any>, labels: string[]) {
+  if (job.status !== "completed" || job.conclusion !== "skipped" || labels.length === 0)
+    return false;
+  return !labels.some((label) => {
+    const lower = label.toLowerCase();
+    return lower === "relayrunner" || lower.startsWith("relayrunner-") || lower.startsWith("rr-");
+  });
 }
 
 function stringOrNull(value: unknown) {

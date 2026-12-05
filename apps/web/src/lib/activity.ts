@@ -22,7 +22,7 @@ export type {
 import { formatDate } from "@/lib/time-zone";
 
 /** A page of the workspace's Activity log, newest first, narrowed on the server by `query`. */
-export function getActivity(query: ActivityQuery & { before?: number } = {}) {
+export function getActivity(query: ActivityQuery & { before?: string } = {}) {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(query))
     if (value !== undefined) params.set(key, String(value));

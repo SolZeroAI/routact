@@ -21,6 +21,7 @@ import {
   asc,
   desc,
   eq,
+  exists,
   gt,
   gte,
   inArray,
@@ -34,6 +35,7 @@ import {
 import { UNREAD_REASONS } from "@relayrunner/email";
 import { recordOverage } from "../../reports/activity.ts";
 import { createAuth } from "../../auth/auth.ts";
+import { changedRows, jsonStatements } from "../../db/changed-rows.ts";
 import { createDb, type Db, isMissingTable, prepare, schema } from "../../db/index.ts";
 import type { Env } from "../../env.ts";
 import { enqueueInstallationTasks } from "../../github/installation-queue.ts";
@@ -88,6 +90,10 @@ export const READING_RETENTION_MS = 48 * HOUR_MS;
 // that could fix it happens: the installation changes (permissions accepted), the owner of a
 // personal account signs in again, or the org installs the Spend App.
 export const REFUSED_RETRY_MS = 6 * HOUR_MS;
+// An account with a job finished in the last ACTIVE_POLL_MS is read on every 15-minute poll; any
+// other about hourly (the poll after IDLE_POLL_MS passed).
+const ACTIVE_POLL_MS = 2 * HOUR_MS;
+const IDLE_POLL_MS = 55 * 60_000;
 // Failures that mean the read can't work until someone acts, as opposed to an error. A personal
 // account's owner whose token stopped refreshing is one: asking again only gets GitHub to refuse
 // the same refresh token. The same list decides who's told a minutes limit isn't applied.
@@ -162,11 +168,43 @@ export interface UsageAccount {
 /**
  * The 15-minute poll: queues one read per connected, unsuspended installation
  * (src/github/installation-tasks.ts), so each account is read in its own consumer invocation however many
- * there are, and drops readings past retention. Accounts whose billing GitHub refused wait for
- * REFUSED_RETRY_MS or a change that could fix it.
+ * there are, and drops readings past retention. Accounts that finished no job lately wait about an
+ * hour between reads; accounts whose billing GitHub refused wait for REFUSED_RETRY_MS or a change
+ * that could fix it.
  */
 export async function pollActionsUsage(env: Env, now = new Date()) {
   const db = createDb(env.DB);
+  const checkedAt = schema.actionsBilling.checkedAt;
+  // Something changed that could fix a failed read: read it now.
+  const fixable = or(
+    gt(schema.githubInstallation.githubStateAt, checkedAt),
+    gt(schema.spendInstallation.createdAt, checkedAt),
+    gt(schema.account.updatedAt, checkedAt),
+  );
+  // A read GitHub refused waits REFUSED_RETRY_MS.
+  const retryDue = or(
+    isNull(schema.actionsBilling.failure),
+    notInArray(schema.actionsBilling.failure, REFUSALS),
+    lt(checkedAt, new Date(now.getTime() - REFUSED_RETRY_MS)),
+  );
+  // An account that finished no job lately is read about hourly: its usage barely moves, and each
+  // read is a queue message and a few D1 writes. Enterprises are read every time.
+  const due = or(
+    eq(schema.githubInstallation.accountType, "Enterprise"),
+    isNull(checkedAt),
+    lt(checkedAt, new Date(now.getTime() - IDLE_POLL_MS)),
+    exists(
+      db
+        .select({ one: sql`1` })
+        .from(schema.jobTiming)
+        .where(
+          and(
+            eq(schema.jobTiming.installationId, schema.githubInstallation.id),
+            gte(schema.jobTiming.completedAt, new Date(now.getTime() - ACTIVE_POLL_MS)),
+          ),
+        ),
+    ),
+  );
   const accounts: UsageAccount[] = await db
     .select({
       id: schema.githubInstallation.id,
@@ -199,14 +237,7 @@ export async function pollActionsUsage(env: Env, now = new Date()) {
         // Workspace installs, and enterprise installs (which have none).
         or(isNotNull(schema.workspace.id), eq(schema.githubInstallation.accountType, "Enterprise")),
         isNull(schema.githubInstallation.suspendedAt),
-        or(
-          isNull(schema.actionsBilling.failure),
-          notInArray(schema.actionsBilling.failure, REFUSALS),
-          lt(schema.actionsBilling.checkedAt, new Date(now.getTime() - REFUSED_RETRY_MS)),
-          gt(schema.githubInstallation.githubStateAt, schema.actionsBilling.checkedAt),
-          gt(schema.spendInstallation.createdAt, schema.actionsBilling.checkedAt),
-          gt(schema.account.updatedAt, schema.actionsBilling.checkedAt),
-        ),
+        or(fixable, and(retryDue, due)),
       ),
     );
   await enqueueInstallationTasks(
@@ -373,9 +404,21 @@ export async function pollInstallation(
       installation.id,
       usage.value.flatMap((item) => (item.organizationName ? [item.organizationName] : [])),
     );
-  const privacy = enterprise
-    ? await enterpriseRepoPrivacy(db, installation.id)
-    : await repoPrivacy(db, installation.id, org);
+  const usageTable = schema.actionsUsage;
+  const [privacy, stored] = await Promise.all([
+    enterprise ? enterpriseRepoPrivacy(db, installation.id) : repoPrivacy(db, installation.id, org),
+    db
+      .select({
+        repositoryName: usageTable.repositoryName,
+        sku: usageTable.sku,
+        unitType: usageTable.unitType,
+        quantity: usageTable.quantity,
+        grossAmount: usageTable.grossAmount,
+        netAmount: usageTable.netAmount,
+      })
+      .from(usageTable)
+      .where(and(eq(usageTable.installationId, installation.id), eq(usageTable.cycleStart, start))),
+  ]);
   const totals = cycleTotals(rows, privacy);
 
   // A plan or budget read failing keeps what the last poll found rather than blanking it.
@@ -390,32 +433,41 @@ export async function pollInstallation(
       : {}),
   };
 
-  // GitHub sends the whole month on every poll, so the cycle's rows are simply replaced: nothing
-  // to backfill, and a day GitHub revises later is picked up on the next poll. All rows go in one
-  // statement as a JSON parameter, so a poll costs the same few D1 queries whatever the repo count.
+  // GitHub sends the whole month on every poll, so nothing needs a backfill, and a day GitHub
+  // revises later is picked up on the next poll. Only rows that changed since the last poll are
+  // written, and rows GitHub no longer reports deleted: most polls find most repos as they were.
   // Sent straight to D1 rather than through Drizzle's batch, which can't carry a raw statement.
+  const { changed, gone } = changedRows(
+    stored,
+    rows,
+    (row) => JSON.stringify([row.repositoryName, row.sku]),
+    ["unitType", "quantity", "grossAmount", "netAmount"],
+  );
   const d1 = db.$client;
+  const cycle = [installation.id, start.getTime()];
   await d1.batch([
-    prepare(
-      db,
-      db
-        .delete(schema.actionsUsage)
-        .where(
-          and(
-            eq(schema.actionsUsage.installationId, installation.id),
-            eq(schema.actionsUsage.cycleStart, start),
-          ),
-        ),
+    ...jsonStatements(
+      d1,
+      `DELETE FROM actions_usage WHERE installation_id = ?1 AND cycle_start = ?2
+        AND (repository_name, sku) IN
+          (SELECT value ->> 'repositoryName', value ->> 'sku' FROM json_each(?3))`,
+      gone,
+      cycle,
     ),
-    d1
-      .prepare(
-        `INSERT INTO actions_usage (installation_id, cycle_start, repository_name, sku, unit_type,
-          quantity, gross_amount, net_amount, created_at, updated_at)
-        SELECT ?1, ?2, value ->> 'repositoryName', value ->> 'sku', value ->> 'unitType',
-          value ->> 'quantity', value ->> 'grossAmount', value ->> 'netAmount', ?3, ?3
-        FROM json_each(?4)`,
-      )
-      .bind(installation.id, start.getTime(), now.getTime(), JSON.stringify(rows)),
+    ...jsonStatements(
+      d1,
+      `INSERT INTO actions_usage (installation_id, cycle_start, repository_name, sku,
+        unit_type, quantity, gross_amount, net_amount, created_at, updated_at)
+      SELECT ?1, ?2, value ->> 'repositoryName', value ->> 'sku', value ->> 'unitType',
+        value ->> 'quantity', value ->> 'grossAmount', value ->> 'netAmount', ?3, ?3
+      FROM json_each(?4) WHERE true
+      ON CONFLICT (installation_id, cycle_start, repository_name, sku) DO UPDATE SET
+        unit_type = excluded.unit_type, quantity = excluded.quantity,
+        gross_amount = excluded.gross_amount, net_amount = excluded.net_amount,
+        updated_at = excluded.updated_at`,
+      changed,
+      [...cycle, now.getTime()],
+    ),
     prepare(
       db,
       db.insert(schema.actionsUsageReading).values({
@@ -451,29 +503,40 @@ export async function pollInstallation(
     });
 }
 
-// Replaces the installation's daily minutes with this cycle's. Older cycles go with them. Apart from
-// the poll's main batch so a missing actions_usage_day (code deployed before its migration, which
-// both run on merge) can't fail the poll. TODO: fold into the main batch once migrated.
+// Replaces the installation's daily minutes with this cycle's, writing only the days that changed.
+// Older cycles' days go. Apart from the poll's main batch so a missing actions_usage_day (code
+// deployed before its migration, which both run on merge) can't fail the poll. TODO: fold into the
+// main batch once migrated.
 async function saveDays(db: Db, installationId: number, days: DayUsage[]) {
   const d1 = db.$client;
-  await d1
-    .batch([
-      prepare(
-        db,
-        db
-          .delete(schema.actionsUsageDay)
-          .where(eq(schema.actionsUsageDay.installationId, installationId)),
+  const table = schema.actionsUsageDay;
+  try {
+    const stored = await db
+      .select({ day: table.day, usedMinutes: table.usedMinutes })
+      .from(table)
+      .where(eq(table.installationId, installationId));
+    const { changed, gone } = changedRows(stored, days, (row) => row.day, ["usedMinutes"]);
+    const statements = [
+      ...jsonStatements(
+        d1,
+        `DELETE FROM actions_usage_day WHERE installation_id = ?1
+          AND day IN (SELECT value ->> 'day' FROM json_each(?2))`,
+        gone,
+        [installationId],
       ),
-      d1
-        .prepare(
-          `INSERT INTO actions_usage_day (installation_id, day, used_minutes)
-          SELECT ?1, value ->> 'day', value ->> 'usedMinutes' FROM json_each(?2)`,
-        )
-        .bind(installationId, JSON.stringify(days)),
-    ])
-    .catch((error: unknown) => {
-      if (!isMissingTable(error)) throw error;
-    });
+      ...jsonStatements(
+        d1,
+        `INSERT INTO actions_usage_day (installation_id, day, used_minutes)
+        SELECT ?1, value ->> 'day', value ->> 'usedMinutes' FROM json_each(?2) WHERE true
+        ON CONFLICT (installation_id, day) DO UPDATE SET used_minutes = excluded.used_minutes`,
+        changed,
+        [installationId],
+      ),
+    ];
+    if (statements.length) await d1.batch(statements);
+  } catch (error) {
+    if (!isMissingTable(error)) throw error;
+  }
 }
 
 // The cycle's daily minutes, oldest first. None before the table exists.

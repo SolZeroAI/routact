@@ -1,4 +1,3 @@
-import { recordEvent } from "./activity-log.ts";
 import type { JobUsage } from "@relayrunner/machine-protocol";
 import { hostedProviderOf } from "@relayrunner/providers";
 import type {
@@ -26,8 +25,8 @@ const rank = (status: SQL) =>
 /**
  * Records a workflow_job delivery for the Activity page. A `pick` job (it asked for the relayrunner
  * label) is always stored and marks its run as routed. Any other job is stored only when its run
- * already has a pick. A stored non-pick job also logs one `job.routed` event in its workspace's
- * Activity, the first time it's seen. Returns whether anything was written.
+ * already has a pick, and the Activity page lists it from this row. Returns whether anything was
+ * written.
  *
  * Skipped when the installation has no row yet (its webhook hasn't arrived, or it was uninstalled).
  * A later event for the same job writes it, since each one carries the job's full state.
@@ -36,7 +35,7 @@ export async function recordWorkflowJob(
   db: Db,
   message: WorkflowJobMessage,
   isPick: boolean,
-  { installation, workspaceId }: InstallationLookup,
+  { installation }: InstallationLookup,
 ): Promise<boolean> {
   const { installationId, job, repository } = message;
   if (!installationId || !installation) return false;
@@ -84,16 +83,6 @@ export async function recordWorkflowJob(
         updatedAt: sql`excluded.updated_at`,
       },
       setWhere: sql`${rank(sql`${table.status}`)} <= ${rank(sql`excluded.status`)}`,
-    });
-  // The job's row now exists, so its event can point at it. Logged once per job (the event's
-  // unique job index), whatever order its webhooks arrive in.
-  if (!isPick && workspaceId)
-    await recordEvent(db, {
-      workspaceId,
-      type: "job.routed",
-      data: {},
-      jobId: job.id,
-      occurredAt: row.githubCreatedAt,
     });
   return true;
 }

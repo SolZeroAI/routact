@@ -253,7 +253,7 @@ export function registerTools(server: McpServer, context: ToolContext) {
         result: z.enum(ACTIVITY_RESULTS).optional(),
         machine: z.string().optional().describe("Only this machine, by id."),
         since: z.string().datetime().optional().describe("Only events after this ISO time."),
-        before: z.number().int().positive().optional(),
+        before: z.string().optional().describe("The previous answer's nextBefore."),
         limit: z.number().int().min(1).max(50).default(15).describe("Entries to return (1-50)."),
         detail: z.boolean().default(false).describe("Return full entries instead of compact ones."),
       }),

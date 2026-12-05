@@ -8,6 +8,10 @@ import {
   type ActivityStarters,
   type DisconnectReason,
   type RouteWalk,
+  type ActivityCursor,
+  activityCursor,
+  routedJobId,
+  routedJobItemId,
 } from "@relayrunner/activity";
 import {
   type SQL,
@@ -20,12 +24,13 @@ import {
   isNotNull,
   isNull,
   like,
-  lt,
+  ne,
   or,
   sql,
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 import { type Db, schema } from "../db/index.ts";
+import { inWorkspace as jobsInWorkspace } from "./job-sql.ts";
 import { recordEvent } from "../ingest/activity-log.ts";
 import { presentJob } from "../ingest/jobs.ts";
 import { inWorkspace, recordMachineEvents } from "../machines/machines.ts";
@@ -124,63 +129,133 @@ const dataField = (path: string) => sql<string>`json_extract(${table.data}, ${pa
 const isCheck = (conclusion: "success" | "failure") =>
   and(eq(table.type, "check.completed"), eq(dataField("$.conclusion"), conclusion));
 
-// Each result as a condition on the event and its job (left-joined, so null for other events).
-const RESULTS: Record<ActivityResult, SQL | undefined> = {
-  passed: or(eq(job.conclusion, "success"), isCheck("success")),
-  failed: or(
-    inArray(job.conclusion, ["failure", "timed_out"]),
-    isCheck("failure"),
-    eq(table.type, "job.unroutable"),
-  ),
+// Each result as a condition on a job, and on an event (its job left-joined, so null for others).
+const JOB_RESULTS: Record<ActivityResult, SQL | undefined> = {
+  passed: eq(job.conclusion, "success"),
+  failed: inArray(job.conclusion, ["failure", "timed_out"]),
   cancelled: eq(job.conclusion, "cancelled"),
   skipped: eq(job.conclusion, "skipped"),
   running: and(isNotNull(job.id), isNull(job.conclusion)),
 };
+const RESULTS: Record<ActivityResult, SQL | undefined> = {
+  ...JOB_RESULTS,
+  passed: or(JOB_RESULTS.passed, isCheck("success")),
+  failed: or(JOB_RESULTS.failed, isCheck("failure"), eq(table.type, "job.unroutable")),
+};
 
 /**
- * The workspace's Activity log, newest first. `before` is an event id from a previous page; the
- * rest narrow it (see ActivityQuery).
+ * The workspace's Activity log, newest first: its logged events, and the jobs RelayRunner routed
+ * (stored workflow_job rows that aren't picks), read from their own rows rather than logged as
+ * events. `before` is the nextBefore of a previous page; the rest narrow it (see ActivityQuery).
  */
 export async function listActivity(
   db: Db,
   workspaceId: string,
-  { before, filter, since, repository, result, machine }: ActivityQuery & { before?: number } = {},
+  {
+    before,
+    filter,
+    since,
+    repository,
+    result,
+    machine,
+  }: ActivityQuery & { before?: ActivityCursor } = {},
 ): Promise<ActivityPage> {
-  const rows = await db
-    .select({
-      event: table,
-      actorName: schema.user.name,
-      eventMachineName: eventMachine.name,
-      job,
-      jobMachineName: jobMachine.name,
-      private: schema.githubRepository.private,
-    })
-    .from(table)
-    .leftJoin(schema.user, eq(schema.user.id, table.actorUserId))
-    .leftJoin(eventMachine, eq(eventMachine.id, table.machineId))
-    .leftJoin(job, eq(job.id, table.jobId))
-    .leftJoin(jobMachine, eq(jobMachine.id, job.machineId))
-    .leftJoin(schema.githubRepository, eq(schema.githubRepository.id, job.repositoryId))
-    .where(
-      and(
-        eq(table.workspaceId, workspaceId),
-        before === undefined ? undefined : lt(table.id, before),
-        filter === undefined ? undefined : like(table.type, `${filter}.%`),
-        since === undefined ? undefined : gte(table.occurredAt, new Date(since)),
-        repository === undefined
-          ? undefined
-          : or(
-              eq(job.repositoryFullName, repository),
-              and(isNull(table.jobId), eq(dataField("$.repository"), repository)),
+  const limit = ACTIVITY_PAGE_SIZE + 1;
+  // Older than the cursor: an earlier time, or the same time and a lower id (times are stored as
+  // ms since the epoch). A row value, so the workspace and installation indexes can seek to it.
+  const olderEvent =
+    before && sql`(${table.occurredAt}, ${table.id}) < (${before.at}, ${before.id})`;
+  // Routed jobs sort below every event at the same time, so after an event's cursor every job at
+  // that time is older.
+  const olderJob =
+    before &&
+    (before.id >= 0
+      ? sql`${job.githubCreatedAt} <= ${before.at}`
+      : sql`(${job.githubCreatedAt}, ${job.id}) < (${before.at}, ${routedJobId(before.id)})`);
+  const [events, routed] = await Promise.all([
+    db
+      .select({
+        event: table,
+        actorName: schema.user.name,
+        eventMachineName: eventMachine.name,
+        job,
+        jobMachineName: jobMachine.name,
+        private: schema.githubRepository.private,
+      })
+      .from(table)
+      .leftJoin(schema.user, eq(schema.user.id, table.actorUserId))
+      .leftJoin(eventMachine, eq(eventMachine.id, table.machineId))
+      .leftJoin(job, eq(job.id, table.jobId))
+      .leftJoin(jobMachine, eq(jobMachine.id, job.machineId))
+      .leftJoin(schema.githubRepository, eq(schema.githubRepository.id, job.repositoryId))
+      .where(
+        and(
+          eq(table.workspaceId, workspaceId),
+          // Logged until routed jobs were read from their own rows; those rows stand in for them.
+          ne(table.type, "job.routed"),
+          olderEvent,
+          filter === undefined ? undefined : like(table.type, `${filter}.%`),
+          since === undefined ? undefined : gte(table.occurredAt, new Date(since)),
+          repository === undefined
+            ? undefined
+            : or(
+                eq(job.repositoryFullName, repository),
+                and(isNull(table.jobId), eq(dataField("$.repository"), repository)),
+              ),
+          result === undefined ? undefined : RESULTS[result],
+          machine === undefined
+            ? undefined
+            : or(eq(table.machineId, machine), eq(job.machineId, machine)),
+        ),
+      )
+      .orderBy(desc(table.occurredAt), desc(table.id))
+      .limit(limit),
+    filter !== undefined && filter !== "job"
+      ? []
+      : db
+          .select({
+            job,
+            jobMachineName: jobMachine.name,
+            private: schema.githubRepository.private,
+          })
+          .from(job)
+          .leftJoin(jobMachine, eq(jobMachine.id, job.machineId))
+          .leftJoin(schema.githubRepository, eq(schema.githubRepository.id, job.repositoryId))
+          .where(
+            and(
+              jobsInWorkspace(workspaceId, job.installationId),
+              eq(job.kind, "job"),
+              olderJob,
+              since === undefined ? undefined : gte(job.githubCreatedAt, new Date(since)),
+              repository === undefined ? undefined : eq(job.repositoryFullName, repository),
+              result === undefined ? undefined : JOB_RESULTS[result],
+              machine === undefined ? undefined : eq(job.machineId, machine),
             ),
-        result === undefined ? undefined : RESULTS[result],
-        machine === undefined
-          ? undefined
-          : or(eq(table.machineId, machine), eq(job.machineId, machine)),
-      ),
+          )
+          .orderBy(desc(job.githubCreatedAt), desc(job.id))
+          .limit(limit),
+  ]);
+  const rows: Row[] = [
+    ...events,
+    ...routed.map((row) => ({
+      event: {
+        id: routedJobItemId(row.job.id),
+        type: "job.routed",
+        data: {},
+        occurredAt: row.job.githubCreatedAt,
+        actorUserId: null,
+        machineId: null,
+      },
+      actorName: null,
+      eventMachineName: null,
+      ...row,
+    })),
+  ]
+    .sort(
+      (a, b) =>
+        b.event.occurredAt.getTime() - a.event.occurredAt.getTime() || b.event.id - a.event.id,
     )
-    .orderBy(desc(table.id))
-    .limit(ACTIVITY_PAGE_SIZE + 1);
+    .slice(0, limit);
   const page = rows.slice(0, ACTIVITY_PAGE_SIZE);
   const jobs = page.flatMap((row) => (row.job ? [row.job] : []));
   const picks = await picksForJobs(db, jobs);
@@ -212,9 +287,13 @@ export async function listActivity(
     );
     return item ? [item] : [];
   });
+  const last = page.at(-1);
   return {
     items: await foldJobsNotRun(db, workspaceId, items),
-    nextBefore: rows.length > ACTIVITY_PAGE_SIZE ? page[page.length - 1].event.id : null,
+    nextBefore:
+      rows.length > ACTIVITY_PAGE_SIZE && last
+        ? activityCursor({ id: last.event.id, occurredAt: last.event.occurredAt.toISOString() })
+        : null,
   };
 }
 
@@ -356,7 +435,10 @@ function rawJob(job: NonNullable<ActivityItem["job"]>) {
 }
 
 type Row = {
-  event: typeof table.$inferSelect;
+  event: Pick<
+    typeof table.$inferSelect,
+    "id" | "type" | "data" | "occurredAt" | "actorUserId" | "machineId"
+  >;
   actorName: string | null;
   eventMachineName: string | null;
   job: typeof schema.workflowJob.$inferSelect | null;

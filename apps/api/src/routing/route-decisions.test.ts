@@ -1,6 +1,7 @@
 import { relayInputs } from "@relayrunner/runner-order";
 import { eq } from "drizzle-orm";
-import { beforeAll, expect, test } from "vitest";
+import { beforeAll, expect, test, vi } from "vitest";
+import type { OperatorPingMessage } from "../operator/ping-queue.ts";
 import { createDb, type Db, schema } from "../db/index.ts";
 import {
   earlierPick,
@@ -14,6 +15,13 @@ import * as testing from "../testing.ts";
 
 let db: Db;
 
+const pings = vi.hoisted(() => [] as unknown[]);
+vi.mock("../operator/ping-queue.ts", () => ({
+  enqueueOperatorPing: async (message: unknown) => {
+    pings.push(message);
+  },
+}));
+
 beforeAll(async () => {
   const env = await testing.createTestEnv();
   db = createDb(env.DB);
@@ -21,6 +29,8 @@ beforeAll(async () => {
   const statements = [
     "insert into github_installation (id, account_id, account_login, account_type, created_at, updated_at) values (8, 11, 'rerun-org', 'Organization', ?1, ?1)",
     "insert into workspace (id, installation_id, name, slug, created_at) values ('w2', 8, 'W2', 'w2', ?1)",
+    "insert into github_installation (id, account_id, account_login, account_type, created_at, updated_at) values (9, 12, 'ping-org', 'Organization', ?1, ?1)",
+    "insert into workspace (id, installation_id, name, slug, created_at) values ('w3', 9, 'W3', 'w3', ?1)",
     // Attempt 1 picked a macOS machine; attempt 3 (a full re-run) picked another route.
     `insert into route_decision (workspace_id, repository_id, run_id, run_attempt, step, runner, skipped, not_in_order, machine, github, hosted, started_by_id, started_by_login, triggered_by_id, triggered_by_login, created_at) values ('w2', 1, 9, 1, 'machine', 'rr-0123456789ab', '[]', '[]', '["macOS"]', '["macos-latest"]', '{}', 5, 'ada', 5, 'ada', ?1)`,
     `insert into route_decision (workspace_id, repository_id, run_id, run_attempt, step, runner, skipped, not_in_order, machine, github, hosted, created_at) values ('w2', 1, 9, 3, 'machine', 'rr-ffffffffffff', '[]', '[]', '["Linux"]', '[]', '{}', ?1)`,
@@ -151,4 +161,26 @@ test("a finished job's routed step comes from the pick that answered its label",
   // A job no pick answered, and one with no labels.
   expect(await routedStep(db, { ...run, runAttempt: 1, labels: ["ubuntu-latest"] })).toBeNull();
   expect(await routedStep(db, { ...run, runAttempt: 1, labels: [] })).toBeNull();
+});
+
+test("queues the first-run ping only while no other run of the workspace went to that step", async () => {
+  pings.length = 0;
+  const first = (runId: number, pickJobId: string) =>
+    recordPick(db, {
+      workspaceId: "w3",
+      repositoryId: 3,
+      context: { ...context(), runId },
+      jobName: "relay",
+      pickJobId,
+      decision: routed("rr-aaaaaaaaaaaa"),
+      reason: null,
+    });
+  // The first run's two relays both queue it (the consumer posts it once); a later run doesn't.
+  await first(30, "relay-a");
+  await first(30, "relay-b");
+  await first(31, "relay-a");
+  expect(pings).toEqual<OperatorPingMessage[]>([
+    { kind: "first_machine_run", workspaceId: "w3" },
+    { kind: "first_machine_run", workspaceId: "w3" },
+  ]);
 });

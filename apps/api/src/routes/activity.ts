@@ -1,4 +1,4 @@
-import { ACTIVITY_FILTERS, ACTIVITY_RESULTS } from "@relayrunner/activity";
+import { ACTIVITY_FILTERS, ACTIVITY_RESULTS, parseActivityCursor } from "@relayrunner/activity";
 import { Hono } from "hono";
 import { z } from "zod";
 import { activityOptions, listActivity } from "../reports/activity.ts";
@@ -8,8 +8,13 @@ import { requireWorkspace } from "../middleware/workspace.ts";
 import { AppError } from "@relayrunner/errors";
 
 const ActivityQuery = z.object({
-  // An event id: the nextBefore of the previous page.
-  before: z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER).optional(),
+  // The nextBefore of the previous page.
+  before: z
+    .string()
+    .transform(
+      (value, ctx) => parseActivityCursor(value) ?? (ctx.addIssue("not a cursor"), z.NEVER),
+    )
+    .optional(),
   // Only one kind of event: 'job', 'check', 'machine' or 'member'.
   filter: z.enum(ACTIVITY_FILTERS).optional(),
   // ms since the epoch.

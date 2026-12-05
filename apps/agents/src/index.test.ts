@@ -261,7 +261,7 @@ describe("mcp server", () => {
         starters: { startedBy: { login: "ada", member: { id: "u1", name: "Ada" } }, rerunBy: null },
       },
     }));
-    const { env } = fakeEnv({ "/api/activity": { items, nextBefore: 50 } });
+    const { env } = fakeEnv({ "/api/activity": { items, nextBefore: "1793836800000_50" } });
     const call = async (args: object) =>
       JSON.parse(
         (
@@ -276,7 +276,7 @@ describe("mcp server", () => {
 
     const compact = await call({});
     expect(compact.items).toHaveLength(15);
-    expect(compact.nextBefore).toBe(86);
+    expect(compact.nextBefore).toBe(`${Date.parse(items[14].occurredAt)}_86`);
     expect(compact.items[0]).toEqual({
       id: 100,
       type: "job.routed",
@@ -302,7 +302,7 @@ describe("mcp server", () => {
     const full = await call({ limit: 50, detail: true });
     expect(full.items).toHaveLength(50);
     expect(full.items[0].job.url).toContain("github.com");
-    expect(full.nextBefore).toBe(50);
+    expect(full.nextBefore).toBe("1793836800000_50");
   });
 
   test("get_job_times filters workflows and leaves out times without samples", async () => {

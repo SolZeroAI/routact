@@ -120,7 +120,7 @@ function Log({
   const [latest, setLatest] = useState(first);
   const [older, setOlder] = useState<ActivityItem[]>([]);
   // Where the next older page starts, once one has been loaded. Before that it's the newest page's.
-  const [olderCursor, setOlderCursor] = useState<number | null>(null);
+  const [olderCursor, setOlderCursor] = useState<string | null>(null);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [now, setNow] = useState(() => Date.now());
 

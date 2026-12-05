@@ -28,7 +28,7 @@ import { type Window, windowDays } from "../reports/report-window.ts";
 import { stepTimes } from "../reports/step-phases.ts";
 import { jobAnnotations } from "../github/actions-api.ts";
 import { appInstallationToken } from "../github/github-app.ts";
-import { countsAsJob, jobCountUpserts } from "./job-counts.ts";
+import { countsAsJob, jobCountUpsert } from "./job-counts.ts";
 import { providerSpendUpsert } from "../providers/prices/provider-spend.ts";
 import { hostedRunner, runnerWaitUpsert } from "./runner-waits.ts";
 import type { InstallationLookup } from "../github/installations.ts";
@@ -152,29 +152,43 @@ export async function recordJobTiming(
 ): Promise<FinishedRun | null> {
   const { installationId, repository } = message;
   if (!installationId || !lookup.installation) return null;
+  // A skipped job never ran, and every report leaves it out (job-sql.ts), so it gets no row. Most
+  // never reach the queue (the ingress drops them). One seen while queued drops that open row, so
+  // the Runs page doesn't show it as still going.
+  if (message.job.conclusion === "skipped") {
+    await db.delete(table).where(and(eq(table.id, message.job.id), isNull(table.completedAt)));
+    return null;
+  }
   const { job, completedAt, queuedAt, startedAt, values } = jobTimingValues(
     installationId,
     repository,
     message.job,
   );
+  const started = {
+    runnerName: sql`coalesce(excluded.runner_name, ${table.runnerName})`,
+    runnerGroupName: sql`coalesce(excluded.runner_group_name, ${table.runnerGroupName})`,
+    machineId: sql`coalesce(${table.machineId}, excluded.machine_id)`,
+    queuedAt: sql`coalesce(${table.queuedAt}, excluded.queued_at)`,
+    startedAt: sql`coalesce(excluded.started_at, ${table.startedAt})`,
+    updatedAt: sql`excluded.updated_at`,
+  };
   const [written] = await db
     .insert(table)
     .values(values)
     .onConflictDoUpdate({
       target: table.id,
-      set: {
-        conclusion: sql`excluded.conclusion`,
-        runnerName: sql`coalesce(excluded.runner_name, ${table.runnerName})`,
-        runnerGroupName: sql`coalesce(excluded.runner_group_name, ${table.runnerGroupName})`,
-        machineId: sql`coalesce(${table.machineId}, excluded.machine_id)`,
-        queuedAt: sql`coalesce(${table.queuedAt}, excluded.queued_at)`,
-        startedAt: sql`coalesce(excluded.started_at, ${table.startedAt})`,
-        completedAt: sql`excluded.completed_at`,
-        ranSteps: sql`excluded.ran_steps`,
-        failedStep: sql`excluded.failed_step`,
-        steps: sql`excluded.steps`,
-        updatedAt: sql`excluded.updated_at`,
-      },
+      // Before it finishes, a delivery leaves completed_at and the finish out of the update: four
+      // indexes hold completed_at, and D1 bills a write to each index an update names.
+      set: completedAt
+        ? {
+            ...started,
+            conclusion: sql`excluded.conclusion`,
+            completedAt: sql`excluded.completed_at`,
+            ranSteps: sql`excluded.ran_steps`,
+            failedStep: sql`excluded.failed_step`,
+            steps: sql`excluded.steps`,
+          }
+        : started,
       setWhere: sql`${table.completedAt} is null`,
     })
     // A row comes back only when this delivery wrote it, so a redelivered `completed` returns
@@ -196,7 +210,7 @@ export async function recordJobTiming(
       const wait = runnerWaitUpsert(db, finishedJob);
       // One round trip for every rollup the job counts toward.
       await db.batch([
-        ...jobCountUpserts(db, installationId, job.conclusion, completedAt),
+        jobCountUpsert(db, installationId, job.conclusion, completedAt),
         ...(wait ? [wait] : []),
         ...(spend ? [spend.upsert] : []),
       ] as [BatchItem<"sqlite">, ...BatchItem<"sqlite">[]]);

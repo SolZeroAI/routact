@@ -142,7 +142,6 @@ describe("Activity log", () => {
         machineId: onMachine ? machineId : null,
         githubCreatedAt: new Date(),
       });
-      await recordEvent(db, { workspaceId, jobId: id, type: "job.routed", data: {} });
     };
     const base = 880_000 + ids * 10;
     await job(base, "org/app", "success", true);
@@ -175,7 +174,7 @@ describe("Activity log", () => {
     expect(await names("?result=failed")).toEqual(["check.completed", `job ${base + 1}`]);
     expect(await names("?result=passed")).toEqual([`job ${base}`]);
     expect(await names("?result=running")).toEqual([`job ${base + 2}`]);
-    expect(await names(`?machine=${machineId}`)).toEqual(["machine.paused", `job ${base}`]);
+    expect(await names(`?machine=${machineId}`)).toEqual([`job ${base}`, "machine.paused"]);
     expect(await names(`?since=${Date.now() - 86_400_000}&filter=machine`)).toEqual([]);
     expect(await names("?repository=org/app&result=failed")).toEqual([`job ${base + 1}`]);
 

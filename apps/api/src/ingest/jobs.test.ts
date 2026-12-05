@@ -1,9 +1,11 @@
 import type { WebhookMessage, WorkflowJob } from "@relayrunner/github-webhooks";
 import { relayInputs } from "@relayrunner/runner-order";
 import { beforeAll, describe, expect, test, vi } from "vitest";
+import { eq } from "drizzle-orm";
 import { createDb, schema } from "../db/index.ts";
+import { recordEvent } from "./activity-log.ts";
 import type { Env } from "../env.ts";
-import type { ActivityPage, GithubActor } from "@relayrunner/activity";
+import { type ActivityPage, type GithubActor, activityCursor } from "@relayrunner/activity";
 import * as testing from "../testing.ts";
 import { processWebhook } from "./webhook-queue.ts";
 import { runningJobs, startedJobStatus } from "./jobs.ts";
@@ -402,7 +404,16 @@ describe("Activity: jobs that couldn't run", () => {
       env,
       jobEvent(
         installationId,
-        { id: runId + 2, runId, runAttempt: 2, name: "build", labels: [], conclusion: "skipped" },
+        {
+          id: runId + 2,
+          runId,
+          runAttempt: 2,
+          name: "build",
+          labels: [],
+          conclusion: "skipped",
+          // The re-run came after the relay's failure.
+          createdAt: new Date(Date.now() + 1000).toISOString(),
+        },
         "completed",
       ),
     );
@@ -609,6 +620,28 @@ describe("Activity", () => {
     expect(jobs.map((job) => job.id)).toEqual([mine.runId + 2]);
   });
 
+  test("lists a routed job from its own row, once, without logging an event", async () => {
+    const { cookie, installationId, workspaceId, runId } = await connectedWorkspace();
+    await processWebhook(
+      env,
+      jobEvent(installationId, { id: runId + 1, runId, name: "pick", labels: ["relayrunner"] }),
+    );
+    await processWebhook(
+      env,
+      jobEvent(installationId, { id: runId + 2, runId, name: "test", labels: ["ubuntu-latest"] }),
+    );
+    const db = createDb(env.DB);
+    const logged = await db
+      .select({ type: schema.activityEvent.type })
+      .from(schema.activityEvent)
+      .where(eq(schema.activityEvent.workspaceId, workspaceId));
+    expect(logged.map((row) => row.type)).not.toContain("job.routed");
+    // An entry logged before routed jobs were read from their rows doesn't show it twice.
+    await recordEvent(db, { workspaceId, jobId: runId + 2, type: "job.routed", data: {} });
+    const { jobs } = await activity(cookie);
+    expect(jobs.map((job) => job.name)).toEqual(["test"]);
+  });
+
   test("pages with a before cursor", async () => {
     const { cookie, installationId, runId } = await connectedWorkspace();
     await processWebhook(
@@ -628,7 +661,7 @@ describe("Activity", () => {
     const first = await activity(cookie);
     expect(first.jobs).toHaveLength(50);
     expect(first.jobs[0].name).toBe("test 50");
-    expect(first.nextBefore).toBe(first.items[49].id);
+    expect(first.nextBefore).toBe(activityCursor(first.items[49]));
     const second = await activity(cookie, `?before=${first.nextBefore}`);
     expect(second.jobs.map((job) => job.name)).toEqual(["test 0"]);
     expect(second.nextBefore).toBeNull();

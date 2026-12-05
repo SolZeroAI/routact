@@ -1,15 +1,13 @@
 /**
  * Admin › Jobs: how many jobs finished across every installation, by result. Each job is counted
- * once, when job_timing first records it finished (src/ingest/job-timings.ts), into three rollups
- * (src/db/schema.ts). The report reads at most a row per hour for the chart and a row per
- * installation and day for the breakdown, so it never reads single jobs.
+ * once, when job_timing first records it finished (src/ingest/job-timings.ts), into one rollup per
+ * installation and hour (src/db/schema.ts). The report adds those up, so it never reads single jobs.
  */
 import { usesRelayRunner } from "../routing/labels.ts";
-import { and, gte, inArray, sql } from "drizzle-orm";
-import type { SQLiteColumn } from "drizzle-orm/sqlite-core";
+import { and, gte, notInArray, sql } from "drizzle-orm";
 import { type Db, schema } from "../db/index.ts";
 
-const { jobCount, jobCountDay, jobCountHour } = schema;
+const { jobCount } = schema;
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
 
@@ -35,48 +33,22 @@ export function countsAsJob(conclusion: string | null, labels: string[]) {
   return conclusion !== "skipped" && !usesRelayRunner(labels);
 }
 
-/** Adds a job that just finished to its hour and day, in one round trip. */
-export async function countFinishedJob(
+/** The upsert adding a finished job to its installation's hour, to send in a batch. */
+export function jobCountUpsert(
   db: Db,
   installationId: number,
   conclusion: string | null,
   completedAt: Date,
 ) {
-  await db.batch(jobCountUpserts(db, installationId, conclusion, completedAt));
-}
-
-/** The upserts adding a finished job to its hour and day, to send in one batch. */
-export function jobCountUpserts(
-  db: Db,
-  installationId: number,
-  conclusion: string | null,
-  completedAt: Date,
-) {
-  const at = completedAt.getTime();
-  const hour = new Date(Math.floor(at / HOUR_MS) * HOUR_MS);
-  const day = new Date(Math.floor(at / DAY_MS) * DAY_MS);
+  const hour = new Date(Math.floor(completedAt.getTime() / HOUR_MS) * HOUR_MS);
   const result = resultOf(conclusion);
-  const bump = (column: SQLiteColumn) => ({ [result]: sql`${column} + 1` });
-  return [
-    db
-      .insert(jobCountHour)
-      .values({ hour, [result]: 1 })
-      .onConflictDoUpdate({ target: jobCountHour.hour, set: bump(jobCountHour[result]) }),
-    db
-      .insert(jobCount)
-      .values({ installationId, hour, [result]: 1 })
-      .onConflictDoUpdate({
-        target: [jobCount.installationId, jobCount.hour],
-        set: bump(jobCount[result]),
-      }),
-    db
-      .insert(jobCountDay)
-      .values({ day, installationId, [result]: 1 })
-      .onConflictDoUpdate({
-        target: [jobCountDay.day, jobCountDay.installationId],
-        set: bump(jobCountDay[result]),
-      }),
-  ] as const;
+  return db
+    .insert(jobCount)
+    .values({ installationId, hour, [result]: 1 })
+    .onConflictDoUpdate({
+      target: [jobCount.installationId, jobCount.hour],
+      set: { [result]: sql`${jobCount[result]} + 1` },
+    });
 }
 
 export const JOB_COUNT_RANGES = [1, 7, 30, 90] as const;
@@ -91,11 +63,11 @@ export type JobCountReport = {
 
 const zero = (): Counts => ({ success: 0, failed: 0, cancelled: 0 });
 const jobs = (counts: Counts) => counts.success + counts.failed + counts.cancelled;
-const sums = (table: typeof jobCount | typeof jobCountDay) => ({
-  success: sql<number>`sum(${table.success})`,
-  failed: sql<number>`sum(${table.failed})`,
-  cancelled: sql<number>`sum(${table.cancelled})`,
-});
+const sums = {
+  success: sql<number>`sum(${jobCount.success})`,
+  failed: sql<number>`sum(${jobCount.failed})`,
+  cancelled: sql<number>`sum(${jobCount.cancelled})`,
+};
 
 /**
  * Jobs that finished over the last `days`: from the start of the hour a day ago, or else from UTC
@@ -108,47 +80,33 @@ export async function jobCountReport(
 ): Promise<JobCountReport> {
   const unit = days <= 1 ? HOUR_MS : DAY_MS;
   const since = new Date(Math.floor((now - days * DAY_MS) / unit) * unit);
-  const [all, ours, perInstallation] = await Promise.all([
-    db.select().from(jobCountHour).where(gte(jobCountHour.hour, since)),
-    exclude.length
-      ? db
-          .select({ hour: jobCount.hour, ...sums(jobCount) })
-          .from(jobCount)
-          .where(and(inArray(jobCount.installationId, exclude), gte(jobCount.hour, since)))
-          .groupBy(jobCount.hour)
-      : [],
-    days <= 1
-      ? db
-          .select({ installationId: jobCount.installationId, ...sums(jobCount) })
-          .from(jobCount)
-          .where(gte(jobCount.hour, since))
-          .groupBy(jobCount.installationId)
-      : db
-          .select({ installationId: jobCountDay.installationId, ...sums(jobCountDay) })
-          .from(jobCountDay)
-          .where(gte(jobCountDay.day, since))
-          .groupBy(jobCountDay.installationId),
+  const kept = and(
+    gte(jobCount.hour, since),
+    exclude.length ? notInArray(jobCount.installationId, exclude) : undefined,
+  );
+  const [perHour, perInstallation] = await Promise.all([
+    db
+      .select({ hour: jobCount.hour, ...sums })
+      .from(jobCount)
+      .where(kept)
+      .groupBy(jobCount.hour),
+    db
+      .select({ installationId: jobCount.installationId, ...sums })
+      .from(jobCount)
+      .where(kept)
+      .groupBy(jobCount.installationId),
   ]);
-  const left = new Map(ours.map((row) => [row.hour.getTime(), row]));
   const totals = zero();
-  const hours = all
-    .map((row) => {
-      const at = row.hour.getTime();
-      const counts = { at, ...zero() };
-      for (const result of RESULTS) {
-        counts[result] = row[result] - (left.get(at)?.[result] ?? 0);
-        totals[result] += counts[result];
-      }
-      return counts;
+  const hours = perHour
+    .map(({ hour, ...counts }) => {
+      for (const result of RESULTS) totals[result] += counts[result];
+      return { at: hour.getTime(), ...counts };
     })
     .filter((row) => jobs(row) > 0)
     .toSorted((a, b) => a.at - b.at);
-  const skip = new Set(exclude);
   return {
     totals,
     hours,
-    installations: perInstallation
-      .filter((row) => !skip.has(row.installationId))
-      .toSorted((a, b) => jobs(b) - jobs(a)),
+    installations: perInstallation.toSorted((a, b) => jobs(b) - jobs(a)),
   };
 }

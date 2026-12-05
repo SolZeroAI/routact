@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, test } from "vitest";
 import { app } from "../app.ts";
 import { createDb, schema, type Db } from "../db/index.ts";
 import type { Env } from "../env.ts";
-import { countFinishedJob, jobCountReport } from "./job-counts.ts";
+import { jobCountReport, jobCountUpsert } from "./job-counts.ts";
 import { recordJobTiming } from "./job-timings.ts";
 import { findInstallationAndWorkspace } from "../github/installations.ts";
 import * as testing from "../testing.ts";
@@ -101,7 +101,7 @@ describe("job counts", () => {
     ]);
   });
 
-  test("the report reads the range from the rollups and leaves out excluded installations", async () => {
+  test("the report reads the range from the rollup and leaves out excluded installations", async () => {
     const fresh = await testing.createTestEnv();
     const db = createDb(fresh.DB);
     const now = Date.UTC(2026, 10, 13, 12, 30);
@@ -116,7 +116,7 @@ describe("job counts", () => {
     const at = (hoursAgo: number) => Date.UTC(2026, 10, 13, 12) - hoursAgo * HOUR_MS;
     async function count(installationId: number, conclusion: string, hoursAgo: number, times = 1) {
       for (let i = 0; i < times; i += 1)
-        await countFinishedJob(db, installationId, conclusion, new Date(at(hoursAgo) + 60_000));
+        await jobCountUpsert(db, installationId, conclusion, new Date(at(hoursAgo) + 60_000));
     }
     await count(1, "success", 0, 3);
     await count(1, "failure", 4);
@@ -136,7 +136,7 @@ describe("job counts", () => {
       { installationId: 1, success: 3, failed: 1, cancelled: 0 },
     ]);
 
-    // The week's breakdown comes from the per-day rollup and matches the chart's totals.
+    // The week's breakdown adds up the same hours as the chart, so their totals match.
     const week = await jobCountReport(db, { days: 7, exclude: [2], now });
     expect(week.totals).toEqual({ success: 13, failed: 1, cancelled: 0 });
     expect(week.hours.map((row) => row.at)).toEqual([at(30), at(4), at(0)]);

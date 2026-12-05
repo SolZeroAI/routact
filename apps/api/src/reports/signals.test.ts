@@ -573,13 +573,28 @@ describe("rollUpSignals", () => {
     ]);
   });
 
-  test("replaces the days it works out, so running twice counts once", async () => {
+  test("writes only the rows that changed, so running twice counts once", async () => {
+    const ctx = await connectedWorkspace();
+    await shortJobs(ctx, 2);
+    const db = createDb(env.DB);
+    expect(await rollUpSignals(db, ctx.installationId)).toBeGreaterThan(0);
+    expect(await rollUpSignals(db, ctx.installationId)).toBe(0);
+    expect(sum(await dayRows(ctx.installationId, "total")).count).toBe(2);
+    await shortJobs(ctx, 1);
+    expect(await rollUpSignals(db, ctx.installationId)).toBeGreaterThan(0);
+    expect(sum(await dayRows(ctx.installationId, "total")).count).toBe(3);
+  });
+
+  test("deletes the rows whose jobs are gone", async () => {
     const ctx = await connectedWorkspace();
     await shortJobs(ctx, 2);
     const db = createDb(env.DB);
     await rollUpSignals(db, ctx.installationId);
+    await db
+      .delete(schema.jobTiming)
+      .where(eq(schema.jobTiming.installationId, ctx.installationId));
     await rollUpSignals(db, ctx.installationId);
-    expect(sum(await dayRows(ctx.installationId, "total")).count).toBe(2);
+    expect(await dayRows(ctx.installationId, "total")).toEqual([]);
   });
 });
 

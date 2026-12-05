@@ -66,6 +66,7 @@ export interface ActivityJob {
 
 /** One entry in the log. `job` is set for job events, `machine` for machine events. */
 export type ActivityItem = ActivityEvent & {
+  /** A logged event's id, or for a routed job (read from its own row) routedJobItemId. */
   id: number;
   occurredAt: string;
   /** The user who did it, or null for things RelayRunner or a machine did on their own. */
@@ -85,8 +86,8 @@ export type ActivityItem = ActivityEvent & {
 
 export interface ActivityPage {
   items: ActivityItem[];
-  /** Pass as `before` for the next older page; null on the last page. */
-  nextBefore: number | null;
+  /** Pass as `before` for the next older page (an activityCursor); null on the last page. */
+  nextBefore: string | null;
 }
 
 /**

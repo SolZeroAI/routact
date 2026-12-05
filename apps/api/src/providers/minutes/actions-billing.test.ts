@@ -275,6 +275,36 @@ describe("pollInstallation", () => {
     expect(usage?.burnRatePerHour).toBe(60);
   });
 
+  test("writes only the rows and days that changed, and drops the ones GitHub stops reporting", async () => {
+    const { db, installationId, org } = await connectedOrg();
+    const installation = { id: installationId, accountLogin: org };
+    const earlier = new Date(NOW.getTime() - 3_600_000);
+    fakeGitHub({ usage: [item("2026-11-03", "app", 100), item("2026-11-04", "unmirrored", 10)] });
+    await pollInstallation(db, "tok", installation, earlier);
+    fakeGitHub({ usage: [item("2026-11-03", "app", 100), item("2026-11-05", "api", 30)] });
+    await pollInstallation(db, "tok", installation, NOW);
+
+    const rows = await db
+      .select({
+        repositoryName: schema.actionsUsage.repositoryName,
+        updatedAt: schema.actionsUsage.updatedAt,
+      })
+      .from(schema.actionsUsage)
+      .where(eq(schema.actionsUsage.installationId, installationId))
+      .orderBy(schema.actionsUsage.repositoryName);
+    // The unchanged row keeps its first write; "unmirrored" is gone, and so is its day.
+    expect(rows).toEqual([
+      { repositoryName: "api", updatedAt: NOW },
+      { repositoryName: "app", updatedAt: earlier },
+    ]);
+    const days = await db
+      .select({ day: schema.actionsUsageDay.day })
+      .from(schema.actionsUsageDay)
+      .where(eq(schema.actionsUsageDay.installationId, installationId))
+      .orderBy(schema.actionsUsageDay.day);
+    expect(days.map((row) => row.day)).toEqual(["2026-11-03", "2026-11-05"]);
+  });
+
   test("billed overage logs one Activity event per cycle", async () => {
     const { db, installationId, org, workspaceId } = await connectedOrg();
     const installation = { id: installationId, accountLogin: org, workspaceId };
@@ -578,6 +608,41 @@ async function runActionsUsagePoll(target: Env, now: Date) {
 }
 
 describe("pollActionsUsage", () => {
+  test("reads an account that ran no job lately about hourly, and a busy one every time", async () => {
+    const idle = await connectedOrg();
+    const busy = await connectedOrg();
+    fakeGitHub({ plan: "team", usage: [item("2026-11-04", "app", 10)] });
+    const queuedAt = async (at: Date) => {
+      const queued: number[] = [];
+      const queue = {
+        sendBatch: async (messages: { body: InstallationTask }[]) => {
+          for (const { body } of messages)
+            if (body.kind === "actions-usage") queued.push(body.account.id);
+        },
+      } as unknown as Queue<InstallationTask>;
+      await pollActionsUsage({ ...env, INSTALLATION_TASKS: queue }, at);
+      return queued;
+    };
+    for (const { installationId, org } of [idle, busy])
+      await pollInstallation(idle.db, "tok", { id: installationId, accountLogin: org }, NOW);
+    await idle.db.insert(schema.jobTiming).values({
+      id: 990_000 + ids,
+      installationId: busy.installationId,
+      repositoryId: 1,
+      repositoryFullName: `${busy.org}/app`,
+      runId: 1,
+      runAttempt: 1,
+      name: "test",
+      labels: ["ubuntu-latest"],
+      completedAt: new Date(NOW.getTime() - 30 * 60_000),
+    });
+
+    const soon = await queuedAt(new Date(NOW.getTime() + 15 * 60_000));
+    expect(soon).toContain(busy.installationId);
+    expect(soon).not.toContain(idle.installationId);
+    expect(await queuedAt(new Date(NOW.getTime() + 60 * 60_000))).toContain(idle.installationId);
+  });
+
   test("reads a personal account with its owner's sign-in token", async () => {
     const { db, installationId, org, githubToken } = await connectedOrg("User");
     const calls = fakeGitHub({
