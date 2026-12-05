@@ -58,6 +58,8 @@ Unlike machines, hosted providers also run public repos' jobs. The Router skips 
 | FlameWill  | `flamewill`  |
 | Homemade   | `homemade`   |
 
+Each provider's card shows the list price of its example runner, and its page under [Integrations](/integrations) lists every size with its price.
+
 <Provider id="blacksmith" />
 
 <Provider id="depot" />
@@ -114,31 +116,31 @@ Lizard runs Linux x64 in three sizes: `lizard-small-ubuntu-2404` (2 vCPU), `liza
 
 Groundbox runs Linux x64 in four sizes: `groundbox-2vcpu`, `groundbox-4vcpu`, `groundbox-8vcpu` and `groundbox-16vcpu`, each of which can end in `-ubuntu-2404`. The bare `groundbox` label lets Groundbox pick a size for each job from its earlier runs, so the dashboard can't tell its size or price. `groundbox-flex` (4 vCPU) and `groundbox-flex-2vcpu` through `-16vcpu` cost half as much but only run in spare room, so jobs on them may wait.
 
-Linux arm64 (Ubuntu 24.04 on Google Axion) runs on `groundbox-2vcpu-arm`, `groundbox-4vcpu-arm`, `groundbox-8vcpu-arm` and `groundbox-16vcpu-arm`, at $0.003, $0.006, $0.012 and $0.024 a minute, billed per second. The bare `groundbox-arm` is 4 vCPU, and each label can have `-ubuntu-2404` before `-arm`. Arm64 jobs run at the size their label names: the bare `groundbox` label and flex runners are x64 only.
+Linux arm64 (Ubuntu 24.04 on Google Axion) runs on `groundbox-2vcpu-arm`, `groundbox-4vcpu-arm`, `groundbox-8vcpu-arm` and `groundbox-16vcpu-arm`, billed per second. The bare `groundbox-arm` is 4 vCPU, and each label can have `-ubuntu-2404` before `-arm`. Arm64 jobs run at the size their label names: the bare `groundbox` label and flex runners are x64 only.
 
-Windows Server 2025 (x64) runs on `groundbox-windows-2vcpu`, `-4vcpu`, `-8vcpu` and `-16vcpu`, at $0.006, $0.012, $0.022 and $0.042 a minute. The bare `groundbox-windows` is 4 vCPU. On the Free plan a Windows minute uses free minutes at 2x its size, so a 4 vCPU minute uses 4.
+Windows Server 2025 (x64) runs on `groundbox-windows-2vcpu`, `-4vcpu`, `-8vcpu` and `-16vcpu`. The bare `groundbox-windows` is 4 vCPU. On the Free plan a Windows minute uses free minutes at 2x its size, so a 4 vCPU minute uses 4.
 
-`groundbox-macos` runs macOS 26 with Xcode 27.2 in one size, 12 vCPU on Apple silicon with 12 GB of memory, at $0.05 a minute. On the Free plan a macOS minute uses 15 free minutes.
+`groundbox-macos` runs macOS 26 with Xcode 27.2 in one size, 12 vCPU on Apple silicon with 12 GB of memory. On the Free plan a macOS minute uses 15 free minutes.
 
 <Provider id="checklane" />
 
-Checklane runs Linux x64 on Ubuntu 26.04 in four sizes: `checklane-2vcpu`, `checklane-4vcpu`, `checklane-8vcpu` and `checklane-16vcpu`, with 4 GB of memory a vCPU, at $0.001 per vCPU-minute. Add `-ubuntu-2404` after the size for the older image. A bare `checklane` is the default size your organization picked in Checklane (4 vCPU until changed), so `auto` always asks for a size. Each month comes with 3,000 free minutes counted on 2 vCPU, so a 4 vCPU minute uses 2. Past them, jobs run on prepaid credit, and with neither left, Checklane leaves new jobs queued. An organization runs up to 64 vCPUs at once.
+Checklane runs Linux x64 on Ubuntu 26.04 in four sizes: `checklane-2vcpu`, `checklane-4vcpu`, `checklane-8vcpu` and `checklane-16vcpu`, with 4 GB of memory a vCPU, priced per vCPU. Add `-ubuntu-2404` after the size for the older image. A bare `checklane` is the default size your organization picked in Checklane (4 vCPU until changed), so `auto` always asks for a size. Each month comes with 3,000 free minutes counted on 2 vCPU, so a 4 vCPU minute uses 2. Past them, jobs run on prepaid credit, and with neither left, Checklane leaves new jobs queued. An organization runs up to 64 vCPUs at once.
 
 <Provider id="avrea" />
 
-Avrea runs Linux x64 as `avrea-ubuntu-24.04-<n>-vcpu` from 1 to 32 vCPU with 4 GB a vCPU, at $0.002 per vCPU-minute, and `-4-vcpu-8gb` and `-8-vcpu-16gb` with half the memory for less. Linux Arm on Apple M5 Max is `avrea-ubuntu-24.04-arm-<n>-vcpu` (1 to 16) at $0.006, Windows `avrea-windows-2025-<n>-vcpu` (2 to 16) at $0.004, and macOS `avrea-macos-26-8-vcpu` or `-16-vcpu` at $0.08 and $0.16 a minute. `auto` pins Ubuntu 24.04, since `avrea-ubuntu-latest` is moving to 26.04. Each month comes with $12 of credit, then usage is billed per second. It works on personal accounts through Avrea's Repository App.
+Avrea runs Linux x64 as `avrea-ubuntu-24.04-<n>-vcpu` from 1 to 32 vCPU with 4 GB a vCPU, and `-4-vcpu-8gb` and `-8-vcpu-16gb` with half the memory for less. Linux Arm on Apple M5 Max is `avrea-ubuntu-24.04-arm-<n>-vcpu` (1 to 16), Windows `avrea-windows-2025-<n>-vcpu` (2 to 16), and macOS `avrea-macos-26-8-vcpu` or `-16-vcpu`. `auto` pins Ubuntu 24.04, since `avrea-ubuntu-latest` is moving to 26.04. Each month comes with $12 of credit, then usage is billed per second. It works on personal accounts through Avrea's Repository App.
 
 <Provider id="luxor" />
 
-Luxor (formerly Tenki) runs Linux x64 on `luxor-ubuntu-small-2c-4g`, `-medium-4c-8g`, `-large-8c-16g` and `-large-plus-16c-32g` at $0.002 per vCPU-minute, and macOS 26 on Apple silicon on `luxor-macos-26-mini` (2 vCPU) through `-xlarge` (14) at $0.02. `tenki-` labels still work. The free Starter plan comes with $100 of credit once you add a card, and runs up to 5 jobs at once and up to 4 vCPU, so `auto` stops at 4 vCPU.
+Luxor (formerly Tenki) runs Linux x64 on `luxor-ubuntu-small-2c-4g`, `-medium-4c-8g`, `-large-8c-16g` and `-large-plus-16c-32g`, and macOS 26 on Apple silicon on `luxor-macos-26-mini` (2 vCPU) through `-xlarge` (14). `tenki-` labels still work. The free Starter plan comes with $100 of credit once you add a card, and runs up to 5 jobs at once and up to 4 vCPU, so `auto` stops at 4 vCPU.
 
 <Provider id="flamewill" />
 
-FlameWill runs Linux Arm only, in four sizes with 4 GB a vCPU: `flamewill-2vcpu-8gb-ubuntu-2404` ($0.0009 a minute), `-4vcpu-16gb-` ($0.0022), `-8vcpu-32gb-` ($0.005) and `-16vcpu-64gb-` ($0.0096), billed per minute. The Router only sends it jobs that ask for Arm. There's no free tier: an organization runs jobs once it has prepaid credit, from $10. Organizations only, up to 20 jobs at once.
+FlameWill runs Linux Arm only, in four sizes with 4 GB a vCPU: `flamewill-2vcpu-8gb-ubuntu-2404`, `-4vcpu-16gb-`, `-8vcpu-32gb-` and `-16vcpu-64gb-`, billed per minute. The Router only sends it jobs that ask for Arm. There's no free tier: an organization runs jobs once it has prepaid credit, from $10. Organizations only, up to 20 jobs at once.
 
 <Provider id="homemade" />
 
-Homemade runs Linux x64 on `homemade-nano` (half a vCPU), `-tiny` (2 vCPU), `-small` (4), `-medium` (8) and `-large` (16), billed per second at $0.0162 an hour for tiny up to $0.18 for large. The free Hobby plan runs nano and tiny only, one VM at a time, for 25 VM-hours a month, so `auto` stops at tiny. Pro is $20 a month with $20 of usage included. Organizations only. Node, Python and Go aren't preinstalled, so add `actions/setup-*` steps.
+Homemade runs Linux x64 on `homemade-nano` (half a vCPU), `-tiny` (2 vCPU), `-small` (4), `-medium` (8) and `-large` (16), billed per second. The free Hobby plan runs nano and tiny only, one VM at a time, for 25 VM-hours a month, so `auto` stops at tiny. Pro is $20 a month with $20 of usage included. Organizations only. Node, Python and Go aren't preinstalled, so add `actions/setup-*` steps.
 
 ## Good to know
 

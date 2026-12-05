@@ -1,9 +1,10 @@
 // The hosted runners table that the site's /integrations page and the dashboard's Providers page
 // both show: each runner cloud's list price for one runner, by platform and size, with its
-// cheapest plan for real CI. Prices come from prices.ts and plans from plans.ts.
+// cheapest plan for real CI. Runners come from runner-catalog.ts and plans from plans.ts.
 import { type ProviderId, PROVIDERS } from "./index.ts";
 import { providerPlans, startsAt } from "./plans.ts";
-import { BASE_BOOK, listRate } from "./prices.ts";
+import { BASE_BOOK } from "./prices.ts";
+import { CATALOG_PROVIDERS, runnerCatalog } from "./runner-catalog.ts";
 
 export const TABLE_PLATFORMS = [
   { id: "linux", label: "Linux x64" },
@@ -17,155 +18,12 @@ export type TablePlatform = (typeof TABLE_PLATFORMS)[number]["id"];
 export const TABLE_SIZES = [2, 4, 8, 16] as const;
 export type TableSize = (typeof TABLE_SIZES)[number];
 
-/** The runner a provider sells for a platform and size: its label and vCPUs. */
-interface Runner {
-  label: string;
-  vcpus: number;
-}
-
-type RunnerOf = (platform: TablePlatform, vcpus: TableSize) => Runner | null;
-
-const sized = (label: string, vcpus: number): Runner => ({ label, vcpus });
-
-const linuxOnly =
-  (label: (n: TableSize) => string | null): RunnerOf =>
-  (platform, n) => {
-    const name = platform === "linux" ? label(n) : null;
-    return name ? sized(name, n) : null;
-  };
-
-// The label each priced provider uses for a platform and size, or null when it sells no such runner.
-// Namespace and RunsOn aren't here: see UNPRICED_TABLE_ROWS.
-const RUNNERS: Partial<Record<ProviderId, RunnerOf>> = {
-  blacksmith: (platform, n) =>
-    ({
-      linux: sized(`blacksmith-${n}vcpu-ubuntu-2404`, n),
-      arm: sized(`blacksmith-${n}vcpu-ubuntu-2404-arm`, n),
-      windows: sized(`blacksmith-${n}vcpu-windows-2025`, n),
-      macos: sized("blacksmith-6vcpu-macos-latest", 6),
-    })[platform],
-  depot: (platform, n) => {
-    const size = n === 2 ? "" : `-${n}`;
-    return {
-      linux: sized(`depot-ubuntu-24.04${size}`, n),
-      arm: sized(`depot-ubuntu-24.04-arm${size}`, n),
-      windows: sized(`depot-windows-2025${size}`, n),
-      macos: sized("depot-macos-15", 8),
-    }[platform];
-  },
-  warpbuild: (platform, n) =>
-    ({
-      linux: sized(`warp-ubuntu-latest-x64-${n}x`, n),
-      arm: sized(`warp-ubuntu-latest-arm64-${n}x`, n),
-      // WarpBuild's Windows runners start at 4 vCPU.
-      windows: n >= 4 ? sized(`warp-windows-latest-x64-${n}x`, n) : null,
-      macos: sized("warp-macos-latest-arm64-6x", 6),
-    })[platform],
-  ubicloud: (platform, n) =>
-    ({
-      linux: sized(`ubicloud-standard-${n}`, n),
-      arm: sized(`ubicloud-standard-${n}-arm`, n),
-      windows: null,
-      macos: null,
-    })[platform],
-  boat: (platform, n) =>
-    platform === "linux"
-      ? sized({ 2: "boat-small", 4: "boat", 8: "boat-large", 16: "boat-xlarge" }[n], n)
-      : null,
-  // GitHub's standard runners. Bigger ones are larger runners, which aren't in the price list.
-  github: (platform, n) =>
-    n === 2 || platform === "macos"
-      ? {
-          linux: sized("ubuntu-latest", 2),
-          arm: sized("ubuntu-24.04-arm", 2),
-          windows: sized("windows-latest", 2),
-          macos: sized("macos-latest", 3),
-        }[platform]
-      : null,
-  starsling: linuxOnly((n) => `starsling-ubuntu-24.04-${n}`),
-  monkci: linuxOnly((n) => `monkci-ubuntu-24.04-${n}`),
-  // Windows and macOS are turned on per account on request, and macOS isn't sized by vCPU.
-  runloft: (platform, n) => {
-    const size = n === 2 ? "" : `-${n}cpu`;
-    return (
-      {
-        linux: sized(`runloft-ubuntu-24.04${size}`, n),
-        arm: sized(`runloft-ubuntu-24.04-arm${size}`, n),
-        windows: sized(`runloft-windows-2025${size}`, n),
-        macos: null,
-      }[platform] ?? null
-    );
-  },
-  latchkey: linuxOnly(
-    (n) =>
-      ({ 2: "latchkey-small", 4: "latchkey-medium", 8: "latchkey-large", 16: "latchkey-xlarge" })[
-        n
-      ],
-  ),
-  berrybox: linuxOnly((n) => `berrybox-${n}vcpu-ubuntu-2404`),
-  celesto: linuxOnly(
-    (n) => ({ 2: "celesto-standard", 4: "celesto-large", 8: "celesto-xl" })[n as 2 | 4 | 8] ?? null,
-  ),
-  instabox: linuxOnly(
-    (n) =>
-      ({ 2: "instabox-small", 4: "instabox-medium", 8: "instabox-large", 16: "instabox-xlarge" })[
-        n
-      ],
-  ),
-  lizard: linuxOnly((n) => {
-    const size = ({ 2: "small", 4: "medium", 8: "large" } as const)[n as 2 | 4 | 8];
-    return size ? `lizard-${size}-ubuntu-2404` : null;
-  }),
-  groundbox: (platform, n) =>
-    ({
-      linux: sized(`groundbox-${n}vcpu`, n),
-      arm: sized(`groundbox-${n}vcpu-arm`, n),
-      windows: sized(`groundbox-windows-${n}vcpu`, n),
-      macos: sized("groundbox-macos", 12),
-    })[platform],
-  checklane: linuxOnly((n) => `checklane-${n}vcpu`),
-  avrea: (platform, n) =>
-    ({
-      linux: sized(`avrea-ubuntu-24.04-${n}-vcpu`, n),
-      arm: sized(`avrea-ubuntu-24.04-arm-${n}-vcpu`, n),
-      windows: sized(`avrea-windows-2025-${n}-vcpu`, n),
-      macos: sized("avrea-macos-26-8-vcpu", 8),
-    })[platform],
-  luxor: (platform, n) => {
-    const linux = ({ 2: "small-2c-4g", 4: "medium-4c-8g", 8: "large-8c-16g" } as const)[
-      n as 2 | 4 | 8
-    ];
-    return (
-      {
-        linux: linux
-          ? sized(`luxor-ubuntu-${linux}`, n)
-          : sized("luxor-ubuntu-large-plus-16c-32g", 16),
-        arm: null,
-        windows: null,
-        macos: sized("luxor-macos-26-small", 4),
-      }[platform] ?? null
-    );
-  },
-  flamewill: (platform, n) =>
-    platform === "arm" ? sized(`flamewill-${n}vcpu-${n * 4}gb-ubuntu-2404`, n) : null,
-  homemade: linuxOnly(
-    (n) =>
-      ({ 2: "homemade-tiny", 4: "homemade-small", 8: "homemade-medium", 16: "homemade-large" })[n],
-  ),
+// The macOS runner a row shows, where it isn't the first one the provider's catalog lists. Null
+// leaves macOS out: Runloft turns it on per account on request.
+const TABLE_MACOS: Partial<Record<ProviderId, string | null>> = {
+  luxor: "luxor-macos-26-small",
+  runloft: null,
 };
-
-// GitHub's runners are priced by rate, not by label.
-const GITHUB_RATES: Record<TablePlatform, string> = {
-  linux: "linux-2-core",
-  arm: "linux-arm-2-core",
-  windows: "windows-2-core",
-  macos: "macos",
-};
-
-function perMinute(id: ProviderId, platform: TablePlatform, label: string): number | null {
-  if (id === "github") return BASE_BOOK.usd("github", GITHUB_RATES[platform], Date.now());
-  return listRate(BASE_BOOK, id, label);
-}
 
 /**
  * A plan's allowance as the table words it: Linux minutes when the plan is a dollar amount of
@@ -208,14 +66,36 @@ export interface RunnerTableRow {
 export const cellKey = (platform: TablePlatform, vcpus: TableSize) =>
   platform === "macos" ? "macos" : `${platform}-${vcpus}`;
 
-function tableRow(id: ProviderId, runnerOf: RunnerOf): RunnerTableRow {
+// Each cell is the provider's catalog runner of that size on its main line for the platform, so a
+// runner added to the catalog shows here too.
+function tableRow(id: ProviderId): RunnerTableRow {
+  const catalog = runnerCatalog(BASE_BOOK, id).filter((row) => row.variant === null);
   const cells: RunnerTableRow["cells"] = {};
   for (const { id: platform } of TABLE_PLATFORMS) {
-    for (const size of platform === "macos" ? ([2] as const) : TABLE_SIZES) {
-      const runner = runnerOf(platform, size);
-      const usd = runner && perMinute(id, platform, runner.label);
-      if (runner && usd) cells[cellKey(platform, size)] = { ...runner, usd };
-    }
+    const runners = catalog
+      .filter((row) => row.platform === platform)
+      .flatMap((row) => row.runners)
+      .filter((runner) => !runner.larger && runner.usd && runner.size);
+    const pick = TABLE_MACOS[id];
+    const chosen =
+      platform === "macos"
+        ? [
+            [
+              "macos",
+              pick === undefined ? runners[0] : runners.find((r) => r.label === pick),
+            ] as const,
+          ]
+        : TABLE_SIZES.map(
+            (size) =>
+              [cellKey(platform, size), runners.find((r) => r.size!.vcpus === size)] as const,
+          );
+    for (const [key, runner] of chosen)
+      if (runner)
+        cells[key] = {
+          label: runner.name ?? runner.label,
+          vcpus: runner.size!.vcpus,
+          usd: runner.usd!,
+        };
   }
   const entry = entryPlan(id);
   return {
@@ -228,11 +108,9 @@ function tableRow(id: ProviderId, runnerOf: RunnerOf): RunnerTableRow {
 }
 
 /** Every priced provider, by name. */
-export const RUNNER_TABLE_ROWS: RunnerTableRow[] = (
-  Object.entries(RUNNERS) as [ProviderId, RunnerOf][]
-)
-  .map(([id, runnerOf]) => tableRow(id, runnerOf))
-  .sort((a, b) => a.name.localeCompare(b.name));
+export const RUNNER_TABLE_ROWS: RunnerTableRow[] = CATALOG_PROVIDERS.map(tableRow).sort((a, b) =>
+  a.name.localeCompare(b.name),
+);
 
 /** Providers the table can't price per runner, and why. */
 export const UNPRICED_TABLE_ROWS: { id: ProviderId; why: string }[] = [

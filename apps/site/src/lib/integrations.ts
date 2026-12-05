@@ -112,15 +112,15 @@ const QUIRKS: Partial<Record<IntegrationId, Quirks>> = {
       },
       {
         q: "Does Groundbox run Linux arm64 jobs?",
-        a: "Yes: runs-on groundbox-2vcpu-arm, -4vcpu-arm, -8vcpu-arm or -16vcpu-arm (bare groundbox-arm is 4 vCPU) gets a fresh Ubuntu 24.04 arm64 VM per job on Google Axion, with 4 GB of memory a vCPU. It's $0.003, $0.006, $0.012 and $0.024 a minute, billed per second.",
+        a: "Yes: runs-on groundbox-2vcpu-arm, -4vcpu-arm, -8vcpu-arm or -16vcpu-arm (bare groundbox-arm is 4 vCPU) gets a fresh Ubuntu 24.04 arm64 VM per job on Google Axion, with 4 GB of memory a vCPU. It's billed per second.",
       },
       {
         q: "Does Groundbox run Windows jobs?",
-        a: "Yes: runs-on groundbox-windows-2vcpu, -4vcpu, -8vcpu or -16vcpu (bare groundbox-windows is 4 vCPU) gets a fresh Windows Server 2025 Datacenter VM per job, with 4 GB of memory a vCPU. It's $0.006, $0.012, $0.022 and $0.042 a minute, billed per second, and boot time isn't billed. On the free plan a Windows minute uses free minutes at 2x its size.",
+        a: "Yes: runs-on groundbox-windows-2vcpu, -4vcpu, -8vcpu or -16vcpu (bare groundbox-windows is 4 vCPU) gets a fresh Windows Server 2025 Datacenter VM per job, with 4 GB of memory a vCPU. It's billed per second, and boot time isn't billed. On the free plan a Windows minute uses free minutes at 2x its size.",
       },
       {
         q: "Does Groundbox run macOS jobs?",
-        a: "Yes: runs-on groundbox-macos gets a fresh macOS VM per job, 12 vCPU on Apple silicon M6 with 12 GB of memory, macOS 26 Tahoe and Xcode 27.2. It's $0.05 a minute, billed per second. On the free plan a macOS minute uses 15 free minutes.",
+        a: "Yes: runs-on groundbox-macos gets a fresh macOS VM per job, 12 vCPU on Apple silicon M6 with 12 GB of memory, macOS 26 Tahoe and Xcode 27.2. It's billed per second. On the free plan a macOS minute uses 15 free minutes.",
       },
     ],
   },
@@ -128,7 +128,7 @@ const QUIRKS: Partial<Record<IntegrationId, Quirks>> = {
     faqs: [
       {
         q: "What does Avrea cost?",
-        a: "Avrea has no subscription. Each month comes with $12 of credit, and usage past it is billed per second: Linux x64 is $0.002 per vCPU-minute (4 vCPU with 16 GB is $0.008 a minute), Linux Arm on Apple M5 Max is $0.006, Windows $0.004, and macOS $0.08 a minute for 8 vCPU. The -4-vcpu-8gb and -8-vcpu-16gb sizes have half the memory for less.",
+        a: "Avrea has no subscription. Each month comes with $12 of credit, and usage past it is billed per second at list prices. The -4-vcpu-8gb and -8-vcpu-16gb sizes have half the memory for less.",
       },
       {
         q: "Which Ubuntu does RelayRunner ask Avrea for?",
@@ -140,7 +140,7 @@ const QUIRKS: Partial<Record<IntegrationId, Quirks>> = {
     faqs: [
       {
         q: "Do I need a paid Luxor plan?",
-        a: "No. The Starter plan is free and comes with $100 of credit once you add a card. It runs up to 5 jobs at once and machines up to 4 vCPU and 8 GB, so RelayRunner's auto sizes stop at 4 vCPU. Team is $250 a month ($200 billed yearly) with $100 of credit a month, 100 jobs at once and up to 16 vCPU. Past the credit, Linux x64 is $0.002 and macOS $0.02 per vCPU-minute.",
+        a: "No. The Starter plan is free and comes with $100 of credit once you add a card. It runs up to 5 jobs at once and machines up to 4 vCPU and 8 GB, so RelayRunner's auto sizes stop at 4 vCPU. Team is $250 a month ($200 billed yearly) with $100 of credit a month, 100 jobs at once and up to 16 vCPU. Past the credit, usage is billed at list prices.",
       },
       {
         q: "Do my old Tenki labels still work?",
@@ -153,7 +153,7 @@ const QUIRKS: Partial<Record<IntegrationId, Quirks>> = {
       orgsOnly("FlameWill"),
       {
         q: "Is there a free tier?",
-        a: "No. FlameWill has no subscription, but an organization only runs jobs once it has prepaid credit, from $10, which never expires. Jobs are billed per minute of their steps: $0.0009 a minute for 2 vCPU, $0.0022 for 4, $0.005 for 8 and $0.0096 for 16.",
+        a: "No. FlameWill has no subscription, but an organization only runs jobs once it has prepaid credit, from $10, which never expires. Jobs are billed per minute of their steps.",
       },
       {
         q: "Can FlameWill run x64 jobs?",
@@ -182,7 +182,7 @@ const QUIRKS: Partial<Record<IntegrationId, Quirks>> = {
       },
       {
         q: "Which runners does Checklane have?",
-        a: "Linux x64 only, on Ubuntu 26.04: checklane-2vcpu, -4vcpu, -8vcpu and -16vcpu, with 4 GB of memory a vCPU, at $0.001 per vCPU-minute. A bare checklane label is your organization's default size in Checklane, 4 vCPU until you change it, so RelayRunner always asks for a size. An organization runs up to 64 vCPUs at once, and jobs past that wait in Checklane's queue.",
+        a: "Linux x64 only, on Ubuntu 26.04: checklane-2vcpu, -4vcpu, -8vcpu and -16vcpu, with 4 GB of memory a vCPU, priced per vCPU. A bare checklane label is your organization's default size in Checklane, 4 vCPU until you change it, so RelayRunner always asks for a size. An organization runs up to 64 vCPUs at once, and jobs past that wait in Checklane's queue.",
       },
     ],
   },

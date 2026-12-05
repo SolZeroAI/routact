@@ -684,8 +684,14 @@ const namedRunner = (label: string) => {
   return `${provider}-${size}`;
 };
 
-// A label's rate and vCPU count, or null when RelayRunner can't tell.
-function rateOf(provider: ProviderId, label: string): { rate: string; vcpus: number } | null {
+/**
+ * The rate a label is priced at and its vCPU count, or null when RelayRunner can't tell. Tests
+ * check labels against this rather than against prices, which change.
+ */
+export function labelRate(
+  provider: ProviderId,
+  label: string,
+): { rate: string; vcpus: number } | null {
   switch (provider) {
     // blacksmith-4vcpu-ubuntu-2404, blacksmith-2vcpu-ubuntu-2404-arm, blacksmith-6vcpu-macos-15
     case "blacksmith":
@@ -718,7 +724,8 @@ function rateOf(provider: ProviderId, label: string): { rate: string; vcpus: num
       return { rate: "linux", vcpus: vcpusIn(label, /-\d+\.\d+-(\d+)$/, 32) };
     // runloft-ubuntu-24.04[-arm][-8cpu], runloft-windows-2025-4cpu, runloft-macos-15, runloft-2cpu
     case "runloft":
-      if (label.includes("macos")) return { rate: "macos", vcpus: 1 };
+      // macOS is one size, 6 vCPU, priced per runner.
+      if (label.includes("macos")) return { rate: "macos", vcpus: 6 };
       return { rate: platformOf(label), vcpus: vcpusIn(label, /-(\d+)cpu$/, 2) };
     // berrybox-4vcpu-ubuntu-2404, berrybox-memory-2vcpu-ubuntu-2404, berrybox-ubuntu-latest (2)
     case "berrybox":
@@ -785,7 +792,7 @@ export function listRate(
   label: string,
   at = Date.now(),
 ): number | null {
-  const sized = rateOf(provider, label);
+  const sized = labelRate(provider, label);
   if (!sized) return null;
   const usd = book.usd(provider, sized.rate, at);
   if (usd === null) return null;
@@ -864,7 +871,7 @@ export function runnerSize(provider: string, label: string): RunnerSize | null {
     }
     // checklane-8vcpu is 8 vCPU · 32 GB: 4 GB a vCPU. https://checklane.sh/docs/runners
     case "checklane": {
-      const vcpus = rateOf("checklane", label)!.vcpus;
+      const vcpus = labelRate("checklane", label)!.vcpus;
       return { vcpus, memoryGb: vcpus * 4 };
     }
     // The runner= part of its labels, such as 2cpu-linux-x64.
@@ -874,7 +881,7 @@ export function runnerSize(provider: string, label: string): RunnerSize | null {
     }
     default: {
       // The sized services, else a size in the label (other runners, providers added in the admin).
-      const sized = rateOf(provider as ProviderId, label);
+      const sized = labelRate(provider as ProviderId, label);
       return sized ? { vcpus: sized.vcpus } : named(label);
     }
   }

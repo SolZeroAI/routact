@@ -34,3 +34,12 @@ A pull request covers recognition and routing in one go. Change these:
 5. **Routing**: add an input of the same name to the relay workflow in [relayrunner/actions](https://github.com/relayrunner/actions). The CLI reads the prefixes from the same `relay.json`.
 
 Run `pnpm check` from the repo root before you open the pull request. The repo's [README](https://github.com/relayrunner/relayrunner#development) covers setup.
+
+## Add runner sizes
+
+New sizes, or a new system such as Linux Arm, need a pull request, because each new label has to map to a rate. A new price for sizes that are already listed doesn't: change it in your [price file](/docs/providers/publish-prices).
+
+1. **The rates** in [`packages/providers/src/prices.ts`](https://github.com/relayrunner/relayrunner/blob/main/packages/providers/src/prices.ts): add each new rate to `RATES` and its list price to `BASE_PRICES`, and teach `labelRate` the new labels.
+2. **The runners** in `packages/providers/src/runner-catalog.ts`: add them to the provider's row for that system. The provider page and the hosted runners table both read from it.
+3. **A test case** in `packages/providers/src/prices.test.ts` for each new label shape, with the rate and vCPU count it should resolve to. Leave prices out of tests, since shared tests already check that every rate has a price and that every listed runner resolves to its size.
+4. **The docs**, if the labels take a new shape. Leave prices out of the text: the provider card and provider page show them from the price list, so they stay current when your price file changes.
