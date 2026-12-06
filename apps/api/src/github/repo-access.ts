@@ -56,6 +56,12 @@ export async function editableRepos(env: Env, db: Db, userId: string, repository
   return new Set(ids.filter((_, i) => allowed[i]));
 }
 
+/** Whether the user is an owner or admin, or can push to the repo. Throws when GitHub can't be asked. */
+export async function canEditRepo(c: Context<AppEnv>, repo: { id: number }) {
+  const { db, role, user } = c.var;
+  return canManage(role) || (await userCanEditRepo(c.env, db, user!.id, repo.id));
+}
+
 /**
  * Lets owners and admins through, and anyone who can push to the repo; anyone else gets
  * FORBIDDEN, naming what (`its jobs`, `its runner order`) they can't change.
@@ -65,8 +71,7 @@ export async function assertCanEditRepo(
   repo: { id: number; fullName: string },
   what: string,
 ) {
-  const { db, role, user } = c.var;
-  if (canManage(role) || (await userCanEditRepo(c.env, db, user!.id, repo.id))) return;
+  if (await canEditRepo(c, repo)) return;
   throw new AppError("FORBIDDEN", {
     message: `Only owners, admins and people who can push to ${repo.fullName} can change ${what}.`,
   });

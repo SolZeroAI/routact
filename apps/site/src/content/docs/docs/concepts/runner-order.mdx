@@ -111,6 +111,12 @@ Each routed job has a size, such as 2 or 4 vCPU, and every hosted step uses its 
 
 The same panel can send one job to a provider first. The rest of the order stays as its fallback.
 
+## One repo's own order
+
+A repo can walk its own order instead of the workspace's. On the **Router** page, pick the repo from the menu above the order, then click **Give it its own order**. That copies the workspace's steps, which you can then change for that repo alone. Its jobs keep that order when the workspace's changes. **Use the workspace order** puts the repo back.
+
+Caps still count across the workspace, so a repo with its own order uses the same included minutes, free minutes and spend as every other repo. Owners, admins and anyone who can push to the repo can change its order. Agents can do the same by passing `repository` to `set_runner_order`, and undo it with `use_workspace_order`.
+
 ## Changes take effect at once
 
 A new order or size applies to the next relay. Nothing in your workflows changes.

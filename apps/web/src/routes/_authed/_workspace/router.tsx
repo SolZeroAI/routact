@@ -7,6 +7,7 @@ import { SectionBoundary } from "@/components/error-boundary";
 import { PageHeader } from "@/components/page-header";
 import { RetrySettingsCard } from "@/components/retry-settings";
 import { RunnerOrderEditor } from "@/components/runner-order-editor";
+import { RepoOrderScope } from "@/components/repo-order-scope";
 import { RouteOutcomesCard } from "@/components/route-outcomes";
 import { UnroutableCard } from "@/components/unroutable-reasons";
 import { RouterJobs } from "@/components/router-jobs";
@@ -45,21 +46,32 @@ import {
 import { useLiveRefresh } from "@/lib/live-refresh";
 import { canManage } from "@/lib/roles";
 import { cn } from "@/lib/utils";
-import { getRunnerOrder } from "@/lib/runner-order";
+import { getRepoRunnerOrder, getRunnerOrder } from "@/lib/runner-order";
+import { textParam, useSetSearch } from "@/lib/search-params";
 import { allFreeMinutesQuery } from "@/lib/free-minutes";
 import { queryClient } from "@/lib/query";
 import { formatTime } from "@/lib/time-zone";
 import { getProviderSpend } from "@/lib/provider-spend";
 import { listConnections } from "@/lib/provider-connections";
 
+// `?repo=owner/name` shows and edits that repo's order instead of the workspace's.
+type RouterSearch = { repo?: string };
+
 export const Route = createFileRoute("/_authed/_workspace/router")({
-  loader: async ({ context }) => {
+  validateSearch: (search: Record<string, unknown>): RouterSearch => ({
+    repo: textParam(search.repo),
+  }),
+  loaderDeps: ({ search }) => ({ repo: search.repo }),
+  loader: async ({ context, deps }) => {
     // Runner status isn't awaited here: a runner added from GitHub reads its status from GitHub,
     // so the page loads first and the Self-hosted step's badge fills in after (RouterPage).
     // Free minutes aren't either: Groundbox's are read from its API, so they fill in after.
     void queryClient.prefetchQuery(allFreeMinutesQuery);
-    const [order, accounts, spend, boatConnected] = await Promise.all([
-      getRunnerOrder(context.current.workspace.id),
+    const workspaceId = context.current.workspace.id;
+    const [workspaceOrder, repoOrder, accounts, spend, boatConnected] = await Promise.all([
+      getRunnerOrder(workspaceId),
+      // A repo that isn't in the workspace (an old link) shows the workspace's order.
+      deps.repo ? getRepoRunnerOrder(workspaceId, deps.repo).catch(() => null) : null,
       // The minutes only explain the GitHub step's limit, so the page still loads without them.
       getActionsUsage()
         .then((usage) => usage.accounts)
@@ -74,7 +86,8 @@ export const Route = createFileRoute("/_authed/_workspace/router")({
         .catch(() => false),
     ]);
     return {
-      ...order,
+      workspaceOrder,
+      repoOrder,
       machines: null as Machine[] | null,
       accounts,
       spend,
@@ -92,6 +105,17 @@ function RouterPage() {
   const { current } = Route.useRouteContext();
   // Owners and admins change the order (#134); members read it. The API refuses a member's save.
   const editable = canManage(current.role);
+  // With `?repo=`, that repo's order: its own, which its pushers can change too, or the workspace's,
+  // shown read-only until someone gives the repo its own.
+  const { workspaceOrder, repoOrder } = loaded;
+  const setSearch = useSetSearch<RouterSearch>();
+  const pickRepo = (repo: string | undefined) => setSearch({ repo });
+  const orderEditable = repoOrder
+    ? repoOrder.scope === "repository" && !!repoOrder.canEdit
+    : editable;
+  const ownOrders = new Set((workspaceOrder.ownOrders ?? []).map((own) => own.repository));
+  // The order on show: the repo's, or the workspace's.
+  const shown = repoOrder ?? workspaceOrder;
   // The machines' live status, for the Self-hosted step's badge. Null until it arrives.
   const [machines, setMachines] = useState<Machine[] | null>(loaded.machines);
   useEffect(() => {
@@ -120,9 +144,18 @@ function RouterPage() {
   const progress = useMemo(() => repoProgress(setup), [setup]);
   // The runners a job can try first (the saved order's), and the rest shown as unavailable.
   const steps = [
-    ...new Set(loaded.order.steps.filter((step) => !step.skipped).map((step) => step.key)),
+    ...new Set(shown.order.steps.filter((step) => !step.skipped).map((step) => step.key)),
   ];
   const installed: RunnerKey[] = ["machine", "github", ...(installedApps ?? [])];
+  // A repo's order shows only its jobs: they're the ones it routes.
+  const inRepo = (id: number) => !repoOrder || id === repoOrder.repositoryId;
+  const repoNames = [
+    ...new Set([
+      ...(setup?.repos ?? []).map((repo) => repo.fullName),
+      ...ownOrders,
+      ...(repoOrder ? [repoOrder.repository] : []),
+    ]),
+  ].sort((a, b) => a.localeCompare(b));
 
   return (
     <section>
@@ -131,7 +164,7 @@ function RouterPage() {
         title="Router"
         action={
           <div className="flex items-center gap-2">
-            {loaded.isDefault && <Badge variant="outline">Default</Badge>}
+            {shown.isDefault && !repoOrder && <Badge variant="outline">Default</Badge>}
             <Button variant="outline" size="sm" onClick={() => setSettingsOpen(true)}>
               <Settings2Icon aria-hidden />
               Settings
@@ -140,7 +173,7 @@ function RouterPage() {
         }
       >
         Where jobs go. Each job takes the first step that can run it.
-        {!editable && " Owners and admins can change the order."}
+        {!editable && !repoOrder && " Owners and admins can change the order."}
       </PageHeader>
       <div className="grid max-w-5xl gap-4">
         <SectionBoundary>
@@ -149,22 +182,41 @@ function RouterPage() {
         <SectionBoundary>
           <RunnerOrderEditor
             // The page can first show cached data, then fresh: remount when the saved order changes.
-            key={JSON.stringify(loaded.order.steps)}
+            key={`${repoOrder?.repository}:${shown.version}`}
             workspaceId={current.workspace.id}
-            order={loaded.order}
-            isDefault={loaded.isDefault}
-            editable={editable}
+            repo={repoOrder?.scope === "repository" ? repoOrder.repository : undefined}
+            order={shown.order}
+            isDefault={shown.isDefault}
+            editable={orderEditable}
             machines={machines}
             accounts={loaded.accounts}
             freeMinutes={freeMinutes}
             installedApps={installedApps}
             spend={loaded.spend}
             boatConnected={loaded.boatConnected ?? false}
+            above={
+              repoNames.length > 0 && (
+                <RepoOrderScope
+                  workspaceId={current.workspace.id}
+                  repos={repoNames}
+                  ownOrders={ownOrders}
+                  repo={repoOrder}
+                  onPick={pickRepo}
+                />
+              )
+            }
             below={
               <SectionBoundary>
                 <RouterJobs
-                  setup={setup}
-                  jobs={auto.jobs?.jobs ?? []}
+                  setup={
+                    setup && {
+                      ...setup,
+                      workflows: setup.workflows.filter((w) => inRepo(w.repositoryId)),
+                    }
+                  }
+                  jobs={(auto.jobs?.jobs ?? []).filter((job) => inRepo(job.repositoryId))}
+                  ownOrders={repoOrder ? undefined : ownOrders}
+                  onOrder={pickRepo}
                   steps={steps}
                   installed={installed}
                   onChange={auto.setJob}

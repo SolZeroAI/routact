@@ -166,6 +166,7 @@ describe("a repo's own order through the API", () => {
       order: DEFAULT_RUNNER_ORDER,
       scope: "workspace",
       repository: api.fullName,
+      canEdit: true,
     });
 
     // Taking the workspace's steps as its own still saves them.
@@ -233,6 +234,11 @@ describe("a repo's own order through the API", () => {
     const member = await testing.joinWorkspace(env, workspace.id, "member");
     pushers.set(api.fullName, new Set([member.githubId]));
     const steps = [{ key: "github" }];
+    const read = async (repo: string) =>
+      ((await (await send(order(repo), member.cookie, "GET")).json()) as { canEdit: boolean })
+        .canEdit;
+    expect(await read(api.fullName)).toBe(true);
+    expect(await read(web.fullName)).toBe(false);
 
     expect((await send(order(api.fullName), member.cookie, "PUT", { steps })).status).toBe(200);
     expect((await send(order(api.fullName), member.cookie, "DELETE")).status).toBe(200);

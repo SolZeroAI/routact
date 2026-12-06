@@ -10,10 +10,27 @@ import type { FreeMinutes } from "../free-minutes.ts";
 import { sampleFreeMinutes } from "./free-minutes.ts";
 import { sampleConnections } from "./provider-connections.ts";
 import type { ProviderSpend } from "../provider-spend.ts";
-import type { RunnerOrderResponse } from "../runner-order.ts";
+import type { RepoRunnerOrder, RunnerOrderResponse } from "../runner-order.ts";
 import { sampleParam } from "./param.ts";
 
-export function sampleRunnerOrder(): RunnerOrderResponse {
+/** acme/site has its own order: `?repo=acme/site` shows it, another repo the workspace's. */
+export function sampleRunnerOrder(repo: string | null): RunnerOrderResponse | RepoRunnerOrder {
+  const workspace = sampleWorkspaceOrder();
+  if (repo === "acme/site")
+    return {
+      order: { steps: [{ key: "machine", runners: "shared" }, { key: "github" }] },
+      isDefault: false,
+      scope: "repository",
+      repository: repo,
+      repositoryId: 2,
+      canEdit: true,
+    };
+  if (repo)
+    return { ...workspace, scope: "workspace", repository: repo, repositoryId: 1, canEdit: true };
+  return { ...workspace, ownOrders: [{ repositoryId: 2, repository: "acme/site" }] };
+}
+
+function sampleWorkspaceOrder(): RunnerOrderResponse {
   const sample = sampleParam();
   if (sample === "default") return { order: DEFAULT_RUNNER_ORDER, isDefault: true };
   if (sample === "boat" || sample === "no-boat")

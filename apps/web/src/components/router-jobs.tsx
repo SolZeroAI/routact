@@ -38,6 +38,8 @@ export function RouterJobs({
   onChange,
   toRoute,
   onSetUp,
+  ownOrders,
+  onOrder,
 }: {
   setup: RouterSetup | null;
   jobs: AutoJob[];
@@ -50,6 +52,10 @@ export function RouterJobs({
   toRoute: Set<number>;
   /** Opens the "Route a repo" sheet at a repo's jobs. */
   onSetUp: (repositoryId: number) => void;
+  /** The repos with their own runner order, by name; none hides which order each repo uses. */
+  ownOrders?: Set<string>;
+  /** Shows a repo's runner order. */
+  onOrder: (repository: string) => void;
 }) {
   const repos = groupByRepo(setup, jobs, toRoute);
   if (repos.length === 0) return null;
@@ -74,8 +80,23 @@ export function RouterJobs({
       {routed.map((repo) => (
         <div key={repo.id} className="grid">
           <RepoBand repository={repo.repository}>
-            <span className="text-xs text-muted-foreground">
+            <span className="flex shrink-0 items-baseline gap-1.5 text-xs text-muted-foreground">
               {plural(repo.workflows, "workflow")}
+              {ownOrders && (
+                <>
+                  <span aria-hidden>·</span>
+                  <button
+                    type="button"
+                    className={cn(
+                      "underline-offset-2 hover:text-foreground hover:underline",
+                      ownOrders.has(repo.repository) && "font-medium text-foreground",
+                    )}
+                    onClick={() => onOrder(repo.repository)}
+                  >
+                    {ownOrders.has(repo.repository) ? "Own order" : "Workspace order"}
+                  </button>
+                </>
+              )}
             </span>
           </RepoBand>
           <div className="ml-4 grid divide-y">

@@ -95,6 +95,7 @@ type SaveStatus =
  */
 export function RunnerOrderEditor({
   workspaceId,
+  repo,
   order,
   isDefault,
   editable,
@@ -104,10 +105,13 @@ export function RunnerOrderEditor({
   installedApps = null,
   spend = null,
   boatConnected = false,
+  above = null,
   below = null,
   aside = null,
 }: {
   workspaceId: string;
+  /** The repo whose own order this is, or none for the workspace's. */
+  repo?: string;
   order: { steps: RunnerStep[] };
   isDefault: boolean;
   /** Owners and admins change the order (#134); members read it. The API refuses a member's save. */
@@ -130,6 +134,8 @@ export function RunnerOrderEditor({
   spend?: Partial<Record<HostedProviderId, number>> | null;
   /** Whether the workspace connected Boat, so its step passes jobs on at its start limits. */
   boatConnected?: boolean;
+  /** Over the order, in its column: which order it is. */
+  above?: ReactNode;
   /** Under the order, in its column: the page's jobs. */
   below?: ReactNode;
   /** Beside the order: the page's setup card. */
@@ -169,7 +175,7 @@ export function RunnerOrderEditor({
   async function save() {
     setStatus({ kind: "saving" });
     try {
-      const result = await saveRunnerOrder(workspaceId, { steps });
+      const result = await saveRunnerOrder(workspaceId, { steps }, repo);
       setSaved({ steps: result.order.steps, isDefault: result.isDefault });
       setStatus({ kind: "saved" });
       // Cached loader data (this page's, the Runners page's) still holds the old order.
@@ -202,6 +208,7 @@ export function RunnerOrderEditor({
     <div className="grid gap-5">
       <div className="flex flex-wrap items-start gap-6">
         <div className="grid min-w-0 flex-[1_1_480px] gap-1.5">
+          {above}
           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
             <SortableContext
               items={items.map((item) => item.id)}

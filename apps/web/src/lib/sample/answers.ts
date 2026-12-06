@@ -252,7 +252,7 @@ const ANSWERS: [RegExp, Answer][] = [
   ],
   [/^\/telemetry$/, () => sampleTelemetry()],
   [/^\/log-bucket$/, () => sampleLogBucket()],
-  [/^\/workspaces\/[^/]+\/runner-order$/, () => sampleRunnerOrder()],
+  [/^\/workspaces\/[^/]+\/runner-order$/, (_, q) => sampleRunnerOrder(q.get("repo"))],
   // Boat's Evaluate page: `?sample=boat-connect` not connected yet, `?sample=boat-trial` connected
   // on the free trial, `?sample=boat-app` on a plan without Boat's GitHub App; otherwise ready.
   [/^\/providers\/boat\/readiness$/, () => sampleBoatReadiness(sampleParam())],

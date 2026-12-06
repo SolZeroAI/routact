@@ -17,7 +17,7 @@ import { inWorkspace } from "../machines/machines.ts";
 import { requireUser } from "../middleware/session.ts";
 import { requireCurrentMemberships, requireWorkspace } from "../middleware/workspace.ts";
 import { canManage, requireManager } from "../auth/roles.ts";
-import { assertCanEditRepo, editableRepos } from "../github/repo-access.ts";
+import { assertCanEditRepo, canEditRepo, editableRepos } from "../github/repo-access.ts";
 import { findRepo, publicRepos } from "../github/repositories.ts";
 import {
   listRepoRunnerOrders,
@@ -155,15 +155,19 @@ export const workspaceRoutes = new Hono<AppEnv>()
   })
   // The workspace's runner order (#110), or with `?repo=owner/name` the order that repo's jobs walk:
   // its own (#709), or the workspace's when it has none (`scope` says which). The workspace's also
-  // lists the repos with their own order (`ownOrders`).
+  // lists the repos with their own order (`ownOrders`); a repo's says whether the signed-in user may
+  // change it (`canEdit`).
   // `version` changes whenever the order does: pass it back to the PUT to refuse saving over a change
   // made since.
   .get("/:id/runner-order", requireUser, requireMember, async (c) => {
     const id = c.req.param("id");
     const repo = await orderRepo(c.var.db, id, c.req.query("repo"));
     if (repo) {
-      const order = await presentRunnerOrder(await resolveRunnerOrder(c.var.db, id, repo.id));
-      return c.json({ ...order, repository: repo.fullName });
+      const [order, canEdit] = await Promise.all([
+        resolveRunnerOrder(c.var.db, id, repo.id).then(presentRunnerOrder),
+        canEditRepo(c, repo).catch(() => false),
+      ]);
+      return c.json({ ...order, repository: repo.fullName, repositoryId: repo.id, canEdit });
     }
     const [order, ownOrders] = await Promise.all([
       resolveRunnerOrder(c.var.db, id).then(presentRunnerOrder),
