@@ -1,15 +1,14 @@
-// The Router page's "Couldn't route" card, in the rail under the week of routing: why jobs found
-// nowhere to run this week, each reason with where to fix it and the latest job that hit it.
-// Hidden while every job found a runner.
+// The Router page's "Couldn't route" line, in the rail under the week of routing: how many jobs
+// found nowhere to run this week and the top reason, opening to one row per reason that links to
+// where it's fixed. Hidden while every job found a runner.
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ArrowUpRight } from "lucide-react";
-import { useState } from "react";
+import { ChevronDownIcon, ChevronRightIcon } from "lucide-react";
+import { type ReactNode, useState } from "react";
+import { ProviderMark } from "@/components/providers";
 import { timeAgo } from "@/lib/activity";
-import { runUrl } from "@/lib/evaluations";
 import { plural } from "@/lib/job-times";
 import {
-  type FailedJob,
   getUnroutable,
   reasonCode,
   reasonFix,
@@ -18,10 +17,6 @@ import {
   UNROUTABLE_DAYS,
 } from "@/lib/unroutable";
 import { cn, exact } from "@/lib/utils";
-
-// Reasons shown before "Show all".
-const SHOWN = 4;
-const LINK = "text-go hover:text-go-hover";
 
 export function UnroutableCard({
   workspaceId,
@@ -35,122 +30,112 @@ export function UnroutableCard({
     queryKey: ["unroutable", workspaceId],
     queryFn: () => getUnroutable(workspaceId),
   });
-  const [all, setAll] = useState(false);
+  const [open, setOpen] = useState(false);
   if (!report || report.reasons.length === 0) return null;
-  const max = report.reasons[0]!.count;
-  const reasons = all ? report.reasons : report.reasons.slice(0, SHOWN);
+  const top = report.reasons[0]!;
 
   return (
     <section
       aria-label={`Couldn't route, past ${UNROUTABLE_DAYS} days`}
-      className={cn(
-        "grid content-start gap-3 rounded-lg border border-border/60 bg-card px-4 py-3.5",
-        className,
-      )}
+      className={cn("grid rounded-lg border border-border/60 bg-card", className)}
     >
-      <div className="grid gap-0.5">
-        <div className="flex items-baseline justify-between gap-2">
-          <h2 className="text-sm font-semibold">Couldn't route</h2>
-          <span className="text-xs text-muted-foreground tabular-nums">
-            {plural(report.failed, "job")}
-          </span>
-        </div>
-        <p className="text-xs text-muted-foreground">
-          Each job counts once, for the reason most worth fixing.
-        </p>
-      </div>
-
-      <ul className="grid gap-3">
-        {reasons.map((reason) => (
-          <Reason key={reasonCode(reason)} reason={reason} share={reason.count / max} />
-        ))}
-      </ul>
-
-      <div className="flex flex-wrap justify-between gap-x-3 gap-y-1 text-xs">
-        <Link
-          to="/activity"
-          search={{ type: "job", result: "failed", days: UNROUTABLE_DAYS }}
-          className={LINK}
-        >
-          See failed jobs in Activity
-        </Link>
-        {report.reasons.length > SHOWN && (
-          <button
-            type="button"
-            className="text-muted-foreground hover:text-foreground"
-            onClick={() => setAll(!all)}
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        className="flex items-center gap-2.5 rounded-lg px-4 py-3 text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <span aria-hidden className="size-2 shrink-0 rounded-full bg-[var(--rr-del)]" />
+        <span className="min-w-0 flex-1">
+          <span className="font-medium">{plural(report.failed, "job")} couldn't route</span>
+          {!open && (
+            <span className="block truncate text-xs text-muted-foreground">
+              Mostly {shortText(top).toLowerCase()} ({exact(top.count)})
+            </span>
+          )}
+        </span>
+        <ChevronDownIcon
+          aria-hidden
+          className={cn("size-4 text-muted-foreground transition-transform", open && "rotate-180")}
+        />
+      </button>
+      {open && (
+        <div className="grid gap-2 px-4 pb-3.5">
+          <ul className="grid">
+            {report.reasons.map((reason) => (
+              <Reason key={reasonCode(reason)} reason={reason} />
+            ))}
+          </ul>
+          <Link
+            to="/activity"
+            search={{ type: "job", result: "failed", days: UNROUTABLE_DAYS }}
+            className="text-xs text-go hover:text-go-hover"
           >
-            {all ? "Show fewer" : `Show all ${report.reasons.length}`}
-          </button>
-        )}
-      </div>
+            See failed jobs in Activity
+          </Link>
+        </div>
+      )}
     </section>
   );
 }
 
-function Reason({ reason, share }: { reason: UnroutableReason; share: number }) {
-  return (
-    <li className="grid gap-1.5">
-      <div className="flex items-baseline justify-between gap-3 text-sm">
-        <span className="min-w-0">{reasonText(reason)}</span>
-        <span className="tabular-nums">{exact(reason.count)}</span>
-      </div>
-      <div className="h-1.5 rounded-full bg-muted">
-        <div
-          className="h-1.5 rounded-full"
-          style={{ width: `${Math.max(share * 100, 2)}%`, background: "var(--rr-del)" }}
-        />
-      </div>
-      <div className="flex flex-wrap gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
-        <Fix reason={reason} />
-        <Latest job={reason.latest} />
-      </div>
-    </li>
-  );
+// "Machine paused" from "Self-hosted: machine paused": the row's mark already names the runner.
+function shortText(reason: UnroutableReason) {
+  const text = reasonText(reason);
+  const at = text.indexOf(": ");
+  const tail = at === -1 ? text : text.slice(at + 2);
+  return tail.charAt(0).toUpperCase() + tail.slice(1);
 }
 
-function Fix({ reason }: { reason: UnroutableReason }) {
+const ROW = "group -mx-2 flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm";
+
+// One line: runner mark, reason, count. The row goes where it's fixed; its tooltip says how and
+// when it last happened.
+function Reason({ reason }: { reason: UnroutableReason }) {
   const fix = reasonFix(reason);
-  if (!fix) return null;
-  if ("to" in fix)
-    return (
-      <Link
-        to={fix.to}
-        params={"provider" in fix ? { provider: fix.provider } : undefined}
-        className={LINK}
-      >
-        {fix.label}
-      </Link>
-    );
-  if ("href" in fix)
-    return (
-      <a href={fix.href} target="_blank" rel="noreferrer" className={LINK}>
-        {fix.label}
-      </a>
-    );
-  return <span>{fix.label}</span>;
-}
+  const title = [fix?.label, `Latest ${timeAgo(reason.latest.at)}`].filter(Boolean).join(" · ");
+  const body = (
+    <>
+      <ProviderMark provider={reason.kind === "setup" ? "github" : reason.provider} />
+      <span className="min-w-0 flex-1 truncate">{shortText(reason)}</span>
+      <span className="text-muted-foreground tabular-nums">{exact(reason.count)}</span>
+    </>
+  );
+  const arrow: ReactNode = (
+    <ChevronRightIcon
+      aria-hidden
+      className="size-3.5 shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"
+    />
+  );
+  const linked = cn(ROW, "outline-none hover:bg-muted/60 focus-visible:bg-muted/60");
 
-// "Latest: app › CI, 2h ago", linked to the run on GitHub.
-function Latest({ job }: { job: FailedJob }) {
-  const name = [job.repository?.split("/").pop(), job.workflow].filter(Boolean).join(" › ");
-  const when = timeAgo(job.at);
-  const url =
-    job.repository &&
-    runUrl({ repository: job.repository, runId: job.runId }, job.runAttempt ?? undefined);
-  if (!url) return <span>Latest {when}</span>;
+  if (fix && "to" in fix)
+    return (
+      <li>
+        <Link
+          to={fix.to}
+          params={"provider" in fix ? { provider: fix.provider } : undefined}
+          title={title}
+          className={linked}
+        >
+          {body}
+          {arrow}
+        </Link>
+      </li>
+    );
+  if (fix && "href" in fix)
+    return (
+      <li>
+        <a href={fix.href} target="_blank" rel="noreferrer" title={title} className={linked}>
+          {body}
+          {arrow}
+        </a>
+      </li>
+    );
   return (
-    <a
-      href={url}
-      target="_blank"
-      rel="noreferrer"
-      className="inline-flex min-w-0 items-center gap-0.5 hover:text-foreground"
-      title={job.job ? `${job.repository} › ${job.workflow ?? "workflow"} / ${job.job}` : undefined}
-    >
-      <span className="truncate">
-        Latest: {name || "run"}, {when}
-      </span>
-      <ArrowUpRight aria-hidden className="size-3 shrink-0" />
-    </a>
+    <li title={title} className={ROW}>
+      {body}
+      <span aria-hidden className="size-3.5 shrink-0" />
+    </li>
   );
 }
