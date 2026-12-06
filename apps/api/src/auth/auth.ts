@@ -1,8 +1,9 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
-import { bearer, deviceAuthorization, jwt, oAuthProxy, organization } from "better-auth/plugins";
-import { agentOAuth } from "./agent-auth.ts";
+import { bearer, jwt, oAuthProxy, organization } from "better-auth/plugins";
+import { oauthDeviceAuthorization } from "@better-auth/oauth-provider";
+import { agentGrantClaim, agentOAuth } from "./agent-auth.ts";
 import { eq } from "drizzle-orm";
 import { createDb, schema } from "../db/index.ts";
 import { isOverloaded } from "../db/retry.ts";
@@ -201,8 +202,10 @@ export function createAuth(
       }),
       // `relayrunner connect` signs in with a device code the user approves at /device in the
       // dashboard (src/machines/machines.ts). The CLI only holds the resulting user session long enough to
-      // trade it for a machine token at POST /api/machines/claim.
-      deviceAuthorization({
+      // trade it for a machine token at POST /api/machines/claim. An agent (an OAuth client that
+      // registered for the device grant, such as the CLI's own agent sign-in) gets agent tokens
+      // for its code at /api/auth/oauth2/token instead (src/auth/agent-auth.ts).
+      oauthDeviceAuthorization({
         verificationUri: new URL("/device", env.BETTER_AUTH_URL).toString(),
         validateClient: (clientId) => clientId === MACHINE_CLIENT_ID,
         // Short: an approval link someone else started is only good for a few minutes.
@@ -216,6 +219,7 @@ export function createAuth(
       // only JWTs it hands out are agent access tokens.
       jwt({ disableSettingJwtHeader: true }),
       agentOAuth(env),
+      agentGrantClaim(env),
       // Signing in with the code GitHub sends after an install (routes/github.ts /setup).
       installSignIn({ setupURL: new URL("/api/github/setup", env.BETTER_AUTH_URL).toString() }),
     ],

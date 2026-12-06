@@ -16,6 +16,8 @@
 
 import { bearerToken } from "./bearer.ts";
 import { mcp } from "@better-auth/mcp";
+import { extendOAuthProvider } from "@better-auth/oauth-provider";
+import type { BetterAuthPlugin } from "better-auth";
 import { AppError } from "@relayrunner/errors";
 import { APIError } from "better-auth/api";
 import { verifyJwsAccessToken } from "better-auth/oauth2";
@@ -66,16 +68,50 @@ export function agentOAuth(env: Env) {
         return grantId;
       },
     },
-    // Runs on every issue and refresh: someone removed from every granted workspace (or
-    // disconnected from all of them) stops getting tokens.
-    customAccessTokenClaims: async ({ user, referenceId }) => {
-      if (!user || !referenceId) return {};
-      if ((await grantedWorkspaces(db(), referenceId, user.id)).length === 0) {
-        throw new APIError("FORBIDDEN", { error: "not_a_member" });
-      }
-      return { [GRANT_CLAIM]: referenceId };
-    },
+    // Each token names its grant: agentGrantClaim below.
   });
+}
+
+/**
+ * Names the grant in every agent access token, on each issue and refresh, so someone removed from
+ * every granted workspace (or disconnected from all of them) stops getting tokens. The redirect
+ * flow's tokens carry the grant as their reference id (consentReferenceId above). The device grant
+ * (`oauthDeviceAuthorization` in auth.ts, for a CLI a browser redirect can't reach) issues tokens
+ * without one, so those find it from the client's consent, which approving the code at /device
+ * writes (routes/agents.ts POST /device/approve). A plugin of its own because only an extension's
+ * claims hook is told the client.
+ */
+export function agentGrantClaim(env: Env) {
+  const db = () => createDb(env.DB);
+  return {
+    id: "agent-grant-claim",
+    init(ctx) {
+      extendOAuthProvider(ctx, {
+        claims: {
+          accessToken: async ({ user, client, referenceId }) => {
+            if (!user) return {};
+            const grantId = referenceId ?? (await consentGrant(db(), client.clientId, user.id));
+            if (!grantId) throw new APIError("FORBIDDEN", { error: "no_agent_grant" });
+            if ((await grantedWorkspaces(db(), grantId, user.id)).length === 0) {
+              throw new APIError("FORBIDDEN", { error: "not_a_member" });
+            }
+            return { [GRANT_CLAIM]: grantId };
+          },
+        },
+      });
+    },
+  } satisfies BetterAuthPlugin;
+}
+
+/** The grant a client's consent names for this user: how a device-grant token finds its grant. */
+async function consentGrant(db: Db, clientId: string, userId: string) {
+  const [consent] = await db
+    .select({ grantId: schema.oauthConsent.referenceId })
+    .from(schema.oauthConsent)
+    .where(and(eq(schema.oauthConsent.clientId, clientId), eq(schema.oauthConsent.userId, userId)))
+    .orderBy(desc(schema.oauthConsent.createdAt))
+    .limit(1);
+  return consent?.grantId ?? null;
 }
 
 /** An agent's app name as it registered itself, such as "Claude", or null when it gave none. */

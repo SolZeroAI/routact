@@ -35,6 +35,14 @@ export function grantAgentWorkspaces(workspaceIds: string[]) {
   });
 }
 
+/** Agent sign-in with a device code (/device): the workspaces it may read, then approve the code. */
+export function approveAgentDevice(body: { userCode: string; workspaceIds: string[] }) {
+  return api<{ ok: true }>("/agents/device/approve", {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+}
+
 /** Agent sign-in: the workspaces just picked, for the consent page to name. */
 export function pendingAgentWorkspaces() {
   return api<{ workspaces: { id: string; name: string }[] }>("/agents/grants/pending");

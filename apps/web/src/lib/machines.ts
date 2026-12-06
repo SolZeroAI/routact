@@ -340,6 +340,9 @@ export type DeviceCodeStatus = {
   // a city, either missing when Cloudflare couldn't tell). `differentCountry` is true when that's
   // a different country from the browser looking at it, null when either side is unknown.
   requested_at?: string;
+  // Set when the code is an agent's sign-in (such as the CLI's), not a machine's: the name its app
+  // registered under. Approving it goes to approveAgentDevice (lib/agents.ts).
+  agent?: { name: string } | null;
   // Where the machine could take jobs. `joined`: one the user only joined through GitHub (#364).
   workspaces?: { id: string; name: string; slug: string; joined: boolean }[];
   requested_from?: {

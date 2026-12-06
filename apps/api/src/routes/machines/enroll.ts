@@ -1,10 +1,10 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { Hono } from "hono";
-import { APIError } from "better-auth/api";
 import { HelloMessage } from "@relayrunner/machine-protocol";
 import { z } from "zod";
 import type { AppEnv } from "../../app.ts";
-import { MACHINE_CLIENT_ID } from "../../auth/auth.ts";
+import { approveDeviceCode, claimDeviceCode, deviceError } from "../../auth/device-codes.ts";
+import { agentClientName } from "../../auth/agent-auth.ts";
 import { createDb, schema } from "../../db/index.ts";
 import { presentOrigin, requestOrigin } from "../../machines/device-origin.ts";
 import {
@@ -18,7 +18,7 @@ import {
 } from "../../machines/machines.ts";
 import { sendEmail } from "../../email.ts";
 import { inBackground, requireUser } from "../../middleware/session.ts";
-import { AppError, type ErrorCode } from "@relayrunner/errors";
+import { AppError } from "@relayrunner/errors";
 
 // Enrolling a machine (`relayrunner connect`) with Better Auth's device authorization plugin:
 //
@@ -70,7 +70,7 @@ export const enrollRoutes = new Hono<AppEnv>()
       .select({
         status: schema.deviceCode.status,
         expiresAt: schema.deviceCode.expiresAt,
-        clientId: schema.deviceCode.clientId,
+        oauthClientId: schema.deviceCode.oauthClientId,
         createdAt: schema.deviceCode.createdAt,
         requestCountry: schema.deviceCode.requestCountry,
         requestCity: schema.deviceCode.requestCity,
@@ -78,14 +78,21 @@ export const enrollRoutes = new Hono<AppEnv>()
       .from(schema.deviceCode)
       .where(eq(schema.deviceCode.userCode, userCode))
       .limit(1);
-    if (!code || code.clientId !== MACHINE_CLIENT_ID) throw new AppError("DEVICE_CODE_INVALID");
+    if (!code) throw new AppError("DEVICE_CODE_INVALID");
     if (code.expiresAt < new Date()) throw new AppError("DEVICE_CODE_EXPIRED");
+    const [agentName, workspaces] = await Promise.all([
+      code.oauthClientId ? agentClientName(db, code.oauthClientId) : null,
+      userWorkspaces(db, c.var.user!.id),
+    ]);
     return c.json({
       user_code: userCode,
       status: code.status,
+      // An agent's sign-in (routes/agents.ts POST /device/approve) rather than a machine's, with
+      // the name its app registered under.
+      agent: code.oauthClientId ? { name: agentName ?? "An agent" } : null,
       // Where the machine could take jobs (#364). `joined`: a workspace the user only joined
       // through GitHub, which /device starts unticked.
-      workspaces: await userWorkspaces(db, c.var.user!.id),
+      workspaces,
       // When and where `relayrunner connect` asked for this code, so the approver can tell
       // whether it was them.
       requested_at: code.createdAt,
@@ -121,26 +128,7 @@ export const enrollRoutes = new Hono<AppEnv>()
     const user = c.var.user!;
     const db = createDb(c.env.DB);
 
-    // Opening the code ties it to this user (Better Auth only lets that user approve it). The
-    // dashboard only looks at it through GET /device above, so this is where it gets claimed.
-    try {
-      await c.var.auth.api.deviceVerify({
-        query: { user_code: userCode },
-        headers: c.req.raw.headers,
-      });
-    } catch (error) {
-      throw deviceError(error);
-    }
-
-    const [code] = await db
-      .select()
-      .from(schema.deviceCode)
-      .where(eq(schema.deviceCode.userCode, userCode))
-      .limit(1);
-    if (!code || code.expiresAt < new Date()) throw new AppError("DEVICE_CODE_EXPIRED");
-    if (code.clientId !== MACHINE_CLIENT_ID) throw new AppError("DEVICE_CODE_INVALID");
-    if (code.status !== "pending") throw new AppError("DEVICE_CODE_USED");
-    if (code.userId !== user.id) throw new AppError("DEVICE_CODE_CLAIMED");
+    const code = await claimDeviceCode(c, userCode, "machine");
 
     const mine = await userWorkspaces(db, user.id);
     const picked = parsed.data.workspaceIds
@@ -164,10 +152,10 @@ export const enrollRoutes = new Hono<AppEnv>()
         .values(picked.map((workspaceId) => ({ machineId, workspaceId })));
 
     try {
-      await c.var.auth.api.deviceApprove({ body: { userCode }, headers: c.req.raw.headers });
+      await approveDeviceCode(c, userCode);
     } catch (error) {
       await db.delete(schema.machine).where(eq(schema.machine.id, machineId));
-      throw deviceError(error);
+      throw error;
     }
     return c.json({ machineId });
   })
@@ -229,15 +217,3 @@ export const enrollRoutes = new Hono<AppEnv>()
       token,
     });
   });
-
-// Better Auth's device errors carry an RFC 8628 code in the body; give each its own code.
-const DEVICE_ERRORS: Record<string, ErrorCode> = {
-  expired_token: "DEVICE_CODE_EXPIRED",
-  device_code_already_processed: "DEVICE_CODE_USED",
-  access_denied: "DEVICE_CODE_CLAIMED",
-};
-function deviceError(error: unknown) {
-  if (!(error instanceof APIError)) return error;
-  const body = error.body as { error?: string } | undefined;
-  return new AppError(DEVICE_ERRORS[body?.error ?? ""] ?? "DEVICE_CODE_INVALID", { cause: error });
-}

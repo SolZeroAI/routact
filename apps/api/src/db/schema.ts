@@ -304,6 +304,10 @@ export const deviceCode = sqliteTable("device_code", {
   pollingInterval: integer("polling_interval"),
   clientId: text("client_id"),
   scope: text("scope"),
+  // Set for an agent's code (OAuth device grant, src/auth/agent-auth.ts): the OAuth client it's for
+  // and the resources (the MCP URL) its tokens are bound to. Null for `relayrunner connect`.
+  oauthClientId: text("oauth_client_id"),
+  resources: text("resources", { mode: "json" }).$type<string[]>(),
   // Where the CLI asked for the code from (src/machines/device-origin.ts), so the approval page can show it
   // and warn when it's far from whoever approves. Null when the request didn't say.
   requestIp: text("request_ip"),
