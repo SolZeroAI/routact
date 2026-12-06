@@ -43,15 +43,16 @@ function sampleWorkspaceOrder(): RunnerOrderResponse {
   return {
     order: {
       steps: [
-        { key: "github", limit: { percent: 80 } },
+        { key: "github", limit: { percent: 100 } },
         { key: "machine" },
         sample === "no-blacksmith"
           ? { key: "blacksmith" }
-          : { key: "blacksmith", limit: { percent: 90 } },
+          : { key: "blacksmith", limit: { percent: 100 } },
         { key: "boat", spendLimit: { usd: 50 } },
         sample === "no-groundbox"
           ? { key: "groundbox" }
-          : { key: "groundbox", limit: { percent: 90 } },
+          : { key: "groundbox", limit: { percent: 100 } },
+        { key: "depot" },
         { key: "github" },
       ],
     },

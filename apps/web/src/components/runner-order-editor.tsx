@@ -17,7 +17,6 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import {
   DEFAULT_LIMIT_PERCENT,
-  DEFAULT_SPEND_LIMIT_USD,
   FREE_MINUTES,
   type FreeMinutesProvider,
   hasMinutesLimit,
@@ -26,6 +25,7 @@ import {
   MACHINE_RUNNER_LABELS,
   MACHINE_RUNNERS,
   type MachineRunners,
+  machineRunnersOf,
   machineStepLabel,
   RUNNER_LABELS,
   stepMachineRunners,
@@ -35,9 +35,8 @@ import {
 import { HOSTED_PROVIDER_IDS, type HostedProviderId } from "@relayrunner/providers";
 import { Link, useRouter } from "@tanstack/react-router";
 import {
-  CheckIcon,
+  ArrowDownIcon,
   ChevronDownIcon,
-  CircleSlashIcon,
   GripVerticalIcon,
   MoreHorizontalIcon,
   PlusIcon,
@@ -59,16 +58,9 @@ import {
 import { TipHead, TipNote, TipRow } from "@/components/chart-parts";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { monthReset } from "@/lib/time-zone";
 import { hasQuota, unavailableText, type AccountUsage } from "@/lib/actions-usage";
-import {
-  barMarks,
-  capText,
-  type Handoff,
-  handoffText,
-  minutes,
-  unreachableText,
-} from "@/lib/spend-caps";
+import { capacity } from "@/lib/capacity";
+import { handoffText, unreachableText } from "@/lib/spend-caps";
 import {
   counted,
   type DirectMinutes,
@@ -104,7 +96,6 @@ export function RunnerOrderEditor({
   freeMinutes = {},
   installedApps = null,
   spend = null,
-  boatConnected = false,
   above = null,
   below = null,
   aside = null,
@@ -132,8 +123,6 @@ export function RunnerOrderEditor({
    * prices, or null when it couldn't be read (those steps then show no spend).
    */
   spend?: Partial<Record<HostedProviderId, number>> | null;
-  /** Whether the workspace connected Boat, so its step passes jobs on at its start limits. */
-  boatConnected?: boolean;
   /** Over the order, in its column: which order it is. */
   above?: ReactNode;
   /** Under the order, in its column: the page's jobs. */
@@ -214,41 +203,43 @@ export function RunnerOrderEditor({
               items={items.map((item) => item.id)}
               strategy={verticalListSortingStrategy}
             >
-              <ol className="grid" aria-label="Runner order">
-                {items.map(({ id, step }, index) => (
-                  <StepCard
-                    key={id}
-                    id={id}
-                    step={step}
-                    unreachable={unreachableText(steps, index)}
-                    handoff={
-                      index > 0
-                        ? handoffText(steps[index - 1]!, accounts, freeMinutes, boatConnected)
-                        : null
-                    }
-                    index={index}
-                    count={steps.length}
-                    lastOn={!step.skipped && onCount === 1}
-                    takenRunners={steps.flatMap((other, i) =>
-                      i === index ? [] : stepMachineRunners(other),
-                    )}
-                    verdict={preview.steps[index]}
-                    editable={editable}
-                    accounts={accounts}
-                    limits={limits}
-                    freeMinutes={freeMinutes}
-                    spend={spend}
-                    appMissing={appMissing(step.key, installedApps)}
-                    onChange={(next) =>
-                      change(
-                        items.map((item, i) => (i === index ? { id: item.id, step: next } : item)),
-                      )
-                    }
-                    onMove={(by) => change(arrayMove(items, index, index + by))}
-                    onRemove={() => change(items.filter((_, i) => i !== index))}
-                  />
-                ))}
-              </ol>
+              <div className="overflow-hidden rounded-lg border bg-card">
+                <StepHeader />
+                <ol className="divide-y" aria-label="Runner order">
+                  {items.map(({ id, step }, index) => (
+                    <StepRow
+                      key={id}
+                      id={id}
+                      step={step}
+                      unreachable={unreachableText(steps, index)}
+                      handoff={index > 0 ? handoffText(steps[index - 1]!) : null}
+                      index={index}
+                      count={steps.length}
+                      lastOn={!step.skipped && onCount === 1}
+                      takenRunners={steps.flatMap((other, i) =>
+                        i === index ? [] : stepMachineRunners(other),
+                      )}
+                      verdict={preview.steps[index]}
+                      editable={editable}
+                      accounts={accounts}
+                      limits={limits}
+                      machines={machines}
+                      freeMinutes={freeMinutes}
+                      spend={spend}
+                      appMissing={appMissing(step.key, installedApps)}
+                      onChange={(next) =>
+                        change(
+                          items.map((item, i) =>
+                            i === index ? { id: item.id, step: next } : item,
+                          ),
+                        )
+                      }
+                      onMove={(by) => change(arrayMove(items, index, index + by))}
+                      onRemove={() => change(items.filter((_, i) => i !== index))}
+                    />
+                  ))}
+                </ol>
+              </div>
             </SortableContext>
           </DndContext>
 
@@ -361,8 +352,6 @@ const MACHINE_NOTES: Record<MachineRunners, string> = {
   personal: "Mac app and CLI machines, for their owner's jobs",
   shared: "Shared machines and runners from GitHub",
 };
-/** GitHub's and Blacksmith's byline: free supply first, then pay as you go. */
-const INCLUDED_MINUTES_NOTE = "Your plan's minutes, then billed per minute";
 
 function AddItem({
   runner,
@@ -417,37 +406,33 @@ function limitAvailability(accounts: AccountUsage[]): LimitAvailability {
   return blocked("Your GitHub plan's minutes aren't known.");
 }
 
-/**
- * Every account the Router can't judge, so it lets their jobs through this step's minutes limit
- * (apps/api/src/routing/minutes-rule.ts). Broader on purpose than the emails, which only go out
- * for reasons someone has to fix: here, a retried read error or an unknown plan is worth seeing
- * too. A first reading on its way isn't one.
- */
-function UnappliedLimits({ accounts }: { accounts: AccountUsage[] }) {
-  const unread = accounts.filter(
-    (account) => account.status !== "ok" && account.reason !== "not_read_yet",
-  );
-  if (!unread.length) return null;
+/** The order's columns: drag grip, runner, usage this month, spend cap, options. */
+const GRID = "grid-cols-[1.25rem_minmax(9rem,1fr)_minmax(9rem,14rem)_6.5rem_1.5rem]";
+
+/** The order's column headings, once over the rows. */
+function StepHeader() {
   return (
-    <ul className="grid gap-1.5 pr-4 pb-3 pl-11">
-      {unread.map((account) => (
-        <li key={account.installationId} className="flex gap-1.5 text-xs text-[var(--rr-run)]">
-          <TriangleAlertIcon aria-hidden className="mt-0.5 size-3.5 shrink-0" />
-          <span>
-            The limit isn't applied to {account.accountLogin}'s jobs right now.{" "}
-            {unavailableText(account)}
-          </span>
-        </li>
-      ))}
-    </ul>
+    <div
+      aria-hidden
+      className={cn(
+        "grid items-center gap-3 border-b px-3 py-2 text-xs text-muted-foreground",
+        GRID,
+      )}
+    >
+      <span />
+      <span>Runner</span>
+      <span>Usage</span>
+      <span>Spend cap</span>
+      <span />
+    </div>
   );
 }
 
-function StepCard({
+function StepRow({
   id,
   step,
-  handoff,
   unreachable,
+  handoff,
   index,
   count,
   lastOn,
@@ -456,6 +441,7 @@ function StepCard({
   editable,
   accounts,
   limits,
+  machines,
   freeMinutes,
   spend,
   appMissing,
@@ -465,10 +451,10 @@ function StepCard({
 }: {
   id: string;
   step: RunnerStep;
-  /** Above the card: what sends a job here from the step before, or null for the first step. */
-  handoff: Handoff | null;
   /** Why no job can reach this step, or null. */
   unreachable: string | null;
+  /** Above the row: what sends a job here from the step before, or null for the first step. */
+  handoff: string | null;
   index: number;
   count: number;
   /** The only step turned on: turning it off too would leave nothing to take a job. */
@@ -479,6 +465,7 @@ function StepCard({
   editable: boolean;
   accounts: AccountUsage[];
   limits: LimitAvailability;
+  machines: Machine[] | null;
   freeMinutes: FreeMinutesByProvider;
   spend: Partial<Record<HostedProviderId, number>> | null;
   /** A hosted provider whose GitHub App the org doesn't have, so its runners never start. */
@@ -497,275 +484,195 @@ function StepCard({
     isDragging,
   } = useSortable({ id, disabled: !editable });
   const label = machineStepLabel(step);
-  const limit = "limit" in step ? step.limit : undefined;
-  const withQuota = accounts.filter(hasQuota);
-  // The free minutes this step's provider counts, if it's one that does.
   const free = isFreeMinutesProvider(step.key) ? (freeMinutes[step.key] ?? null) : null;
-  // Why jobs go past this step, if they do.
   const skip = verdict?.skip ?? null;
+  const limited = "limit" in step && !!step.limit;
+  const warning =
+    limited && isFreeMinutesProvider(step.key) ? freeMinutesWarning(step.key, free) : null;
+  const account = githubAccount(accounts);
+  const unapplied =
+    limited &&
+    step.key === "github" &&
+    account &&
+    account.status !== "ok" &&
+    account.reason !== "not_read_yet"
+      ? `The cap isn't applied right now. ${unavailableText(account)}`
+      : null;
+  const notes = [
+    step.key === "machine" && step.runners ? MACHINE_NOTES[step.runners] : null,
+    unreachable,
+    appMissing ? "Install its GitHub app so the Router can send jobs here." : null,
+  ].filter((note) => note !== null);
 
   return (
     <li
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
-      className={cn("grid", isDragging && "relative z-10")}
+      className={cn("relative grid bg-card", isDragging && "z-10 shadow-lg ring-1 ring-ring/40")}
     >
       {handoff && (
-        <div className="flex min-h-7 items-stretch gap-2.5 pl-[19px]">
-          <span aria-hidden className="w-px shrink-0 bg-border" />
-          <span
-            className={cn(
-              "flex items-center gap-1.5 py-1 text-xs",
-              handoff.warn ? "text-[var(--rr-run)]" : "text-muted-foreground",
-            )}
-          >
-            {handoff.warn && (
-              <TriangleAlertIcon aria-hidden className="size-3.5 shrink-0 text-[var(--rr-run)]" />
-            )}
-            <span>
-              {handoff.text}
-              {handoff.connect && (
-                <>
-                  {". "}
-                  <Link to="/settings/providers" className="text-go hover:text-go-hover">
-                    {handoff.connect}
-                  </Link>
-                </>
-              )}
-            </span>
-          </span>
+        <div className="flex items-center gap-1.5 border-b bg-muted/40 py-1 pl-[3.25rem] text-[11.5px] text-muted-foreground">
+          <ArrowDownIcon aria-hidden className="size-3" />
+          {handoff}
         </div>
       )}
-      <div
-        className={cn(
-          "rounded-lg border",
-          // A skipped step drops its fill for a dashed edge, so it stands apart from the steps that
-          // take jobs.
-          skip !== null ? "border-dashed" : "bg-card",
-          isDragging && "shadow-lg ring-1 ring-ring/40",
+      <div className={cn("grid items-center gap-3 px-3 py-2.5", GRID)}>
+        {editable ? (
+          <button
+            ref={setActivatorNodeRef}
+            type="button"
+            aria-label={`Drag ${label} to reorder`}
+            className="flex size-5 cursor-grab touch-none items-center justify-center rounded text-[var(--rr-idle)] hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none active:cursor-grabbing"
+            {...attributes}
+            {...listeners}
+          >
+            <GripVerticalIcon aria-hidden className="size-4" />
+          </button>
+        ) : (
+          <span className="text-center font-mono text-xs text-muted-foreground">{index + 1}</span>
         )}
-      >
-        <div className="flex flex-wrap items-center gap-2.5 py-2.5 pr-2.5 pl-2">
-          {editable ? (
-            <button
-              ref={setActivatorNodeRef}
-              type="button"
-              aria-label={`Drag ${label} to reorder`}
-              className="flex size-7 shrink-0 cursor-grab touch-none items-center justify-center rounded text-[var(--rr-idle)] hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none active:cursor-grabbing"
-              {...attributes}
-              {...listeners}
-            >
-              <GripVerticalIcon aria-hidden className="size-4" />
-            </button>
-          ) : (
-            <span className="w-2" />
-          )}
+        <div className={cn("flex min-w-0 items-center gap-2.5", step.skipped && "opacity-60")}>
           <ProviderMark provider={step.key} />
-          {/* At least 8rem and never narrower than the name, so on a phone the rule wraps under
-              it instead of the name breaking across lines. */}
-          <div className="grid flex-[1_1_8rem] gap-0.5">
-            <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <h2 className="text-sm font-semibold whitespace-nowrap">{label}</h2>
-              {verdict?.state === "next" && (
-                <span className="rounded-full border border-go-edge bg-go-soft px-2 text-[11.5px] font-semibold text-go">
-                  Next job
-                </span>
-              )}
-              {skip !== null && (
-                <span
-                  title={verdict?.reason || undefined}
-                  className="flex items-center gap-1 text-xs text-[var(--rr-run)]"
-                >
-                  <CircleSlashIcon aria-hidden className="size-3.5" />
-                  {skip}
-                </span>
-              )}
-            </div>
-            {step.key === "machine" && (
-              <p className="text-xs text-muted-foreground">
-                {step.runners ? MACHINE_NOTES[step.runners] : SELF_HOSTED_NOTE}
-              </p>
-            )}
-            {(step.key === "github" || step.key === "blacksmith") && (
-              <p className="text-xs text-muted-foreground">{INCLUDED_MINUTES_NOTE}</p>
-            )}
-            {step.key !== "machine" && step.key !== "github" && step.key !== "blacksmith" && (
-              <p className="text-xs text-muted-foreground">Sized per job under Jobs</p>
-            )}
-            {isFreeMinutesProvider(step.key) && !limit && free?.reason === "not_connected" && (
-              <p className="text-xs text-muted-foreground">
-                Stop at its {FREE_MINUTES[step.key].toLocaleString("en-US")} free minutes:{" "}
-                <Link to="/settings/providers" className="text-go hover:text-go-hover">
-                  connect {label}
-                </Link>
-              </p>
-            )}
-            {unreachable && <p className="text-xs text-muted-foreground">{unreachable}</p>}
-            {appMissing && (
-              <p className="text-xs text-muted-foreground">
-                Install its GitHub app so the Router can send jobs here.
-              </p>
-            )}
-          </div>
-          <div className="ml-auto flex items-center gap-2.5">
-            {step.key === "machine" ? (
-              <MachineRunnersRule
-                step={step}
-                taken={takenRunners}
-                editable={editable}
-                onChange={onChange}
-              />
-            ) : step.key === "github" && editable ? (
-              <GitHubRule
-                step={step}
-                limits={limits}
-                accounts={accounts}
-                canLimit
-                canAlways
-                onChange={onChange}
-              />
-            ) : (step.key === "blacksmith" ||
-                step.key === "groundbox" ||
-                step.key === "checklane") &&
-              editable ? (
-              <FreeMinutesRule step={step} free={free} canLimit canOther onChange={onChange} />
-            ) : step.key !== "github" && hasSpendLimit(step.key) && editable ? (
-              <SpendRule step={step} onChange={onChange} />
-            ) : (
-              <span className="px-2.5 text-[13px] text-muted-foreground">
-                {capText(step, accounts, freeMinutes)}
+          <div className="grid min-w-0">
+            <h2 className="truncate text-sm font-medium">{label}</h2>
+            {verdict?.state === "next" ? (
+              <span className="text-[11.5px] whitespace-nowrap text-go">Next job</span>
+            ) : skip !== null ? (
+              <span
+                title={verdict?.reason || undefined}
+                className="truncate text-[11.5px] text-[var(--rr-run)]"
+              >
+                {skip}
               </span>
-            )}
-            {editable && (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button size="icon-sm" variant="ghost" aria-label={`${label} options`}>
-                    <MoreHorizontalIcon aria-hidden />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-44">
-                  <DropdownMenuItem disabled={index === 0} onSelect={() => onMove(-1)}>
-                    Move up
-                  </DropdownMenuItem>
-                  <DropdownMenuItem disabled={index === count - 1} onSelect={() => onMove(1)}>
-                    Move down
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  {step.skipped ? (
-                    <DropdownMenuItem onSelect={() => onChange(withoutSkipped(step))}>
-                      Use again
-                    </DropdownMenuItem>
-                  ) : (
-                    <DropdownMenuItem
-                      disabled={lastOn}
-                      onSelect={() => onChange({ ...step, skipped: true })}
-                    >
-                      Skip for now
-                    </DropdownMenuItem>
-                  )}
-                  <DropdownMenuItem
-                    variant="destructive"
-                    disabled={count === 1}
-                    onSelect={onRemove}
-                  >
-                    Remove
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            )}
+            ) : null}
           </div>
         </div>
-        {limit && step.key === "github" && (
-          <UsageBars
-            bars={withQuota.map((account) => accountBar(account, withQuota.length > 1))}
-            percent={limit.percent}
+        <div className="flex min-w-0 items-center gap-2">
+          <UsageCell step={step} account={account} machines={machines} free={free} spend={spend} />
+        </div>
+        <div className="min-w-0">
+          <CapCell
+            step={step}
+            editable={editable}
+            account={account}
+            limits={limits}
+            free={free}
+            onChange={onChange}
           />
-        )}
-        {limit && step.key === "github" && <UnappliedLimits accounts={accounts} />}
-        {limit && isFreeMinutesProvider(step.key) && (
-          <FreeMinutesUsage provider={step.key} free={free} percent={limit.percent} />
-        )}
-        {!limit && step.key === "github" && accounts.length > 0 && (
-          <SpendBar
-            // What GitHub billed this month past included minutes, across connected accounts.
-            spentUsd={accounts.reduce((sum, account) => sum + account.netAmount, 0)}
-            capUsd={step.spendLimit?.usd ?? null}
-            spent="billed by GitHub"
-          />
-        )}
-        {!limit && step.key !== "machine" && step.key !== "github" && hasSpendLimit(step.key) && (
-          <SpendBar
-            spentUsd={spend ? (spend[step.key] ?? 0) : null}
-            capUsd={"spendLimit" in step ? (step.spendLimit?.usd ?? null) : null}
-          />
+        </div>
+        {editable ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button size="icon-xs" variant="ghost" aria-label={`${label} options`}>
+                <MoreHorizontalIcon aria-hidden />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-52">
+              {step.key === "machine" && (
+                <>
+                  <MachineRunnersItems step={step} taken={takenRunners} onChange={onChange} />
+                  <DropdownMenuSeparator />
+                </>
+              )}
+              <DropdownMenuItem disabled={index === 0} onSelect={() => onMove(-1)}>
+                Move up
+              </DropdownMenuItem>
+              <DropdownMenuItem disabled={index === count - 1} onSelect={() => onMove(1)}>
+                Move down
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              {step.skipped ? (
+                <DropdownMenuItem onSelect={() => onChange(withoutSkipped(step))}>
+                  Use again
+                </DropdownMenuItem>
+              ) : (
+                <DropdownMenuItem
+                  disabled={lastOn}
+                  onSelect={() => onChange({ ...step, skipped: true })}
+                >
+                  Skip for now
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuItem variant="destructive" disabled={count === 1} onSelect={onRemove}>
+                Remove
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : (
+          <span />
         )}
       </div>
+      {(notes.length > 0 || warning || unapplied) && (
+        <div className="grid gap-1 pr-3 pb-2.5 pl-[4.5rem] text-xs text-muted-foreground">
+          {notes.map((note) => (
+            <p key={note}>{note}</p>
+          ))}
+          {(warning || unapplied) && (
+            <p className="flex items-start gap-1.5">
+              <TriangleAlertIcon
+                aria-hidden
+                className="mt-px size-3.5 shrink-0 text-[var(--rr-run)]"
+              />
+              <span>
+                {warning?.text ?? unapplied}
+                {warning?.setUp && (
+                  <>
+                    {" "}
+                    <Link to="/settings/providers" className="text-go hover:text-go-hover">
+                      {warning.setUp}
+                    </Link>
+                  </>
+                )}
+              </span>
+            </p>
+          )}
+        </div>
+      )}
     </li>
   );
 }
 
-const BOTH_RUNNERS = "both";
+/** The workspace's GitHub account: one installation, so one account. */
+function githubAccount(accounts: AccountUsage[]) {
+  return accounts.find(hasQuota) ?? accounts[0] ?? null;
+}
 
-/** What a Self-hosted step takes, as its rule button reads: "Personal and shared". */
-const MACHINE_RULE_TEXT: Record<MachineRunners | typeof BOTH_RUNNERS, string> = {
-  both: "Personal and shared",
-  personal: "Personal only",
-  shared: "Shared only",
-};
-
-/**
- * Which machines a Self-hosted step takes, in the step's own rule button: personal and shared
- * runners (the default, as the step always worked), or one kind, so the other can be left out or
- * get a step of its own. A kind another step takes can't be picked.
- */
-function MachineRunnersRule({
+/** Which machines a Self-hosted step takes, as radio items in its options menu. */
+function MachineRunnersItems({
   step,
   taken,
-  editable,
   onChange,
 }: {
   step: Extract<RunnerStep, { key: "machine" }>;
   taken: MachineRunners[];
-  editable: boolean;
   onChange: (step: RunnerStep) => void;
 }) {
-  const value = step.runners ?? BOTH_RUNNERS;
-  if (!editable)
-    return (
-      <span className="px-2.5 text-[13px] text-muted-foreground">{MACHINE_RULE_TEXT[value]}</span>
-    );
   const { runners: _, ...rest } = step;
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="sm" className="h-8 gap-1.5 px-2.5 text-[13px] font-normal">
-          {MACHINE_RULE_TEXT[value]}
-          <ChevronDownIcon aria-hidden className="size-3.5 text-muted-foreground" />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-64">
-        <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
-          Takes jobs on
-        </DropdownMenuLabel>
-        <DropdownMenuRadioGroup
-          value={value}
-          onValueChange={(next) =>
-            onChange(next === BOTH_RUNNERS ? rest : { ...rest, runners: next as MachineRunners })
-          }
-        >
-          <DropdownMenuRadioItem value={BOTH_RUNNERS} disabled={taken.length > 0}>
-            Personal and shared runners
+    <>
+      <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
+        Takes jobs on
+      </DropdownMenuLabel>
+      <DropdownMenuRadioGroup
+        value={step.runners ?? BOTH_RUNNERS}
+        onValueChange={(next) =>
+          onChange(next === BOTH_RUNNERS ? rest : { ...rest, runners: next as MachineRunners })
+        }
+      >
+        <DropdownMenuRadioItem value={BOTH_RUNNERS} disabled={taken.length > 0}>
+          Personal and shared
+        </DropdownMenuRadioItem>
+        {MACHINE_RUNNERS.map((kind) => (
+          <DropdownMenuRadioItem key={kind} value={kind} disabled={taken.includes(kind)}>
+            {MACHINE_RUNNER_LABELS[kind]} only
           </DropdownMenuRadioItem>
-          {MACHINE_RUNNERS.map((kind) => (
-            <DropdownMenuRadioItem key={kind} value={kind} disabled={taken.includes(kind)}>
-              {MACHINE_RUNNER_LABELS[kind]} only
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
+        ))}
+      </DropdownMenuRadioGroup>
+    </>
   );
 }
+
+const BOTH_RUNNERS = "both";
 
 /** The step turned back on, with no `skipped` key left in the saved order. */
 function withoutSkipped(step: RunnerStep): RunnerStep {
@@ -779,591 +686,513 @@ function appMissing(key: RunnerKey, installed: HostedProviderId[] | null) {
   return !installed.includes(key);
 }
 
+const n = (x: number) => Math.round(x).toLocaleString("en-US");
+const usd = (x: number) =>
+  x.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2 });
+const MONO = "font-mono text-[11px] whitespace-nowrap text-muted-foreground tabular-nums";
+/** A bar turns amber once usage reaches this share of what bounds it. */
+const WARN_AT = 0.8;
+
+/** A thin bar of usage against what bounds it: included minutes, or a dollar cap. */
+function Track({
+  used,
+  of,
+  label,
+  tone = "usage",
+}: {
+  used: number;
+  of: number;
+  label: string;
+  /** "go" for busy job slots, which are good news rather than a cap closing in. */
+  tone?: "usage" | "go";
+}) {
+  const share = of > 0 ? used / of : 1;
+  return (
+    <div
+      role="img"
+      aria-label={label}
+      className="relative h-1 min-w-8 flex-1 overflow-hidden rounded-full bg-border"
+    >
+      <div
+        className={cn(
+          "absolute inset-y-0 left-0 rounded-full",
+          tone === "go"
+            ? "bg-go"
+            : share >= WARN_AT
+              ? "bg-[var(--rr-run)]"
+              : "bg-muted-foreground/70",
+        )}
+        style={{ width: `${Math.min(100, share * 100)}%` }}
+      />
+    </div>
+  );
+}
+
+function MinutesBar({
+  used,
+  quota,
+  direct,
+}: {
+  used: number;
+  quota: number;
+  /** Minutes from jobs that skipped the router, named on hover. */
+  direct?: DirectMinutes | null;
+}) {
+  const text = `${n(used)} / ${n(quota)} min`;
+  return (
+    <>
+      <Track used={used} of={quota} label={`${n(used)} of ${n(quota)} included minutes used`} />
+      <span className={MONO}>
+        {direct && direct.minutes >= 0.5 ? <DirectHover direct={direct}>{text}</DirectHover> : text}
+      </span>
+    </>
+  );
+}
+
+function DollarBar({ spent, cap }: { spent: number; cap: number }) {
+  return (
+    <>
+      <Track used={spent} of={cap} label={`${usd(spent)} of the ${usd(cap)} cap spent`} />
+      <span className={MONO}>
+        {usd(spent)} / ${cap.toLocaleString("en-US")}
+      </span>
+    </>
+  );
+}
+
+/** Spend nothing bounds, as a number: a bar would have no end to fill toward. */
+function Spent({ spent, included }: { spent: number | null; included?: number | null }) {
+  if (spent === null) return <span className={MONO}>—</span>;
+  return (
+    <span className={MONO}>
+      {usd(spent)} spent
+      {included ? <span className="opacity-60"> · after {n(included)} incl. min</span> : null}
+    </span>
+  );
+}
+
+/**
+ * A step's usage this month. A bar only where something bounds it: included minutes, or a dollar
+ * cap. Spend with no cap reads as a number. Self-hosted shows its machines' job slots.
+ */
+function UsageCell({
+  step,
+  account,
+  machines,
+  free,
+  spend,
+}: {
+  step: RunnerStep;
+  account: AccountUsage | null;
+  machines: Machine[] | null;
+  free: FreeMinutes | null;
+  spend: Partial<Record<HostedProviderId, number>> | null;
+}) {
+  if (step.key === "machine") return <Slots machines={machines} runners={step.runners} />;
+  const cap = capOf(step);
+  if (step.key === "github") {
+    if (!account) return <span className={MONO}>—</span>;
+    const quota = hasQuota(account) ? account.quotaMinutes! : null;
+    const billed = account.netAmount;
+    if (cap.kind === "usd") return <DollarBar spent={billed} cap={cap.usd} />;
+    if (quota !== null && (cap.kind === "zero" || cap.kind === "percent" || billed === 0))
+      return <MinutesBar used={account.usedMinutes} quota={quota} />;
+    return <Spent spent={billed} included={quota} />;
+  }
+  const spent = spend ? (spend[step.key] ?? 0) : null;
+  if (isFreeMinutesProvider(step.key)) {
+    const reason = free?.reason;
+    if (cap.kind === "usd")
+      return spent === null ? <Spent spent={null} /> : <DollarBar spent={spent} cap={cap.usd} />;
+    if (counted(free)) {
+      if (cap.kind !== "none" || free.usedMinutes < free.quotaMinutes)
+        return (
+          <MinutesBar used={free.usedMinutes} quota={free.quotaMinutes} direct={free.direct} />
+        );
+      return <Spent spent={spent} included={free.quotaMinutes} />;
+    }
+    if (reason === "not_connected")
+      return (
+        <Link
+          to="/settings/providers"
+          className="text-xs whitespace-nowrap text-go hover:text-go-hover"
+        >
+          Connect to count minutes
+        </Link>
+      );
+    return <Spent spent={spent} />;
+  }
+  if (cap.kind === "usd" && spent !== null) return <DollarBar spent={spent} cap={cap.usd} />;
+  return <Spent spent={hasSpendLimit(step.key) ? spent : null} />;
+}
+
+/**
+ * Self-hosted capacity: one square per job slot, grouped by machine, filled while it runs a job.
+ * Only online, unpaused machines count; a step narrowed to one kind counts only that kind.
+ */
+function Slots({ machines, runners }: { machines: Machine[] | null; runners?: MachineRunners }) {
+  if (!machines) return <span className={MONO}>—</span>;
+  const ready = machines.filter(
+    (machine) =>
+      !machine.revokedAt &&
+      !machine.paused &&
+      machine.status?.online &&
+      (!runners || machineRunnersOf(machine) === runners),
+  );
+  if (ready.length === 0) return <span className={MONO}>None online</span>;
+  const each = ready.map((machine) => ({ machine, ...capacity(machine.status) }));
+  const total = each.reduce((sum, m) => sum + m.slots, 0);
+  const busy = each.reduce((sum, m) => sum + Math.min(m.running, m.slots), 0);
+  return (
+    <>
+      <div
+        role="img"
+        aria-label={`${busy} of ${total} job slots running`}
+        className="flex min-w-0 items-center gap-1.5"
+      >
+        {each.map(({ machine, slots, running }) => (
+          // Two rows of slots per machine, so a big machine grows sideways at half the width.
+          <div
+            key={machine.id}
+            title={machine.name}
+            className="grid grid-flow-col grid-rows-2 gap-[2px]"
+          >
+            {Array.from({ length: slots }, (_, i) => (
+              <span
+                key={i}
+                className={cn(
+                  "size-2 rounded-[2px]",
+                  i < running ? "bg-go" : "border border-muted-foreground/50",
+                )}
+              />
+            ))}
+          </div>
+        ))}
+      </div>
+      <span className={MONO}>
+        {total - busy} of {total} free
+      </span>
+    </>
+  );
+}
+
+/**
+ * A step's spend cap in one shape. `zero` stops at the included or free minutes (a minutes limit
+ * at 100%); `percent` is a saved minutes limit under 100%, from before caps were in dollars.
+ */
+type Cap =
+  | { kind: "free" }
+  | { kind: "zero" }
+  | { kind: "percent"; percent: number }
+  | { kind: "usd"; usd: number }
+  | { kind: "none" };
+
+function capOf(step: RunnerStep): Cap {
+  if (step.key === "machine") return { kind: "free" };
+  if ("limit" in step && step.limit)
+    return step.limit.percent >= 100
+      ? { kind: "zero" }
+      : { kind: "percent", percent: step.limit.percent };
+  if ("spendLimit" in step && step.spendLimit) return { kind: "usd", usd: step.spendLimit.usd };
+  return { kind: "none" };
+}
+
+/** The step with `cap` in place of its own, keeping whether it's turned off. */
+function withCap(step: HostedStep | Extract<RunnerStep, { key: "github" }>, cap: Cap): RunnerStep {
+  const base = { key: step.key, ...(step.skipped ? { skipped: true as const } : {}) };
+  if (cap.kind === "zero") return { ...base, limit: { percent: 100 } } as RunnerStep;
+  if (cap.kind === "percent") return { ...base, limit: { percent: cap.percent } } as RunnerStep;
+  if (cap.kind === "usd") return { ...base, spendLimit: { usd: cap.usd } } as RunnerStep;
+  return base as RunnerStep;
+}
+
 type HostedStep = Exclude<RunnerStep, { key: "machine" | "github" }>;
 
-const NUMBER_INPUT =
-  "h-6 rounded border bg-background px-1 text-right tabular-nums [appearance:textfield] focus-visible:border-ring focus-visible:outline-none disabled:opacity-60 [&::-webkit-inner-spin-button]:appearance-none";
+/** A cap as its cell reads: "$0", "$10", "80% of min", or "Free" for Self-hosted. */
+function capLabel(cap: Cap) {
+  if (cap.kind === "free") return "Free";
+  if (cap.kind === "zero") return "$0";
+  if (cap.kind === "percent") return `${cap.percent}% of min`;
+  if (cap.kind === "usd") return `$${cap.usd.toLocaleString("en-US")}`;
+  return "Unlimited";
+}
 
-/** A rule's trigger: the rule as it reads now, opening its menu. */
-function RuleMenu({
-  trigger,
-  label,
-  children,
+function CapCell({
+  step,
+  editable,
+  account,
+  limits,
+  free,
+  onChange,
 }: {
-  trigger: string;
-  label: string;
-  children: ReactNode;
+  step: RunnerStep;
+  editable: boolean;
+  account: AccountUsage | null;
+  limits: LimitAvailability;
+  free: FreeMinutes | null;
+  onChange: (step: RunnerStep) => void;
 }) {
+  const cap = capOf(step);
+  const text = <span className="px-1.5 text-[13px] text-muted-foreground">{capLabel(cap)}</span>;
+  if (step.key === "machine") return text;
+  const options = capOptions(step, account, limits, free);
+  if (!editable || (!options.zero.allowed && !options.usd)) return text;
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="outline" size="sm" className="h-8 gap-1.5 px-2.5 text-[13px] font-normal">
-          {trigger}
-          <ChevronDownIcon aria-hidden className="size-3.5 text-muted-foreground" />
-        </Button>
+        <button
+          type="button"
+          className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[13px] whitespace-nowrap text-muted-foreground hover:bg-accent hover:text-foreground"
+        >
+          {capLabel(cap)}
+          <ChevronDownIcon aria-hidden className="size-3.5 opacity-60" />
+        </button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-80 p-1 text-[13px]">
-        <div className="grid gap-0.5 px-2 pt-1.5 pb-2">
-          <p className="text-sm font-semibold">Spend cap</p>
-          <p className="text-xs text-muted-foreground">
-            Once {label} reaches its cap, jobs go to the next step until the month resets.
-          </p>
-        </div>
-        <div role="radiogroup" aria-label={`${label} spend cap`} className="grid">
-          {children}
-        </div>
+      <PopoverContent align="start" className={options.soon ? "w-auto p-3" : "w-72 p-3"}>
+        <CapMenu
+          step={step}
+          cap={cap}
+          options={options}
+          onPick={(next) => onChange(withCap(step, next))}
+        />
       </PopoverContent>
     </Popover>
   );
 }
 
-/** "Included minutes [80] %" or "Monthly spend $[100] a month": a cap with a number to set. */
-function LimitChoice({
-  on,
-  title,
-  disabled = false,
-  value,
-  min,
-  max,
-  prefix,
-  suffix,
-  note,
-  inputLabel,
-  onPick,
-}: {
-  on: boolean;
-  title: string;
-  disabled?: boolean;
-  value: number;
-  min: number;
-  max: number;
-  prefix?: string;
-  suffix: string;
-  note?: string | null;
-  inputLabel: string;
-  /** Picks this choice at `value`, kept within min and max. */
-  onPick: (value: number) => void;
-}) {
-  const [text, setText] = useState(String(value));
-  const pick = (raw = text) => {
-    const parsed = Number.parseInt(raw, 10);
-    if (!Number.isNaN(parsed)) onPick(Math.min(max, Math.max(min, parsed)));
+type CapOptions = {
+  /** Whether $0, stopping at the included or free minutes, can be set, or why not. */
+  zero: { allowed: true } | { allowed: false; blocked: string | null; setUp: SetUp | null };
+  /** Whether a dollar amount can be set. */
+  usd: boolean;
+  /** A dollar amount past the free minutes, which the Router can't count yet: shown, not offered. */
+  soon: boolean;
+  /** The minutes $0 stops at, when known. */
+  included: number | null;
+  /** "included" for GitHub's plan minutes, "free" for a provider's free tier. */
+  noun: "included" | "free" | null;
+};
+type SetUp = "/settings/github" | "/settings/providers";
+
+function capOptions(
+  step: HostedStep | Extract<RunnerStep, { key: "github" }>,
+  account: AccountUsage | null,
+  limits: LimitAvailability,
+  free: FreeMinutes | null,
+): CapOptions {
+  if (step.key === "github")
+    return {
+      zero: limits.allowed
+        ? { allowed: true }
+        : {
+            allowed: false,
+            blocked: limits.blocked,
+            setUp: limits.fixable ? "/settings/github" : null,
+          },
+      usd: true,
+      soon: false,
+      included: account && hasQuota(account) ? account.quotaMinutes! : null,
+      noun: "included",
+    };
+  if (isFreeMinutesProvider(step.key)) {
+    const label = RUNNER_LABELS[step.key];
+    const none = noFreeMinutes(free);
+    const connected = free && free.reason !== "not_connected";
+    return {
+      zero: none
+        ? { allowed: false, blocked: null, setUp: null }
+        : connected || capOf(step).kind === "zero"
+          ? { allowed: true }
+          : {
+              allowed: false,
+              blocked: free
+                ? `Connect ${label} to count its free minutes.`
+                : `${label}'s free minutes couldn't be read.`,
+              setUp: free ? "/settings/providers" : null,
+            },
+      // Until spend past the free minutes is counted on its own, a dollar amount here would count
+      // the free minutes too. A plan without free minutes has nothing to mix in.
+      usd: (none && hasSpendLimit(step.key)) || capOf(step).kind === "usd",
+      soon: !none && capOf(step).kind !== "usd",
+      included: none ? null : (free?.quotaMinutes ?? FREE_MINUTES[step.key]),
+      noun: none ? null : "free",
+    };
+  }
+  return {
+    zero: { allowed: false, blocked: null, setUp: null },
+    usd: hasSpendLimit(step.key),
+    soon: false,
+    included: null,
+    noun: null,
   };
-  return (
-    <div className="flex items-center gap-1 rounded-md pr-2 hover:bg-accent/60">
-      <button
-        type="button"
-        role="radio"
-        aria-checked={on}
-        disabled={disabled}
-        onClick={() => pick()}
-        className="flex flex-1 items-center gap-2 px-2 py-1.5 text-left whitespace-nowrap disabled:text-muted-foreground"
-      >
-        <Check on={on} />
-        {title}
-      </button>
-      {prefix && <span>{prefix}</span>}
-      <input
-        type="number"
-        inputMode="numeric"
-        min={min}
-        max={max}
-        value={text}
-        disabled={disabled}
-        aria-label={inputLabel}
-        // Clicking or tabbing into the number picks this choice, so it needn't be clicked too.
-        onFocus={() => {
-          if (!on) pick();
-        }}
-        onChange={(event) => {
-          setText(event.target.value);
-          if (on) pick(event.target.value);
-        }}
-        className={cn(NUMBER_INPUT, max > 100 ? "w-16" : "w-10")}
-      />
-      <span>{suffix}</span>
-      {note && <span className="ml-auto pl-1 text-xs text-muted-foreground">{note}</span>}
-    </div>
-  );
 }
 
-/** A limit this step can't use yet, with what's missing and where to set it up. */
-function BlockedChoice({
-  title,
-  blocked,
-  setUp,
-}: {
-  title: string;
-  blocked: string;
-  /** The settings page that fixes it, if one does. */
-  setUp: "/settings/github" | "/settings/providers" | null;
-}) {
-  return (
-    <div role="radio" aria-checked={false} aria-disabled className="grid gap-0.5 px-2 py-1.5">
-      <span className="flex items-center gap-2 text-[var(--rr-idle)]">
-        <Check on={false} />
-        {title}
-      </span>
-      <span className="pl-6 text-xs text-muted-foreground">
-        {blocked}
-        {setUp && (
-          <>
-            {" "}
-            <Link to={setUp} className="text-go hover:text-go-hover">
-              Set up
-            </Link>
-          </>
-        )}
-      </span>
-    </div>
-  );
-}
+const PRESETS = [10, 50, 100];
 
-function AlwaysChoice({
-  on,
-  disabled = false,
-  note,
+/** The spend cap menu: a dollar amount a month, presets, and no cap. */
+function CapMenu({
+  step,
+  cap,
+  options,
   onPick,
 }: {
-  on: boolean;
-  disabled?: boolean;
-  note?: string;
-  onPick: () => void;
+  step: RunnerStep;
+  cap: Cap;
+  options: CapOptions;
+  onPick: (cap: Cap) => void;
 }) {
-  return (
+  const label = RUNNER_LABELS[step.key];
+  const [text, setText] = useState(
+    cap.kind === "usd" ? String(cap.usd) : cap.kind === "zero" ? "0" : "",
+  );
+  function typed(raw: string) {
+    setText(raw);
+    const value = Number.parseInt(raw, 10);
+    if (Number.isNaN(value)) return;
+    if (value === 0 && options.zero.allowed) onPick({ kind: "zero" });
+    else if (value >= 1 && options.usd) onPick({ kind: "usd", usd: Math.min(100_000, value) });
+  }
+  const chip = (
+    on: boolean,
+    children: ReactNode,
+    pick: () => void,
+    key: string,
+    disabled = false,
+  ) => (
     <button
+      key={key}
       type="button"
       role="radio"
       aria-checked={on}
       disabled={disabled}
-      onClick={onPick}
-      className="flex items-center gap-2 rounded-md px-2 py-1.5 text-left hover:bg-accent/60 disabled:text-muted-foreground"
+      onClick={pick}
+      className={cn(
+        "rounded-md border px-2 py-0.5 text-xs disabled:pointer-events-none disabled:opacity-50",
+        on
+          ? "border-go-edge bg-go-soft text-go"
+          : "text-muted-foreground hover:bg-accent hover:text-foreground",
+      )}
     >
-      <Check on={on} />
-      No cap
-      {note && <span className="ml-auto text-xs text-muted-foreground">{note}</span>}
+      {children}
     </button>
   );
-}
-
-const spendChoice = (step: HostedStep, onChange: (step: RunnerStep) => void, disabled = false) => (
-  <LimitChoice
-    on={!!step.spendLimit}
-    title="Monthly spend"
-    disabled={disabled}
-    value={step.spendLimit?.usd ?? DEFAULT_SPEND_LIMIT_USD}
-    min={1}
-    max={100_000}
-    prefix="$"
-    suffix="a month"
-    inputLabel="Limit, dollars a month"
-    onPick={(usd) => onChange({ key: step.key, spendLimit: { usd } })}
-  />
-);
-
-/** A priced hosted provider's spend cap: a monthly dollar cap, or none. */
-function SpendRule({ step, onChange }: { step: HostedStep; onChange: (step: RunnerStep) => void }) {
   return (
-    <RuleMenu trigger={capText(step, [])} label={RUNNER_LABELS[step.key]}>
-      {spendChoice(step, onChange)}
-      <AlwaysChoice on={!step.spendLimit} onPick={() => onChange({ key: step.key })} />
-    </RuleMenu>
-  );
-}
-
-/** The GitHub step's spend cap: a share of included minutes, a monthly dollar cap, or none. */
-function GitHubRule({
-  step,
-  limits,
-  accounts,
-  canLimit,
-  canAlways,
-  onChange,
-}: {
-  step: Extract<RunnerStep, { key: "github" }>;
-  limits: LimitAvailability;
-  accounts: AccountUsage[];
-  canLimit: boolean;
-  canAlways: boolean;
-  onChange: (step: RunnerStep) => void;
-}) {
-  const withQuota = accounts.filter(hasQuota);
-  const only = withQuota.length === 1 ? withQuota[0] : undefined;
-  return (
-    <RuleMenu trigger={capText(step, accounts)} label="GitHub">
-      {limits.allowed ? (
-        <LimitChoice
-          on={!!step.limit}
-          title="Included minutes"
-          disabled={!canLimit}
-          value={step.limit?.percent ?? DEFAULT_LIMIT_PERCENT}
-          min={1}
-          max={100}
-          suffix="%"
-          note={only && `of ${only.quotaMinutes!.toLocaleString("en-US")} min`}
-          inputLabel="Limit, percent of included minutes"
-          onPick={(percent) => onChange({ key: "github", limit: { percent } })}
-        />
-      ) : (
-        <BlockedChoice
-          title="Included minutes"
-          blocked={limits.blocked}
-          setUp={limits.fixable ? "/settings/github" : null}
-        />
+    <div className="grid gap-3 text-[13px]">
+      <div className="grid gap-0.5">
+        <span className="text-sm font-medium">{label} spend cap</span>
+        {options.included !== null && (
+          <span className="text-xs text-muted-foreground">
+            After {n(options.included)} {options.noun} min
+          </span>
+        )}
+      </div>
+      {!options.soon && (
+        <label className="flex items-center gap-2">
+          <span className="flex h-6 w-24 items-center gap-1 rounded-md border bg-background px-2 text-xs focus-within:border-ring">
+            <span className="text-muted-foreground">$</span>
+            <input
+              type="number"
+              inputMode="numeric"
+              min={options.zero.allowed ? 0 : 1}
+              max={100_000}
+              value={text}
+              placeholder={options.soon ? "0" : "None"}
+              aria-label={`${label} spend cap, dollars a month`}
+              disabled={!options.usd}
+              onChange={(event) => typed(event.target.value)}
+              className="w-full bg-transparent tabular-nums [appearance:textfield] focus-visible:outline-none disabled:opacity-60 [&::-webkit-inner-spin-button]:appearance-none"
+            />
+          </span>
+          <span className="text-xs text-muted-foreground">a month</span>
+        </label>
       )}
-      <LimitChoice
-        on={!!step.spendLimit}
-        title="Monthly spend"
-        disabled={!canAlways}
-        value={step.spendLimit?.usd ?? DEFAULT_SPEND_LIMIT_USD}
-        min={1}
-        max={100_000}
-        prefix="$"
-        suffix="a month"
-        inputLabel="Limit, dollars a month past included minutes"
-        onPick={(usd) => onChange({ key: "github", spendLimit: { usd } })}
-      />
-      <AlwaysChoice
-        on={!step.limit && !step.spendLimit}
-        disabled={!canAlways}
-        note="billed past included minutes"
-        onPick={() => onChange({ key: "github" })}
-      />
-    </RuleMenu>
-  );
-}
-
-/**
- * A Blacksmith or Groundbox step's spend cap: a share of its free minutes, which needs the provider
- * connected in Settings › Providers to count them, a monthly dollar cap, or none.
- */
-function FreeMinutesRule({
-  step,
-  free,
-  canLimit,
-  canOther,
-  onChange,
-}: {
-  step: Extract<RunnerStep, { key: FreeMinutesProvider }>;
-  free: FreeMinutes | null;
-  /** Each rule fits once: a second step for the provider can't take the first's. */
-  canLimit: boolean;
-  canOther: boolean;
-  onChange: (step: RunnerStep) => void;
-}) {
-  const { key } = step;
-  const label = RUNNER_LABELS[key];
-  const connected = free && free.reason !== "not_connected";
-  const quota = (free?.quotaMinutes ?? FREE_MINUTES[key]).toLocaleString("en-US");
-  return (
-    <RuleMenu trigger={capText(step, [], { [key]: free })} label={label}>
-      {noFreeMinutes(free) ? (
-        <BlockedChoice
-          title="Free minutes"
-          blocked={`${planName(key, free)} has no free minutes to track.`}
-          setUp={null}
-        />
-      ) : connected || step.limit ? (
-        <LimitChoice
-          on={!!step.limit}
-          title="Free minutes"
-          disabled={!canLimit}
-          value={step.limit?.percent ?? DEFAULT_LIMIT_PERCENT}
-          min={1}
-          max={100}
-          suffix="%"
-          note={`of ${quota} free min`}
-          inputLabel={`Limit, percent of ${label}'s free minutes`}
-          onPick={(percent) => onChange({ key, limit: { percent } })}
-        />
-      ) : (
-        <BlockedChoice
-          title={`Free minutes (${quota})`}
-          blocked={
-            free
-              ? `Connect ${label} to count its free minutes.`
-              : `${label}'s free minutes couldn't be read.`
-          }
-          setUp={free ? "/settings/providers" : null}
-        />
+      <div role="radiogroup" aria-label={`${label} spend cap`} className="flex flex-wrap gap-1.5">
+        {options.zero.allowed &&
+          chip(
+            cap.kind === "zero",
+            "$0",
+            () => {
+              setText("0");
+              onPick({ kind: "zero" });
+            },
+            "zero",
+          )}
+        {cap.kind === "percent" && chip(true, capLabel(cap), () => undefined, "percent")}
+        {options.usd &&
+          PRESETS.map((usdCap) =>
+            chip(
+              cap.kind === "usd" && cap.usd === usdCap,
+              `$${usdCap}`,
+              () => {
+                setText(String(usdCap));
+                onPick({ kind: "usd", usd: usdCap });
+              },
+              String(usdCap),
+              !options.usd,
+            ),
+          )}
+        {chip(
+          cap.kind === "none",
+          "No cap",
+          () => {
+            setText("");
+            onPick({ kind: "none" });
+          },
+          "none",
+        )}
+      </div>
+      {options.soon && (
+        <span className="flex items-center gap-2 text-xs text-muted-foreground">
+          Dollar amounts
+          <span className="rounded-md bg-accent px-1.5 text-[11px]">Coming soon</span>
+        </span>
       )}
-      {hasSpendLimit(key) && spendChoice(step, onChange, !canOther)}
-      <AlwaysChoice
-        on={!step.limit && !step.spendLimit}
-        disabled={!canOther}
-        onPick={() => onChange({ key })}
-      />
-    </RuleMenu>
-  );
-}
-
-function Check({ on }: { on: boolean }) {
-  return (
-    <span className="flex size-4 items-center justify-center">
-      {on && <CheckIcon aria-hidden className="size-3.5" />}
-    </span>
-  );
-}
-
-/** One bar of minutes used against a quota: an account's, or a provider's free minutes. */
-type UsageBar = {
-  id: string;
-  /** Who the minutes are, when there's more than one bar. */
-  who: string | null;
-  usedMinutes: number;
-  quotaMinutes: number;
-  cycleStart: string;
-  /** What the minutes are, for screen readers, and how the caption counts them. */
-  kind: string;
-  unit: string;
-  /** The minutes from jobs that skipped the router, which the cap can't hold back. */
-  direct?: DirectMinutes;
-};
-
-const accountBar = (account: AccountUsage, many: boolean): UsageBar => ({
-  id: String(account.installationId),
-  who: many ? account.accountLogin : null,
-  usedMinutes: account.usedMinutes,
-  quotaMinutes: account.quotaMinutes!,
-  cycleStart: account.cycleStart,
-  kind: "included minutes",
-  unit: "min",
-});
-
-/** Each bar's minutes this month against its quota, with a tick at the limit. */
-function UsageBars({ bars, percent }: { bars: UsageBar[]; percent: number }) {
-  if (bars.length === 0) return null;
-  return (
-    <div className="grid gap-2.5 pr-4 pb-3 pl-11">
-      {bars.map((bar) => {
-        const used = Math.floor((bar.usedMinutes / bar.quotaMinutes) * 100);
-        const marks = barMarks(
-          bar.usedMinutes,
-          (bar.quotaMinutes * percent) / 100,
-          bar.quotaMinutes,
-        );
-        // Under a minute from skipped jobs isn't worth a line.
-        const directShare =
-          bar.direct && bar.direct.minutes >= 0.5 && bar.usedMinutes > 0
-            ? bar.direct.minutes / bar.usedMinutes
-            : 0;
-        return (
-          <div key={bar.id} className="grid max-w-sm gap-1.5">
-            <div
-              role="img"
-              aria-label={`${used}% of ${bar.kind} used, limit ${percent}%`}
-              className="relative h-1.5 rounded-full bg-border"
-            >
-              <div
-                className={cn(
-                  "absolute inset-y-0 left-0 flex overflow-hidden rounded-full",
-                  used >= percent ? "bg-[var(--rr-run)]" : "bg-[var(--rr-idle)]",
-                )}
-                style={{ width: `${marks.fill}%` }}
-              >
-                {/* Routed minutes solid, then the ones that skipped the router hatched. */}
-                {directShare > 0 && (
-                  <span
-                    className="ml-auto h-full"
-                    style={{
-                      width: `${directShare * 100}%`,
-                      background: DIRECT_HATCH,
-                    }}
-                  />
-                )}
-              </div>
-              <div
-                className="absolute -inset-y-1 w-0.5 rounded-full bg-foreground"
-                style={{ left: `calc(${marks.tick}% - 1px)` }}
-              />
-            </div>
-            <p className="text-xs text-muted-foreground">
-              {bar.who && `${bar.who} · `}
-              {Math.round(bar.usedMinutes).toLocaleString("en-US")} of{" "}
-              {bar.quotaMinutes.toLocaleString("en-US")} {bar.unit} · cap{" "}
-              {minutes((bar.quotaMinutes * percent) / 100)} · resets {monthReset(bar.cycleStart)}
-            </p>
-            {used >= percent && <CapReached resets={monthReset(bar.cycleStart)} />}
-            {directShare > 0 && <DirectLine direct={bar.direct!} />}
-          </div>
-        );
-      })}
+      {!options.zero.allowed && options.zero.blocked ? (
+        <span className="text-xs text-muted-foreground">
+          {options.zero.blocked}{" "}
+          {options.zero.setUp && (
+            <Link to={options.zero.setUp} className="text-go hover:text-go-hover">
+              Set up
+            </Link>
+          )}
+        </span>
+      ) : null}
     </div>
   );
 }
-
-/** A step whose cap is used up: the Router passes every job on until the month resets. */
-function CapReached({ resets }: { resets: string }) {
-  return (
-    <p className="text-xs text-foreground">
-      Cap reached. Raise or remove it to use this step before {resets}.
-    </p>
-  );
-}
-
-// Stripes over a bar's fill for the minutes the router never saw.
-const DIRECT_HATCH =
-  "repeating-linear-gradient(-45deg, transparent 0 2px, color-mix(in oklab, var(--background) 65%, transparent) 2px 4px)";
 
 /**
  * The minutes from jobs that ask for a provider by name, so no relay sends them and no cap holds them
- * back. Hovering names the busiest of those jobs.
+ * back: hovering the step's minutes names the busiest of those jobs.
  */
-function DirectLine({ direct }: { direct: DirectMinutes }) {
+function DirectHover({ direct, children }: { direct: DirectMinutes; children: ReactNode }) {
   return (
-    <p className="text-xs text-muted-foreground">
-      <HoverCard openDelay={150}>
-        <HoverCardTrigger asChild>
-          <button
-            type="button"
-            className="cursor-default underline decoration-dotted underline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"
-          >
-            {minutes(direct.minutes)} min skipped the router
-          </button>
-        </HoverCardTrigger>
-        <HoverCardContent className="w-80 text-xs">
-          <TipHead title="Jobs that skip the router" />
-          <TipNote>
-            They ask for this provider by name in runs-on. Route them to keep them under the cap.
-          </TipNote>
-          <div className="mt-2 grid gap-1">
-            {direct.jobs.map((job) => (
-              <TipRow
-                key={`${job.repository}:${job.workflow}:${job.job}`}
-                label={[job.repository, job.workflow, job.job].filter(Boolean).join(" › ")}
-                value={`${minutes(job.minutes)} min`}
-              />
-            ))}
-          </div>
-        </HoverCardContent>
-      </HoverCard>
-      . Caps only hold routed jobs.
-    </p>
-  );
-}
-
-/** Where a dollar cap's tick sits along its bar. */
-const CAP_TICK_PERCENT = 80;
-
-const usd = (n: number) =>
-  n.toLocaleString("en-US", {
-    style: "currency",
-    currency: "USD",
-    maximumFractionDigits: 2,
-  });
-
-/**
- * A usage-billed provider's spend this month. With a cap, a bar shows how close the step is to
- * handing jobs on; without one, a line says what it has cost so far.
- */
-function SpendBar({
-  spentUsd,
-  capUsd,
-  spent = "spent",
-}: {
-  spentUsd: number | null;
-  capUsd: number | null;
-  /** How the spend was counted: "spent" at list prices, or "billed by GitHub". */
-  spent?: string;
-}) {
-  if (spentUsd === null) return null;
-  const resets = monthReset(new Date());
-  if (capUsd === null)
-    return (
-      <p className="pr-4 pb-3 pl-11 text-xs text-muted-foreground">
-        {usd(spentUsd)} {spent} this month · no cap · resets {resets}
-      </p>
-    );
-  const used = Math.floor((spentUsd / capUsd) * 100);
-  // A dollar cap has no quota behind it, so the bar runs a little past the cap and the tick sits
-  // at the same kind of spot as a minutes cap. Spend past the end of that fills the bar, and the
-  // tick moves left to where the cap falls in it: at twice the cap it sits halfway.
-  const { fill, tick } = barMarks(
-    spentUsd,
-    capUsd,
-    Math.max(capUsd / (CAP_TICK_PERCENT / 100), spentUsd),
-  );
-  return (
-    <div className="grid gap-2.5 pr-4 pb-3 pl-11">
-      <div className="grid max-w-sm gap-1.5">
-        <div
-          role="img"
-          aria-label={`${used}% of the ${usd(capUsd)} cap spent`}
-          className="relative h-1.5 rounded-full bg-border"
+    <HoverCard openDelay={150}>
+      <HoverCardTrigger asChild>
+        <button
+          type="button"
+          className="cursor-default underline decoration-dotted underline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"
         >
-          <div
-            className={cn(
-              "absolute inset-y-0 left-0 rounded-full",
-              used >= 100 ? "bg-[var(--rr-run)]" : "bg-[var(--rr-idle)]",
-            )}
-            style={{ width: `${fill}%` }}
-          />
-          <div
-            className="absolute -inset-y-1 w-0.5 rounded-full bg-foreground"
-            style={{ left: `calc(${tick}% - 1px)` }}
-          />
+          {children}
+        </button>
+      </HoverCardTrigger>
+      <HoverCardContent className="w-80 text-xs">
+        <TipHead title={`${n(direct.minutes)} min skipped the router`} />
+        <TipNote>
+          These jobs ask for this provider by name in runs-on, so caps don't hold them. Route them
+          to keep them under the cap.
+        </TipNote>
+        <div className="mt-2 grid gap-1">
+          {direct.jobs.map((job) => (
+            <TipRow
+              key={`${job.repository}:${job.workflow}:${job.job}`}
+              label={[job.repository, job.workflow, job.job].filter(Boolean).join(" › ")}
+              value={`${n(job.minutes)} min`}
+            />
+          ))}
         </div>
-        <p className="text-xs text-muted-foreground">
-          {usd(spentUsd)} of {usd(capUsd)} {spent} ·{" "}
-          {spentUsd > capUsd ? `${usd(spentUsd - capUsd)} over` : `${usd(capUsd - spentUsd)} left`}{" "}
-          · resets {resets}
-        </p>
-        {spentUsd >= capUsd && <CapReached resets={resets} />}
-      </div>
-    </div>
-  );
-}
-
-/**
- * A limited Blacksmith or Groundbox step's free minutes: a bar once they're counted, else what's
- * missing, since until then the step takes every job.
- */
-function FreeMinutesUsage({
-  provider,
-  free,
-  percent,
-}: {
-  provider: FreeMinutesProvider;
-  free: FreeMinutes | null;
-  percent: number;
-}) {
-  const warning = freeMinutesWarning(provider, free);
-  return (
-    <>
-      {counted(free) && (
-        <UsageBars
-          bars={[
-            {
-              id: provider,
-              who: null,
-              usedMinutes: free.usedMinutes,
-              quotaMinutes: free.quotaMinutes,
-              cycleStart: free.cycleStart,
-              kind: "free minutes",
-              unit: "free min",
-              direct: free.direct,
-            },
-          ]}
-          percent={percent}
-        />
-      )}
-      {warning && (
-        <p className="flex items-start gap-1.5 pr-4 pb-3 pl-11 text-xs text-muted-foreground">
-          <TriangleAlertIcon aria-hidden className="mt-px size-3.5 shrink-0 text-destructive" />
-          <span>
-            {warning.text}
-            {warning.setUp && (
-              <>
-                {" "}
-                <Link to="/settings/providers" className="text-go hover:text-go-hover">
-                  {warning.setUp}
-                </Link>
-              </>
-            )}
-          </span>
-        </p>
-      )}
-    </>
+      </HoverCardContent>
+    </HoverCard>
   );
 }
 

@@ -1,6 +1,7 @@
 import { AUTO_SIZES } from "@relayrunner/providers";
 import { RUNNER_KEYS, RUNNER_LABELS, type RunnerKey } from "@relayrunner/runner-order";
-import { CheckIcon, ChevronDownIcon, PlusIcon } from "lucide-react";
+import { CheckIcon, ChevronDownIcon, ChevronRightIcon, PlusIcon } from "lucide-react";
+import { useState } from "react";
 import { ProviderMark } from "@/components/providers";
 import { PublicRepoMark } from "@/components/public-repo";
 import { Button } from "@/components/ui/button";
@@ -38,8 +39,6 @@ export function RouterJobs({
   onChange,
   toRoute,
   onSetUp,
-  ownOrders,
-  onOrder,
 }: {
   setup: RouterSetup | null;
   jobs: AutoJob[];
@@ -52,54 +51,35 @@ export function RouterJobs({
   toRoute: Set<number>;
   /** Opens the "Route a repo" sheet at a repo's jobs. */
   onSetUp: (repositoryId: number) => void;
-  /** The repos with their own runner order, by name; none hides which order each repo uses. */
-  ownOrders?: Set<string>;
-  /** Shows a repo's runner order. */
-  onOrder: (repository: string) => void;
 }) {
   const repos = groupByRepo(setup, jobs, toRoute);
   if (repos.length === 0) return null;
   const routed = repos.filter((repo) => repo.jobs.length > 0);
   const notRouted = repos.filter((repo) => repo.jobs.length === 0);
   const isPublic = (id: number) => setup?.repos.find((repo) => repo.id === id)?.private === false;
+  // Repos folded shut this visit. Every repo starts open.
+  const [closed, setClosed] = useState<ReadonlySet<number>>(new Set());
+  const toggle = (id: number) =>
+    setClosed((now) => {
+      const next = new Set(now);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
 
   return (
     <section
       aria-label="Jobs"
       className="grid overflow-hidden rounded-xl border bg-card px-4 pt-3.5"
     >
-      <div className="grid grid-cols-[minmax(0,1fr)_5.5rem_8.5rem] items-baseline gap-2 pb-3">
-        <h2 className="text-sm font-semibold">Jobs</h2>
-        {routed.length > 0 && (
-          <>
-            <ColumnHeading>vCPU</ColumnHeading>
-            <ColumnHeading>Runs on</ColumnHeading>
-          </>
-        )}
-      </div>
+      <h2 className="pb-3 text-sm font-semibold">Jobs</h2>
       {routed.map((repo) => (
         <div key={repo.id} className="grid">
-          <RepoBand repository={repo.repository}>
-            <span className="flex shrink-0 items-baseline gap-1.5 text-xs text-muted-foreground">
-              {plural(repo.workflows, "workflow")}
-              {ownOrders && (
-                <>
-                  <span aria-hidden>·</span>
-                  <button
-                    type="button"
-                    className={cn(
-                      "underline-offset-2 hover:text-foreground hover:underline",
-                      ownOrders.has(repo.repository) && "font-medium text-foreground",
-                    )}
-                    onClick={() => onOrder(repo.repository)}
-                  >
-                    {ownOrders.has(repo.repository) ? "Own order" : "Workspace order"}
-                  </button>
-                </>
-              )}
-            </span>
-          </RepoBand>
-          <div className="ml-4 grid divide-y">
+          <RepoBand
+            repository={repo.repository}
+            open={!closed.has(repo.id)}
+            onToggle={() => toggle(repo.id)}
+          />
+          <div hidden={closed.has(repo.id)} className="ml-4 grid divide-y">
             {repo.jobs.map((job) => (
               <JobRow
                 key={job.id}
@@ -126,14 +106,9 @@ export function RouterJobs({
           key={repo.id}
           className="-mx-4 flex items-center justify-between gap-3 border-t bg-muted px-4 py-2"
         >
-          <span className="grid min-w-0">
-            <span className="flex min-w-0 items-baseline text-[13px] font-semibold">
-              <span className="truncate">{repo.repository}</span>
-              <PublicRepoMark repository={repo.repository} />
-            </span>
-            <span className="truncate text-xs text-muted-foreground">
-              Not on the router · {repo.left.map((w) => w.workflow).join(", ")}
-            </span>
+          <span className="flex min-w-0 items-baseline text-[13px] font-semibold">
+            <span className="truncate">{repo.repository}</span>
+            <PublicRepoMark repository={repo.repository} />
           </span>
           <AddButton onClick={() => onSetUp(repo.id)} />
         </div>
@@ -147,18 +122,38 @@ export function RouterJobs({
 
 /** A quiet label over the vCPU or Runs on menus. */
 export function ColumnHeading({ children }: { children: React.ReactNode }) {
-  return <span className="pl-2.5 text-xs font-normal text-muted-foreground">{children}</span>;
+  return <span className="pl-1.5 text-xs font-normal text-muted-foreground">{children}</span>;
 }
 
-function RepoBand({ repository, children }: { repository: string; children: React.ReactNode }) {
+/** A repo's header over its jobs: clicking it folds them away or opens them again. */
+function RepoBand({
+  repository,
+  open,
+  onToggle,
+}: {
+  repository: string;
+  open: boolean;
+  onToggle: () => void;
+}) {
   return (
-    <div className="-mx-4 flex items-center justify-between gap-3 border-y bg-muted px-4 py-2 [section>div:first-of-type>&]:border-t">
+    <button
+      type="button"
+      aria-expanded={open}
+      onClick={onToggle}
+      className="-mx-4 flex items-center gap-1.5 border-y bg-muted px-4 py-2 text-left hover:bg-accent/60 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none [section>div:first-of-type>&]:border-t"
+    >
+      <ChevronRightIcon
+        aria-hidden
+        className={cn(
+          "size-3.5 shrink-0 text-muted-foreground transition-transform",
+          open && "rotate-90",
+        )}
+      />
       <span className="flex min-w-0 items-baseline text-[13px] font-semibold">
         <span className="truncate">{repository}</span>
         <PublicRepoMark repository={repository} />
       </span>
-      {children}
-    </div>
+    </button>
   );
 }
 
@@ -228,7 +223,7 @@ function JobRow({
   );
 }
 
-/** A job's size: Any (the workspace's default) or a vCPU count. */
+/** A job's size: Default (the workspace's) or a vCPU count. */
 export function SizeMenu({
   name,
   size,
@@ -249,7 +244,7 @@ export function SizeMenu({
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-40">
         <Choice checked={size === null} onSelect={() => onChange(null)}>
-          Any
+          Default
         </Choice>
         {AUTO_SIZES.map((each) => (
           <Choice key={each} checked={size === each} onSelect={() => onChange(each)}>
@@ -338,32 +333,40 @@ function Choice({
   );
 }
 
-// An outline button that fills its column: the menu's trigger, or a disabled stand-in.
+// A quiet text menu, like the runner order's spend cap: the value and a chevron, no outline. It
+// sits at its column's right edge so every row's chevrons line up, and its hover only covers the
+// value. Disabled, it's the value alone, in the same spot.
 function Trigger({
   label,
   disabled,
   children,
+  className,
   ...props
 }: React.ComponentProps<"button"> & { label: string }) {
   return (
-    <Button
+    <button
       type="button"
-      variant="outline"
-      size="sm"
       aria-label={label}
       disabled={disabled}
-      className="w-full justify-between gap-0.5 pr-1.5 pl-2.5 text-[13px] font-normal"
+      className={cn(
+        "inline-flex h-6 w-fit max-w-full min-w-0 items-center justify-self-end gap-1 rounded px-1.5 text-left text-[13px] whitespace-nowrap hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-60",
+        className,
+      )}
       {...props}
     >
       <span className="flex min-w-0 items-center gap-1.5">{children}</span>
-      <ChevronDownIcon aria-hidden className="size-3.5 text-muted-foreground" />
-    </Button>
+      {/* Disabled, the chevron keeps its space so the value lines up with the menus above it. */}
+      <ChevronDownIcon
+        aria-hidden
+        className={cn("size-3.5 shrink-0 opacity-60", disabled && "invisible")}
+      />
+    </button>
   );
 }
 
 function SizeText({ size }: { size: number | null }) {
   return size === null ? (
-    <span className="text-muted-foreground">Any</span>
+    <span className="text-muted-foreground">Default</span>
   ) : (
     <span>{size} vCPU</span>
   );
@@ -373,7 +376,7 @@ function RunnerText({ runner, more = 0 }: { runner: RunnerKey | null; more?: num
   if (!runner) return <span className="text-muted-foreground">Runner order</span>;
   return (
     <>
-      <ProviderMark provider={runner} />
+      <ProviderMark provider={runner} className="size-4 rounded-[4px]" />
       <span className="truncate">{RUNNER_LABELS[runner]}</span>
       {more > 0 && <span className="text-muted-foreground">+{more}</span>}
     </>
@@ -405,9 +408,9 @@ function AddButton({ onClick }: { onClick: () => void }) {
     <Button
       type="button"
       variant="outline"
-      size="sm"
+      size="xs"
       onClick={onClick}
-      className="w-[8.5rem] shrink-0 text-[13px] font-normal"
+      className="w-[8.5rem] shrink-0 font-normal"
     >
       <PlusIcon aria-hidden />
       Add to router
