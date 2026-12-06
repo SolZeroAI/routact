@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, test, vi } from "vitest";
 import { AGENT_CONSENT_PAGE, AGENT_WORKSPACE_PAGE, agentIssuer } from "./agent-auth.ts";
 import { app } from "../app.ts";
+import { createDb, schema } from "../db/index.ts";
 import type { Env } from "../env.ts";
 import * as testing from "../testing.ts";
 import { wellKnown } from "./well-known.ts";
@@ -946,6 +947,86 @@ describe("agent device sign-in", () => {
     expect(removed.status).toBe(200);
     expect((await asAgent("/me", access_token)).status).toBe(401);
     expect((await refresh(client_id, refresh_token)).status).not.toBe(200);
+  });
+
+  // What `relayrunner order --repo` sends: read the order a repo walks, give it its own, put it
+  // back on the workspace's.
+  test("a repo's own order: read, saved and removed with ?repo=", async () => {
+    const { cookie } = await testing.signIn(env);
+    const { workspace, cookie: jar } = await testing.createWorkspace(
+      env,
+      cookie,
+      "Device repo",
+      "agents-device-repo",
+    );
+    const repo = {
+      id: Math.floor(Math.random() * 1e9),
+      fullName: `acme/api-${crypto.randomUUID().slice(0, 8)}`,
+    };
+    await createDb(env.DB)
+      .insert(schema.githubRepository)
+      .values({
+        ...repo,
+        installationId: workspace.installationId,
+        private: true,
+        githubStateAt: new Date(),
+      });
+    const { access_token } = await signInCli(jar, [workspace.id]);
+    const listed = (await (await testing.call(env, "/agents", jar, undefined, "GET")).json()) as {
+      agents: { id: string }[];
+    };
+    await testing.call(
+      env,
+      `/agents/${listed.agents[0].id}/changes`,
+      jar,
+      { enabled: true },
+      "PUT",
+    );
+
+    const workspaceOrder = `/workspaces/${workspace.id}/runner-order`;
+    const repoOrder = `${workspaceOrder}?repo=${encodeURIComponent(repo.fullName)}`;
+    const send = (path: string, method: string, body?: unknown) =>
+      asAgent(path, access_token, {
+        method,
+        ...(body !== undefined && {
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(body),
+        }),
+      });
+
+    const inherited = await send(repoOrder, "GET");
+    expect(inherited.status).toBe(200);
+    const read = (await inherited.json()) as { version: string };
+    expect(read).toMatchObject({ scope: "workspace", repository: repo.fullName, canEdit: true });
+
+    const steps = [{ key: "github", limit: { percent: 80 } }, { key: "machine" }];
+    const saved = await send(repoOrder, "PUT", { steps, version: read.version });
+    expect(saved.status, await saved.clone().text()).toBe(200);
+    expect(await saved.json()).toMatchObject({
+      scope: "repository",
+      repository: repo.fullName,
+      order: { steps },
+    });
+    // The repo's order is its own: the workspace's stays as it was.
+    expect(await (await send(workspaceOrder, "GET")).json()).toMatchObject({
+      scope: "workspace",
+      isDefault: true,
+      ownOrders: [{ repository: repo.fullName }],
+    });
+    expect(await (await send(repoOrder, "GET")).json()).toMatchObject({
+      scope: "repository",
+      order: { steps },
+    });
+
+    const reset = await send(repoOrder, "DELETE");
+    expect(reset.status).toBe(200);
+    expect(await reset.json()).toMatchObject({
+      scope: "workspace",
+      repository: repo.fullName,
+      previous: { steps },
+    });
+    expect(await (await send(repoOrder, "GET")).json()).toMatchObject({ scope: "workspace" });
+    expect((await send(`${workspaceOrder}?repo=someone%2Felse`, "GET")).status).toBe(404);
   });
 
   test("signing in again replaces the client's grant", async () => {
