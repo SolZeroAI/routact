@@ -11,7 +11,7 @@ import type { SQLiteColumn } from "drizzle-orm/sqlite-core";
 import { createDb, type Db, schema } from "../../db/index.ts";
 import type { Env } from "../../env.ts";
 import { enqueueInstallationTasks } from "../../github/installation-queue.ts";
-import { blacksmithSyncer } from "../../durable-objects/blacksmith-syncer.ts";
+import { blacksmithSyncer } from "../../effect/blacksmith-syncer.ts";
 import {
   type AdapterContext,
   ADAPTERS,
