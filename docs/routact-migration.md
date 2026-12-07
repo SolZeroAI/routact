@@ -1,0 +1,66 @@
+# Routact migration
+
+Routact starts from RelayRunner's code (Apache 2.0, see [NOTICE](../NOTICE)) and moves it, in
+stages, to the stack below. Each stage lands on `master` with lint, type check, format, knip and the
+Vitest suite green.
+
+| Area             | Target                                                                |
+| ---------------- | --------------------------------------------------------------------- |
+| Package manager  | nub 0.11.2, Node 24.15.0                                              |
+| Types            | TypeScript 7.0.2, checked with tsrs (the native TypeScript 7 checker) |
+| Lint and format  | Oxlint 1.95.0 with `oxlint-plugin-solzero`, oxfmt 0.80.0, lefthook    |
+| Infrastructure   | Alchemy v2 (`packages/infra`), Cloudflare Workers, D1, Queues, DOs    |
+| Self-host deploy | `alchemy.new.jsonc`: one-click deploy to your own Cloudflare account  |
+| API              | Effect v4 with `effect/http-api` (HttpApi)                            |
+
+## Done
+
+**Stage 1: toolchain.** nub replaces pnpm (workspaces and the catalog live in `package.json`, the
+lockfile is `nub.lock`). `nub run typecheck` runs tsrs. `oxlint.config.ts` extends the solzero
+`recommended` config, with `reportUnusedDisableDirectives` and no warning level. lefthook's
+pre-push hook replaces Husky and lint-staged. CI runs on `master` with nub on GitHub-hosted
+runners and skips draft pull requests.
+
+The modules that came from RelayRunner carry one scoped override in `oxlint.config.ts`
+(`inheritedFiles`) for the anti-slop and React compiler rules they don't meet yet. New code, such as
+`packages/infra`, gets every rule. Each module leaves that list when the Effect rewrite reaches it.
+
+**Stage 2: Alchemy.** `packages/infra/alchemy.run.ts` declares the deploy: D1 (with
+`apps/api/migrations`), the five queues and their consumers, the webhook dead-letter queue and R2
+bucket, the Durable Objects, a Secrets Store with the deploy's secrets, a Flagship app, rate limits,
+Workers AI, and the `webhooks`, `api`, `agents` and `web` Workers. Settings come from environment
+variables (`packages/infra/src/config.ts`), which `alchemy.new.jsonc` lists as deploy parameters.
+`ROUTACT_DOMAIN` is optional: without it each Worker serves on workers.dev.
+
+```sh
+nub run infra:dev     # alchemy dev, stage dev
+nub run infra:plan    # alchemy plan, stage $ALCHEMY_STAGE or prod
+nub run infra:deploy  # alchemy deploy
+```
+
+Each command needs a Cloudflare login (`alchemy profile edit --add Cloudflare`), because state lives
+in the account.
+
+## Next
+
+**Stage 2, rest.** Bind container applications to `ContainerRunner`, `LintRunner` and
+`BlacksmithSyncer` (`Cloudflare.ContainerPlatform`); add the CI archive streams (Pipelines), Email
+Sending and the Workflow binding; build `apps/web` before deploy; add the marketing site as a
+hosted-only Worker; deploy a `dev` stage and remove the `wrangler.jsonc` files once Alchemy deploys
+match them.
+
+**Stage 3: Effect v4 and HttpApi.** Add `effect` 4.1.5 with `@effect/tsgo` 0.74.1 (a non-gating
+`effect:diagnostics` script). Rewrite `apps/webhooks` first as the pattern, then the API's Hono
+routes group by group as `HttpApiGroup`s with tagged errors that map to `@relayrunner/errors`
+codes. Keep the Vitest suite as the safety net while each group moves. The Effect lint rules
+(`effectRules`, `observabilityRules`) turn on per directory as it moves.
+
+**Stage 4: release flow.** Tegami replaces changesets for the CLI and the Mac app, with the
+release, PR preview and PR comment workflows; Renovate replaces Dependabot. The publish workflows
+(`publish-npm.yml`, `mcp-registry.yml`, `d1-migrations.yml`) still target RelayRunner's package
+names and account and only run on a `main` branch, so they stay idle until then.
+
+**Stage 5: rename and product.** Rename packages, the CLI, domains and copy from RelayRunner to
+Routact; point the GitHub App settings at Routact's App; add a Kinhin provider for self-hosted CI
+alongside the existing providers; keep Stripe billing for the hosted offering, off when no Stripe
+key is set.

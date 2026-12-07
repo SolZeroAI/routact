@@ -11,6 +11,9 @@
     },
     "packages/lint-runner": {
       "entry": ["src/server.ts"]
+    },
+    "packages/infra": {
+      "entry": ["alchemy.run.ts"]
     }
   }
 }

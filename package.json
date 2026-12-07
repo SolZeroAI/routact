@@ -25,7 +25,7 @@
   "scripts": {
     "relayrunner": "cargo run --quiet --manifest-path apps/cli/Cargo.toml --",
     "setup:worktree": "nub install --frozen-lockfile",
-    "typecheck": "tsrs --noEmit && nub run --filter \"./apps/*\" --parallel typecheck",
+    "typecheck": "tsrs --noEmit && nub run --filter \"./apps/*\" --filter @routact/infra --parallel typecheck",
     "lint": "oxlint --deny-warnings apps packages tests",
     "knip": "knip --include exports,files --no-progress",
     "format": "oxfmt",
@@ -47,7 +47,10 @@
     "changeset:lint": "node scripts/changeset-lint.mjs",
     "plugin-skills:sync": "node scripts/sync-plugin-skills.mjs",
     "changeset:version": "changeset version && oxfmt apps/cli/package.json apps/cli/CHANGELOG.md apps/mac/package.json apps/mac/CHANGELOG.md --no-error-on-unmatched-pattern",
-    "lint:fix": "oxlint --fix apps packages tests"
+    "lint:fix": "oxlint --fix apps packages tests",
+    "infra:dev": "nub run --filter @routact/infra dev",
+    "infra:plan": "nub run --filter @routact/infra plan",
+    "infra:deploy": "nub run --filter @routact/infra deploy"
   },
   "type": "module",
   "devEngines": {

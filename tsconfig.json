@@ -27,6 +27,7 @@
     "apps/site",
     "apps/api",
     "apps/web",
-    "apps/webhooks"
+    "apps/webhooks",
+    "packages/infra"
   ]
 }

@@ -1,0 +1,25 @@
+{
+  "name": "@routact/infra",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "alchemy": "alchemy",
+    "dev": "alchemy dev alchemy.run.ts --stage dev",
+    "plan": "alchemy plan alchemy.run.ts --stage ${ALCHEMY_STAGE:-prod}",
+    "deploy": "alchemy deploy alchemy.run.ts --stage ${ALCHEMY_STAGE:-prod} --yes",
+    "destroy": "alchemy destroy alchemy.run.ts --stage ${ALCHEMY_STAGE:-dev} --yes",
+    "typecheck": "tsrs --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@alchemy.run/cloudflare": "2.0.0-beta.87",
+    "@effect/platform-node": "4.1.5",
+    "alchemy": "2.0.0-beta.87",
+    "effect": "4.1.5"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "tsrs": "7.1.0-beta.tsrs7",
+    "typescript": "catalog:"
+  }
+}
