@@ -7,6 +7,7 @@ const github = vi.hoisted(() => ({
   jobStatus: vi.fn(),
   runnerOnline: vi.fn(),
   deleteRunner: vi.fn(),
+  mintMachineRunner: vi.fn(),
 }));
 
 // The machine events MachineLink logs to Activity.
@@ -32,6 +33,8 @@ vi.mock("../github/runners-api.ts", async (importOriginal) => ({
   runnerOnline: github.runnerOnline,
   deleteRunner: github.deleteRunner,
 }));
+
+vi.mock("../routing/machine-runner.ts", () => ({ mintMachineRunner: github.mintMachineRunner }));
 
 const { MachineLink } = await import("./machine-link.ts");
 
@@ -292,5 +295,86 @@ describe("MachineLink: sockets the gateway closed", () => {
     );
     expect(ws.deserializeAttachment()).toEqual(before);
     expect(activity.record).not.toHaveBeenCalled();
+  });
+});
+
+describe("MachineLink: sending a route's job to the machine", () => {
+  function socket(hello: object | undefined) {
+    const session = { machineId: "m1", connectedAt: Date.now(), lastHeardAt: Date.now(), hello };
+
+    return {
+      readyState: WebSocket.OPEN,
+      send: vi.fn(),
+      close: vi.fn(),
+      deserializeAttachment: () => structuredClone(session),
+      serializeAttachment: () => {},
+    };
+  }
+
+  const route = {
+    id: "r1",
+    machineId: "m1",
+    machineName: "mac",
+    repo: "leonel/cabal",
+    installationId: 7,
+    runAttempt: 1,
+    jobId: 42,
+    os: "macos",
+  };
+
+  const work = { route, workspaceId: "w1" } as never;
+  const macos = { os: "macos", arch: "arm64", runnerVersion: "2.330.0" };
+
+  async function linkWith(sockets: ReturnType<typeof socket>[]) {
+    const state = memoryCtx();
+    const ctx = { ...state.ctx, getWebSockets: () => sockets };
+
+    return { state, link: new MachineLink(ctx as never, (await createTestEnv()) as never) };
+  }
+
+  beforeEach(() => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    github.mintMachineRunner.mockReset().mockResolvedValue({
+      jit: { encodedJitConfig: "jit", runnerId: 99 },
+      scope: { kind: "repo", repo: "leonel/cabal" },
+    });
+  });
+
+  test("mints a runner, sends it in a run message and keeps the route", async () => {
+    const ws = socket(macos);
+    const { state, link } = await linkWith([ws]);
+    expect(await link.run(work)).toBe("sent");
+    expect(JSON.parse(ws.send.mock.calls[0]![0])).toMatchObject({
+      type: "run",
+      routeId: "r1",
+      jitConfig: "jit",
+    });
+    expect(state.data.get("sent:r1")).toMatchObject({ jobId: 42, runner: { id: 99 } });
+  });
+
+  test("a redelivered route for the same job isn't sent twice", async () => {
+    const ws = socket(macos);
+    const { link } = await linkWith([ws]);
+    await link.run(work);
+    expect(await link.run(work)).toBe("already_sent");
+    expect(github.mintMachineRunner).toHaveBeenCalledOnce();
+  });
+
+  test("a machine with no live socket is offline", async () => {
+    const { link } = await linkWith([]);
+    expect(await link.run(work)).toBe("offline");
+  });
+
+  test("a machine that can't run the job where it was routed isn't sent it", async () => {
+    const { state, link } = await linkWith([socket({ ...macos, os: "linux" })]);
+    expect(await link.run(work)).toBe("wrong_place");
+    expect(state.data.get("sent:r1")).toBeUndefined();
+  });
+
+  test("a runner that can't be minted lets a retry of the webhook try again", async () => {
+    github.mintMachineRunner.mockRejectedValue(new Error("GitHub is down"));
+    const { state, link } = await linkWith([socket(macos)]);
+    await expect(link.run(work)).rejects.toThrow("GitHub is down");
+    expect(state.data.get("sent:r1")).toBeUndefined();
   });
 });
