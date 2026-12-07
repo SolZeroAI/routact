@@ -3,7 +3,7 @@
  * last week (Monday to Sunday, UTC): minutes, runs, how many jobs passed and spend at list prices
  * against the week before, minutes a day by provider, and up to four things that changed.
  *
- * The daily digest cron (src/index.ts) queues one installation task per workspace that finished a
+ * The daily digest cron (src/effect/scheduled.ts) queues one installation task per workspace that finished a
  * job last week, so each workspace's reads run in their own invocation. Everything is read first
  * and the emails go last, so a task that throws and retries hasn't sent anything yet. Nothing is
  * stored. People turn it off in Account settings › Email, for all their workspaces or one, or for one

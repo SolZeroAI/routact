@@ -81,8 +81,12 @@ match them.
 - Next: handlers read those services instead of `c.var` and call Better
   Auth through the `BetterAuth` service as they turn into Effect code. Each module's tests
   keep passing. Once every route has moved, the shared handlers turn into Effect services and
-  join `effectFiles`, leaving `inheritedFiles`. The queue consumers,
-  crons and Durable Objects follow once the routes are done.
+  join `effectFiles`, leaving `inheritedFiles`.
+- Done: the queue and cron handlers run through Effect. `src/effect/queue.ts` loads the provider
+  catalog and hands each batch to its queue's consumer (a `QueueConsumers` service, so tests
+  inject fakes); `src/effect/scheduled.ts` picks a cron trigger's tasks with `Match` and records
+  each outcome. Both run in a span with the Worker's bindings as `WorkerEnv`.
+- Next: the Durable Objects and the Workflow.
 
 **Stage 4: release flow.** Done: Tegami replaces changesets for the CLI and the Mac app
 (`scripts/tegami.mts`, entries in `.tegami/`, checked by `nub run tegami:lint` in CI). Its

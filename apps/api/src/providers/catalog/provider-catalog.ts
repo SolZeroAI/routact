@@ -38,7 +38,7 @@ const catalogCache = cachedRead("provider rows", readCatalog, () => remember(BAS
 /**
  * readCatalog, cached per isolate; the code list alone if D1 can't be read (d1-cache.ts). The API
  * loads it before every route (SessionMiddleware), since environmentFor reads it synchronously;
- * the queue and cron handlers load it too (index.ts).
+ * the queue and cron handlers load it too (src/effect/queue.ts, src/effect/scheduled.ts).
  */
 export const loadCatalog = catalogCache.load;
 

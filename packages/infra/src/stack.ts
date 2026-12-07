@@ -140,7 +140,7 @@ export const routact = Effect.gen(function* () {
     observability: OBSERVABILITY,
     ...domainFor(config, "api"),
     // The 15-minute usage poll and relay sweep, the hourly dead-letter check, the daily price
-    // check, and the operator digest (apps/api/src/index.ts tells them apart by the cron string).
+    // check, and the operator digest (apps/api/src/effect/scheduled.ts tells them apart by the cron string).
     crons: ["0 * * * *", "*/15 * * * *", "30 6 * * *", "0 13 * * *"],
     env: {
       DB: db,
