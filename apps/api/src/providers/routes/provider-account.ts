@@ -1,3 +1,5 @@
+import type { RequestContext } from "../../request-context.ts";
+import type { RequestInput } from "../../effect/request.ts";
 /**
  * The Provider page: what a runner provider's own workspace (provider_workspace, linked by an
  * operator) sees and changes about its listing. Any member can look; owners and admins change the
@@ -8,14 +10,9 @@
 import { AppError } from "@relayrunner/errors";
 import type { CatalogProvider } from "@relayrunner/providers/catalog";
 import { and, asc, eq, isNull } from "drizzle-orm";
-import { type Context, Hono } from "hono";
 import { z } from "zod";
-import type { AppEnv } from "../../app.ts";
 import { recordChange } from "../../auth/changes.ts";
-import { requireManager } from "../../auth/roles.ts";
 import { schema } from "../../db/index.ts";
-import { requireUser } from "../../middleware/session.ts";
-import { requireWorkspace } from "../../middleware/workspace.ts";
 import { checkPrices } from "../prices/price-check.ts";
 import { readCatalog } from "../catalog/provider-catalog.ts";
 import {
@@ -42,7 +39,7 @@ const ListingBody = z.object({
 const LISTING_KEYS = ListingBody.omit({ priceUrl: true }).keyof().options;
 
 /** The provider the request's workspace speaks for, read fresh. */
-async function ownProvider(c: Context<AppEnv>): Promise<CatalogProvider> {
+async function ownProvider(c: RequestContext): Promise<CatalogProvider> {
   const [id, catalog] = await Promise.all([
     linkedProvider(c.var.db, c.var.workspace.id),
     readCatalog(c.var.db),
@@ -56,12 +53,12 @@ async function ownProvider(c: Context<AppEnv>): Promise<CatalogProvider> {
 }
 
 /** The provider as just saved. */
-async function reread(c: Context<AppEnv>, id: string) {
+async function reread(c: RequestContext, id: string) {
   return (await readCatalog(c.var.db)).find((p) => p.id === id)!;
 }
 
 /** What the page shows: the listing, the price file's last check, and prices waiting for review. */
-async function view(c: Context<AppEnv>, provider: CatalogProvider) {
+async function view(c: RequestContext, provider: CatalogProvider) {
   const { db } = c.var;
   const finding = schema.priceFinding;
 
@@ -80,12 +77,10 @@ async function view(c: Context<AppEnv>, provider: CatalogProvider) {
   return { provider, check: check ?? null, waiting };
 }
 
-export const providerAccountRoutes = new Hono<AppEnv>()
-  .use("*", requireUser, requireWorkspace)
-  .get("/", async (c) => c.json(await view(c, await ownProvider(c))))
-  .use("*", requireManager)
-  .put("/", async (c) => {
-    const parsed = ListingBody.safeParse(await c.req.json().catch(() => null));
+export const providerAccountRoutes = {
+  list: async (c: RequestContext) => await view(c, await ownProvider(c)),
+  putList: async (c: RequestContext, input: RequestInput) => {
+    const parsed = ListingBody.safeParse(input.body);
 
     if (!parsed.success) throw new AppError("PROVIDER_INVALID");
     const provider = await ownProvider(c);
@@ -94,7 +89,7 @@ export const providerAccountRoutes = new Hono<AppEnv>()
     const priceFile = before.priceUrl !== after.priceUrl;
     const listing = LISTING_KEYS.some((key) => before[key] !== after[key]);
 
-    if (!listing && !priceFile) return c.json(await view(c, provider));
+    if (!listing && !priceFile) return await view(c, provider);
     await saveProvider(c.var.db, provider.id, after, c.var.user!.email);
     await Promise.all([
       // The last check read another file, or the page we read for this provider.
@@ -104,10 +99,10 @@ export const providerAccountRoutes = new Hono<AppEnv>()
       priceFile && changed(c, provider.id, after.priceUrl ? "price_file" : "price_file_removed"),
     ]);
 
-    return c.json(await view(c, await reread(c, provider.id)));
-  })
+    return await view(c, await reread(c, provider.id));
+  },
   // Takes the listing off the Providers page. Putting it back is an operator's call.
-  .post("/hide", async (c) => {
+  postHide: async (c: RequestContext) => {
     const provider = await ownProvider(c);
 
     if (provider.status === "live") {
@@ -120,10 +115,10 @@ export const providerAccountRoutes = new Hono<AppEnv>()
       await changed(c, provider.id, "hidden");
     }
 
-    return c.json(await view(c, await reread(c, provider.id)));
-  })
+    return await view(c, await reread(c, provider.id));
+  },
   // Reads the provider's price file now, at most once a minute.
-  .post("/check", async (c) => {
+  postCheck: async (c: RequestContext) => {
     const provider = await ownProvider(c);
 
     if (!provider.priceUrl) throw new AppError("PROVIDER_INVALID");
@@ -135,11 +130,12 @@ export const providerAccountRoutes = new Hono<AppEnv>()
 
     await checkPrices(c.env, new Date(), fetch, provider.id);
 
-    return c.json(await view(c, provider));
-  });
+    return await view(c, provider);
+  },
+};
 
 function changed(
-  c: Context<AppEnv>,
+  c: RequestContext,
   provider: string,
   change: "listing" | "price_file" | "price_file_removed" | "hidden",
 ) {

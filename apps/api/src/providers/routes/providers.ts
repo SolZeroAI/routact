@@ -1,14 +1,12 @@
+import type { RequestContext } from "../../request-context.ts";
+import type { RequestInput } from "../../effect/request.ts";
+import { redirect, readCookie, writeCookie, clearCookie } from "../../web-response.ts";
 import { isBillingProvider } from "@relayrunner/providers";
-import { Hono } from "hono";
-import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { z } from "zod";
-import type { AppEnv } from "../../app.ts";
 import { blacksmithDirectMinutes, blacksmithMinutes } from "../minutes/blacksmith-minutes.ts";
 import { checklaneMinutes } from "../minutes/checklane-minutes.ts";
 import { createDb, schema } from "../../db/index.ts";
 import { groundboxMinutesView, readGroundboxAccount } from "../connections/groundbox-account.ts";
-import { requireUser } from "../../middleware/session.ts";
-import { requireWorkspace } from "../../middleware/workspace.ts";
 import { isCatalogProvider, loadCatalog } from "../catalog/provider-catalog.ts";
 import {
   connectProvider,
@@ -23,7 +21,6 @@ import { providerTrends } from "../../reports/provider-trends.ts";
 import { chartBuckets, requireWindow } from "../../reports/report-window.ts";
 import { RAW_RETENTION_DAYS } from "../../time.ts";
 import { DEFAULT_DAYS } from "../../reports/job-times.ts";
-import { requireManager } from "../../auth/roles.ts";
 import { dashboardPath } from "../../github/github.ts";
 import { log } from "../../log.ts";
 import {
@@ -96,79 +93,70 @@ function readTripCookie(raw: string | undefined) {
   }
 }
 
-export const providerRoutes = new Hono<AppEnv>()
+export const providerRoutes = {
   // Every provider, with the ones operators changed or added in the admin. Signed-in users only;
   // the docs site reads the code list.
-  .get("/catalog", requireUser, async (c) =>
-    c.json({ providers: await loadCatalog(createDb(c.env.DB)) }),
-  )
+  catalog: async (c: RequestContext) => ({ providers: await loadCatalog(createDb(c.env.DB)) }),
   // Settings → Providers: each provider a workspace can connect, and what it has synced. Any member
   // can look; only owners and admins change them. Tokens never come back.
-  .get("/connections", requireUser, requireWorkspace, async (c) =>
-    c.json({
-      connections: await listConnections(c.var.db, c.var.workspace.id),
-      // Providers that connect in one trip through their own sign-in here, besides a pasted token.
-      signIn: [
-        ...(boatOAuthConfigured(c.env) ? (["boat"] as const) : []),
-        ...(groundboxOAuthConfigured(c.env) ? (["groundbox"] as const) : []),
-      ],
-    }),
-  )
+  connections: async (c: RequestContext) => ({
+    connections: await listConnections(c.var.db, c.var.workspace.id),
+    // Providers that connect in one trip through their own sign-in here, besides a pasted token.
+    signIn: [
+      ...(boatOAuthConfigured(c.env) ? (["boat"] as const) : []),
+      ...(groundboxOAuthConfigured(c.env) ? (["groundbox"] as const) : []),
+    ],
+  }),
   // The Router's Blacksmith step: the workspace's free Blacksmith minutes this month, counted from
   // its Blacksmith connection, or why they can't be, with the share from jobs that skipped the router.
-  .get("/blacksmith/minutes", requireUser, requireWorkspace, async (c) => {
+  blacksmithMinutes: async (c: RequestContext) => {
     const [minutes, direct] = await Promise.all([
       blacksmithMinutes(c.var.db, c.var.workspace.id),
       blacksmithDirectMinutes(c.var.db, c.var.workspace.id),
     ]);
 
     // The daily totals and the job list sync separately, so the jobs can run a little ahead.
-    return c.json({
+    return {
       ...minutes,
       direct: { ...direct, minutes: Math.min(direct.minutes, minutes.usedMinutes) },
-    });
-  })
+    };
+  },
   // The Router's Checklane step: the workspace's GitHub account's free Checklane minutes this
   // month, counted from the Checklane jobs RelayRunner has seen finish. Nothing to connect.
-  .get("/checklane/minutes", requireUser, requireWorkspace, async (c) =>
-    c.json(await checklaneMinutes(c.var.db, c.var.workspace.installationId)),
-  )
+  checklaneMinutes: async (c: RequestContext) =>
+    await checklaneMinutes(c.var.db, c.var.workspace.installationId),
   // The Router's Groundbox step: its free minutes this month and whether it's holding jobs, read
   // live from the workspace's Groundbox connection, or why they can't be.
-  .get("/groundbox/minutes", requireUser, requireWorkspace, async (c) =>
-    c.json(groundboxMinutesView(await readGroundboxAccount(c.env, c.var.db, c.var.workspace.id))),
-  )
+  groundboxMinutes: async (c: RequestContext) =>
+    groundboxMinutesView(await readGroundboxAccount(c.env, c.var.db, c.var.workspace.id)),
   // The Router's spend bars: what the workspace's GitHub account has spent on each priced
   // provider this month, at list prices, in dollars. GitHub-hosted's comes from its own billing
   // (GET /api/usage/actions netAmount), not from here.
-  .get("/spend", requireUser, requireWorkspace, async (c) =>
-    c.json({
-      spend: await workspaceSpend(c.var.db, c.var.workspace.installationId),
-    }),
-  )
+  spend: async (c: RequestContext) => ({
+    spend: await workspaceSpend(c.var.db, c.var.workspace.installationId),
+  }),
   // Evaluate's Boat Connect step: whether Boat can run the workspace's jobs yet, read live.
-  .get("/boat/readiness", requireUser, requireWorkspace, async (c) =>
-    c.json(await boatReadiness(c.env, c.var.db, c.var.workspace.id)),
-  )
+  boatReadiness: async (c: RequestContext) =>
+    await boatReadiness(c.env, c.var.db, c.var.workspace.id),
   // Send the browser to Boat's sign-in, to come back to /boat/callback and then ?next=.
-  .get("/boat/connect", requireUser, requireWorkspace, requireManager, async (c) => {
+  boatConnect: async (c: RequestContext, input: RequestInput) => {
     if (!boatOAuthConfigured(c.env)) throw new AppError("PROVIDER_SIGN_IN_UNAVAILABLE");
     // Boat comes back to the one registered host, so the cookie has to be set there.
     const production = new URL(c.env.BETTER_AUTH_URL).origin;
-    const here = new URL(c.req.url);
+    const here = new URL(input.url.href);
 
     if (here.origin !== production)
-      return c.redirect(`${production}${here.pathname}${here.search}`);
+      return redirect(input.response, `${production}${here.pathname}${here.search}`);
     const { verifier, challenge, state } = await pkce();
 
     const cookie = {
       state,
       verifier,
       workspaceId: c.var.workspace.id,
-      next: dashboardPath(c.req.query("next")) ?? BOAT_LANDING,
+      next: dashboardPath(input.query.next) ?? BOAT_LANDING,
     } satisfies z.infer<typeof BoatOAuthCookie>;
 
-    setCookie(c, BOAT_OAUTH_COOKIE, JSON.stringify(cookie), {
+    writeCookie(input.response, BOAT_OAUTH_COOKIE, JSON.stringify(cookie), {
       path: BOAT_OAUTH_PATH,
       httpOnly: true,
       secure: here.protocol === "https:",
@@ -177,11 +165,11 @@ export const providerRoutes = new Hono<AppEnv>()
       maxAge: 15 * 60,
     });
 
-    return c.redirect(authorizeUrl(c.env, { challenge, state }));
-  })
-  .get("/boat/callback", requireUser, requireWorkspace, requireManager, async (c) => {
-    const raw = getCookie(c, BOAT_OAUTH_COOKIE);
-    deleteCookie(c, BOAT_OAUTH_COOKIE, { path: BOAT_OAUTH_PATH });
+    return redirect(input.response, authorizeUrl(c.env, { challenge, state }));
+  },
+  boatCallback: async (c: RequestContext, input: RequestInput) => {
+    const raw = readCookie(input.headers, BOAT_OAUTH_COOKIE);
+    clearCookie(input.response, BOAT_OAUTH_COOKIE, { path: BOAT_OAUTH_PATH });
 
     const saved = BoatOAuthCookie.safeParse(
       (() => {
@@ -193,16 +181,17 @@ export const providerRoutes = new Hono<AppEnv>()
       })(),
     );
 
-    if (!saved.success) return c.redirect(landing(BOAT_LANDING, "failed"));
+    if (!saved.success) return redirect(input.response, landing(BOAT_LANDING, "failed"));
     const { state, verifier, workspaceId, next } = saved.data;
 
-    if (c.req.query("error") === "access_denied") return c.redirect(landing(next, "cancelled"));
-    const code = c.req.query("code");
+    if (input.query.error === "access_denied")
+      return redirect(input.response, landing(next, "cancelled"));
+    const code = input.query.code;
 
     // The state proves this browser started the trip; the workspace must still be the one it was
     // for, so a switch meanwhile can't connect Boat to another.
-    if (!code || c.req.query("state") !== state || workspaceId !== c.var.workspace.id)
-      return c.redirect(landing(next, "failed"));
+    if (!code || input.query.state !== state || workspaceId !== c.var.workspace.id)
+      return redirect(input.response, landing(next, "failed"));
 
     try {
       const grant = await exchangeCode(c.env, { code, verifier });
@@ -210,30 +199,30 @@ export const providerRoutes = new Hono<AppEnv>()
     } catch (error) {
       log.warn("provider.boat_connect_failed", "boat oauth connect failed", { workspaceId, error });
 
-      return c.redirect(landing(next, "failed"));
+      return redirect(input.response, landing(next, "failed"));
     }
 
-    return c.redirect(landing(next, "connected"));
-  })
+    return redirect(input.response, landing(next, "connected"));
+  },
   // Send the browser to Groundbox's sign-in, to come back to /groundbox/callback and then ?next=.
-  .get("/groundbox/connect", requireUser, requireWorkspace, requireManager, async (c) => {
+  groundboxConnect: async (c: RequestContext, input: RequestInput) => {
     if (!groundboxOAuthConfigured(c.env)) throw new AppError("PROVIDER_SIGN_IN_UNAVAILABLE");
     // Groundbox comes back to the one registered host, so the cookie has to be set there.
     const production = new URL(c.env.BETTER_AUTH_URL).origin;
-    const here = new URL(c.req.url);
+    const here = new URL(input.url.href);
 
     if (here.origin !== production)
-      return c.redirect(`${production}${here.pathname}${here.search}`);
+      return redirect(input.response, `${production}${here.pathname}${here.search}`);
     const { verifier, challenge, state } = await pkce();
 
     const cookie = {
       state,
       verifier,
       workspaceId: c.var.workspace.id,
-      next: dashboardPath(c.req.query("next")) ?? GROUNDBOX_LANDING,
+      next: dashboardPath(input.query.next) ?? GROUNDBOX_LANDING,
     } satisfies z.infer<typeof BoatOAuthCookie>;
 
-    setCookie(c, GROUNDBOX_OAUTH_COOKIE, JSON.stringify(cookie), {
+    writeCookie(input.response, GROUNDBOX_OAUTH_COOKIE, JSON.stringify(cookie), {
       path: GROUNDBOX_OAUTH_PATH,
       httpOnly: true,
       secure: here.protocol === "https:",
@@ -242,23 +231,23 @@ export const providerRoutes = new Hono<AppEnv>()
       maxAge: 15 * 60,
     });
 
-    return c.redirect(groundboxAuthorizeUrl(c.env, { challenge, state }));
-  })
-  .get("/groundbox/callback", requireUser, requireWorkspace, requireManager, async (c) => {
-    const saved = readTripCookie(getCookie(c, GROUNDBOX_OAUTH_COOKIE));
-    deleteCookie(c, GROUNDBOX_OAUTH_COOKIE, { path: GROUNDBOX_OAUTH_PATH });
+    return redirect(input.response, groundboxAuthorizeUrl(c.env, { challenge, state }));
+  },
+  groundboxCallback: async (c: RequestContext, input: RequestInput) => {
+    const saved = readTripCookie(readCookie(input.headers, GROUNDBOX_OAUTH_COOKIE));
+    clearCookie(input.response, GROUNDBOX_OAUTH_COOKIE, { path: GROUNDBOX_OAUTH_PATH });
 
-    if (!saved) return c.redirect(landing(GROUNDBOX_LANDING, "failed", "groundbox"));
+    if (!saved) return redirect(input.response, landing(GROUNDBOX_LANDING, "failed", "groundbox"));
     const { state, verifier, workspaceId, next } = saved;
 
-    if (c.req.query("error") === "access_denied")
-      return c.redirect(landing(next, "cancelled", "groundbox"));
-    const code = c.req.query("code");
+    if (input.query.error === "access_denied")
+      return redirect(input.response, landing(next, "cancelled", "groundbox"));
+    const code = input.query.code;
 
     // The state proves this browser started the trip; the workspace must still be the one it was
     // for, so a switch meanwhile can't connect Groundbox to another.
-    if (!code || c.req.query("state") !== state || workspaceId !== c.var.workspace.id)
-      return c.redirect(landing(next, "failed", "groundbox"));
+    if (!code || input.query.state !== state || workspaceId !== c.var.workspace.id)
+      return redirect(input.response, landing(next, "failed", "groundbox"));
 
     try {
       const key = await groundboxExchangeCode(c.env, { code, verifier });
@@ -292,18 +281,17 @@ export const providerRoutes = new Hono<AppEnv>()
         error,
       });
 
-      return c.redirect(landing(next, "failed", "groundbox"));
+      return redirect(input.response, landing(next, "failed", "groundbox"));
     }
 
-    return c.redirect(landing(next, "connected", "groundbox"));
-  })
-  .use("/:provider/connection/*", requireUser, requireWorkspace, requireManager)
+    return redirect(input.response, landing(next, "connected", "groundbox"));
+  },
   // Save (or replace) a token, after one read proves it works. Then sync right away.
-  .put("/:provider/connection", async (c) => {
-    const provider = c.req.param("provider");
+  putByProviderConnection: async (c: RequestContext, input: RequestInput) => {
+    const provider = input.params.provider ?? "";
 
     if (!isBillingProvider(provider)) throw new AppError("NOT_FOUND");
-    const parsed = ConnectBody.safeParse(await c.req.json().catch(() => null));
+    const parsed = ConnectBody.safeParse(input.body);
 
     if (!parsed.success)
       throw new AppError("INVALID_REQUEST", { message: "Paste the whole token." });
@@ -323,32 +311,32 @@ export const providerRoutes = new Hono<AppEnv>()
     // The provider's own words go in details; the message says what to do.
     if (!result.ok) throw new AppError(result.error, { details: { reason: result.message } });
 
-    return c.json(result.connection);
-  })
+    return result.connection;
+  },
   // Check the saved token still works.
-  .post("/:provider/connection/test", async (c) => {
-    const provider = c.req.param("provider");
+  postByProviderConnectionTest: async (c: RequestContext, input: RequestInput) => {
+    const provider = input.params.provider ?? "";
 
     if (!isBillingProvider(provider)) throw new AppError("NOT_FOUND");
     const result = await testConnection(c.env, c.var.db, c.var.workspace.id, provider);
 
     if (!result) throw new AppError("PROVIDER_NOT_CONNECTED");
 
-    return c.json(result);
-  })
+    return result;
+  },
   // Forget the token and everything synced with it.
-  .delete("/:provider/connection", async (c) => {
-    const provider = c.req.param("provider");
+  deleteByProviderConnection: async (c: RequestContext, input: RequestInput) => {
+    const provider = input.params.provider ?? "";
 
     if (!isBillingProvider(provider)) throw new AppError("NOT_FOUND");
 
     // A key "Connect with Groundbox" made ends at Groundbox too; a pasted one is left alone.
     if (provider === "groundbox") await revokeSignInKey(c.env, c.var.db, c.var.workspace.id);
 
-    return c.json(await disconnectProvider(c.var.db, c.var.workspace.id, provider));
-  })
-  .get("/", requireUser, requireWorkspace, async (c) => {
-    const query = c.req.query();
+    return await disconnectProvider(c.var.db, c.var.workspace.id, provider);
+  },
+  list: async (c: RequestContext, input: RequestInput) => {
+    const query = input.query;
     const window = requireWindow(query, RANGE);
 
     // The Providers page's minutes chart sends ?origin= (and ?per=hour or ?per=week for hourly or weekly bars); the
@@ -356,25 +344,26 @@ export const providerRoutes = new Hono<AppEnv>()
     const buckets =
       query.origin === undefined ? null : chartBuckets(window, query.origin, query.per);
 
-    return c.json(await providersOverview(c.var.db, c.var.workspace.id, window, buckets));
-  })
+    return await providersOverview(c.var.db, c.var.workspace.id, window, buckets);
+  },
   // A provider page's charts (src/reports/provider-trends.ts), a bar a day from ?origin= (the reader's
   // midnight), or a week past a month.
-  .get("/:provider/trends", requireUser, requireWorkspace, async (c) => {
-    const provider = c.req.param("provider");
+  byProviderTrends: async (c: RequestContext, input: RequestInput) => {
+    const provider = input.params.provider ?? "";
 
     if (!isCatalogProvider(provider)) throw new AppError("NOT_FOUND");
-    const query = c.req.query();
+    const query = input.query;
     const window = requireWindow(query, RANGE);
     const buckets = chartBuckets(window, query.origin);
 
-    return c.json(await providerTrends(c.var.db, c.var.workspace.id, provider, window, buckets));
-  })
-  .get("/:provider", requireUser, requireWorkspace, async (c) => {
-    const provider = c.req.param("provider");
+    return await providerTrends(c.var.db, c.var.workspace.id, provider, window, buckets);
+  },
+  byProvider: async (c: RequestContext, input: RequestInput) => {
+    const provider = input.params.provider ?? "";
 
     if (!isCatalogProvider(provider)) throw new AppError("NOT_FOUND");
-    const window = requireWindow(c.req.query(), RANGE);
+    const window = requireWindow(input.query, RANGE);
 
-    return c.json(await providerReport(c.var.db, c.var.workspace.id, provider, window));
-  });
+    return await providerReport(c.var.db, c.var.workspace.id, provider, window);
+  },
+};

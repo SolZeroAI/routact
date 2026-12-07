@@ -370,6 +370,61 @@ export class MachineTokenGroup extends HttpApiGroup.make("machineToken")
   )
   .add(HttpApiEndpoint.post("postMeByAction", "/api/machines/me/:action", { success: Json })) {}
 
+export class ProvidersGroup extends HttpApiGroup.make("providers")
+  .add(HttpApiEndpoint.get("catalog", "/api/providers/catalog", { success: Json }))
+  .add(HttpApiEndpoint.get("connections", "/api/providers/connections", { success: Json }))
+  .add(
+    HttpApiEndpoint.get("blacksmithMinutes", "/api/providers/blacksmith/minutes", {
+      success: Json,
+    }),
+  )
+  .add(
+    HttpApiEndpoint.get("checklaneMinutes", "/api/providers/checklane/minutes", { success: Json }),
+  )
+  .add(
+    HttpApiEndpoint.get("groundboxMinutes", "/api/providers/groundbox/minutes", { success: Json }),
+  )
+  .add(HttpApiEndpoint.get("spend", "/api/providers/spend", { success: Json }))
+  .add(HttpApiEndpoint.get("boatReadiness", "/api/providers/boat/readiness", { success: Json }))
+  .add(HttpApiEndpoint.get("boatConnect", "/api/providers/boat/connect", { success: Json }))
+  .add(HttpApiEndpoint.get("boatCallback", "/api/providers/boat/callback", { success: Json }))
+  .add(
+    HttpApiEndpoint.get("groundboxConnect", "/api/providers/groundbox/connect", { success: Json }),
+  )
+  .add(
+    HttpApiEndpoint.get("groundboxCallback", "/api/providers/groundbox/callback", {
+      success: Json,
+    }),
+  )
+  .add(
+    HttpApiEndpoint.put("putByProviderConnection", "/api/providers/:provider/connection", {
+      success: Json,
+    }),
+  )
+  .add(
+    HttpApiEndpoint.post(
+      "postByProviderConnectionTest",
+      "/api/providers/:provider/connection/test",
+      { success: Json },
+    ),
+  )
+  .add(
+    HttpApiEndpoint.delete("deleteByProviderConnection", "/api/providers/:provider/connection", {
+      success: Json,
+    }),
+  )
+  .add(HttpApiEndpoint.get("list", "/api/providers", { success: Json }))
+  .add(
+    HttpApiEndpoint.get("byProviderTrends", "/api/providers/:provider/trends", { success: Json }),
+  )
+  .add(HttpApiEndpoint.get("byProvider", "/api/providers/:provider", { success: Json })) {}
+
+export class ProviderAccountGroup extends HttpApiGroup.make("providerAccount")
+  .add(HttpApiEndpoint.get("list", "/api/provider-account", { success: Json }))
+  .add(HttpApiEndpoint.put("putList", "/api/provider-account", { success: Json }))
+  .add(HttpApiEndpoint.post("postHide", "/api/provider-account/hide", { success: Json }))
+  .add(HttpApiEndpoint.post("postCheck", "/api/provider-account/check", { success: Json })) {}
+
 export class RoutactApi extends HttpApi.make("routact")
   .add(HealthGroup)
   .add(StatusGroup)
@@ -390,4 +445,6 @@ export class RoutactApi extends HttpApi.make("routact")
   .add(MachineEvaluationsGroup)
   .add(EnrollGroup)
   .add(MachinesGroup)
-  .add(MachineTokenGroup) {}
+  .add(MachineTokenGroup)
+  .add(ProvidersGroup)
+  .add(ProviderAccountGroup) {}

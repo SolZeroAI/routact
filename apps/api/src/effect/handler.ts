@@ -6,6 +6,8 @@ import { HttpApiBuilder } from "effect/http-api";
 import type { Context as HonoContext } from "hono";
 import type { AppEnv } from "../app.ts";
 import { RoutactApi } from "./api.ts";
+import { ProviderAccountLive } from "./providers.ts";
+import { ProvidersLive } from "./providers.ts";
 
 import { EnrollLive, MachineTokenLive, MachinesLive } from "./machines.ts";
 import { EvaluationsLive, MachineEvaluationsLive } from "./evaluations.ts";
@@ -45,6 +47,8 @@ const ApiLayer = HttpApiBuilder.layer(RoutactApi).pipe(
     EnrollLive,
     MachinesLive,
     MachineTokenLive,
+    ProvidersLive,
+    ProviderAccountLive,
   ]),
   Layer.provide(HttpServer.layerServices),
   Layer.provide(Logger.layer([Logger.consoleJson])),

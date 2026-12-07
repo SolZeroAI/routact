@@ -25,8 +25,6 @@ import { asOwner } from "./routes/machines/machine-evaluations.ts";
 import { connectMachine } from "./routes/machines/machine-token.ts";
 import { unsubscribeRoutes } from "./unsubscribe.ts";
 import { stripeRoutes } from "./routes/stripe.ts";
-import { providerRoutes } from "./providers/routes/providers.ts";
-import { providerAccountRoutes } from "./providers/routes/provider-account.ts";
 import { renameSpan } from "./tracing.ts";
 import { withLogContext } from "./log.ts";
 
@@ -252,9 +250,101 @@ app.get(
   handleEffectRequest,
 );
 
-app.route("/providers", providerRoutes);
+app.get("/providers/catalog", requireUser, handleEffectRequest);
 
-app.route("/provider-account", providerAccountRoutes);
+app.get("/providers/connections", requireUser, requireWorkspace, handleEffectRequest);
+
+app.get("/providers/blacksmith/minutes", requireUser, requireWorkspace, handleEffectRequest);
+
+app.get("/providers/checklane/minutes", requireUser, requireWorkspace, handleEffectRequest);
+
+app.get("/providers/groundbox/minutes", requireUser, requireWorkspace, handleEffectRequest);
+
+app.get("/providers/spend", requireUser, requireWorkspace, handleEffectRequest);
+
+app.get("/providers/boat/readiness", requireUser, requireWorkspace, handleEffectRequest);
+
+app.get(
+  "/providers/boat/connect",
+  requireUser,
+  requireWorkspace,
+  requireManager,
+  handleEffectRequest,
+);
+
+app.get(
+  "/providers/boat/callback",
+  requireUser,
+  requireWorkspace,
+  requireManager,
+  handleEffectRequest,
+);
+
+app.get(
+  "/providers/groundbox/connect",
+  requireUser,
+  requireWorkspace,
+  requireManager,
+  handleEffectRequest,
+);
+
+app.get(
+  "/providers/groundbox/callback",
+  requireUser,
+  requireWorkspace,
+  requireManager,
+  handleEffectRequest,
+);
+
+app.put(
+  "/providers/:provider/connection",
+  requireUser,
+  requireWorkspace,
+  requireManager,
+  handleEffectRequest,
+);
+
+app.post(
+  "/providers/:provider/connection/test",
+  requireUser,
+  requireWorkspace,
+  requireManager,
+  handleEffectRequest,
+);
+
+app.delete(
+  "/providers/:provider/connection",
+  requireUser,
+  requireWorkspace,
+  requireManager,
+  handleEffectRequest,
+);
+
+app.get("/providers", requireUser, requireWorkspace, handleEffectRequest);
+
+app.get("/providers/:provider/trends", requireUser, requireWorkspace, handleEffectRequest);
+
+app.get("/providers/:provider", requireUser, requireWorkspace, handleEffectRequest);
+
+app.get("/provider-account", requireUser, requireWorkspace, handleEffectRequest);
+
+app.put("/provider-account", requireUser, requireWorkspace, requireManager, handleEffectRequest);
+
+app.post(
+  "/provider-account/hide",
+  requireUser,
+  requireWorkspace,
+  requireManager,
+  handleEffectRequest,
+);
+
+app.post(
+  "/provider-account/check",
+  requireUser,
+  requireWorkspace,
+  requireManager,
+  handleEffectRequest,
+);
 
 app.get("/evaluations/workflows", requireUser, requireWorkspace, handleEffectRequest);
 
