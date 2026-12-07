@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { readStatusPage } from "./routes/status.ts";
+import { readStatusPage } from "./effect/status.ts";
 
 const NOW = Date.parse("2026-11-25T16:00:00Z");
 

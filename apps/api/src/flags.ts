@@ -3,6 +3,7 @@ import { createMiddleware } from "hono/factory";
 import { FLAG_KEYS, type FlagKey, type Flags } from "@relayrunner/api-types";
 import { AppError } from "@relayrunner/errors";
 import type { AppEnv } from "./app.ts";
+import type { Env } from "./env.ts";
 import { isOperator } from "./auth/roles.ts";
 import { log } from "./log.ts";
 
@@ -23,8 +24,15 @@ import { log } from "./log.ts";
  * here: no email or names.
  */
 export function flagContext(c: Context<AppEnv>) {
+  return flagTargeting(c.var);
+}
+
+/** The targeting attributes for a user and workspace, wherever they were resolved. */
+export function flagTargeting({
+  user,
+  workspace,
+}: Partial<Pick<AppEnv["Variables"], "user" | "workspace">>) {
   const context: Record<string, string> = {};
-  const user = c.var.user;
 
   if (user) {
     context.targetingKey = user.id;
@@ -32,8 +40,6 @@ export function flagContext(c: Context<AppEnv>) {
 
     if (isOperator(user)) context.role = "operator";
   }
-
-  const workspace = c.var.workspace;
 
   if (workspace) {
     context.workspaceId = workspace.id;
@@ -72,13 +78,20 @@ export function requireFlag(key: FlagKey) {
   });
 }
 
-async function evaluate(c: Context<AppEnv>, key: string) {
-  const flags = c.env.FLAGS;
+function evaluate(c: Context<AppEnv>, key: string) {
+  return evaluateFlag(c.env.FLAGS, key, flagContext(c));
+}
 
+/** One flag's value from the binding, off when there's no binding or evaluation fails. */
+export async function evaluateFlag(
+  flags: Env["FLAGS"],
+  key: string,
+  context: Record<string, string>,
+): Promise<boolean> {
   if (!flags) return false;
 
   try {
-    return await flags.getBooleanValue(key, false, flagContext(c));
+    return await flags.getBooleanValue(key, false, context);
   } catch (error) {
     // The binding returns the default for known failures; anything else stays off too.
     log.warn("flags.evaluation_failed", "flag evaluation failed", { flag: key, error });
