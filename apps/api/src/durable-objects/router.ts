@@ -30,18 +30,14 @@ import { createDb, schema } from "../db/index.ts";
 import type { Env } from "../env.ts";
 import type { QueueEntry } from "@kinhin-relay/machine-protocol";
 import { GitHubRateLimitError } from "../github/github-api.ts";
-import {
-  appInstallationToken,
-  installationTokenWithExpiry,
-  orgAppSlugs,
-} from "../github/github-app.ts";
+import { appInstallationToken, orgAppSlugs } from "../github/github-app.ts";
 import type { SharedTokenAnswer } from "../github/workspace-token.ts";
 import { userCanReadRepo } from "../github/repos-api.ts";
 import { listRunners, type GitHubRunner, type RunnerScope } from "../github/runners-api.ts";
 import { installationRunnerScope } from "../github/installations.ts";
 import { inWorkspace } from "../machines/machines.ts";
 import { runStartersForJobs } from "../ingest/job-starters.ts";
-import { clearJobMachine, setJobMachine } from "../ingest/jobs.ts";
+import { clearJobMachine } from "../ingest/jobs.ts";
 import { findRepo } from "../github/repositories.ts";
 import { jobName } from "../reports/run-job.ts";
 import {
@@ -74,8 +70,20 @@ import {
   type StrandedReason,
   strandedJobName,
 } from "../routing/stranded-jobs.ts";
-import { log as baseLog, logDispatch, withLogContext } from "../log.ts";
+import { log as baseLog, withLogContext } from "../log.ts";
 import { traced } from "../tracing.ts";
+import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
+import { DurableStorage } from "../effect/durable-storage.ts";
+import {
+  githubRunnerList,
+  handOff,
+  installationTokenAnswer,
+  RouterHost,
+} from "../effect/router.ts";
+import { WorkerEnv } from "../effect/worker-env.ts";
+import { runInObject } from "./run-effect.ts";
+import { ROUTE_KEY, WAIT_KEY, type StoredRoute, type WaitingJob } from "./router-line.ts";
 import { providersOfAppSlugs, type HostedProviderId } from "@kinhin-relay/providers";
 import { type ProviderAccess, unhealthyCauseText } from "@kinhin-relay/activity";
 import {
@@ -94,7 +102,6 @@ import {
   parseStoredLabels,
   runnerStatus,
   runnerListKey,
-  scopeKey,
   type GroupAccess,
 } from "../github/github-runners.ts";
 import {
@@ -164,11 +171,6 @@ export interface PickedJob extends JobStarters, RelayInputs {
   machineRunners?: MachineRunners;
 }
 
-const ROUTE_KEY = "route:";
-
-// Jobs waiting for a machine slot (Router.wait), by the route id their pick answered.
-const WAIT_KEY = "wait:";
-
 // Which waiting jobs each machine was last told wait on it (tellWaiting): the jobs, or a count
 // from before the Router said which.
 const WAITING_TOLD_KEY = "waiting-told";
@@ -181,27 +183,6 @@ interface WaitingTold {
 // How often the Router looks for a free slot while jobs wait. A machine finishing a job also
 // wakes it (release).
 const WAIT_POLL_MS = 10_000;
-
-interface WaitingJob extends Waiting {
-  job: PickedJob;
-  // How many times the job went back in line after a machine didn't start it (requeueSent).
-  requeues?: number;
-  // The machine it was last sent to, tried last.
-  avoid?: string;
-  // Since when no machine that could take it has been online (drain).
-  noMachineSince?: number;
-  // The job's name and workflow once its `queued` webhook said which job it is, for the queue its
-  // machines show (tellWaiting).
-  name?: string;
-  workflow?: string;
-}
-
-// A route as the Router keeps it. A route to a connected machine keeps the job its pick was for,
-// so the job can go back in line if it never starts on the machine (requeue, requeueSent).
-interface StoredRoute extends Route {
-  job?: PickedJob;
-  requeues?: number;
-}
 
 // Each hosted provider runner type's health (src/routing/provider-health.ts), by healthId.
 const HEALTH_KEY = "health:";
@@ -273,19 +254,7 @@ export class Router extends DurableObject<Env> {
    * an answer, since an error's class doesn't survive the call.
    */
   async installationToken(installationId: number): Promise<SharedTokenAnswer> {
-    try {
-      const { token, expiresAt } = await installationTokenWithExpiry(this.env, installationId);
-
-      return { token, expiresAt };
-    } catch (error) {
-      if (!(error instanceof GitHubRateLimitError)) throw error;
-
-      return {
-        rateLimited: true,
-        retryAfter: error.retryAfter,
-        message: error.message,
-      };
-    }
+    return runInObject(installationTokenAnswer(installationId).pipe(this.provided()));
   }
 
   /**
@@ -298,17 +267,9 @@ export class Router extends DurableObject<Env> {
     scope: RunnerScope,
     maxAge = RUNNER_LIST_TTL_MS,
   ): Promise<RunnerList | null> {
-    try {
-      return await this.checkedRunnerList(maxAge, installationId, scope);
-    } catch (error) {
-      this.log.warn("github.runners_unavailable", "github runners unavailable", {
-        installationId,
-        scope: scopeKey(scope),
-        error,
-      });
+    const list = githubRunnerList(installationId, scope, maxAge).pipe(Effect.map(Option.getOrNull));
 
-      return null;
-    }
+    return runInObject(list.pipe(this.provided()));
   }
 
   /**
@@ -645,44 +606,24 @@ export class Router extends DurableObject<Env> {
   // Sends a waiting job its machine took to that machine, once its `queued` webhook has said which
   // job it is (before that, the route waits for claim like any other). False when sending failed
   // or the machine went offline: the job goes back in line, in its old place.
-  private async handOff(entry: WaitingJob): Promise<boolean> {
-    const route = await this.ctx.storage.get<StoredRoute>(ROUTE_KEY + entry.id);
+  private handOff(entry: WaitingJob): Promise<boolean> {
+    return runInObject(handOff(entry).pipe(this.provided()));
+  }
 
-    if (route?.jobId === undefined) return true;
-
-    const dispatch = {
-      source: "waiting_line" as const,
-      routeId: route.id,
-      machineId: route.machineId,
-      workspaceId: entry.job.workspaceId,
-      jobId: route.jobId,
-    };
-
-    const startedAt = Date.now();
-
-    try {
-      await setJobMachine(createDb(this.env.DB), route.jobId, route.machineId);
-
-      const result = await this.env.MACHINE_LINK.getByName(route.machineId).run({
-        route,
-        workspaceId: entry.job.workspaceId,
-      });
-
-      logDispatch({
-        ...dispatch,
-        result,
-        sendMs: Date.now() - startedAt,
-        waitMs: Date.now() - entry.queuedAt,
-      });
-
-      if (result !== "offline") return true;
-    } catch (error) {
-      logDispatch({ ...dispatch, result: "error", error, waitMs: Date.now() - entry.queuedAt });
-    }
-
-    await this.backInLine(route, entry);
-
-    return false;
+  // What the Effect work (src/effect/router.ts) runs with: the bindings, this object's storage,
+  // its logger, its runner lists and its waiting line.
+  private provided() {
+    return <A, E>(work: Effect.Effect<A, E, WorkerEnv | DurableStorage | RouterHost>) =>
+      work.pipe(
+        Effect.provideService(WorkerEnv, this.env),
+        Effect.provideService(DurableStorage, this.ctx.storage),
+        Effect.provideService(RouterHost, {
+          log: this.log,
+          runnerList: (maxAge, installationId, scope) =>
+            this.checkedRunnerList(maxAge, installationId, scope),
+          backInLine: (route, entry) => this.backInLine(route, entry),
+        }),
+      );
   }
 
   /**

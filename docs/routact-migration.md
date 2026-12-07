@@ -110,7 +110,11 @@ match them.
   service. The hibernating socket handlers and the slot bookkeeping (`reserve`, holds, waiting)
   stay in the class: they're synchronous socket work or rely on the input gate staying closed
   across storage calls. Tests for sending were written against the old class first.
-  Next: `Router`.
+  `Router`: the parts that talk to GitHub or to machines (the workspace's shared token, runner
+  lists, and handing a waiting job to its machine) are `src/effect/router.ts`, with the object's
+  logger, runner list cache and waiting line as the `RouterHost` service. The routing walk, the
+  waiting line and claims stay plain code: they decide in memory and rely on the input gate
+  staying closed across storage calls.
 
 **Stage 4: release flow.** Done: Tegami replaces changesets for the CLI and the Mac app
 (`scripts/tegami.mts`, entries in `.tegami/`, checked by `nub run tegami:lint` in CI). Its
