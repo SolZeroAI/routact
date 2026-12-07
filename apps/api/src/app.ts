@@ -22,7 +22,7 @@ import { handleEffectRequest } from "./effect/handler.ts";
 import { requireMember } from "./routes/workspaces.ts";
 import { requireMachine } from "./middleware/machine.ts";
 import { asOwner } from "./routes/machines/machine-evaluations.ts";
-import { machineRoutes } from "./routes/machines/index.ts";
+import { connectMachine } from "./routes/machines/machine-token.ts";
 import { unsubscribeRoutes } from "./unsubscribe.ts";
 import { stripeRoutes } from "./routes/stripe.ts";
 import { providerRoutes } from "./providers/routes/providers.ts";
@@ -337,7 +337,71 @@ app.post(
   handleEffectRequest,
 );
 
-app.route("/machines", machineRoutes);
+app.get("/machines/device", requireUser, handleEffectRequest);
+
+app.post("/machines/deny", requireUser, handleEffectRequest);
+
+app.post("/machines/approve", requireUser, handleEffectRequest);
+
+app.post("/machines/claim", requireUser, handleEffectRequest);
+
+app.get("/machines/connect", requireMachine, connectMachine);
+
+app.get("/machines/me", requireMachine, handleEffectRequest);
+
+app.post("/machines/me/feedback", requireMachine, feedbackBodyLimit, handleEffectRequest);
+
+app.put("/machines/me/sharing", requireMachine, handleEffectRequest);
+
+app.get("/machines/me/jobs", requireMachine, handleEffectRequest);
+
+app.get("/machines/me/jobs/:jobId", requireMachine, handleEffectRequest);
+
+app.get("/machines/me/jobs/:jobId/failure", requireMachine, handleEffectRequest);
+
+app.get("/machines/me/workspaces", requireMachine, handleEffectRequest);
+
+app.put("/machines/me/workspaces/:workspaceId", requireMachine, handleEffectRequest);
+
+app.delete("/machines/me/workspaces/:workspaceId", requireMachine, handleEffectRequest);
+
+app.put("/machines/me/providers/:provider/connection", requireMachine, handleEffectRequest);
+
+app.post("/machines/me/:action{pause|resume}", requireMachine, handleEffectRequest);
+
+app.post("/machines/:id/:action{pause|resume}", requireUser, requireWorkspace, handleEffectRequest);
+
+app.delete("/machines/:id/health", requireUser, requireWorkspace, handleEffectRequest);
+
+app.put("/machines/:id/sharing", requireUser, requireWorkspace, handleEffectRequest);
+
+app.get("/machines/mine", requireUser, handleEffectRequest);
+
+app.get("/machines", requireUser, requireWorkspace, handleEffectRequest);
+
+app.get(
+  "/machines/github-runners",
+  requireUser,
+  requireWorkspace,
+  requireManager,
+  handleEffectRequest,
+);
+
+app.post(
+  "/machines/github-runners",
+  requireUser,
+  requireWorkspace,
+  requireManager,
+  handleEffectRequest,
+);
+
+app.get("/machines/:id/access", requireUser, requireWorkspace, handleEffectRequest);
+
+app.post("/machines/workspace", requireUser, requireWorkspace, handleEffectRequest);
+
+app.delete("/machines/:id/workspace", requireUser, requireWorkspace, handleEffectRequest);
+
+app.delete("/machines/:id", requireUser, requireWorkspace, handleEffectRequest);
 
 app.post("/agents/grants", requireUser, handleEffectRequest);
 

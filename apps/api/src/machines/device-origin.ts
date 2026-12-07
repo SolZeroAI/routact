@@ -15,7 +15,7 @@ const text = (value: unknown, max: number) =>
   typeof value === "string" && value.trim() ? value.trim().slice(0, max) : null;
 
 /** The request's IP, country (ISO 3166 alpha-2) and city, each null when Cloudflare didn't say. */
-export function requestOrigin(request: Request | undefined): RequestOrigin {
+export function requestOrigin(request: Request<unknown, unknown> | undefined): RequestOrigin {
   const cf = (request as (Request & { cf?: CfProperties }) | undefined)?.cf;
   // XX and T1 are Cloudflare's "unknown" and "Tor", neither a place to show.
   const country = text(cf?.country, 2)?.toUpperCase() ?? null;

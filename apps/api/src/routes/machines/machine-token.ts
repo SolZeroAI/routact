@@ -1,5 +1,8 @@
+import type { RequestContext } from "../../request-context.ts";
+import type { RequestInput } from "../../effect/request.ts";
+import { withStatus } from "../../web-response.ts";
 import { eq } from "drizzle-orm";
-import { Hono } from "hono";
+import type { Context } from "hono";
 import { z } from "zod";
 import { createDb, type Db, schema } from "../../db/index.ts";
 import { requestOrigin } from "../../machines/device-origin.ts";
@@ -33,13 +36,8 @@ import {
 } from "../../machines/machine-jobs.ts";
 import { pauseResponse, SharingBody } from "./shared.ts";
 import { sanitizeMessage } from "../../operator/feedback.ts";
-import {
-  feedbackBodyLimit,
-  invalid,
-  MachineFeedbackBody,
-  saveFeedback,
-} from "../../feedback/store.ts";
-import { type MachineEnv, requireMachine } from "../../middleware/machine.ts";
+import { invalid, MachineFeedbackBody, saveFeedback } from "../../feedback/store.ts";
+import type { MachineEnv } from "../../middleware/machine.ts";
 
 // Routes a machine calls as itself, with its token: `Authorization: Bearer rrm_…`. A missing,
 // unknown or revoked token gets a 401 (requireMachine), before /connect's WebSocket upgrade too.
@@ -72,31 +70,9 @@ function machineOwner(db: Db, machine: { userId: string | null }) {
     .limit(1);
 }
 
-export const machineTokenRoutes = new Hono<MachineEnv>()
-  // Paths of their own, so the token check can't reach the dashboard's routes.
-  .use("/connect", requireMachine)
-  .use("/me/*", requireMachine)
-  // The machine's WebSocket: `Upgrade: websocket`. After the upgrade the machine sends `hello`,
-  // then `status` as a heartbeat (src/durable-objects/machine-session.ts has the timings and
-  // close codes). The token is checked first because a failed upgrade hides its status from the
-  // CLI, so it asks with a plain GET: 401 means sign in again, 426 means the token is fine.
-  .get("/connect", async (c) => {
-    const { machine } = c.var;
-
-    if (c.req.header("upgrade")?.toLowerCase() !== "websocket")
-      throw new AppError("WEBSOCKET_REQUIRED");
-
-    const headers = new Headers(c.req.raw.headers);
-    headers.delete("authorization");
-    headers.set(MACHINE_ID_HEADER, machine.id);
-    // Where the connection came from, so MachineLink can tell the owner when a connection from
-    // somewhere else takes over (request.cf doesn't reach a Durable Object).
-    headers.set(MACHINE_ORIGIN_HEADER, JSON.stringify(requestOrigin(c.req.raw)));
-
-    return c.env.MACHINE_LINK.getByName(machine.id).fetch(new Request(c.req.raw, { headers }));
-  })
+export const machineTokenRoutes = {
   // Who a machine token belongs to, for `relayrunner whoami`.
-  .get("/me", async (c) => {
+  me: async (c: RequestContext<MachineEnv>) => {
     const { machine, machineDb: db } = c.var;
 
     const [{ workspace, workspaces }, [enrolledBy], status] = await Promise.all([
@@ -105,21 +81,21 @@ export const machineTokenRoutes = new Hono<MachineEnv>()
       c.env.MACHINE_LINK.getByName(machine.id).status(),
     ]);
 
-    return c.json({
+    return {
       machine: { ...presentMachine(machine, await pausedByName(db, machine)), status },
       // As in the claim: one workspace for CLI 0.5.0, and the full list.
       workspace,
       workspaces,
       enrolledBy: enrolledBy ?? null,
-    });
-  })
+    };
+  },
   // `relayrunner feedback`, which RelayRunner for Mac uses to send a crash report the person saw and
   // chose to send. Stored and emailed as the machine owner's feedback, like the dashboard's, with
   // the machine named in the email. With `contact: false` it carries no name or email: only the
   // machine, which the rate limit counts.
-  .post("/me/feedback", feedbackBodyLimit, async (c) => {
+  postMeFeedback: async (c: RequestContext<MachineEnv>, input: RequestInput) => {
     const { machine, machineDb: db } = c.var;
-    const parsed = MachineFeedbackBody.safeParse(await c.req.json().catch(() => null));
+    const parsed = MachineFeedbackBody.safeParse(input.body);
 
     if (!parsed.success) throw invalid(parsed.error);
 
@@ -141,14 +117,14 @@ export const machineTokenRoutes = new Hono<MachineEnv>()
 
     const id = await saveFeedback(c, db, sender, entry, null);
 
-    return c.json({ id, redacted: entry.redacted }, 201);
-  })
+    return withStatus(input.response, 201, { id, redacted: entry.redacted });
+  },
   // Sharing from the machine itself, for `relayrunner share` and `connect --share` (#244). Only an
   // owner may change sharing, and the token lives on the owner's computer, so the change is logged
   // as theirs.
-  .put("/me/sharing", async (c) => {
+  putMeSharing: async (c: RequestContext<MachineEnv>, input: RequestInput) => {
     const { machine, machineDb: db } = c.var;
-    const body = SharingBody.safeParse(await c.req.json().catch(() => null));
+    const body = SharingBody.safeParse(input.body);
 
     if (!body.success) throw new AppError("INVALID_REQUEST");
 
@@ -161,29 +137,29 @@ export const machineTokenRoutes = new Hono<MachineEnv>()
 
     if (!result) throw new AppError("NOT_FOUND");
 
-    return c.json({
+    return {
       machine: {
         ...presentMachine(result.machine, await pausedByName(db, result.machine)),
         status: await c.env.MACHINE_LINK.getByName(machine.id).status(),
       },
-    });
-  })
+    };
+  },
   // The jobs this machine ran, for RelayRunner for Mac, newest first; `before` (ms, from `next`)
   // continues. A machine sees only its own jobs.
-  .get("/me/jobs", async (c) => {
+  meJobs: async (c: RequestContext<MachineEnv>, input: RequestInput) => {
     const { machine, machineDb: db } = c.var;
-    const query = JobsQuery.safeParse(c.req.query());
+    const query = JobsQuery.safeParse(input.query);
 
     if (!query.success) throw new AppError("INVALID_REQUEST");
 
-    return c.json(await machineJobs(db, machine.id, query.data));
-  })
+    return await machineJobs(db, machine.id, query.data);
+  },
   // One of them with its steps from GitHub (null when GitHub no longer has the job) and, for a
   // failed one, why, as /failure has it (null otherwise), read together. 404 when the job didn't
   // run on this machine.
-  .get("/me/jobs/:jobId", async (c) => {
+  meJobsByJobId: async (c: RequestContext<MachineEnv>, input: RequestInput) => {
     const { machine, machineDb: db } = c.var;
-    const jobId = JobId.safeParse(c.req.param("jobId"));
+    const jobId = JobId.safeParse(input.params.jobId ?? "");
 
     if (!jobId.success) throw new AppError("INVALID_REQUEST");
     const found = await machineJob(db, machine.id, jobId.data);
@@ -200,13 +176,13 @@ export const machineTokenRoutes = new Hono<MachineEnv>()
         : null,
     ]);
 
-    return c.json({ job: found.job, steps, failure });
-  })
+    return { job: found.job, steps, failure };
+  },
   // Why one of them failed: the failed step, annotations, a log excerpt and, when the workspace has
   // AI on, the likely cause. 404 when it didn't run here or didn't fail.
-  .get("/me/jobs/:jobId/failure", async (c) => {
+  meJobsByJobIdFailure: async (c: RequestContext<MachineEnv>, input: RequestInput) => {
     const { machine, machineDb: db } = c.var;
-    const jobId = JobId.safeParse(c.req.param("jobId"));
+    const jobId = JobId.safeParse(input.params.jobId ?? "");
 
     if (!jobId.success) throw new AppError("INVALID_REQUEST");
     const found = await machineJob(db, machine.id, jobId.data);
@@ -217,27 +193,27 @@ export const machineTokenRoutes = new Hono<MachineEnv>()
 
     if (!failure) throw new AppError("NOT_FOUND");
 
-    return c.json(failure);
-  })
+    return failure;
+  },
   // The machine's workspaces, for `relayrunner workspaces` (#366). `workspaces` are the ones it
   // takes jobs in, `others` its owner's other ones.
-  .get("/me/workspaces", async (c) => {
+  meWorkspaces: async (c: RequestContext<MachineEnv>) => {
     const { machine, machineDb: db } = c.var;
 
-    return c.json(await presentWorkspaceChoice(db, machine));
-  })
+    return await presentWorkspaceChoice(db, machine);
+  },
   // Adds the machine to, or takes it out of, one of its owner's workspaces. The token lives on the
   // owner's computer, so the change is logged as theirs.
-  .on(["PUT", "DELETE"], "/me/workspaces/:workspaceId", async (c) => {
+  putMeWorkspacesByWorkspaceId: async (c: RequestContext<MachineEnv>, input: RequestInput) => {
     const { machine, machineDb: db } = c.var;
 
     if (!machine.userId) throw new AppError("MACHINE_NOT_OWNED");
-    const workspaceId = c.req.param("workspaceId");
+    const workspaceId = input.params.workspaceId ?? "";
     const mine = await userWorkspaces(db, machine.userId);
 
     if (!mine.some((workspace) => workspace.id === workspaceId)) throw new AppError("NOT_FOUND");
 
-    if (c.req.method === "PUT")
+    if (input.method === "PUT")
       await addMachinesToWorkspace(db, {
         userId: machine.userId,
         workspaceId,
@@ -245,20 +221,23 @@ export const machineTokenRoutes = new Hono<MachineEnv>()
       });
     else await removeMachineFromWorkspace(db, machine, workspaceId, machine.userId);
 
-    return c.json(await presentWorkspaceChoice(db, machine));
-  })
+    return await presentWorkspaceChoice(db, machine);
+  },
   // Connects a provider account for one of the owner's workspaces, for `relayrunner blacksmith
   // connect`. The owner must own or administer that workspace, as in Settings → Providers.
   // `workspace` (an id, slug or name) picks one; without it, the workspace installed on the
   // provider's organization, or the owner's only one.
-  .put("/me/providers/:provider/connection", async (c) => {
+  putMeProvidersByProviderConnection: async (
+    c: RequestContext<MachineEnv>,
+    input: RequestInput,
+  ) => {
     const { machine, machineDb: db } = c.var;
 
     if (!machine.userId) throw new AppError("MACHINE_NOT_OWNED");
-    const provider = c.req.param("provider");
+    const provider = input.params.provider ?? "";
 
     if (!isBillingProvider(provider)) throw new AppError("NOT_FOUND");
-    const parsed = MachineConnectBody.safeParse(await c.req.json().catch(() => null));
+    const parsed = MachineConnectBody.safeParse(input.body);
 
     if (!parsed.success)
       throw new AppError("INVALID_REQUEST", { message: "Send the whole token." });
@@ -290,21 +269,22 @@ export const machineTokenRoutes = new Hono<MachineEnv>()
 
     if (!result.ok) throw new AppError(result.error, { details: { reason: result.message } });
 
-    return c.json({
+    return {
       workspace: { id: workspace.id, name: workspace.name, slug: workspace.slug },
       connection: result.connection,
-    });
-  })
+    };
+  },
   // `relayrunner eval`, as the machine's owner (machine-evaluations.ts).
   // Pausing from the machine itself, for `relayrunner pause` and `resume`.
-  .post("/me/:action{pause|resume}", async (c) => {
+  postMeByAction: async (c: RequestContext<MachineEnv>, input: RequestInput) => {
     const { machine, machineDb: db } = c.var;
 
-    return pauseResponse(c.env, db, machine.id, c.req.param("action") === "pause", {
+    return pauseResponse(c.env, db, machine.id, (input.params.action ?? "") === "pause", {
       userId: null,
       via: "cli",
     });
-  });
+  },
+};
 
 // What `relayrunner workspaces` shows: the machine, the owner's workspaces it takes jobs in, and
 // their others.
@@ -328,3 +308,25 @@ async function presentWorkspaceChoice(
     others: mine.filter((workspace) => !listed.has(workspace.id)),
   };
 }
+
+// Routes a machine calls as itself, with its token. requireMachine runs first (app.ts), on paths of
+// their own, so the token check can't reach the dashboard's routes.
+// The machine's WebSocket: `Upgrade: websocket`. After the upgrade the machine sends `hello`,
+// then `status` as a heartbeat (src/durable-objects/machine-session.ts has the timings and
+// close codes). The token is checked first because a failed upgrade hides its status from the
+// CLI, so it asks with a plain GET: 401 means sign in again, 426 means the token is fine.
+export const connectMachine = async (c: Context<MachineEnv>) => {
+  const { machine } = c.var;
+
+  if (c.req.header("upgrade")?.toLowerCase() !== "websocket")
+    throw new AppError("WEBSOCKET_REQUIRED");
+
+  const headers = new Headers(c.req.raw.headers);
+  headers.delete("authorization");
+  headers.set(MACHINE_ID_HEADER, machine.id);
+  // Where the connection came from, so MachineLink can tell the owner when a connection from
+  // somewhere else takes over (request.cf doesn't reach a Durable Object).
+  headers.set(MACHINE_ORIGIN_HEADER, JSON.stringify(requestOrigin(c.req.raw)));
+
+  return c.env.MACHINE_LINK.getByName(machine.id).fetch(new Request(c.req.raw, { headers }));
+};

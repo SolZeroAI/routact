@@ -314,6 +314,62 @@ export class MachineEvaluationsGroup extends HttpApiGroup.make("machineEvaluatio
     }),
   ) {}
 
+export class EnrollGroup extends HttpApiGroup.make("enroll")
+  .add(HttpApiEndpoint.get("device", "/api/machines/device", { success: Json }))
+  .add(HttpApiEndpoint.post("postDeny", "/api/machines/deny", { success: Json }))
+  .add(HttpApiEndpoint.post("postApprove", "/api/machines/approve", { success: Json }))
+  .add(HttpApiEndpoint.post("postClaim", "/api/machines/claim", { success: Json })) {}
+
+export class MachinesGroup extends HttpApiGroup.make("machines")
+  .add(HttpApiEndpoint.post("postByIdByAction", "/api/machines/:id/:action", { success: Json }))
+  .add(HttpApiEndpoint.delete("deleteByIdHealth", "/api/machines/:id/health", { success: Json }))
+  .add(HttpApiEndpoint.put("putByIdSharing", "/api/machines/:id/sharing", { success: Json }))
+  .add(HttpApiEndpoint.get("mine", "/api/machines/mine", { success: Json }))
+  .add(HttpApiEndpoint.get("list", "/api/machines", { success: Json }))
+  .add(HttpApiEndpoint.get("githubRunners", "/api/machines/github-runners", { success: Json }))
+  .add(HttpApiEndpoint.post("postGithubRunners", "/api/machines/github-runners", { success: Json }))
+  .add(HttpApiEndpoint.get("byIdAccess", "/api/machines/:id/access", { success: Json }))
+  .add(HttpApiEndpoint.post("postWorkspace", "/api/machines/workspace", { success: Json }))
+  .add(
+    HttpApiEndpoint.delete("deleteByIdWorkspace", "/api/machines/:id/workspace", { success: Json }),
+  )
+  .add(HttpApiEndpoint.delete("deleteById", "/api/machines/:id", { success: Json })) {}
+
+export class MachineTokenGroup extends HttpApiGroup.make("machineToken")
+  .add(HttpApiEndpoint.get("me", "/api/machines/me", { success: Json }))
+  .add(HttpApiEndpoint.post("postMeFeedback", "/api/machines/me/feedback", { success: Json }))
+  .add(HttpApiEndpoint.put("putMeSharing", "/api/machines/me/sharing", { success: Json }))
+  .add(HttpApiEndpoint.get("meJobs", "/api/machines/me/jobs", { success: Json }))
+  .add(HttpApiEndpoint.get("meJobsByJobId", "/api/machines/me/jobs/:jobId", { success: Json }))
+  .add(
+    HttpApiEndpoint.get("meJobsByJobIdFailure", "/api/machines/me/jobs/:jobId/failure", {
+      success: Json,
+    }),
+  )
+  .add(HttpApiEndpoint.get("meWorkspaces", "/api/machines/me/workspaces", { success: Json }))
+  .add(
+    HttpApiEndpoint.put(
+      "putMeWorkspacesByWorkspaceId",
+      "/api/machines/me/workspaces/:workspaceId",
+      { success: Json },
+    ),
+  )
+  .add(
+    HttpApiEndpoint.delete(
+      "deleteMeWorkspacesByWorkspaceId",
+      "/api/machines/me/workspaces/:workspaceId",
+      { success: Json },
+    ),
+  )
+  .add(
+    HttpApiEndpoint.put(
+      "putMeProvidersByProviderConnection",
+      "/api/machines/me/providers/:provider/connection",
+      { success: Json },
+    ),
+  )
+  .add(HttpApiEndpoint.post("postMeByAction", "/api/machines/me/:action", { success: Json })) {}
+
 export class RoutactApi extends HttpApi.make("routact")
   .add(HealthGroup)
   .add(StatusGroup)
@@ -331,4 +387,7 @@ export class RoutactApi extends HttpApi.make("routact")
   .add(AdminWebhooksGroup)
   .add(WorkspacesGroup)
   .add(EvaluationsGroup)
-  .add(MachineEvaluationsGroup) {}
+  .add(MachineEvaluationsGroup)
+  .add(EnrollGroup)
+  .add(MachinesGroup)
+  .add(MachineTokenGroup) {}

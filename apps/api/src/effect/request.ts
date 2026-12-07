@@ -5,6 +5,7 @@ import * as Effect from "effect/Effect";
 import * as Match from "effect/Match";
 import * as Record from "effect/Record";
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
+import type { MachineEnv } from "../middleware/machine.ts";
 import type { RequestContext } from "../request-context.ts";
 import { RequestScope } from "./request-scope.ts";
 import { WorkerEnv, WorkerExecution } from "./worker-env.ts";
@@ -88,8 +89,17 @@ export type RequestInput = {
   readonly body: unknown;
   readonly headers: Headers;
   readonly url: URL;
+  readonly method: string;
+  /** The Worker's own Request, with its `cf` properties, when the runtime gave one. */
+  readonly raw: Request<unknown, unknown> | undefined;
   readonly response: ResponseInit;
 };
+
+const webRequest = (source: HttpServerRequest.HttpServerRequest["source"]) =>
+  Match.value(source).pipe(
+    Match.when(Match.instanceOf(Request), (raw) => raw),
+    Match.orElse(() => undefined),
+  );
 
 const firstValue = (value: string | ReadonlyArray<string>) => Arr.ensure(value).at(0) ?? "";
 
@@ -106,6 +116,8 @@ export const requestInput = Effect.gen(function* () {
     body,
     headers: new Headers(request.headers),
     url: new URL(request.originalUrl),
+    method: request.method,
+    raw: webRequest(request.source),
     response: { status: 200, headers: new Headers() },
   };
 
@@ -133,4 +145,17 @@ export function fromRoute<A>(
   });
 
   return () => answerAppErrors(handle());
+}
+
+/**
+ * fromRoute for the routes a machine calls as itself: requireMachine (app.ts) has put the machine
+ * and its database handle on the request's variables.
+ */
+export function fromMachineRoute<A>(
+  name: string,
+  run: (c: RequestContext<MachineEnv>, input: RequestInput) => Promise<A>,
+) {
+  // SAFETY: requireMachine runs before every route served this way and sets `machine` and
+  // `machineDb`, which RequestScope carries over from Hono's variables.
+  return fromRoute(name, run as (c: RequestContext, input: RequestInput) => Promise<A>);
 }

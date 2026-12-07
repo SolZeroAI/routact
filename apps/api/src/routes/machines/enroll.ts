@@ -1,8 +1,8 @@
+import type { RequestContext } from "../../request-context.ts";
+import type { RequestInput } from "../../effect/request.ts";
 import { and, eq, isNull } from "drizzle-orm";
-import { Hono } from "hono";
 import { HelloMessage } from "@relayrunner/machine-protocol";
 import { z } from "zod";
-import type { AppEnv } from "../../app.ts";
 import { approveDeviceCode, claimDeviceCode, deviceError } from "../../auth/device-codes.ts";
 import { agentClientName } from "../../auth/agent-auth.ts";
 import { createDb, schema } from "../../db/index.ts";
@@ -17,7 +17,7 @@ import {
   userWorkspaces,
 } from "../../machines/machines.ts";
 import { sendEmail } from "../../email.ts";
-import { inBackground, requireUser } from "../../middleware/session.ts";
+import { inBackground } from "../../middleware/session.ts";
 import { AppError } from "@relayrunner/errors";
 
 // Enrolling a machine (`relayrunner connect`) with Better Auth's device authorization plugin:
@@ -58,13 +58,13 @@ const ClaimBody = z.object({
 
 const DenyBody = z.object({ userCode: z.string().min(1).max(32) });
 
-export const enrollRoutes = new Hono<AppEnv>()
+export const enrollRoutes = {
   // The /device page's look at a code, without claiming it. Better Auth's own GET /device ties an
   // unclaimed code to whoever views it, so a link opened in a browser signed in as someone else
   // (the default browser, before a private window) would lock out the account that approves.
   // Approve and deny below claim the code instead, at the moment someone acts on it.
-  .get("/device", requireUser, async (c) => {
-    const userCode = normalizeUserCode(c.req.query("user_code") ?? "");
+  device: async (c: RequestContext, input: RequestInput) => {
+    const userCode = normalizeUserCode(input.query.user_code ?? "");
     const db = createDb(c.env.DB);
 
     const [code] = await db
@@ -89,7 +89,7 @@ export const enrollRoutes = new Hono<AppEnv>()
       userWorkspaces(db, c.var.user!.id),
     ]);
 
-    return c.json({
+    return {
       user_code: userCode,
       status: code.status,
       // An agent's sign-in (routes/agents.ts POST /device/approve) rather than a machine's, with
@@ -103,13 +103,12 @@ export const enrollRoutes = new Hono<AppEnv>()
       requested_at: code.createdAt,
       requested_from: presentOrigin(
         { country: code.requestCountry, city: code.requestCity },
-        requestOrigin(c.req.raw),
+        requestOrigin(input.raw),
       ),
-    });
-  })
-
-  .post("/deny", requireUser, async (c) => {
-    const parsed = DenyBody.safeParse(await c.req.json().catch(() => null));
+    };
+  },
+  postDeny: async (c: RequestContext, input: RequestInput) => {
+    const parsed = DenyBody.safeParse(input.body);
 
     if (!parsed.success) throw new AppError("INVALID_REQUEST");
     const userCode = normalizeUserCode(parsed.data.userCode);
@@ -118,18 +117,17 @@ export const enrollRoutes = new Hono<AppEnv>()
       // Claim it first (a no-op if this user already has), then deny.
       await c.var.auth.api.deviceVerify({
         query: { user_code: userCode },
-        headers: c.req.raw.headers,
+        headers: input.headers,
       });
-      await c.var.auth.api.deviceDeny({ body: { userCode }, headers: c.req.raw.headers });
+      await c.var.auth.api.deviceDeny({ body: { userCode }, headers: input.headers });
     } catch (error) {
       throw deviceError(error);
     }
 
-    return c.json({ success: true });
-  })
-
-  .post("/approve", requireUser, async (c) => {
-    const parsed = ApproveBody.safeParse(await c.req.json().catch(() => null));
+    return { success: true };
+  },
+  postApprove: async (c: RequestContext, input: RequestInput) => {
+    const parsed = ApproveBody.safeParse(input.body);
 
     if (!parsed.success) throw new AppError("INVALID_REQUEST");
     const { name } = parsed.data;
@@ -137,7 +135,7 @@ export const enrollRoutes = new Hono<AppEnv>()
     const user = c.var.user!;
     const db = createDb(c.env.DB);
 
-    const code = await claimDeviceCode(c, c.req.raw.headers, userCode, "machine");
+    const code = await claimDeviceCode(c, input.headers, userCode, "machine");
 
     const mine = await userWorkspaces(db, user.id);
 
@@ -165,17 +163,17 @@ export const enrollRoutes = new Hono<AppEnv>()
         .values(picked.map((workspaceId) => ({ machineId, workspaceId })));
 
     try {
-      await approveDeviceCode(c, c.req.raw.headers, userCode);
+      await approveDeviceCode(c, input.headers, userCode);
     } catch (error) {
       await db.delete(schema.machine).where(eq(schema.machine.id, machineId));
       throw error;
     }
 
-    return c.json({ machineId });
-  })
+    return { machineId };
+  },
   // Called by the CLI with the device-flow session as `Authorization: Bearer <token>`.
-  .post("/claim", requireUser, async (c) => {
-    const parsed = ClaimBody.safeParse(await c.req.json().catch(() => null));
+  postClaim: async (c: RequestContext, input: RequestInput) => {
+    const parsed = ClaimBody.safeParse(input.body);
 
     if (!parsed.success) throw new AppError("INVALID_REQUEST");
     const { deviceCode, os, arch } = parsed.data;
@@ -229,10 +227,11 @@ export const enrollRoutes = new Hono<AppEnv>()
     // memberCount tells the CLI whether to ask who can run jobs here (#244): alone in every
     // workspace, there's nobody else's jobs to take. `workspace` is for CLI 0.5.0, which reads
     // only that one; `workspaces` is every workspace the machine is now in.
-    return c.json({
+    return {
       machine: presentMachine(machine),
       workspace,
       workspaces,
       token,
-    });
-  });
+    };
+  },
+};
