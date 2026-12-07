@@ -28,8 +28,8 @@ tests. To try changes to the CLI without rebuilding the app, point it at another
 
 ## Release
 
-The app has its own version, in `package.json`. A PR that changes the app adds a changeset naming
-`"@relayrunner/mac"`, and the `chore: version packages` PR bumps it. CI can't release the app,
+The app has its own version, in `package.json`. A PR that changes the app adds a Tegami entry naming
+`"npm:@relayrunner/mac"` (.tegami/README.md), and the `tegami/version-packages` PR bumps it. CI can't release the app,
 because it has to be signed with the Developer ID certificate. After the version PR merges, release
 from main on any Mac with access to that certificate and the rest of the signing setup below (see
 [Before you publish](#before-you-publish)):

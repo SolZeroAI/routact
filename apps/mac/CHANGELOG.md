@@ -1,5 +1,3 @@
-# @relayrunner/mac
-
 ## 0.10.0
 
 ### Minor Changes

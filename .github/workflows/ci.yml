@@ -62,9 +62,9 @@ jobs:
       # long titles, descriptions out of range, missing alt text (apps/site/scripts/seo-check.mjs).
       - name: Check the site's pages for search engines
         run: nub run --filter @relayrunner/site build:site && nub run --filter @relayrunner/site seo-check
-      # A changeset naming anything but the CLI or the Mac app would stop the
-      # Release workflow after merge, so catch it here.
-      - run: nub run changeset:lint
+      # A Tegami entry naming anything but the CLI or the Mac app, or one Tegami can't read,
+      # would surprise someone after merge, so catch it here.
+      - run: nub run tegami:lint
 
   # The CLI, which npm ships and the Mac menu bar app bundles. Its own job, beside `check`, so
   # its Rust build doesn't wait behind the TypeScript checks. It needs Node but not nub.

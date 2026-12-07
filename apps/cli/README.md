@@ -321,4 +321,4 @@ The messages it exchanges with the gateway are checked against
 `packages/machine-protocol/fixtures.json`, which the protocol package's tests
 check too. `init` edits workflow files line by line rather than reprinting
 them, so everything it doesn't add or change stays as written.
-Releases go out through changesets; see [.changeset/README.md](../../.changeset/README.md).
+Releases go out through Tegami; see [.tegami/README.md](../../.tegami/README.md).

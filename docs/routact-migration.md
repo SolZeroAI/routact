@@ -72,10 +72,14 @@ match them.
   join `effectFiles`, leaving `inheritedFiles`. The queue consumers,
   crons and Durable Objects follow once the routes are done.
 
-**Stage 4: release flow.** Tegami replaces changesets for the CLI and the Mac app, with the
-release, PR preview and PR comment workflows; Renovate replaces Dependabot. The publish workflows
-(`publish-npm.yml`, `mcp-registry.yml`, `d1-migrations.yml`) still target RelayRunner's package
-names and account and only run on a `main` branch, so they stay idle until then.
+**Stage 4: release flow.** Done: Tegami replaces changesets for the CLI and the Mac app
+(`scripts/tegami.mts`, entries in `.tegami/`, checked by `nub run tegami:lint` in CI). Its
+changelog generator keeps the `CHANGELOG.md` shape the site reads. The Release workflow runs
+`tegami version` to open the version PR and keeps building and publishing the per-platform CLI
+packages itself. Renovate (the shared SolZeroAI preset) replaces Dependabot, container base
+images included. The publish workflows (`publish-npm.yml`, `mcp-registry.yml`,
+`d1-migrations.yml`) still target RelayRunner's package names and account and only run on a
+`main` branch, so they stay idle until stage 5.
 
 **Stage 5: rename and product.** Rename packages, the CLI, domains and copy from RelayRunner to
 Routact; point the GitHub App settings at Routact's App; add a Kinhin provider for self-hosted CI

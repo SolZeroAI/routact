@@ -1,6 +1,6 @@
-# Releases the relayrunner CLI to npm with changesets.
+# Releases the relayrunner CLI to npm, with Tegami versioning it (scripts/tegami.mts).
 #
-# - Pending .changeset/*.md files: open or update the "chore: version packages" PR.
+# - Pending .tegami/*.md entries: open or update the tegami/version-packages PR.
 # - None left (that PR was just merged): if npm doesn't have the version in
 #   apps/cli/package.json yet, build the Rust CLI for each platform, publish
 #   one package per platform and then `relayrunner`, which installs the right
@@ -8,7 +8,9 @@
 #   release.
 #
 # npm trusted publishing is set up for this file name (publish-npm.yml), so
-# keep the name. There's no NPM_TOKEN secret.
+# keep the name. There's no NPM_TOKEN secret. It runs on `main`, which this
+# repository doesn't have yet: it stays idle until the CLI is renamed and its
+# npm package and trusted publishing are set up for Routact.
 
 name: Release
 
@@ -36,37 +38,34 @@ jobs:
       publish: ${{ steps.version.outputs.publish }}
       version: ${{ steps.version.outputs.version }}
     env:
-      HUSKY: "0"
+      LEFTHOOK: "0"
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
-          # Full history so changesets can find the last release.
           fetch-depth: 0
-      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
-      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+      - uses: nubjs/setup-nub@v0
         with:
-          node-version-file: .nvmrc
-          registry-url: https://registry.npmjs.org
-          package-manager-cache: false
-      - run: pnpm install --frozen-lockfile
+          nub-version: 0.11.2
+      - run: nub install --frozen-lockfile
 
-      # Versioning only. Publishing is its own step below, because passing
-      # `publish:` here makes the action write a token-based .npmrc, which
-      # doesn't work with trusted publishing.
+      # Versioning only: with pending entries, Tegami opens or updates the version PR. Publishing
+      # is the jobs below, since the CLI ships as one binary package per platform.
       - name: Open or update the version PR
-        id: changesets
-        uses: changesets/action@6a0a831ff30acef54f2c6aa1cbbc1096b066edaf # v1.7.0
-        with:
-          version: pnpm run changeset:version
-          commit: "chore: version packages"
-          title: "chore: version packages"
-          createGithubReleases: false
+        id: tegami
+        shell: bash
+        run: |
+          if ls .tegami/*.md 2>/dev/null | grep -qv README.md; then
+            nub run tegami version --no-checks
+            echo "pending=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "pending=false" >> "$GITHUB_OUTPUT"
+          fi
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Check whether this version is on npm
         id: version
-        if: steps.changesets.outputs.hasChangesets == 'false'
+        if: steps.tegami.outputs.pending == 'false'
         shell: bash
         run: |
           version="$(node -p 'require("./apps/cli/package.json").version')"

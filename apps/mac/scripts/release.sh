@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Releases RelayRunner for Mac from this Mac, at apps/mac/package.json's version (changesets bump it),
+# Releases RelayRunner for Mac from this Mac, at apps/mac/package.json's version (Tegami bumps it),
 # from a commit on main. Needs, in this Mac's keychain: a Developer ID Application certificate, a
 # notarytool profile named "relayrunner" (xcrun notarytool store-credentials) and Sparkle's private
 # key (setup-sparkle.sh's bin/generate_keys). Also gh, signed in.
@@ -35,7 +35,7 @@ xcrun notarytool history --keychain-profile "$profile" >/dev/null ||
 if ! $dry_run; then
   gh auth status >/dev/null 2>&1 || fail "gh isn't signed in: run gh auth login."
   gh release view "$tag" --repo "$repo" >/dev/null 2>&1 &&
-    fail "$tag is out already. Merge a changeset for @relayrunner/mac and its version PR first."
+    fail "$tag is out already. Merge a Tegami entry for @relayrunner/mac and its version PR first."
   [[ -z "$(git -C "$root" status --porcelain)" ]] || fail "the checkout has uncommitted changes."
   git -C "$root" fetch --quiet origin main
   git -C "$root" merge-base --is-ancestor HEAD origin/main ||

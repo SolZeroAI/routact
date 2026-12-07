@@ -1,4 +1,4 @@
-// The CLI's version is package.json's: the npm package's, which changesets bumps.
+// The CLI's version is package.json's: the npm package's, which Tegami bumps.
 fn main() {
     let path = "package.json";
     println!("cargo:rerun-if-changed={path}");

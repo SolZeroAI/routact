@@ -1,0 +1,31 @@
+name: Renovate
+
+# Dependency updates, including the API's container base images (apps/api/container and
+# packages/lint-runner): the deploy rebuilds an image only when its folder changes, so these bumps
+# are what keep them current, and GitHub stops sending jobs to old runner versions. The shared
+# preset and workflow live in SolZeroAI/renovate-config. A push that changes dependencies runs
+# Renovate again, so it rebuilds the dependency pull requests that now conflict on nub.lock.
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  push:
+    branches: [master]
+    paths:
+      - "**/package.json"
+      - nub.lock
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: renovate
+  cancel-in-progress: false
+
+jobs:
+  renovate:
+    uses: SolZeroAI/renovate-config/.github/workflows/renovate.yml@master
+    secrets: inherit
+    # This repository is public, so it runs on GitHub-hosted runners only.
+    with:
+      runs-on: ubuntu-latest

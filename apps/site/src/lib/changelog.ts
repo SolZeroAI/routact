@@ -6,8 +6,8 @@ import type { Loader } from "astro/loaders";
 
 /*
  * /docs/changelog merges three lists by date:
- * - CLI releases, from the CLI's CHANGELOG.md, which the Release workflow writes from changesets.
- * - Mac app releases, from the Mac app's CHANGELOG.md, also written from changesets.
+ * - CLI releases, from the CLI's CHANGELOG.md, which the Release workflow writes from Tegami entries.
+ * - Mac app releases, from the Mac app's CHANGELOG.md, also written from Tegami entries.
  * - Platform updates, hand-written in src/content/changelog/*.md (a title, date and type in the
  *   frontmatter, a few lines of Markdown under it), only for changes worth announcing. The
  *   homepage's What's new lists the latest ones (latestUpdates). A Mac or CLI release that brings
@@ -25,7 +25,7 @@ export const FEED_PATH = "/changelog.xml";
 /** How many entries the combined changelog shows. */
 const ALL_LIMIT = 40;
 
-/** Versioned apps whose CHANGELOG.md (changesets) feeds the changelog, with their entry title prefix. */
+/** Versioned apps whose CHANGELOG.md (Tegami, scripts/tegami.mts) feeds the changelog, with their entry title prefix. */
 const RELEASES = [
   { kind: "CLI", prefix: "CLI", file: new URL("../../../cli/CHANGELOG.md", import.meta.url) },
   { kind: "Mac", prefix: "Mac app", file: new URL("../../../mac/CHANGELOG.md", import.meta.url) },

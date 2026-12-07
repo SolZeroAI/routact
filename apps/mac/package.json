@@ -2,5 +2,5 @@
   "name": "@relayrunner/mac",
   "version": "0.10.0",
   "private": true,
-  "description": "RelayRunner for Mac, the menu bar app. Never published to npm: changesets version it, and scripts/release.sh ships it."
+  "description": "RelayRunner for Mac, the menu bar app. Never published to npm: Tegami versions it, and scripts/release.sh ships it."
 }

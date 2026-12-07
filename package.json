@@ -7,7 +7,6 @@
     "mattzcarey/everystate@formal-verification"
   ],
   "devDependencies": {
-    "@changesets/cli": "^2.31.1",
     "@effect/tsgo": "0.74.1",
     "@oxlint/plugins": "1.95.0",
     "@types/node": "catalog:",
@@ -20,6 +19,7 @@
     "oxlint-plugin-solzero": "0.1.0",
     "playwright": "1.63.0",
     "sharp": "0.35.5",
+    "tegami": "1.5.0",
     "tsrs": "7.1.0-beta.tsrs7",
     "typescript": "catalog:",
     "vitest": "^5.1.0"
@@ -45,10 +45,9 @@
     "release:mac": "apps/mac/scripts/release-worktree.sh",
     "release:mac:dry-run": "apps/mac/scripts/release-worktree.sh --dry-run",
     "screenshots": "node scripts/screenshots.mjs",
-    "changeset": "changeset",
-    "changeset:lint": "node scripts/changeset-lint.mjs",
+    "tegami": "node scripts/tegami.mts",
+    "tegami:lint": "node scripts/tegami-lint.mts",
     "plugin-skills:sync": "node scripts/sync-plugin-skills.mjs",
-    "changeset:version": "changeset version && oxfmt apps/cli/package.json apps/cli/CHANGELOG.md apps/mac/package.json apps/mac/CHANGELOG.md --no-error-on-unmatched-pattern",
     "lint:fix": "oxlint --fix apps packages tests",
     "infra:dev": "nub run --filter @routact/infra dev",
     "infra:plan": "nub run --filter @routact/infra plan",
