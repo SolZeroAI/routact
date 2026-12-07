@@ -12,7 +12,6 @@ import { requireAccess, requireOperator } from "./middleware/admin.ts";
 import { d1Session } from "./middleware/d1-session.ts";
 import { withCatalog } from "./providers/catalog/provider-catalog.ts";
 import { attachSession } from "./middleware/session.ts";
-import { authRoutes } from "./routes/auth.ts";
 import { feedbackBodyLimit } from "./feedback/store.ts";
 import { requireUser } from "./middleware/session.ts";
 import { requireWorkspace } from "./middleware/workspace.ts";
@@ -86,7 +85,8 @@ app.post("/stripe/webhook", handleEffectRequest);
 // (withCatalog).
 app.use("*", attachSession, d1Session, withCatalog);
 
-app.route("/auth", authRoutes);
+// Better Auth (src/effect/auth.ts): sign-in, sessions, device codes and agent OAuth.
+app.on(["GET", "POST"], "/auth/*", handleEffectRequest);
 
 app.get("/me", requireUser, handleEffectRequest);
 

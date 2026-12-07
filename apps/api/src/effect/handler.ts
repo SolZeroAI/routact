@@ -24,10 +24,11 @@ import { FlagsLive } from "./flags.ts";
 import { HealthLive } from "./health.ts";
 import { StatusLive } from "./status.ts";
 import { TelemetryLive } from "./telemetry.ts";
+import { AuthRoutesLive } from "./auth.ts";
 import { RequestScope } from "./request-scope.ts";
 import { WorkerEnv, WorkerExecution } from "./worker-env.ts";
 
-const ApiLayer = HttpApiBuilder.layer(RoutactApi).pipe(
+const ApiLayer = Layer.mergeAll(HttpApiBuilder.layer(RoutactApi), AuthRoutesLive).pipe(
   Layer.provide([
     HealthLive,
     StatusLive,

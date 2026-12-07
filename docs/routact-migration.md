@@ -53,7 +53,7 @@ match them.
 
 - Done: `effect` 4.1.5 and `@effect/tsgo` 0.74.1 (`nub run effect:diagnostics`, not a CI gate).
 - Done: `apps/webhooks` runs on Effect. `src/api.ts` declares the three webhook endpoints as an
-  `HttpApi`, with tagged errors that keep the `@relayrunner/errors` body and status;
+  `HttpApi`, with tagged errors that keep the `@kinhin-relay/errors` body and status;
   `src/ingress.ts` implements them as flat Effect pipelines, logs JSON through the Effect logger,
   and serves through `HttpRouter.toWebHandler`. The Worker's bindings reach handlers as the
   `WorkerEnv` service, provided per request. The existing tests pass unchanged, and the full
@@ -64,10 +64,14 @@ match them.
   Hono's middleware (session, workspace, roles, body limits) still runs first and hands what it
   resolved to the handlers as the `RequestScope` service. Moved so far: `health`, `status`,
   `flags`, `telemetry`, `log-bucket`, `feedback` and the reports (`activity`, `usage`,
-  `job-times`, `signals`, `runs`), `me`, `github`, `agents`, `workspaces`, `evaluations` (for the dashboard and for machines), `machines` (enrolling, the dashboard's, and a machine's own routes; the WebSocket upgrade stays a Hono route), `providers`, `provider-account`, `stripe` (the webhook), `unsubscribe` and `admin` (with its AI, prices, providers, Stripe and webhook dead-letter pages). A moved module in `src/routes` exports plain handlers that
+  `job-times`, `signals`, `runs`), `me`, `github`, `agents`, `workspaces`, `evaluations` (for the dashboard and for machines), `machines` (enrolling, the dashboard's, and a machine's own routes, including its WebSocket: `fromRoute` passes the Durable Object's 101 back untouched with `HttpServerResponse.raw`), `providers`, `provider-account`, `stripe` (the webhook), `unsubscribe`, Better Auth's own routes under `/api/auth/*` (`src/effect/auth.ts`, through
+  [effectful-better-auth](https://github.com/brandhaug/effectful-better-auth), with the per-IP
+  sign-in limit) and `admin` (with its AI, prices, providers, Stripe and webhook dead-letter pages). A moved module in `src/routes` exports plain handlers that
   take a `RequestContext` and the request's input (query, params, JSON body, headers, and a
   response status and headers to set); `fromRoute` serves them.
-- Next: the rest of the API, `auth`: Better Auth stays a raw handler, and the session and workspace middleware move to `HttpApiMiddleware`. Each module's tests
+- Next: the session and workspace middleware move to `HttpApiMiddleware` (effectful-better-auth's
+  `sessionMiddleware` for the session), and handlers call Better Auth through the `BetterAuth`
+  service. Each module's tests
   keep passing. Once every route has moved, the shared handlers turn into Effect services and
   join `effectFiles`, leaving `inheritedFiles`. The queue consumers,
   crons and Durable Objects follow once the routes are done.

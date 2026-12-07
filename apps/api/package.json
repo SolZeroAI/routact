@@ -31,6 +31,7 @@
     "better-auth": "catalog:",
     "drizzle-orm": "^0.45.4",
     "effect": "4.1.5",
+    "effectful-better-auth": "1.0.11",
     "hono": "^4.13.16",
     "jose": "^6.2.15",
     "stripe": "^23.2.0",

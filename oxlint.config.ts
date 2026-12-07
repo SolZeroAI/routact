@@ -14,7 +14,7 @@ const effectFiles = [
   "apps/api/src/effect/**",
 ];
 
-// Every directory that came from Kinhin Relay, before the solzero rules applied.
+// Every directory that came from RelayRunner, before the solzero rules applied.
 const inheritedFiles = [
   "apps/agents/**",
   "apps/api/**",
@@ -58,7 +58,7 @@ export default defineConfig({
   },
   overrides: [
     {
-      // Migration debt: these modules came from Kinhin Relay before the solzero rules applied. The
+      // Migration debt: these modules came from RelayRunner before the solzero rules applied. The
       // Effect v4 rewrite (docs/routact-migration.md) replaces them module by module, and each
       // module drops out of this list as it moves. New code (packages/infra and any new package)
       // gets every rule.
