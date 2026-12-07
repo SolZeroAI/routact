@@ -6,10 +6,12 @@ import type { ProviderId } from "./index.ts";
 
 /** The relay's `os` input values. */
 export const SHAPE_OSES = ["linux", "macos", "windows"] as const;
+
 export type ShapeOs = (typeof SHAPE_OSES)[number];
 
 /** The relay's `arch` input values. */
 export const SHAPE_ARCHES = ["x64", "arm64"] as const;
+
 export type ShapeArch = (typeof SHAPE_ARCHES)[number];
 
 /** A system a hosted runner runs, as a relay's `os` and `arch` pick it. */
@@ -31,12 +33,15 @@ export const SHAPE_PLATFORM_NAMES: Record<ShapePlatform, string> = {
  */
 export function shapePlatform(os: ShapeOs = "linux", arch?: ShapeArch): ShapePlatform {
   if (os === "macos") return arch === "x64" ? "macos-intel" : "macos";
+
   if (os === "windows") return arch === "arm64" ? "windows-arm" : "windows";
+
   return arch === "arm64" ? "arm" : "linux";
 }
 
 /** The sizes the dashboard offers for a job, in vCPUs. */
 export const AUTO_SIZES = [2, 4, 8, 16, 32] as const;
+
 export type AutoSize = (typeof AUTO_SIZES)[number];
 
 export const isAutoSize = (size: number): size is AutoSize =>
@@ -218,6 +223,7 @@ function sizedFor(provider: string, platform: ShapePlatform, publicRepo: boolean
   if (provider === "github" && publicRepo && GITHUB_PUBLIC[platform])
     return GITHUB_PUBLIC[platform];
   const table = platform === "linux" ? LABELS : OTHER_LABELS[platform];
+
   return table?.[provider as ProviderId];
 }
 
@@ -238,6 +244,7 @@ export function labelForShape(
 ): string | null {
   const sized = sizedFor(provider, platform, publicRepo);
   const size = sized?.sizes.find((each) => each >= vcpus);
+
   return sized && size !== undefined ? sized.label(size, runId) : null;
 }
 

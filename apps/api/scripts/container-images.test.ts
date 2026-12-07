@@ -14,10 +14,12 @@ const apiDir = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 function fixture(files: Record<string, string>): string {
   const dir = mkdtempSync(join(tmpdir(), "container-images-"));
+
   for (const [path, content] of Object.entries(files)) {
     mkdirSync(dirname(join(dir, path)), { recursive: true });
     writeFileSync(join(dir, path), content);
   }
+
   return dir;
 }
 
@@ -43,6 +45,7 @@ describe("parseJsonc", () => {
     const parsed = parseJsonc(readFileSync(join(apiDir, "wrangler.jsonc"), "utf8")) as {
       name: string;
     };
+
     expect(parsed.name).toBe("relayrunner-api");
   });
 });
@@ -97,12 +100,15 @@ describe("contentTag", () => {
 describe("withRegistryImages", () => {
   it("swaps each dockerfile for its image and keeps everything else", () => {
     const images = dockerfileImages(config, "/repo/apps/api");
+
     const ref = (repository: string) =>
       `registry.cloudflare.com/abc/${repository}@sha256:${"0".repeat(64)}`;
+
     const out = withRegistryImages(
       config,
       images.map((image) => ({ image, ref: ref(image.repository) })),
     );
+
     expect(out).not.toContain('"dockerfile"');
     expect(out).toContain(`"image": "${ref("relayrunner-api-lintrunner-lint")}"`);
     expect(out).toContain("// trailing comment");

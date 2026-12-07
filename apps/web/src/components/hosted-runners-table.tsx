@@ -33,6 +33,7 @@ import { cn } from "@/lib/utils";
 
 const PLATFORM_OPTIONS = TABLE_PLATFORMS.map((p) => ({ value: p.id, label: p.label }));
 const SIZE_OPTIONS = TABLE_SIZES.map((n) => ({ value: n, label: `${n} vCPU` }));
+
 const SORT_OPTIONS = [
   { value: "name", label: "Name" },
   { value: "price", label: "Price" },
@@ -46,12 +47,14 @@ export function HostedRunnersTable({ connected }: { connected: ReadonlySet<strin
   const [size, setSize] = useState<TableSize>(2);
   const [sort, setSort] = useState<"name" | "price">("name");
   const mac = platform === "macos";
+
   const rows = rowsFor(
     RUNNER_TABLE_ROWS.filter((row) => listed(row.id)),
     platform,
     size,
     sort,
   );
+
   const unpriced = UNPRICED_TABLE_ROWS.filter((row) => listed(row.id));
 
   return (
@@ -156,6 +159,7 @@ export function HostedRunnersTable({ connected }: { connected: ReadonlySet<strin
 
 function ProviderName({ id, label }: { id: string; label?: string }) {
   const { name } = providerInfo(id);
+
   return (
     <Link
       to="/providers/$provider"
@@ -182,8 +186,11 @@ function ConnectCell({ id, connected }: { id: string; connected: boolean }) {
       </span>
     );
   }
+
   const url = providerPlans(id)?.connectUrl;
+
   if (!url) return null;
+
   return (
     <Button asChild size="sm" variant="outline">
       <a href={url} target="_blank" rel="noreferrer">

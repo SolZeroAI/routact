@@ -26,9 +26,11 @@ const RATE: Record<string, number> = { machine: 0, blacksmith: 0.004, depot: 0.0
 /** Example flow over `days`. */
 export function sampleRouterFlow({ from, to }: { from: number; to: number }): RouterFlow {
   const scale = (to - from) / (30 * 86_400_000);
+
   const links: FlowLink[] = LINKS.map(([repository, route, provider, vcpus, jobs, minutes]) => {
     const billed = Math.round(minutes * scale);
     const free = repository === "acme/docs" && provider === "github";
+
     return {
       repository,
       route,
@@ -39,5 +41,6 @@ export function sampleRouterFlow({ from, to }: { from: number; to: number }): Ro
       cost: free ? 0 : Math.round(billed * RATE[provider]! * 100) / 100,
     };
   }).filter((link) => link.jobs > 0);
+
   return { from, to, links: links.sort((a, b) => b.jobs - a.jobs), unpricedJobs: 0 };
 }

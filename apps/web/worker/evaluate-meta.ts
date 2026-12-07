@@ -13,9 +13,12 @@ const PATH = /^\/evaluate\/([a-z0-9-]+)\/?$/;
 /** The provider a public Evaluate path names, when the dashboard can evaluate it. */
 function evaluateProvider(pathname: string) {
   const id = PATH.exec(pathname)?.[1];
+
   if (!id || id === "github" || !isProviderId(id)) return null;
+
   // The same test as the page and the site's Evaluate buttons: a Linux label for an auto size.
   if (!AUTO_SIZES.some((vcpus) => labelForSize(id, vcpus, 0))) return null;
+
   return { id, name: PROVIDERS[id].name };
 }
 
@@ -27,13 +30,16 @@ export async function evaluatePage(request: Request, assets: Fetcher) {
   if (request.method !== "GET" && request.method !== "HEAD") return null;
   const url = new URL(request.url);
   const provider = evaluateProvider(url.pathname);
+
   if (!provider) return null;
   const page = await assets.fetch(new Request(new URL("/", url), request));
+
   if (!page.ok || !page.headers.get("content-type")?.includes("text/html")) return page;
 
   const title = `Evaluate ${provider.name} · RelayRunner`;
   const description = `See how your own workflows run on ${provider.name}, in time and cost, next to the runners you use today. Nothing in your repo changes.`;
   const image = `${SITE}/og/evaluate/${provider.id}.png`;
+
   const tags = [
     ["name", "description", description],
     ["property", "og:type", "website"],

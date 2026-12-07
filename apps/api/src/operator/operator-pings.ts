@@ -55,6 +55,7 @@ export async function postToWebhook(url: string, text: string, fetcher: typeof f
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ text, content: text }),
   });
+
   if (!response.ok) throw new Error(`webhook answered ${response.status}`);
 }
 
@@ -74,11 +75,14 @@ export function parseGithubIds(value: string | undefined): number[] {
 export async function testAccounts(db: Db, githubIds: number[]) {
   if (githubIds.length === 0) return { users: new Set<string>(), workspaces: new Set<string>() };
   const ids = githubIds.map(String);
+
   const accounts = await db
     .select({ userId: schema.account.userId })
     .from(schema.account)
     .where(and(eq(schema.account.providerId, "github"), inArray(schema.account.accountId, ids)));
+
   const users = new Set(accounts.map((row) => row.userId));
+
   const [members, installs] = await Promise.all([
     db
       .select({
@@ -101,7 +105,9 @@ export async function testAccounts(db: Db, githubIds: number[]) {
         eq(schema.githubInstallation.id, schema.workspace.installationId),
       ),
   ]);
+
   const workspaces = new Set<string>();
+
   for (const [workspaceId, rows] of Map.groupBy(members, (row) => row.workspaceId)) {
     if (
       rows.some((row) => users.has(row.userId)) &&
@@ -109,6 +115,7 @@ export async function testAccounts(db: Db, githubIds: number[]) {
     )
       workspaces.add(workspaceId);
   }
+
   for (const install of installs) {
     if (
       githubIds.includes(install.accountId) ||
@@ -118,6 +125,7 @@ export async function testAccounts(db: Db, githubIds: number[]) {
     )
       workspaces.add(install.id);
   }
+
   return { users, workspaces };
 }
 
@@ -131,6 +139,7 @@ export interface Exclusions {
 /** What the pings leave out: our own workspaces, and test accounts by GitHub id. */
 export async function loadExclusions(db: Db, ignoredGithubIds: number[]): Promise<Exclusions> {
   const tests = await testAccounts(db, ignoredGithubIds);
+
   return {
     ours: new Set([...(await internalWorkspaceIds(db)), ...tests.workspaces]),
     testUsers: tests.users,
@@ -167,6 +176,7 @@ export async function renderOperatorPing(
   exclusions: () => Promise<Exclusions>,
 ): Promise<string | null> {
   const fresh = (at: Date) => at.getTime() >= now - FIRST_FRESH_MS;
+
   switch (message.kind) {
     case "text":
       return message.text;
@@ -182,8 +192,10 @@ export async function renderOperatorPing(
         .from(schema.user)
         .where(eq(schema.user.id, message.userId))
         .limit(1);
+
       if (!user || user.role === "operator" || (await exclusions()).testUsers.has(user.id))
         return null;
+
       return `:wave: New signup: *${esc(user.name)}* (${esc(user.email)})`;
     }
 
@@ -203,16 +215,19 @@ export async function renderOperatorPing(
         )
         .where(eq(schema.workspace.id, message.workspaceId))
         .limit(1);
+
       if (!install || !fresh(install.createdAt) || (await exclusions()).ours.has(install.id))
         return null;
       const kind = install.type === "Organization" ? "org" : "personal account";
       const repos = install.selection === "all" ? "all repos" : "selected repos";
+
       return `:electric_plug: App installed on the ${kind} *${githubLink(install.login, install.login)}* (${repos})`;
     }
 
     // The workspace's first machine: its earliest arrival, while that's fresh.
     case "first_machine": {
       const events = schema.activityEvent;
+
       const [arrival] = await db
         .select({
           workspace: schema.workspace.name,
@@ -230,23 +245,29 @@ export async function renderOperatorPing(
         )
         .orderBy(asc(events.occurredAt), asc(events.id))
         .limit(1);
+
       if (
         !arrival ||
         !fresh(arrival.occurredAt) ||
         (await exclusions()).ours.has(message.workspaceId)
       )
         return null;
+
       const name =
         typeof arrival.data.machineName === "string" ? arrival.data.machineName : "a machine";
+
       const about = [arrival.deviceModel, arrival.os].filter(Boolean).join(", ");
+
       const what =
         arrival.source === "github" ? "first self-hosted runner added" : "first machine connected";
+
       return `:computer: *${esc(arrival.workspace)}*: ${what}, ${esc(name)}${about ? ` (${esc(about)})` : ""}`;
     }
 
     // The workspace's first run routed to a machine, while that's fresh.
     case "first_machine_run": {
       const decisions = schema.routeDecision;
+
       const [run] = await db
         .select({
           workspace: schema.workspace.name,
@@ -261,12 +282,16 @@ export async function renderOperatorPing(
         .where(and(eq(decisions.step, "machine"), eq(decisions.workspaceId, message.workspaceId)))
         .orderBy(asc(decisions.createdAt), asc(decisions.id))
         .limit(1);
+
       if (!run || !fresh(run.createdAt) || (await exclusions()).ours.has(message.workspaceId))
         return null;
+
       const where = run.repository
         ? ` in ${githubLink(`${run.repository}/actions/runs/${run.runId}`, run.repository)}`
         : "";
+
       const who = run.startedBy ? `, started by ${esc(run.startedBy)}` : "";
+
       return `:tada: *${esc(run.workspace)}*: first run routed to a machine${where}${who}`;
     }
 
@@ -275,10 +300,12 @@ export async function renderOperatorPing(
     case "first_cloud_run": {
       const decisions = schema.routeDecision;
       const notEvaluation = isNull(schema.evaluation.id);
+
       const fromEvaluation = and(
         eq(schema.evaluation.repositoryId, decisions.repositoryId),
         eq(schema.evaluation.runId, decisions.runId),
       );
+
       const [run] = await db
         .select({
           workspace: schema.workspace.name,
@@ -300,8 +327,10 @@ export async function renderOperatorPing(
         )
         .orderBy(asc(decisions.createdAt), asc(decisions.id))
         .limit(1);
+
       if (!run || !fresh(run.createdAt) || (await exclusions()).ours.has(message.workspaceId))
         return null;
+
       // Whether an earlier run went to another cloud provider, or this is their first.
       const [earlier] = await db
         .select({ id: decisions.id })
@@ -317,11 +346,14 @@ export async function renderOperatorPing(
           ),
         )
         .limit(1);
+
       const where = run.repository
         ? ` in ${githubLink(`${run.repository}/actions/runs/${run.runId}`, run.repository)}`
         : "";
+
       const first = earlier ? "" : " (first cloud runner)";
       const who = run.startedBy ? `, started by ${esc(run.startedBy)}` : "";
+
       return `:cloud: *${esc(run.workspace)}*: first run routed to *${esc(providerName(message.provider))}*${first}${where}${who}`;
     }
 
@@ -347,9 +379,12 @@ export async function renderOperatorPing(
           if (isMissingTable(error)) return [];
           throw error;
         });
+
       if (!first || first.role === "operator") return null;
       const { ours, testUsers } = await exclusions();
+
       if (testUsers.has(first.userId)) return null;
+
       const workspaces = first.machineId
         ? await db
             .select({ id: schema.workspace.id, name: schema.workspace.name })
@@ -360,14 +395,19 @@ export async function renderOperatorPing(
             )
             .where(eq(schema.machineWorkspace.machineId, first.machineId))
         : [];
+
       const theirs = workspaces.filter((workspace) => !ours.has(workspace.id));
+
       if (workspaces.length > 0 && theirs.length === 0) return null;
+
       const on = first.machine
         ? ` on ${esc(first.machine)}${first.deviceModel ? ` (${esc(first.deviceModel)})` : ""}`
         : "";
+
       const where = theirs.length
         ? ` for ${theirs.map((workspace) => `*${esc(workspace.name)}*`).join(", ")}`
         : "";
+
       return `:apple: *${esc(first.person)}* started using the Mac app ${esc(first.version)}${on}${where}`;
     }
 
@@ -393,15 +433,21 @@ export async function renderOperatorPing(
         .leftJoin(schema.user, eq(schema.user.id, schema.evaluation.startedById))
         .where(eq(schema.evaluation.id, message.evaluationId))
         .limit(1);
+
       if (!evaluation || evaluation.role === "operator") return null;
       const { ours, testUsers } = await exclusions();
+
       if (ours.has(evaluation.workspaceId)) return null;
+
       if (evaluation.startedById && testUsers.has(evaluation.startedById)) return null;
+
       const workflow = githubLink(
         `${evaluation.repository}/blob/HEAD/${evaluation.workflowPath}`,
         `${evaluation.repository} › ${evaluation.workflowName ?? evaluation.workflowPath}`,
       );
+
       const who = evaluation.person ? `, started by ${esc(evaluation.person)}` : "";
+
       return `:test_tube: *${esc(evaluation.workspace)}* started evaluating *${esc(providerName(evaluation.provider))}* (${evaluation.vcpus} vCPU, ${evaluation.runs} runs) on ${workflow}${who}`;
     }
   }
@@ -420,15 +466,20 @@ export async function handleOperatorPingBatch(
   fetcher: typeof fetch = fetch,
 ) {
   const url = env.OPERATOR_SLACK_WEBHOOK_URL;
+
   if (!url) return batch.ackAll();
   const db = createDb(env.DB);
   let loaded: Promise<Exclusions> | undefined;
+
   const exclusions = () =>
     (loaded ??= loadExclusions(db, parseGithubIds(env.OPERATOR_PINGS_IGNORE_GITHUB_IDS)));
+
   const sent = schema.operatorPingSent;
+
   for (const message of batch.messages) {
     const key = pingKey(message.body);
     let claimed = false;
+
     try {
       if (key) {
         const [done] = await db
@@ -436,28 +487,35 @@ export async function handleOperatorPingBatch(
           .from(sent)
           .where(eq(sent.key, key))
           .limit(1);
+
         if (done) {
           message.ack();
           continue;
         }
       }
+
       const text = await renderOperatorPing(db, message.body, now, exclusions);
+
       if (text === null) {
         message.ack();
         continue;
       }
+
       if (key) {
         const [claim] = await db
           .insert(sent)
           .values({ key, sentAt: new Date(now) })
           .onConflictDoNothing()
           .returning({ key: sent.key });
+
         if (!claim) {
           message.ack();
           continue;
         }
+
         claimed = true;
       }
+
       await postToWebhook(url, text, fetcher);
       message.ack();
     } catch (error) {
@@ -504,22 +562,27 @@ export async function collectOperatorPings(
     .innerJoin(schema.workspace, eq(schema.workspace.id, events.workspaceId))
     .where(and(eq(events.type, "job.unroutable"), inWindow))
     .orderBy(desc(events.id));
+
   const byWorkspace = Map.groupBy(
     unroutable.filter((row) => !ours.has(row.workspaceId)),
     (row) => row.workspaceId,
   );
+
   for (const rows of byWorkspace.values()) {
     const latest = rows[0]!;
     const repository = typeof latest.data.repository === "string" ? latest.data.repository : null;
     const reason = typeof latest.data.reason === "string" ? latest.data.reason : null;
     const runId = typeof latest.data.runId === "number" ? latest.data.runId : null;
     const runs = rows.length === 1 ? "1 run" : `${rows.length} runs`;
+
     const where =
       repository &&
       (runId ? githubLink(`${repository}/actions/runs/${runId}`, repository) : esc(repository));
+
     const detail = [where && `in ${where}`, reason && `"${esc(reason)}"`]
       .filter(Boolean)
       .join(": ");
+
     pings.push({
       at: latest.occurredAt.getTime(),
       text: `:warning: *${esc(latest.workspace)}*: ${runs} couldn't be routed in the last 15 minutes${detail ? `. Latest ${detail}` : ""}`,
@@ -534,14 +597,18 @@ export async function collectOperatorPings(
     .from(schema.workflowRun)
     .where(gte(schema.workflowRun.githubUpdatedAt, new Date(since.getTime() - 2 * SETTLE_MS)))
     .limit(1);
+
   const stickiness = arrived
     ? await workspaceStickiness(db, until.getTime())
     : new Map<string, never>();
+
   const removed = [...stickiness].filter(([workspaceId, state]) => {
     if (ours.has(workspaceId) || state.state !== "removed") return false;
     const flipped = Date.parse(state.since);
+
     return flipped >= since.getTime() && flipped < until.getTime();
   });
+
   if (removed.length) {
     const rows = await db
       .select({
@@ -555,7 +622,9 @@ export async function collectOperatorPings(
           removed.map(([id]) => id),
         ),
       );
+
     const byId = new Map(rows.map((row) => [row.id, row]));
+
     for (const [workspaceId, state] of removed) {
       const workspace = byId.get(workspaceId);
       const lastRelay = new Date(state.lastRelayAt).toUTCString();
@@ -603,9 +672,12 @@ export async function readUninstall(
     )
     .where(eq(schema.workspace.installationId, installationId))
     .limit(1);
+
   if (!install) return null;
   const { ours } = await loadExclusions(db, parseGithubIds(env.OPERATOR_PINGS_IGNORE_GITHUB_IDS));
+
   if (ours.has(install.id)) return null;
+
   return {
     workspaceId: install.id,
     login: install.login,
@@ -622,13 +694,16 @@ export async function uninstallPingText(
   now = Date.now(),
 ): Promise<string | null> {
   const uninstall = await readUninstall(env, db, installationId, now);
+
   return uninstall && uninstallText(uninstall);
 }
 
 function uninstallText({ login, accountType, days }: Uninstall) {
   const kind = accountType === "organization" ? "org" : "personal account";
+
   const when =
     days === 0 ? "on the day it was installed" : `after ${days === 1 ? "1 day" : `${days} days`}`;
+
   return `:wastebasket: App uninstalled from the ${kind} *${githubLink(login, login)}* ${when}`;
 }
 
@@ -639,11 +714,14 @@ function uninstallText({ login, accountType, days }: Uninstall) {
  */
 export async function pingUninstall(env: Env, uninstall: Uninstall) {
   if (!env.OPERATOR_SLACK_WEBHOOK_URL) return false;
+
   try {
     await enqueueOperatorPing({ kind: "text", text: uninstallText(uninstall) });
+
     return true;
   } catch (error) {
     log.error("operator.uninstall_ping_failed", "uninstall ping not sent", { error });
+
     return false;
   }
 }
@@ -658,16 +736,20 @@ export async function sendOperatorPings(
   fetcher: typeof fetch = fetch,
 ): Promise<number> {
   const url = env.OPERATOR_SLACK_WEBHOOK_URL;
+
   if (!url) return 0;
   const until = new Date(at.getTime());
   const since = new Date(until.getTime() - PING_WINDOW_MS);
+
   const pings = await collectOperatorPings(
     createDb(env.DB),
     since,
     until,
     parseGithubIds(env.OPERATOR_PINGS_IGNORE_GITHUB_IDS),
   );
+
   let sent = 0;
+
   for (const text of pings) {
     try {
       await postToWebhook(url, text, fetcher);
@@ -676,5 +758,6 @@ export async function sendOperatorPings(
       log.error("operator.ping_not_sent", "operator ping not sent", { error });
     }
   }
+
   return sent;
 }

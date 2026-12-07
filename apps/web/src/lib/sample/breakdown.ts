@@ -44,19 +44,25 @@ export function sampleBreakdown(
   const scale = repo ? (CUTS.repository!.find((row) => row.key === repo)?.share ?? 0) : 1;
   const random = seededRandom(7);
   const firstDay = Math.floor(from / DAY_MS);
+
   const days = Array.from(
     { length: Math.max(1, Math.ceil((to - from) / DAY_MS)) },
     (_, i) => (firstDay + i) * DAY_MS,
   );
+
   // Weekdays busy, weekends quiet.
   const daily = days.map((day) => {
     const weekday = new Date(day).getUTCDay();
     const base = weekday === 0 || weekday === 6 ? 2000 : 7500;
+
     return Math.round(base * (0.75 + random() * 0.5) * scale);
   });
+
   const minutes = daily.reduce((sum, value) => sum + value, 0);
+
   const rows = (CUTS[by] ?? []).map(({ key, share, perMinute }) => {
     const part = repo && by === "repository" ? (key === repo ? 1 : 0) : share;
+
     return {
       key,
       jobs: Math.round((minutes * part) / 4.5),
@@ -68,9 +74,12 @@ export function sampleBreakdown(
       }),
     };
   });
+
   const shown = rows.filter((row) => row.minutes > 0);
+
   const sum = (key: "jobs" | "minutes" | "cost" | "failures") =>
     shown.reduce((total, row) => total + row[key], 0);
+
   return {
     by,
     from,

@@ -54,7 +54,9 @@ async function read(source: PriceSource, fetcher: typeof fetch): Promise<FoundPr
     headers: { "user-agent": "RelayRunner price check (+https://relayrunner.dev)" },
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
   });
+
   if (!response.ok) throw new Error(`answered ${response.status}`);
+
   return source.parse(await response.text());
 }
 
@@ -78,10 +80,13 @@ function newFindings(
 ): Change[] {
   const { provider } = source;
   const today = dayOf(now);
+
   return prices.flatMap((price): Change[] => {
     if (!isRate(provider, price.rate)) return [];
     const current = book.usd(provider, price.rate, price.from ? dayMs(price.from) : now.getTime());
+
     if (current !== null && same(current, price.usd)) return [];
+
     const seen = earlier.some(
       (row) =>
         row.provider === provider &&
@@ -89,7 +94,9 @@ function newFindings(
         same(row.usd, price.usd) &&
         (!price.from || row.from === price.from),
     );
+
     if (seen) return [];
+
     const finding = {
       id: crypto.randomUUID(),
       provider,
@@ -100,6 +107,7 @@ function newFindings(
       foundAt: now,
       dismissedAt: null,
     };
+
     return [{ finding, current }];
   });
 }
@@ -111,8 +119,10 @@ function newFindings(
  */
 function autoApplies({ finding, current }: Change, today: string): boolean {
   if (finding.from < today) return false;
+
   if (current === null) return true;
   const step = finding.usd / current;
+
   return step <= MAX_STEP && step >= 1 / MAX_STEP;
 }
 
@@ -124,7 +134,9 @@ function priceSources(files: { id: string; priceUrl?: string }[]): PriceSource[]
   const fromFiles = files.flatMap(({ id, priceUrl }) =>
     priceUrl ? [priceFileSource(id, priceUrl)] : [],
   );
+
   const withFile = new Set(fromFiles.map((source) => source.provider));
+
   return [...fromFiles, ...PRICE_SOURCES.filter((source) => !withFile.has(source.provider))];
 }
 
@@ -139,6 +151,7 @@ export async function checkPrices(
   only?: string,
 ): Promise<PriceCheckResult[]> {
   const db = createDb(env.DB);
+
   const [book, earlier, lastChecks, catalog] = await Promise.all([
     readPriceBook(db),
     db
@@ -151,6 +164,7 @@ export async function checkPrices(
       .where(only ? eq(schema.priceCheck.provider, only) : undefined),
     loadCatalog(db),
   ]);
+
   const today = dayOf(now);
 
   const results = await Promise.all(
@@ -158,13 +172,16 @@ export async function checkPrices(
       .filter((source) => !only || source.provider === only)
       .map(async (source): Promise<PriceCheckResult> => {
         const { provider } = source;
+
         try {
           const prices = await read(source, fetcher);
           const result: PriceCheckResult = { provider, error: null, found: [], applied: [] };
+
           for (const change of newFindings(source, prices, book, earlier, now)) {
             const auto = source.fromProvider && autoApplies(change, today);
             (auto ? result.applied : result.found).push(change.finding);
           }
+
           return result;
         } catch (error) {
           return { provider, error: errorMessage(error), found: [], applied: [] };
@@ -176,6 +193,7 @@ export async function checkPrices(
   if (!results.length) return [];
   const found = results.flatMap((result) => result.found);
   const applied = results.flatMap((result) => result.applied);
+
   const [first, ...rest] = [
     ...results.map(({ provider, error }) =>
       db
@@ -202,7 +220,9 @@ export async function checkPrices(
         }),
     ),
   ];
+
   await db.batch([first!, ...rest]);
+
   if (applied.length) forgetPriceBook();
 
   // A page that stops reading is news once; it shows on the admin page until it reads again.
@@ -211,16 +231,19 @@ export async function checkPrices(
       result.error !== null &&
       !lastChecks.some((check) => check.provider === result.provider && check.error),
   );
+
   log.info("provider.price_check", "price check", {
     found: found.length,
     applied: applied.map(({ provider, rate, usd, from }) => ({ provider, rate, usd, from })),
     failed: results.filter((r) => r.error).map(({ provider, error }) => ({ provider, error })),
   });
+
   if (found.length || applied.length || failures.length) {
     await emailOperators(env, {
       template: "price-check",
       context: { changes: found, applied, failures },
     });
   }
+
   return results;
 }

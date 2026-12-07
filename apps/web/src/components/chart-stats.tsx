@@ -43,6 +43,7 @@ export function ChartStats({
     { label: "p90", value: stats.p90 },
     { label: "max", value: stats.max },
   ];
+
   return (
     <div className="flex flex-wrap items-baseline justify-between gap-x-5 gap-y-1 text-xs text-muted-foreground">
       <dl className="flex flex-wrap gap-x-5 gap-y-1">
@@ -87,5 +88,6 @@ export function HoverReport<Row extends { x: number }>({
     [median, p90, max, at, onHover],
   );
   useEffect(() => () => onHover(undefined), [onHover]);
+
   return null;
 }

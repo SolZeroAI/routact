@@ -27,9 +27,11 @@ export type Series<K extends string = string> = {
   color: string;
   swatch?: string;
 };
+
 export type StackedBucket = { start: number; values: Record<string, number> };
 
 const HOUR_LABEL: Intl.DateTimeFormatOptions = { hour: "numeric" };
+
 // How many hours apart hourly bars' labels may be.
 const HOUR_STEPS = [1, 2, 3, 6, 12, 24];
 
@@ -49,6 +51,7 @@ export const SERIES_COLORS = [
   "var(--job-deploy)",
   "var(--job-other)",
 ];
+
 export const seriesColor = (index: number) => SERIES_COLORS[index] ?? "var(--job-none)";
 
 export function Swatch({ color, className }: { color: string; className?: string }) {
@@ -85,7 +88,9 @@ export function Legend({
             {s.label}
           </>
         );
+
         const picked = only === s.key;
+
         return onPick ? (
           <button
             key={s.key}
@@ -118,6 +123,7 @@ export function Legend({
 export function useSeriesPick<S extends { key: string }>(series: S[]) {
   const [only, setOnly] = useState<string | null>(null);
   const picked = only !== null && series.some((s) => s.key === only) ? only : null;
+
   return {
     shown: picked === null ? series : series.filter((s) => s.key === picked),
     legend: {
@@ -159,15 +165,19 @@ export function StackedBars({
   // or 12 hours from midnight, so they land on round hours; day and week bars' counted back from the last.
   const labelEvery = Math.max(1, Math.ceil(buckets.length / 14));
   const labelHours = HOUR_STEPS.find((hours) => hours >= labelEvery) ?? 24;
+
   const labelled = (bucket: StackedBucket, i: number) =>
     hourly
       ? zoneParts(bucket.start).hour % labelHours === 0
       : (buckets.length - 1 - i) % labelEvery === 0;
+
   const tick = (bucket: StackedBucket) => (hourly ? hourTick(bucket.start) : dayTick(bucket.start));
+
   const heading = (bucket: StackedBucket) =>
     hourly
       ? `${zoneFormat(DAY_LABEL).format(bucket.start)}, ${zoneFormat(HOUR_LABEL).format(bucket.start)} – ${zoneFormat(HOUR_LABEL).format(bucket.start + bucketMs)}`
       : dayHeading(bucket.start, bucketMs);
+
   const data = buckets.map((bucket, i) => ({ ...bucket, i }));
 
   // A segment with a 2px gap below it when something sits under it, and rounded corners when it's
@@ -176,10 +186,12 @@ export function StackedBars({
     (index: number) =>
     ({ x, y, width, height, index: at }: BarShapeProps) => {
       const values = valuesOf(buckets[at]!);
+
       if (!values[index]) return <g />;
       const gap = values.slice(0, index).some(Boolean) ? 2 : 0;
       const top = !values.slice(index + 1).some(Boolean);
       const d = topRounded(x, y + height - gap, width, Math.max(height - gap, 1), top ? 2 : 0);
+
       return <path d={d} fill={series[index]!.color} />;
     };
 
@@ -193,6 +205,7 @@ export function StackedBars({
         style={{ overflow: "visible", cursor: select ? "pointer" : undefined }}
         onClick={(state) => {
           const bucket = buckets[Number(state.activeTooltipIndex)];
+
           if (bucket) select?.(bucket)?.go();
         }}
       >
@@ -209,14 +222,18 @@ export function StackedBars({
           isAnimationActive={false}
           content={({ active, payload }) => {
             const bucket = payload?.[0]?.payload as (typeof data)[number] | undefined;
+
             if (!active || !bucket) return null;
             const drill = select?.(bucket);
+
             return (
               <div className={TIP_CARD}>
                 <TipHead title={heading(bucket)} aside={totalText?.(totals[bucket.i] ?? 0)} />
                 {series.toReversed().map((s) => {
                   const value = bucket.values[s.key] ?? 0;
+
                   if (!value) return null;
+
                   return (
                     <TipRow
                       key={s.key}

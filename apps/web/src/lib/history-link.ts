@@ -21,6 +21,7 @@ export function useHistoryDrill(bucketMs: number, repo?: string) {
   const earliest = customRangeStart(RAW_RETENTION_DAYS);
   const hint = `Click to see the runs ${bucketMs > DAY_MS ? "that week" : "that day"} in History.`;
   const search = { repo: unlessDefault(repo, "all") };
+
   return ({ start }: StackedBucket) =>
     startOfDay(start) < earliest
       ? null

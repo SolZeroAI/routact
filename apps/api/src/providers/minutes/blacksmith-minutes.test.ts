@@ -5,6 +5,7 @@ import type { Env } from "../../env.ts";
 import * as testing from "../../testing.ts";
 
 let env: Env;
+
 beforeAll(async () => {
   env = await testing.createTestEnv();
 });
@@ -14,12 +15,14 @@ const hour = 3_600_000;
 
 async function workspace() {
   const { cookie } = await testing.signIn(env);
+
   const { workspace } = await testing.createWorkspace(
     env,
     cookie,
     "Acme",
     `acme-${crypto.randomUUID().slice(0, 8)}`,
   );
+
   return workspace.id;
 }
 
@@ -132,6 +135,7 @@ describe("blacksmithDirectMinutes", () => {
     await db
       .insert(schema.providerDailyUsage)
       .values({ workspaceId: id, ...day("2026-11-10T00:00:00Z", 1000) });
+
     const job = (jobId: string, runId: string | null, minutes: number, jobName = "test") => ({
       workspaceId: id,
       provider: "blacksmith",
@@ -143,6 +147,7 @@ describe("blacksmithDirectMinutes", () => {
       billableSeconds: minutes * 60,
       syncedAt: new Date(now),
     });
+
     await db.insert(schema.providerJobUsage).values([
       // Routed: its run has a pick that answered Blacksmith.
       job("1", "100", 400),
@@ -152,6 +157,7 @@ describe("blacksmithDirectMinutes", () => {
       // No run to check, so it's left out.
       job("4", null, 50),
     ]);
+
     const decision = (runId: number, step: string) => ({
       workspaceId: id,
       repositoryId: 1,
@@ -166,6 +172,7 @@ describe("blacksmithDirectMinutes", () => {
       github: [],
       createdAt: new Date(now - 3 * hour),
     });
+
     await db
       .insert(schema.routeDecision)
       .values([decision(100, "blacksmith"), decision(300, "github")]);
@@ -184,12 +191,14 @@ describe("blacksmithDirectMinutes", () => {
 describe("GET /providers/blacksmith/minutes", () => {
   test("any member reads the workspace's count", async () => {
     const { cookie } = await testing.signIn(env);
+
     const { cookie: active } = await testing.createWorkspace(
       env,
       cookie,
       "Acme",
       `acme-${crypto.randomUUID().slice(0, 8)}`,
     );
+
     const response = await testing.call(env, "/providers/blacksmith/minutes", active);
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({
@@ -203,12 +212,14 @@ describe("GET /providers/blacksmith/minutes", () => {
 describe("GET /providers/spend", () => {
   test("a workspace with no priced jobs this month has spent nothing", async () => {
     const { cookie } = await testing.signIn(env);
+
     const { cookie: active } = await testing.createWorkspace(
       env,
       cookie,
       "Acme",
       `acme-${crypto.randomUUID().slice(0, 8)}`,
     );
+
     const response = await testing.call(env, "/providers/spend", active);
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ spend: {} });

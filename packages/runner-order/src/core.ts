@@ -21,6 +21,7 @@ export type { MinutesLimit, RetrySettings, RunnerOrder, RunnerStep, SpendLimit }
 
 /** Every provider a step can name, in the order the dashboard offers them. */
 export const RUNNER_KEYS = ["machine", "github", ...HOSTED_PROVIDER_IDS] as const;
+
 export type RunnerKey = (typeof RUNNER_KEYS)[number];
 
 /** A record with an entry for every provider. */
@@ -59,6 +60,7 @@ export const hasSpendLimit = (key: RunnerKey) =>
  * to count), and Checklane's (counted from the jobs RelayRunner sees, with nothing to connect).
  */
 export const MINUTES_LIMIT_PROVIDERS = ["github", "blacksmith", "groundbox", "checklane"] as const;
+
 export type MinutesLimitProvider = (typeof MINUTES_LIMIT_PROVIDERS)[number];
 
 /** Whether a provider's step can take a minutes limit. */
@@ -67,6 +69,7 @@ export const hasMinutesLimit = (key: RunnerKey): key is MinutesLimitProvider =>
 
 /** The hosted providers whose monthly free minutes a connection counts, for their steps' limits. */
 export const FREE_MINUTES_PROVIDERS = ["blacksmith", "groundbox", "checklane"] as const;
+
 export type FreeMinutesProvider = (typeof FREE_MINUTES_PROVIDERS)[number];
 
 export const isFreeMinutesProvider = (key: string): key is FreeMinutesProvider =>
@@ -100,6 +103,7 @@ export const RUNNER_LABELS = byRunnerKey((key) =>
  * jobs. Every other machine, including runners added from GitHub, is shared.
  */
 export const MACHINE_RUNNERS = ["personal", "shared"] as const;
+
 export type MachineRunners = (typeof MACHINE_RUNNERS)[number];
 
 /** How the Router page names a Self-hosted step: by the runners it takes, when it's narrowed. */
@@ -137,15 +141,19 @@ export const machineStepLabel = (step: RunnerStep) =>
  */
 export function orderMachineRunners(order: RunnerOrder): MachineRunners | undefined {
   const kinds = new Set(order.steps.filter((step) => !step.skipped).flatMap(stepMachineRunners));
+
   return kinds.size === 1 ? [...kinds][0] : undefined;
 }
 
 /** A step's cap, without its quota: "When available", "While under 80%", "While under $100/mo", "No cap". */
 export function ruleText(step: RunnerStep) {
   if (step.key === "machine") return "When available";
+
   if ("limit" in step && step.limit) return `While under ${step.limit.percent}%`;
+
   if ("spendLimit" in step && step.spendLimit)
     return `While under $${step.spendLimit.usd.toLocaleString("en-US")}/mo`;
+
   return "No cap";
 }
 
@@ -153,10 +161,12 @@ export function ruleText(step: RunnerStep) {
 export function stepText(step: RunnerStep) {
   const label = machineStepLabel(step);
   const limited = ("limit" in step && step.limit) || ("spendLimit" in step && step.spendLimit);
+
   const notes = [
     ...(limited ? [ruleText(step).toLowerCase()] : []),
     ...(step.skipped ? ["turned off"] : []),
   ];
+
   return notes.length ? `${label} (${notes.join(", ")})` : label;
 }
 
@@ -191,6 +201,7 @@ export const personalAccountText = (key: RunnerKey) =>
  * last.
  */
 export const RETRY_RUNNERS = ["any", "same", "other"] as const;
+
 export type RetryRunner = (typeof RETRY_RUNNERS)[number];
 
 export const DEFAULT_RETRY_SETTINGS: RetrySettings = { enabled: false, runner: "any", max: 1 };
@@ -240,12 +251,14 @@ const ARCH_LABELS: Record<ShapeArch, string> = { x64: "X64", arm64: "ARM64" };
  */
 export function shapeMachineLabels(shape: RelayShape, defaultOs: boolean): string[] {
   const os = shape.os ?? (defaultOs ? "linux" : undefined);
+
   return [...(os ? [OS_LABELS[os]] : []), ...(shape.arch ? [ARCH_LABELS[shape.arch]] : [])];
 }
 
 // Labels with `more` added, leaving out any already there (GitHub ignores case).
 function withLabels(labels: string[], more: string[]) {
   const have = new Set(labels.map((label) => label.toLowerCase()));
+
   return [...labels, ...more.filter((label) => !have.has(label.toLowerCase()))];
 }
 
@@ -264,16 +277,20 @@ export function resolveAutoInputs(
 ): RelayInputs {
   const shaped = hasShape(shape);
   const all = shaped || noInputs(inputs);
+
   return byRunnerKey((key) => {
     const given = inputs[key];
     const auto = isAutoInput(given) || (all && given.length === 0);
+
     if (key === "machine") {
       if (!auto)
         return shaped && given.length > 0
           ? withLabels(given, shapeMachineLabels(shape, false))
           : given;
+
       return ["self-hosted", ...(shaped ? shapeMachineLabels(shape, true) : [])];
     }
+
     return auto ? [label(key) ?? AUTO] : given;
   });
 }
@@ -286,13 +303,17 @@ export function resolveAutoInputs(
  */
 export function preferFirst(order: RunnerOrder, first: RunnerKey | null | undefined): RunnerOrder {
   const at = first ? order.steps.findIndex((step) => step.key === first && !step.skipped) : -1;
+
   if (at <= 0) return order;
+
   return { ...order, steps: [order.steps[at]!, ...order.steps.toSpliced(at, 1)] };
 }
 
 /** Why an `auto` provider skipped a job: "GitHub-hosted has no runner with 8 vCPU or more". */
 export function noSizeText(key: RunnerKey, vcpus: number | undefined, platform?: ShapePlatform) {
   const runner = platform ? `${SHAPE_PLATFORM_NAMES[platform]} runner` : "runner";
+
   if (vcpus) return `${RUNNER_LABELS[key]} has no ${runner} with ${vcpus} vCPU or more`;
+
   return `${RUNNER_LABELS[key]} has no ${runner}${platform ? "" : " that size"}`;
 }

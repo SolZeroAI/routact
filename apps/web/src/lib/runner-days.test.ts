@@ -11,6 +11,7 @@ describe("onlineSpans", () => {
       { at: 20, online: false },
       { at: 30, online: true },
     ];
+
     // Online before its first event (a disconnect), and still online now.
     expect(onlineSpans(events, { ...offline, online: true }, 0, 50)).toEqual([
       [0, 5],

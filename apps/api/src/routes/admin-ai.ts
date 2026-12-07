@@ -30,6 +30,7 @@ const GlobalBody = z.object({
   workspaceDailyTokens: tokens,
   dailyTokens: tokens,
 });
+
 const WorkspaceBody = z.object({
   enabled: z.boolean(),
   // Null allows every feature that's on globally.
@@ -37,6 +38,7 @@ const WorkspaceBody = z.object({
   // Null uses the global per-workspace budget.
   dailyTokens: tokens.nullable(),
 });
+
 const TestBody = z.object({
   workspaceId: z.string().min(1),
   text: z.string().trim().min(1).max(500),
@@ -58,6 +60,7 @@ export const adminAiRoutes = new Hono<AppEnv>()
     const db = createDb(c.env.DB);
     const usage = schema.aiUsageDay;
     const today = utcDay(Date.now());
+
     const [settings, workspaces, rows] = await Promise.all([
       readAiSettings(db),
       db
@@ -89,7 +92,9 @@ export const adminAiRoutes = new Hono<AppEnv>()
         .where(gte(usage.day, new Date(today - (USAGE_DAYS - 1) * DAY_MS)))
         .groupBy(usage.workspaceId),
     ]);
+
     const usageOf = new Map(rows.map(({ workspaceId, ...row }) => [workspaceId, row]));
+
     return c.json({
       binding: Boolean(c.env.AI),
       gateway: c.env.AI_GATEWAY_ID,
@@ -107,20 +112,25 @@ export const adminAiRoutes = new Hono<AppEnv>()
   })
   .put("/", async (c) => {
     const parsed = GlobalBody.safeParse(await c.req.json().catch(() => null));
+
     if (!parsed.success) throw new AppError("INVALID_REQUEST");
     await saveAiSettings(createDb(c.env.DB), parsed.data, c.var.user!.id);
     audit(c, "ai settings changed", parsed.data);
+
     return c.json({ settings: parsed.data });
   })
   .put("/workspaces/:id", async (c) => {
     const parsed = WorkspaceBody.safeParse(await c.req.json().catch(() => null));
+
     if (!parsed.success) throw new AppError("INVALID_REQUEST");
     const workspaceId = c.req.param("id");
     const db = createDb(c.env.DB);
+
     const [workspace] = await db
       .select({ id: schema.workspace.id })
       .from(schema.workspace)
       .where(eq(schema.workspace.id, workspaceId));
+
     if (!workspace) throw new AppError("NOT_FOUND");
     const values = { ...parsed.data, updatedBy: c.var.user!.id, updatedAt: new Date() };
     await db
@@ -129,13 +139,16 @@ export const adminAiRoutes = new Hono<AppEnv>()
       .onConflictDoUpdate({ target: schema.workspaceAiSetting.workspaceId, set: values });
     forgetAiSettings();
     audit(c, "workspace ai settings changed", { workspaceId, ...parsed.data });
+
     return c.json({ setting: parsed.data });
   })
   // Runs one question for a workspace through every check, the gateway and usage logging.
   .post("/test", async (c) => {
     const parsed = TestBody.safeParse(await c.req.json().catch(() => null));
+
     if (!parsed.success) throw new AppError("INVALID_REQUEST");
     const started = Date.now();
     const result = await classify(c.env, testCall, parsed.data.workspaceId, parsed.data.text);
+
     return c.json({ result, ms: Date.now() - started });
   });

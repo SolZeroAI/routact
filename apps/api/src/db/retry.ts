@@ -22,10 +22,12 @@ function withRetries(statement: D1PreparedStatement, sql: string): D1PreparedSta
   if (!/^\s*select\b/i.test(sql)) return statement;
   const bind = statement.bind.bind(statement);
   statement.bind = (...values) => withRetries(bind(...values), sql);
+
   for (const method of ["all", "raw", "first", "run"] as const) {
     const call = (statement[method] as (...args: unknown[]) => Promise<unknown>).bind(statement);
     (statement[method] as unknown) = (...args: unknown[]) => retry(() => call(...args), sql);
   }
+
   return statement;
 }
 
@@ -35,6 +37,7 @@ async function retry<T>(read: () => Promise<T>, sql: string): Promise<T> {
       return await read();
     } catch (error) {
       const delay = RETRY_DELAYS_MS[attempt];
+
       if (delay === undefined || !isRetryable(error)) throw error;
       // No error object here: a line with a stack would raise a Workers Issue for a read that
       // may still succeed.
@@ -67,5 +70,6 @@ export const isRetryable = (error: unknown) =>
 
 function causedBy(error: unknown, pattern: RegExp, depth = 0): boolean {
   if (!(error instanceof Error) || depth > 3) return false;
+
   return pattern.test(error.message) || causedBy(error.cause, pattern, depth + 1);
 }

@@ -52,6 +52,7 @@ type Search = {
 
 const validateSearch = (search: Record<string, unknown>): Search => {
   const repo = Number(search.repo);
+
   return {
     repo: Number.isSafeInteger(repo) && repo > 0 ? repo : 0,
     workflow: textParam(search.workflow),
@@ -62,7 +63,9 @@ const validateSearch = (search: Record<string, unknown>): Search => {
 
 function load(search: Search, range: TimeRange): Promise<WorkflowReport | null> {
   const ref = { repositoryId: search.repo, workflow: search.workflow ?? null };
+
   if (!ref.repositoryId) return Promise.resolve(null);
+
   // Not found: no runs of it in the range.
   return getWorkflowReport(range, ref).catch((error: { status?: number }) => {
     if (error.status === 404) return null;
@@ -78,6 +81,7 @@ export const Route = createFileRoute("/_authed/_workspace/performance_/workflow"
   loaderDeps: ({ search: { repo, workflow } }) => ({ repo, workflow }),
   loader: ({ location }) => {
     const search = validateSearch(location.search);
+
     return loadPage(workflowQuery(search, ranges.rangeOf(search)));
   },
   // A new range loads in the page, and the toggles change only the chart.
@@ -134,6 +138,7 @@ function Overview({ report }: { report: WorkflowReport }) {
   const search = Route.useSearch();
   const setSearch = useSetSearch<Search>();
   const metric = search.metric ?? "time";
+
   const runners: ChartRunner[] = useMemo(
     () =>
       report.runners.map((runner, index) => ({
@@ -143,6 +148,7 @@ function Overview({ report }: { report: WorkflowReport }) {
       })),
     [report],
   );
+
   const colors = new Map(runners.map((runner) => [runner.key, runner.color]));
   const lasts = useMemo(() => lastJobs(report), [report]);
   const slowest = lasts[0] ?? null;
@@ -272,6 +278,7 @@ function JobTables({
 }) {
   const spreads = useMemo(() => runnerSpreads(report), [report]);
   const totals = useMemo(() => jobTotals(report), [report]);
+
   // One time axis for every job and runner row, so their bars compare across jobs.
   const max =
     Math.max(
@@ -279,17 +286,22 @@ function JobTables({
       ...[...totals.values()].map((total) => total.range.hi),
       ...[...spreads.values()].flatMap((spread) => [...spread.jobs.values()].map((r) => r.hi)),
     ) * 1.05;
+
   const [open, setOpen] = useState(() => new Set(report.jobs.slice(0, 1)));
+
   const evaluations = useMemo(() => {
     const counts = new Map<string, number>();
+
     for (const run of report.runs)
       if (run.evaluation)
         for (const job of run.jobs) {
           const id = `${job.name}\u001f${job.environment}`;
           counts.set(id, (counts.get(id) ?? 0) + 1);
         }
+
     return counts;
   }, [report]);
+
   return (
     <div className="overflow-x-auto rounded-xl border bg-card">
       <table className="w-full text-sm tabular-nums">
@@ -329,7 +341,9 @@ function JobTables({
             onToggle={() =>
               setOpen((now) => {
                 const next = new Set(now);
+
                 if (!next.delete(name)) next.add(name);
+
                 return next;
               })
             }
@@ -345,9 +359,11 @@ type JobTotal = { range: Range; wait: number | null; usd: number | null; runs: n
 /** Each job across every runner: its spread, median wait, median cost and how many runs had it. */
 function jobTotals(report: Pick<WorkflowReport, "runs" | "jobs">) {
   const totals = new Map<string, JobTotal>();
+
   for (const name of report.jobs) {
     const jobs = report.runs.flatMap((run) => run.jobs.filter((job) => job.name === name));
     const range = rangeOf(jobs.map((job) => job.ms));
+
     if (!range) continue;
     totals.set(name, {
       range,
@@ -356,6 +372,7 @@ function jobTotals(report: Pick<WorkflowReport, "runs" | "jobs">) {
       runs: report.runs.filter((run) => run.jobs.some((job) => job.name === name)).length,
     });
   }
+
   return totals;
 }
 
@@ -388,9 +405,11 @@ function JobRows({
     .flatMap((runner) => {
       const stat = runner.jobs[name];
       const range = spreads.get(runner.key)?.jobs.get(name);
+
       return stat?.medianMs != null && range ? [{ runner, stat, range }] : [];
     })
     .sort((a, b) => a.range.mid - b.range.mid);
+
   if (rows.length === 0 || !total) return null;
   const base = rows.find((row) => row.runner.key === report.baseline)?.range.mid ?? null;
   // One scale for this job's rows, so their ranges line up against each other.
@@ -450,6 +469,7 @@ function JobRows({
           const evals = evaluations.get(`${name}\u001f${runner.key}`) ?? 0;
           const wait = spreads.get(runner.key)?.jobWaits.get(name) ?? null;
           const isBase = runner.key === report.baseline;
+
           return (
             <tr key={runner.key} className="border-t border-dashed bg-raised-2/30">
               <td className="py-2.5 pr-4 pl-10">
@@ -501,13 +521,16 @@ function JobRows({
 
 function Untried({ report }: { report: WorkflowReport }) {
   const [all, setAll] = useState(false);
+
   // Live providers only, the ones people know first.
   const untried = report.untried
     .map((id) => providerInfo(id))
     .filter((provider) => provider.status === "live")
     .sort((a, b) => Number(b.featured) - Number(a.featured));
+
   if (untried.length === 0) return null;
   const shown = all ? untried : untried.slice(0, UNTRIED_SHOWN);
+
   return (
     <div className="rounded-xl border bg-card">
       <div className="flex flex-wrap items-baseline justify-between gap-2 px-4 pt-3 pb-2">
@@ -550,12 +573,14 @@ function Untried({ report }: { report: WorkflowReport }) {
 
 /** Most of a runner's runs of a job (10th to 90th percentile) and their median, in ms. */
 type Range = { lo: number; mid: number; hi: number };
+
 /** A runner's spread of each job, and the median wait of each job for it. */
 type RunnerSpread = { jobs: Map<string, Range>; jobWaits: Map<string, number> };
 
 function rangeOf(values: number[]): Range | null {
   if (values.length === 0) return null;
   const sorted = values.toSorted((a, b) => a - b);
+
   return {
     lo: interpolate(sorted, 0.1),
     mid: interpolate(sorted, 0.5),
@@ -566,20 +591,27 @@ function rangeOf(values: number[]): Range | null {
 /** Each runner's spread of each job's successful runs there, wherever the rest of the run went. */
 function runnerSpreads(report: Pick<WorkflowReport, "runners" | "runs" | "jobs">) {
   const spreads = new Map<string, RunnerSpread>();
+
   for (const runner of report.runners) {
     const jobs = new Map<string, Range>();
     const jobWaits = new Map<string, number>();
+
     for (const name of report.jobs) {
       const ran = report.runs.flatMap((run) =>
         run.jobs.filter((job) => job.name === name && job.environment === runner.key),
       );
+
       const range = rangeOf(ran.map((job) => job.ms));
+
       if (range) jobs.set(name, range);
       const wait = rangeOf(ran.flatMap((job) => (job.waitMs === null ? [] : [job.waitMs])));
+
       if (wait) jobWaits.set(name, wait.mid);
     }
+
     spreads.set(runner.key, { jobs, jobWaits });
   }
+
   return spreads;
 }
 
@@ -601,6 +633,7 @@ function RangeBar({
   className?: string;
 }) {
   const at = (ms: number) => `${Math.min(ms / max, 1) * 100}%`;
+
   return (
     <span
       className={cn("relative flex h-4 items-center", className)}
@@ -634,7 +667,9 @@ function RangeBar({
 /** "4 vCPU": what tells two runners of one provider apart. A machine's name says enough. */
 function runnerSpecText(runner: WorkflowRunner) {
   if (providerOf(runner) === "machine") return null;
+
   if (runner.size) return `${runner.size.vcpus} vCPU`;
+
   // A cloud runner named by its provider: its label says which one.
   return runnerTitle(runner) === runner.label ? null : runner.label;
 }

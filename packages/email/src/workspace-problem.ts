@@ -50,7 +50,9 @@ export const UNREAD_REASONS = [
   "missing_permission",
   "enterprise_permission",
 ] as const;
+
 export type UnreadReason = (typeof UNREAD_REASONS)[number];
+
 export const isUnreadReason = (reason: string | null | undefined): reason is UnreadReason =>
   (UNREAD_REASONS as readonly (string | null | undefined)[]).includes(reason);
 
@@ -86,8 +88,10 @@ export type WorkspaceProblemEmailInput = {
 export function renderWorkspaceProblemEmail(input: WorkspaceProblemEmailInput): RenderedEmail {
   const items = input.problems.map((problem) => copy({ ...input, ...problem }));
   const [first] = items;
+
   if (!first) throw new Error("no problems to tell");
   const linkStyle = 'style="color:inherit;text-decoration:underline;"';
+
   const listed =
     items.length === 1
       ? {
@@ -109,8 +113,10 @@ export function renderWorkspaceProblemEmail(input: WorkspaceProblemEmailInput): 
           text: items.flatMap((item) => [item.title, item.body, `${item.label}: ${item.url}`, ""]),
           cta: { url: page(input, "/runners"), label: "Open RelayRunner →" },
         };
+
   const settings = input.settingsUrl ?? `${input.dashboardUrl}/settings/notifications`;
   const unsubscribe = input.unsubscribeUrl;
+
   const email = renderEmailCard({
     ...listed,
     subject: `${input.reminder ? "Reminder: " : ""}${listed.title} (${input.workspace})`,
@@ -125,6 +131,7 @@ export function renderWorkspaceProblemEmail(input: WorkspaceProblemEmailInput): 
         : ""
     }<a href="${escapeHtml(settings)}" ${linkStyle}>Email settings</a>`,
   });
+
   return withUnsubscribe(email, unsubscribe);
 }
 
@@ -133,6 +140,7 @@ function page(input: { dashboardUrl: string; slug?: string }, path: string, quer
   const params = [query, input.slug ? `workspace=${encodeURIComponent(input.slug)}` : ""]
     .filter(Boolean)
     .join("&");
+
   return `${input.dashboardUrl}${path}${params ? `?${params}` : ""}`;
 }
 
@@ -146,8 +154,10 @@ const runnerLink = (input: { dashboardUrl: string; slug?: string; machineId: str
 function sinceText(since: Date, now = new Date()) {
   const minutes = Math.max(1, Math.round((now.getTime() - since.getTime()) / 60_000));
   const unit = (count: number, name: string) => `${count} ${name}${count === 1 ? "" : "s"}`;
+
   if (minutes < 120) return unit(minutes, "minute");
   const hours = Math.round(minutes / 60);
+
   return hours < 48 ? unit(hours, "hour") : unit(Math.round(hours / 24), "day");
 }
 
@@ -206,15 +216,18 @@ function copy(ctx: WorkspaceProblem & { workspace: string; dashboardUrl: string;
               failing: `${ctx.machine}'s last ${ctx.failures} jobs failed before they got going, in GitHub's "Set up job" step.`,
               fix: "Check the runner on that machine",
             };
+
       const next = ctx.skipping
         ? "RelayRunner is sending its jobs to the next runner in your order until one gets past setup there."
         : "Skipping runners that aren't working is turned off, so jobs keep going to it.";
+
       return {
         title,
         body: `${failing} ${next} ${fix}, then press Try again now on the Runners page.`,
         ...runnerLink(ctx),
       };
     }
+
     case "runner-offline":
       return {
         title: `${ctx.machine} is offline`,

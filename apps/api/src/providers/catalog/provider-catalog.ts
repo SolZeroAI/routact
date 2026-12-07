@@ -19,6 +19,7 @@ let ids = new Set(latest.map((p) => p.id));
 function remember(catalog: CatalogProvider[]) {
   latest = catalog;
   ids = new Set(catalog.map((p) => p.id));
+
   return catalog;
 }
 
@@ -30,6 +31,7 @@ const toRow = (row: typeof schema.provider.$inferSelect): ProviderRow => ({
 /** Every provider, read from D1 now. */
 export async function readCatalog(db: Db): Promise<CatalogProvider[]> {
   const rows = await db.select().from(schema.provider);
+
   return remember(providerCatalog(rows.map(toRow)));
 }
 

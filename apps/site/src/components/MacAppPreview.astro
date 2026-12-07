@@ -9,9 +9,11 @@
 interface Props {
   menuOnly?: boolean;
 }
+
 const { menuOnly = false } = Astro.props;
 
 type Outcome = "ok" | "failed";
+
 const jobs: { name: string; workflow: string; repo: string; waited: string; ran: string; finished: string; outcome: Outcome }[] = [
   { name: "test", workflow: "CI", repo: "acme/web", waited: "2s", ran: "4m 12s", finished: "2:41 PM", outcome: "ok" },
   { name: "build", workflow: "CI", repo: "acme/web", waited: "1s", ran: "2m 48s", finished: "2:37 PM", outcome: "ok" },
@@ -20,13 +22,16 @@ const jobs: { name: string; workflow: string; repo: string; waited: string; ran:
   { name: "test", workflow: "CI", repo: "acme/api", waited: "4s", ran: "3m 51s", finished: "2:14 PM", outcome: "ok" },
   { name: "deploy", workflow: "Release", repo: "acme/api", waited: "1s", ran: "1m 20s", finished: "1:58 PM", outcome: "ok" },
 ];
+
 const selected = 1;
+
 const steps: { name: string; start: number; width: number; time: string }[] = [
   { name: "Set up job", start: 0, width: 6, time: "3s" },
   { name: "Install dependencies", start: 6, width: 30, time: "52s" },
   { name: "Build", start: 36, width: 60, time: "1m 49s" },
   { name: "Complete job", start: 96, width: 4, time: "4s" },
 ];
+
 const menuItems: { label: string; key?: string }[] = [
   { label: "Jobs…", key: "⌘J" },
   { label: "Open Dashboard" },

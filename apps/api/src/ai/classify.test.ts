@@ -138,6 +138,7 @@ describe("classify", () => {
     await enable();
     const first = await classify(env, jobType, workspaceId, { name: "lint", id: 1 }, NOW);
     expect(first).toEqual({ ok: true, answers, cached: false });
+
     if (first.ok) expect(first.answers.kind.choice).toBe("lint");
     expect(run).toHaveBeenCalledWith(
       "@cf/cloudflare/clef-flash",

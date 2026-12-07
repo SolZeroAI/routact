@@ -76,6 +76,7 @@ export const machineRoutes = new Hono<AppEnv>()
       c.var.user!.id,
       c.req.param("id"),
     );
+
     return pauseResponse(
       c.env,
       c.var.db,
@@ -94,14 +95,18 @@ export const machineRoutes = new Hono<AppEnv>()
       c.var.user!.id,
       c.req.param("id"),
     );
+
     await c.env.ROUTER.getByName(c.var.workspace.id).clearMachineHealth(machine.id);
+
     return c.json({ cleared: true });
   })
   // Whose jobs the machine takes (#242), in every workspace it's in. Only its owner, the person who
   // enrolled it, may change it: it's their computer.
   .put("/:id/sharing", requireUser, requireWorkspace, async (c) => {
     const body = SharingBody.safeParse(await c.req.json().catch(() => null));
+
     if (!body.success) throw new AppError("INVALID_REQUEST");
+
     const [machine] = await c.var.db
       .select({ id: schema.machine.id, userId: schema.machine.userId })
       .from(schema.machine)
@@ -113,15 +118,20 @@ export const machineRoutes = new Hono<AppEnv>()
         ),
       )
       .limit(1);
+
     if (!machine) throw new AppError("NOT_FOUND");
+
     if (machine.userId !== c.var.user!.id) throw new AppError("MACHINE_NOT_OWNED");
+
     const result = await setMachineSharing(
       c.var.db,
       machine.id,
       body.data.sharing,
       await changeActor(c),
     );
+
     if (!result) throw new AppError("NOT_FOUND");
+
     return c.json({
       machine: {
         ...presentMachine(result.machine, await pausedByName(c.var.db, result.machine)),
@@ -135,6 +145,7 @@ export const machineRoutes = new Hono<AppEnv>()
   .get("/mine", requireUser, async (c) => {
     if (c.var.agent) throw new AppError("NOT_FOUND");
     const db = createDb(c.env.DB);
+
     const rows = await db
       .select()
       .from(schema.machine)
@@ -147,10 +158,12 @@ export const machineRoutes = new Hono<AppEnv>()
         ),
       )
       .orderBy(asc(schema.machine.name));
+
     const [statuses, releases] = await Promise.all([
       Promise.all(rows.map((machine) => c.env.MACHINE_LINK.getByName(machine.id).status())),
       loadRunnerReleases(c.var.db),
     ]);
+
     return c.json({
       machines: rows.map((machine, i) => ({
         ...presentMachine(machine),
@@ -163,6 +176,7 @@ export const machineRoutes = new Hono<AppEnv>()
     // Read alongside everything below; nothing here depends on it.
     const loadingReleases = loadRunnerReleases(c.var.db);
     const creator = alias(schema.user, "owner");
+
     const rows = await c.var.db
       .select({
         machine: schema.machine,
@@ -192,6 +206,7 @@ export const machineRoutes = new Hono<AppEnv>()
         ),
       )
       .orderBy(asc(schema.machine.name));
+
     // Runners added from GitHub: the runner list of each org (or repo, for a repo runner) for their
     // live status, cached for a short while in the workspace's Router so the page's refreshes
     // don't each ask GitHub. Their group access is read on demand (GET /:id/access) when a card's
@@ -200,41 +215,52 @@ export const machineRoutes = new Hono<AppEnv>()
     // runners come back with github.unreachable.
     // Each row's runner list key, and the distinct lists to read.
     const reads = new Map<string, { installationId: number; scope: RunnerScope }>();
+
     const keys = rows.map(({ machine, org, repo }) => {
       const scope =
         !c.var.agent && machine.source === "github" && machine.installationId && org
           ? addedRunnerScope(machine, org, repo)
           : null;
+
       if (!scope) return null;
       const key = runnerListKey(machine.installationId!, scope);
       reads.set(key, { installationId: machine.installationId!, scope });
+
       return key;
     });
+
     const router = reads.size > 0 ? c.env.ROUTER.getByName(c.var.workspace.id) : null;
+
     // Machines the Router skips for failing jobs in setup (src/routing/machine-health.ts). Agents
     // stay off the Router, as above. The page still loads without them.
     const loadingHealth = (async (): Promise<Record<string, UnhealthyMachine>> => {
       if (c.var.agent || rows.length === 0) return {};
+
       try {
         return await c.env.ROUTER.getByName(c.var.workspace.id).unhealthyMachines();
       } catch {
         return {};
       }
     })();
+
     const github = new Map(
       await Promise.all(
         [...reads].map(async ([key, { installationId, scope }]) => {
           const read = await router!.githubRunners(installationId, scope).catch(() => null);
+
           return [key, read] as const;
         }),
       ),
     );
+
     const readOf = (i: number) => (keys[i] ? github.get(keys[i]) : null);
+
     // Live status from each connected machine's MachineLink. Fine for a handful per workspace.
     const statuses = await Promise.all(
       rows.map(async ({ machine }, i) => {
         if (machine.source !== "github") return c.env.MACHINE_LINK.getByName(machine.id).status();
         const runner = readOf(i)?.runners.find((r) => r.id === machine.githubRunnerId);
+
         // One runner runs one job.
         return runner
           ? {
@@ -247,6 +273,7 @@ export const machineRoutes = new Hono<AppEnv>()
           : OFFLINE;
       }),
     );
+
     // The jobs each busy machine is running, for its card. Someone else's machine shows only this
     // workspace's jobs: the rest belong to other GitHub accounts its owner is in, and the card
     // just reads "Running a job". The owner sees all of theirs.
@@ -266,15 +293,19 @@ export const machineRoutes = new Hono<AppEnv>()
           : [],
       ),
     );
+
     // The signed-in user's own machines that don't take jobs here (#365). Only they see theirs.
     // Agents read the workspace, not a user's machines, so they don't get these.
     const others = c.var.agent
       ? []
       : await otherMachines(c.var.db, c.var.user!.id, c.var.workspace.id);
+
     const otherStatuses = await Promise.all(
       others.map(({ machine }) => c.env.MACHINE_LINK.getByName(machine.id).status()),
     );
+
     const [releases, health] = await Promise.all([loadingReleases, loadingHealth]);
+
     return c.json({
       others: others.map(({ machine, workspaces }, i) => ({
         id: machine.id,
@@ -307,6 +338,7 @@ export const machineRoutes = new Hono<AppEnv>()
           // Set while the Router skips it because its jobs keep failing in setup.
           unhealthy: health[row.machine.id] ?? null,
         };
+
         if (row.machine.source !== "github")
           return {
             ...presented,
@@ -317,6 +349,7 @@ export const machineRoutes = new Hono<AppEnv>()
           };
         const read = readOf(i);
         const runner = read?.runners.find((r) => r.id === row.machine.githubRunnerId);
+
         return {
           ...presented,
           labels: runner ? matchLabels(runner.labels) : presented.labels,
@@ -352,6 +385,7 @@ export const machineRoutes = new Hono<AppEnv>()
     const lookup = c.req.query("repo")?.trim() || null;
     // `?fresh=true` (the dialog's Rescan, and a lookup by name) skips the cached repo scan.
     const fresh = lookup !== null || c.req.query("fresh") === "true";
+
     const installations = await c.var.db
       .select({
         id: schema.githubInstallation.id,
@@ -365,6 +399,7 @@ export const machineRoutes = new Hono<AppEnv>()
           isNull(schema.githubInstallation.suspendedAt),
         ),
       );
+
     const added = await c.var.db
       .select({
         id: schema.machine.id,
@@ -379,11 +414,14 @@ export const machineRoutes = new Hono<AppEnv>()
           isNull(schema.machine.revokedAt),
         ),
       );
+
     // Repo lists always come through the Router's short cache, whose isolate keeps the ETags.
     const router = c.env.ROUTER.getByName(c.var.workspace.id);
+
     const orgs = await Promise.all(
       installations.map(async (installation) => {
         const personal = installation.accountType === "User";
+
         try {
           // Read once (a query builder runs again on each `then`), alongside the org's runners.
           const repos = Promise.resolve(
@@ -395,6 +433,7 @@ export const machineRoutes = new Hono<AppEnv>()
                 : undefined,
             }),
           );
+
           const [org, onRepos, searched] = await Promise.all([
             personal || lookup
               ? { runners: [], access: new Map<number, GroupAccess>() }
@@ -406,11 +445,13 @@ export const machineRoutes = new Hono<AppEnv>()
                   })),
             repos.then(async (all) => {
               const repos = all.slice(0, MAX_RUNNER_REPOS);
+
               const lists = await router.githubRunnerLists(
                 installation.id,
                 repos.map((repo) => ({ kind: "repo", repo: repo.fullName }) as const),
                 { fresh },
               );
+
               // A repo GitHub won't list (no repository Administration there) is left out.
               return repos.flatMap(
                 (repo, i) => lists[i]?.map((runner) => ({ runner, repo })) ?? [],
@@ -418,7 +459,9 @@ export const machineRoutes = new Hono<AppEnv>()
             }),
             repos.then((all) => all.length),
           ]);
+
           const lastJobAt = await recentRunnerJobs(c.var.db, installation.id);
+
           const found = [
             ...org.runners.map((runner) => ({
               runner,
@@ -427,6 +470,7 @@ export const machineRoutes = new Hono<AppEnv>()
             })),
             ...onRepos.map(({ runner, repo }) => ({ runner, repo, access: undefined })),
           ];
+
           return {
             installationId: installation.id,
             org: installation.org,
@@ -454,6 +498,7 @@ export const machineRoutes = new Hono<AppEnv>()
             installationId: installation.id,
             error,
           });
+
           return {
             installationId: installation.id,
             org: installation.org,
@@ -463,6 +508,7 @@ export const machineRoutes = new Hono<AppEnv>()
         }
       }),
     );
+
     return c.json({ orgs });
   })
   // Adds runners to the workspace, from the org or from one repo (`repositoryId`): each gets
@@ -470,9 +516,11 @@ export const machineRoutes = new Hono<AppEnv>()
   // from then on. Nothing changes on the machine.
   .post("/github-runners", requireUser, requireWorkspace, requireManager, async (c) => {
     const parsed = AddRunnersBody.safeParse(await c.req.json().catch(() => null));
+
     if (!parsed.success) throw new AppError("INVALID_REQUEST");
     const { installationId, repositoryId, runnerIds } = parsed.data;
     const { db, workspace, user } = c.var;
+
     const [installation] = await db
       .select({
         org: schema.githubInstallation.accountLogin,
@@ -486,16 +534,22 @@ export const machineRoutes = new Hono<AppEnv>()
         ),
       )
       .limit(1);
+
     if (!installation) throw new AppError("NOT_FOUND");
     // A repo runner's repo must be one of the installation's private repos, and only an org has
     // org runners.
     const [repo] = repositoryId ? await privateRepos(db, installationId, { id: repositoryId }) : [];
+
     if (repositoryId && !repo) throw new AppError("NOT_FOUND");
+
     if (!repo && installation.accountType === "User") throw new AppError("NOT_FOUND");
+
     const scope: RunnerScope = repo
       ? { kind: "repo", repo: repo.fullName }
       : { kind: "org", org: installation.org };
+
     const { token, runners, access } = await readRunners(c.env, installationId, scope);
+
     const existing = await db
       .select({ githubRunnerId: schema.machine.githubRunnerId })
       .from(schema.machine)
@@ -506,22 +560,28 @@ export const machineRoutes = new Hono<AppEnv>()
           isNull(schema.machine.revokedAt),
         ),
       );
+
     const taken = new Set(existing.map((row) => row.githubRunnerId));
     const added = [];
     const skipped: { runnerId: number; reason: string }[] = [];
+
     for (const runnerId of new Set(runnerIds)) {
       const runner = runners.find((r) => r.id === runnerId);
+
       const reason = !runner
         ? "not_found"
         : taken.has(runnerId)
           ? "already_added"
           : cannotAdd(runner, access.get(runner.id));
+
       if (!runner || reason) {
         skipped.push({ runnerId, reason: reason ?? "not_found" });
         continue;
       }
+
       const routingLabel = newRoutingLabel();
       await addRunnerLabels(token, scope, runner.id, [routingLabel]);
+
       const [machine] = await db
         .insert(schema.machine)
         .values({
@@ -540,6 +600,7 @@ export const machineRoutes = new Hono<AppEnv>()
           sharing: "anyone",
         })
         .returning();
+
       // Jobs it already ran show under it from the start.
       await claimRunnerJobs(db, machine);
       await recordEvent(db, {
@@ -551,6 +612,7 @@ export const machineRoutes = new Hono<AppEnv>()
       });
       added.push(presentMachine(machine));
     }
+
     return c.json({ added, skipped });
   })
   // Which repos a runner added from GitHub may take jobs from, e.g. "Default group · all private
@@ -567,14 +629,19 @@ export const machineRoutes = new Hono<AppEnv>()
           isNull(schema.machine.revokedAt),
         ),
       );
+
     if (!machine) throw new AppError("NOT_FOUND");
     const scope = machine.source === "github" ? await addedMachineScope(c.var.db, machine) : null;
+
     if (!scope || !machine.installationId || !machine.githubRunnerId)
       return c.json({ access: null });
+
     // A repo runner takes only its repo's jobs; it has no runner group to read.
     if (scope.kind === "repo") return c.json({ access: describeRepoAccess(scope.repo) });
+
     try {
       const { access } = await readRunners(c.env, machine.installationId, scope);
+
       return c.json({ access: describeAccess(access.get(machine.githubRunnerId)) });
     } catch {
       // GitHub couldn't be asked; the menu just leaves the line out.
@@ -585,12 +652,15 @@ export const machineRoutes = new Hono<AppEnv>()
   // are skipped, as are ones already here. `added` is the ids that joined.
   .post("/workspace", requireUser, requireWorkspace, async (c) => {
     const parsed = AddToWorkspaceBody.safeParse(await c.req.json().catch(() => null));
+
     if (!parsed.success) throw new AppError("INVALID_REQUEST");
+
     const added = await addMachinesToWorkspace(c.var.db, {
       userId: c.var.user!.id,
       workspaceId: c.var.workspace.id,
       machineIds: [...new Set(parsed.data.machineIds)],
     });
+
     return c.json({ added });
   })
   // Takes one of the signed-in user's own machines out of this workspace. Only its owner may: it's
@@ -608,14 +678,18 @@ export const machineRoutes = new Hono<AppEnv>()
         ),
       )
       .limit(1);
+
     if (!machine) throw new AppError("NOT_FOUND");
+
     if (machine.userId !== c.var.user!.id) throw new AppError("MACHINE_NOT_OWNED");
     await removeMachineFromWorkspace(c.var.db, machine, c.var.workspace.id, c.var.user!.id);
+
     return c.json({ removed: machine.id });
   })
   .delete("/:id", requireUser, requireWorkspace, async (c) => {
     const machineId = c.req.param("id");
     const { role, user, workspace, db } = c.var;
+
     const [target] = await db
       .select({
         id: schema.machine.id,
@@ -631,13 +705,18 @@ export const machineRoutes = new Hono<AppEnv>()
         ),
       )
       .limit(1);
+
     if (!target) throw new AppError("NOT_FOUND");
+
     // A connected machine only by its owner; a runner added from GitHub, which belongs to the
     // org, by owners and admins (#318).
     if (!canControlMachine(role, user!.id, target)) throw new AppError("FORBIDDEN");
     const [machine] = await revokeMachines(c.env, db, eq(schema.machine.id, target.id), user!.id);
+
     if (!machine) throw new AppError("NOT_FOUND");
+
     if (machine.source === "github") await removeRoutingLabel(c.env, db, machine);
+
     return c.json({ machine: presentMachine(machine) });
   });
 
@@ -653,7 +732,9 @@ async function cachedRunners(
   org: string,
 ) {
   const list = await router.githubRunners(installationId, { kind: "org", org });
+
   if (!list) throw new AppError("GITHUB_UNAVAILABLE");
+
   return list.runners;
 }
 
@@ -703,6 +784,7 @@ const RECENT_JOB_DAYS = 14;
  */
 async function recentRunnerJobs(db: Db, installationId: number) {
   const t = schema.jobTiming;
+
   const rows = await db
     .select({ name: t.runnerName, repositoryId: t.repositoryId, at: max(t.completedAt) })
     .from(t)
@@ -714,13 +796,17 @@ async function recentRunnerJobs(db: Db, installationId: number) {
       ),
     )
     .groupBy(t.runnerName, t.repositoryId);
+
   return (name: string, repositoryId: number | null): Date | null => {
     let latest: Date | null = null;
+
     for (const row of rows) {
       if (row.name !== name || (repositoryId !== null && row.repositoryId !== repositoryId))
         continue;
+
       if (row.at && (!latest || row.at > latest)) latest = row.at;
     }
+
     return latest;
   };
 }
@@ -752,7 +838,10 @@ async function controllableMachine(
       ),
     )
     .limit(1);
+
   if (!machine) throw new AppError("NOT_FOUND");
+
   if (!canControlMachine(role, userId, machine)) throw new AppError("FORBIDDEN");
+
   return machine;
 }

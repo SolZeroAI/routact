@@ -15,6 +15,7 @@ export function loadProviderCatalog(): Promise<void> {
     .catch(() => {
       loading = undefined;
     });
+
   return loading;
 }
 

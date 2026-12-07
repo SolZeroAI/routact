@@ -62,6 +62,7 @@ import type { ExportColumn } from "@/lib/table-export";
 const RANGES: RangeOptions = {
   presets: ["24h", "7d", "14d", "30d", "90d", "week", "lastweek", "month", "lastmonth"],
 };
+
 const DEFAULT_RANGE: TimeRange = "month";
 
 // No check savings with filters on: optimized checks aren't workflow runs, so filters leave them out.
@@ -70,6 +71,7 @@ type UsageData = { report: UsageReport; checks: FreeCheckSavings | null };
 // The job report and what the free checks saved, over the same range.
 function load(range: TimeRange, filters: RunFilters): Promise<UsageData> {
   const checks = hasRunFilters(filters) ? null : getCheckSavings(range);
+
   return Promise.all([getUsage(range, filters), checks]).then(([report, checks]) => ({
     report,
     checks,
@@ -79,8 +81,10 @@ function load(range: TimeRange, filters: RunFilters): Promise<UsageData> {
 const ranges = rangeSearch(RANGES, DEFAULT_RANGE);
 
 type View = (typeof TABS)[number]["value"];
+
 type UsageSearch = RangeSearch &
   RunFilters & { view?: View; repo?: string; sort?: string; flow?: FlowMeasure; ran?: FlowRanOn };
+
 type Loaded =
   | { view: "overview"; usage: UsageData }
   | { view: "pull-requests"; pullRequests: InfiniteData<PullRequestReport, number> };
@@ -89,22 +93,27 @@ type Loaded =
 // to its default.
 function pullRequestRange(search: UsageSearch): TimeRange {
   const range = ranges.rangeOf(search);
+
   return PULL_REQUEST_RANGES.presets.includes(range as never) ? range : DEFAULT_RANGE;
 }
 
 const usageQuery = (range: TimeRange, filters: RunFilters) =>
   pageQuery(["usage", range, filters], () => load(range, filters));
+
 // The Pull requests view: one repo's, in the URL's order, read a page at a time.
 type PullRequestList = { repository: string; agent?: AgentFilter; sort: PullRequestSort };
+
 const pullRequestsQuery = (range: TimeRange, list: PullRequestList) =>
   pagedQuery(
     ["usage", "pull-requests", range, list],
     (offset) => getPullRequests(range, { ...list, offset }),
     (pages) => {
       const shown = pages.reduce((sum, page) => sum + page.pullRequests.length, 0);
+
       return shown < pages[0]!.summary.count ? shown : undefined;
     },
   );
+
 const listOf = (search: UsageSearch): PullRequestList => ({
   repository: search.repo ?? "all",
   agent: search.agent,
@@ -128,8 +137,10 @@ export const Route = createFileRoute("/_authed/_workspace/usage")({
     if (view === "pull-requests") {
       const search = location.search as UsageSearch;
       const range = pullRequestRange(search);
+
       return { view, pullRequests: await loadPages(pullRequestsQuery(range, listOf(search))) };
     }
+
     return {
       view,
       usage: await loadPage(
@@ -146,6 +157,7 @@ export const Route = createFileRoute("/_authed/_workspace/usage")({
 
 function UsagePage() {
   const loaded = Route.useLoaderData();
+
   return (
     <section>
       <PageHeader className="max-w-4xl" title="Usage">
@@ -171,11 +183,13 @@ function PullRequests({ loaded }: { loaded: InfiniteData<PullRequestReport, numb
   const setSearch = useSetSearch<UsageSearch>();
   const list = listOf(search);
   const { pages, more, loadingMore } = usePagedReport(pullRequestsQuery(range, list), loaded);
+
   // The first page's summary and repos, with every page's pull requests.
   const report = useMemo(
     () => ({ ...pages[0]!, pullRequests: pages.flatMap((page) => page.pullRequests) }),
     [pages],
   );
+
   return (
     <SectionBoundary>
       <PullRequestUsage
@@ -200,6 +214,7 @@ function Overview({ loaded }: { loaded: UsageData }) {
   const range = ranges.rangeOf(search);
   const filters = useMemo(() => parseRunFilters(search), [search]);
   const setSearch = useSetSearch<UsageSearch>();
+
   const {
     report: { report, checks },
   } = usePageReport(usageQuery(range, filters), loaded);
@@ -345,14 +360,19 @@ function Overview({ loaded }: { loaded: UsageData }) {
 // change from the range before. Hidden until the workspace has routed something.
 function Routed({ report, range }: { report: UsageReport; range: TimeRange }) {
   const { routed, totals } = report;
+
   if (routed.jobs === 0 && !routed.kept) return null;
   const share = (part: number, whole: number) => percent(whole ? part / whole : 0);
+
   const trend = (now: number, before: number | undefined) => {
     if (!before) return undefined;
     const change = Math.round(((now - before) / before) * 100);
+
     if (change === 0) return "No change";
+
     return `${change > 0 ? "Up" : "Down"} ${Math.abs(change)}%`;
   };
+
   return (
     <div className="grid gap-2">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -385,6 +405,7 @@ function Routed({ report, range }: { report: UsageReport; range: TimeRange }) {
 // runs. Each stands in for a workflow job that would have billed a minute.
 function FreeChecks({ savings }: { savings: FreeCheckSavings }) {
   const { runner } = savings;
+
   return (
     <div className="grid gap-3">
       <h2 className="font-semibold">Saved by optimized checks</h2>
@@ -461,6 +482,7 @@ const RUNNER_EXPORT_COLUMNS: ExportColumn<UsageRow>[] = [
   { header: "Rounding cost (USD)", value: (row) => row.roundingCost },
   { header: "Total (USD)", value: (row) => row.cost },
 ];
+
 const REPOSITORY_EXPORT_COLUMNS: ExportColumn<UsageReport["byRepository"][number]>[] = [
   { header: "Repo", value: (row) => row.repository },
   { header: "Public", value: (row) => row.private === false },

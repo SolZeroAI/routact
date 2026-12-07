@@ -3,6 +3,7 @@ import { docsEntries, toText } from "../lib/agent-docs";
 
 export const getStaticPaths = (async () => {
   const all = await docsEntries();
+
   return all.map((entry) => ({ params: { slug: entry.id }, props: { entry, all } }));
 }) satisfies GetStaticPaths;
 

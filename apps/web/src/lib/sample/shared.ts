@@ -3,8 +3,10 @@
 /** A repeatable random number source from `seed`: the same seed gives the same sample. */
 export function seededRandom(seed: number) {
   let x = seed;
+
   return () => {
     x = (x * 9301 + 49297) % 233280;
+
     return x / 233280;
   };
 }

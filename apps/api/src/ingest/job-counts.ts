@@ -12,7 +12,9 @@ const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
 
 const RESULTS = ["success", "failed", "cancelled"] as const;
+
 type Result = (typeof RESULTS)[number];
+
 type Counts = Record<Result, number>;
 
 /** GitHub's conclusions that count as failed, as History's isFailure (apps/web/src/lib/runs.ts). */
@@ -21,7 +23,9 @@ export const FAILED_CONCLUSIONS = ["failure", "timed_out"];
 /** Matches History's split: anything else that ended is cancelled. */
 function resultOf(conclusion: string | null): Result {
   if (conclusion === "success") return "success";
+
   if (conclusion && FAILED_CONCLUSIONS.includes(conclusion)) return "failed";
+
   return "cancelled";
 }
 
@@ -42,6 +46,7 @@ export function jobCountUpsert(
 ) {
   const hour = new Date(Math.floor(completedAt.getTime() / HOUR_MS) * HOUR_MS);
   const result = resultOf(conclusion);
+
   return db
     .insert(jobCount)
     .values({ installationId, hour, [result]: 1 })
@@ -63,6 +68,7 @@ export type JobCountReport = {
 
 const zero = (): Counts => ({ success: 0, failed: 0, cancelled: 0 });
 const jobs = (counts: Counts) => counts.success + counts.failed + counts.cancelled;
+
 const sums = {
   success: sql<number>`sum(${jobCount.success})`,
   failed: sql<number>`sum(${jobCount.failed})`,
@@ -80,10 +86,12 @@ export async function jobCountReport(
 ): Promise<JobCountReport> {
   const unit = days <= 1 ? HOUR_MS : DAY_MS;
   const since = new Date(Math.floor((now - days * DAY_MS) / unit) * unit);
+
   const kept = and(
     gte(jobCount.hour, since),
     exclude.length ? notInArray(jobCount.installationId, exclude) : undefined,
   );
+
   const [perHour, perInstallation] = await Promise.all([
     db
       .select({ hour: jobCount.hour, ...sums })
@@ -96,14 +104,18 @@ export async function jobCountReport(
       .where(kept)
       .groupBy(jobCount.installationId),
   ]);
+
   const totals = zero();
+
   const hours = perHour
     .map(({ hour, ...counts }) => {
       for (const result of RESULTS) totals[result] += counts[result];
+
       return { at: hour.getTime(), ...counts };
     })
     .filter((row) => jobs(row) > 0)
     .toSorted((a, b) => a.at - b.at);
+
   return {
     totals,
     hours,

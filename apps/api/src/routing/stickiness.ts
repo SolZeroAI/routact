@@ -37,13 +37,16 @@ export type { Stickiness, StickinessState };
 const WINDOW_DAYS = 31;
 
 export const TRIAL_IDLE_MS = 7 * 24 * 60 * 60 * 1000;
+
 /** Runs on up-to-date code without the relay that mark an adopted workflow as removed. */
 export const REMOVED_AFTER = 3;
+
 /**
  * A run this new may not have its pick recorded yet, so it isn't counted. Picks are written when
  * their job is queued, which is usually within seconds of the run.
  */
 export const SETTLE_MS = 10 * 60 * 1000;
+
 /**
  * Conclusions of a run whose jobs ran, so a missing pick means the relay wasn't there. Others
  * (skipped, cancelled, startup_failure from broken YAML, action_required on a fork) may have ended
@@ -95,7 +98,9 @@ function workflowState(
   const relayed = runs.filter((run) => run.relayed);
   const first = relayed[0];
   const last = relayed.at(-1);
+
   if (!first || !last) return null;
+
   const base = {
     repository: first.repository,
     workflow: first.workflowName,
@@ -103,16 +108,21 @@ function workflowState(
     lastRelayAt: last.startedAt,
     runsWithout: 0,
   };
+
   const adoption = relayed.find((run) => isDefault(run.branch) || run.branch !== first.branch);
+
   if (!adoption) {
     const idleSince = last.startedAt + TRIAL_IDLE_MS;
+
     return now >= idleSince
       ? { ...base, state: "trial_abandoned", since: idleSince, branch: first.branch }
       : { ...base, state: "trying", since: first.startedAt, branch: first.branch };
   }
+
   // Only default-branch runs, for events the relay ran on there: a workflow may route its pull
   // requests and not its pushes.
   const events = new Set(relayed.filter((run) => isDefault(run.branch)).map((run) => run.event));
+
   // When each run without the relay could first count: settled and finished. Later reads never
   // move this earlier, so the operator ping goes out once.
   const countedAt = runs
@@ -126,7 +136,9 @@ function workflowState(
     )
     .map((run) => Math.max(run.seenAt, run.finishedAt ?? 0) + SETTLE_MS)
     .sort((a, b) => a - b);
+
   const tipped = countedAt[REMOVED_AFTER - 1];
+
   if (tipped !== undefined) {
     return {
       ...base,
@@ -136,6 +148,7 @@ function workflowState(
       runsWithout: countedAt.length,
     };
   }
+
   return { ...base, state: "adopted", since: adoption.startedAt, branch: null };
 }
 
@@ -146,11 +159,14 @@ const PRECEDENCE: StickinessState[] = ["adopted", "removed", "trying", "trial_ab
 function rollUp(states: WorkflowState[]): WorkflowState | null {
   for (const state of PRECEDENCE) {
     const group = states.filter((s) => s.state === state);
+
     if (!group.length) continue;
     // Removed: every adopted workflow is, so the workspace flipped when the last one did.
     const key = state === "removed" ? "since" : "lastRelayAt";
+
     return group.reduce((a, b) => (b[key] > a[key] ? b : a));
   }
+
   return null;
 }
 
@@ -159,27 +175,38 @@ export function stickinessOf(runs: StickinessRun[], now: number): Map<number, St
   const settled = runs
     .filter((run) => run.seenAt <= now - SETTLE_MS)
     .sort((a, b) => a.startedAt - b.startedAt);
+
   const result = new Map<number, Stickiness>();
+
   for (const [installationId, installRuns] of Map.groupBy(settled, (run) => run.installationId)) {
     const states: WorkflowState[] = [];
+
     for (const repoRuns of Map.groupBy(installRuns, (run) => run.repositoryId).values()) {
       // The repo's newest known default branch; before that was stored, main or master. Runs from
       // before 2026-11-14 lack it and their path: drop both fallbacks once they age out (2026-12-15).
       const known = repoRuns.findLast((run) => run.defaultBranch)?.defaultBranch ?? null;
+
       const isDefault = (branch: string | null) =>
         branch !== null && (known ? branch === known : branch === "main" || branch === "master");
+
       // Older runs have only a name: give them the path a newer run of that name has.
       const pathOf = new Map<string, string>();
+
       for (const run of repoRuns)
         if (run.workflowPath) pathOf.set(run.workflowName, run.workflowPath);
+
       const workflowOf = (run: StickinessRun) =>
         run.workflowPath ?? pathOf.get(run.workflowName) ?? `name:${run.workflowName}`;
+
       for (const workflowRuns of Map.groupBy(repoRuns, workflowOf).values()) {
         const state = workflowState(workflowRuns, isDefault, now);
+
         if (state) states.push(state);
       }
     }
+
     const state = rollUp(states);
+
     if (!state) continue;
     result.set(installationId, {
       state: state.state,
@@ -192,6 +219,7 @@ export function stickinessOf(runs: StickinessRun[], now: number): Map<number, St
       runsWithout: state.runsWithout,
     });
   }
+
   return result;
 }
 
@@ -207,6 +235,7 @@ export async function workspaceStickiness(
   const since = new Date(now - WINDOW_DAYS * DAY_MS);
   const run = schema.workflowRun;
   const job = schema.workflowJob;
+
   const [runs, picks, workspaces] = await Promise.all([
     db
       .select({
@@ -235,7 +264,9 @@ export async function workspaceStickiness(
       .select({ id: schema.workspace.id, installationId: schema.workspace.installationId })
       .from(schema.workspace),
   ]);
+
   const relayed = new Set(picks.map((pick) => pick.runId));
+
   const byInstallation = stickinessOf(
     runs.map((row) => ({
       installationId: row.installationId,
@@ -256,10 +287,14 @@ export async function workspaceStickiness(
     })),
     now,
   );
+
   const result = new Map<string, Stickiness>();
+
   for (const workspace of workspaces) {
     const state = byInstallation.get(workspace.installationId);
+
     if (state) result.set(workspace.id, state);
   }
+
   return result;
 }

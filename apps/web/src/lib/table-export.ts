@@ -24,21 +24,28 @@ export const seconds = (ms: number | null | undefined) =>
 /** A cell as plain text: dates in ISO form, lists joined, nothing for a missing value. */
 function text(value: unknown): string {
   if (value === null || value === undefined) return "";
+
   if (value instanceof Date) return value.toISOString();
+
   if (Array.isArray(value)) return value.map(text).join(", ");
+
   if (typeof value === "object") return JSON.stringify(value);
+
   return String(value);
 }
 
 /** RFC 4180: a field with a comma, quote or line break goes in quotes, its quotes doubled. */
 const csvField = (value: unknown) => {
   const field = text(value);
+
   return /[",\r\n]/.test(field) ? `"${field.replaceAll('"', '""')}"` : field;
 };
 
 export function toCsv<TData>(rows: TData[], columns: ExportColumn<TData>[]) {
   const lines = [columns.map((column) => csvField(column.header))];
+
   for (const row of rows) lines.push(columns.map((column) => csvField(column.value(row))));
+
   return `${lines.map((line) => line.join(",")).join("\r\n")}\r\n`;
 }
 
@@ -55,6 +62,7 @@ export function toJson<TData>(rows: TData[], columns: ExportColumn<TData>[]) {
   const records = rows.map((row) =>
     Object.fromEntries(columns.map((column) => [column.header, jsonValue(column.value(row))])),
   );
+
   return `${JSON.stringify(records, null, 2)}\n`;
 }
 
@@ -65,6 +73,7 @@ const markdownCell = (value: unknown) =>
 
 export function toMarkdown<TData>(rows: TData[], columns: ExportColumn<TData>[]) {
   const line = (cells: string[]) => `| ${cells.join(" | ")} |`;
+
   return [
     line(columns.map((column) => markdownCell(column.header))),
     line(columns.map(() => "---")),

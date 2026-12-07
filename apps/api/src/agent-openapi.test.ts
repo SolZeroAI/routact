@@ -22,6 +22,7 @@ describe("the published OpenAPI spec", () => {
   test("documents every route an agent token may call", () => {
     for (const [method, routes] of Object.entries(AGENT_ROUTES_BY_METHOD)) {
       if (method === "HEAD") continue;
+
       for (const route of routes) {
         const found = documented.some((d) => d.method === method && route.test(d.path));
         expect(found, `${method} ${route}`).toBe(true);
@@ -37,7 +38,9 @@ describe("the providers routes", () => {
     const fixed = providerRoutes.routes.filter(
       (route) => route.method === "GET" && route.path !== "/" && !route.path.includes(":"),
     );
+
     expect(fixed.length).toBeGreaterThan(0);
+
     for (const { path } of fixed)
       expect(agentMayCall("GET", `/api/providers${path}`), path).toBe(false);
     expect(agentMayCall("GET", "/api/providers")).toBe(true);

@@ -101,18 +101,22 @@ export async function pullRequestReport(
     roundDown(to, 60_000),
     repository,
   ]);
+
   const { all, outsideRows, repositories } = await cached(key, LIVE_MS, () =>
     pullRequestRows(db, installationId, { from, to }, repository, now),
   );
+
   if (!agent)
     return { ...pullRequestPage(all, outsideRows, { sort, offset, limit }), repositories };
   // The rest still count toward every job's minutes, as minutes outside the ones shown.
   const shown: PullRequestMinutes[] = [];
   const hidden = [...outsideRows];
+
   for (const pr of all)
     if (agentMatches(agent, pr.agent)) shown.push(pr);
     else hidden.push({ repository: pr.repository, minutes: pr.minutes });
   const page = pullRequestPage(shown, hidden, { sort, offset, limit });
+
   return { ...page, outside: outsideRows, repositories };
 }
 
@@ -126,14 +130,17 @@ async function pullRequestRows(
 ) {
   const book = await loadPriceBook(db, now);
   const prices = pricePeriods(book, job.completedAt, from, to);
+
   const inWindow = and(
     eq(job.installationId, installationId),
     gte(job.completedAt, new Date(from)),
     lt(job.completedAt, new Date(to)),
     RAN_ON_RUNNER,
   );
+
   const counted = repository ? and(inWindow, eq(job.repositoryFullName, repository)) : inWindow;
   const offDefault = sql`${run.headBranch} is not ${run.defaultBranch}`;
+
   // The branch a run without a pull request is matched by: none on the default branch.
   const unnamedBranch = sql<
     string | null
@@ -189,6 +196,7 @@ async function pullRequestRows(
     .groupBy(job.repositoryFullName, run.pullRequestNumber, run.headBranch);
 
   const prs = schema.pullRequest;
+
   const dateFields = {
     repository: prs.repositoryFullName,
     number: prs.number,
@@ -196,6 +204,7 @@ async function pullRequestRows(
     mergedAt: prs.mergedAt,
     closedAt: prs.closedAt,
   };
+
   const readDates = <Fields extends typeof dateFields>(fields: Fields) =>
     db
       .select(fields)
@@ -207,6 +216,7 @@ async function pullRequestRows(
           inner join ${run} on ${run.id} = ${job.runId} and ${run.runAttempt} = ${job.runAttempt}
           where ${counted} and ${run.pullRequestNumber} is not null)`,
       );
+
   const datesQuery = readDates({
     ...dateFields,
     authorLogin: prs.authorLogin,
@@ -250,35 +260,43 @@ async function pullRequestRows(
     datesQuery,
     repositoriesQuery,
   ]);
+
   const repositories = otherRepositories?.map((row) => row.repository) ?? [
     ...new Set(sums.map((row) => row.repository)),
   ];
+
   const datesOf = new Map(dates.map((row) => [prKey(row.repository, row.number), row]));
 
   // Each branch's pull request, the newest named run winning on a reused branch; and the title of
   // each pull request's newest named run.
   const branches = new Map<string, number>();
   const titles = new Map<string, string | null>();
+
   for (const meta of metas
     .filter((meta) => meta.number !== null)
     .toSorted((a, b) => Number(a.lastAt) - Number(b.lastAt))) {
     if (meta.branch !== null) branches.set(branchKey(meta.repository, meta.branch), meta.number!);
     titles.set(prKey(meta.repository, meta.number!), meta.title);
   }
+
   const numberOf = ({ repository, number, branch }: Keyed) =>
     number ?? (branch === null ? undefined : branches.get(branchKey(repository, branch)));
 
   const pullRequests = new Map<string, PullRequestMinutes>();
   const outside = new Map<string, number>();
+
   for (const row of sums) {
     const minutes = Number(row.runMs) / 60_000;
     const number = numberOf(row);
+
     if (number === undefined) {
       outside.set(row.repository, (outside.get(row.repository) ?? 0) + minutes);
       continue;
     }
+
     const key = prKey(row.repository, number);
     const dates = datesOf.get(key);
+
     const pr = pullRequests.get(key) ?? {
       repository: row.repository,
       number,
@@ -296,6 +314,7 @@ async function pullRequestRows(
       size: sizeOf(dates),
       base: null,
     };
+
     pr.firstRunAt = Math.min(pr.firstRunAt, Number(row.firstAt));
     pr.minutes += minutes;
     pr.rerunMinutes += Number(row.rerunMs) / 60_000;
@@ -304,20 +323,26 @@ async function pullRequestRows(
       minuteRate(book, row.labels, row.runnerGroupName, row.private, prices.at(Number(row.period)));
     pullRequests.set(key, pr);
   }
+
   // Each pull request's first person and its groups' agents, across its branches.
   const people = new Map<string, string>();
   const defaults = new Map<string, string>();
   const agents = new Map<string, (RunAgent | null)[]>();
+
   for (const meta of metas) {
     const number = numberOf(meta);
+
     if (number === undefined) continue;
     const key = prKey(meta.repository, number);
     const pr = pullRequests.get(key);
+
     if (!pr) continue;
     pr.commits += Number(meta.commits);
     const first = people.get(key);
+
     if (meta.firstPerson && (!first || meta.firstPerson < first)) people.set(key, meta.firstPerson);
     agents.set(key, [...(agents.get(key) ?? []), runAgent(meta.agents, meta.branch)]);
+
     if (meta.defaultBranch) defaults.set(key, meta.defaultBranch);
   }
 
@@ -330,10 +355,12 @@ async function pullRequestRows(
     rerunMinutes: tenths(pr.rerunMinutes),
     cost: cents(pr.cost),
   }));
+
   const outsideRows = [...outside].map(([repository, minutes]) => ({
     repository,
     minutes: tenths(minutes),
   }));
+
   return { all, outsideRows, repositories: repositories.sort() };
 }
 
@@ -343,8 +370,10 @@ async function pullRequestRows(
  */
 function authorOf(row: { authorLogin: string | null; assigneeLogin: string | null } | undefined) {
   if (isPersonLogin(row?.authorLogin)) return row.authorLogin;
+
   if (row?.authorLogin && isAgentLogin(row.authorLogin) && isPersonLogin(row.assigneeLogin))
     return row.assigneeLogin;
+
   return undefined;
 }
 
@@ -355,6 +384,7 @@ function sizeOf(
     | undefined,
 ): PullRequestSize | null {
   if (row?.additions == null || row.deletions == null || row.changedFiles == null) return null;
+
   return { additions: row.additions, deletions: row.deletions, files: row.changedFiles };
 }
 

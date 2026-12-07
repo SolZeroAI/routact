@@ -12,6 +12,7 @@ export function sampleJobTypeTimes(days: number): JobTypeTimes {
   const random = seededRandom(11);
   const start = startOfDay(Date.now(), 1 - days);
   const compare = hasTrend(days);
+
   // [repo, workflow, job, type, runs a day, minutes a run]
   const specs: [string, string, string, JobType | null, number, number][] = [
     ["acme/app", "CI", "test", "test", 24, 6.5],
@@ -27,14 +28,18 @@ export function sampleJobTypeTimes(days: number): JobTypeTimes {
     ["acme/app", "Labeler", "label", "other", 20, 0.3],
     ["acme/api", "Nightly", "benchmarks", null, 1, 14],
   ];
+
   const jobs = specs.map(([repository, workflow, job, type, perDay, minutes]) => {
     const byDay = Array.from({ length: days }, (_, i) => {
       const weekday = new Date(start + i * DAY_MS).getUTCDay();
       const busy = weekday === 0 || weekday === 6 ? 0.25 : 1;
+
       return Math.round(perDay * busy * (0.6 + random() * 0.8) * minutes * 60_000);
     });
+
     const ms = byDay.reduce((sum, each) => sum + each, 0);
     const runs = Math.round(ms / (minutes * 60_000));
+
     return {
       repository,
       workflow,
@@ -48,13 +53,16 @@ export function sampleJobTypeTimes(days: number): JobTypeTimes {
       ...sampleParts(type, ms * 0.8, random),
     };
   });
+
   jobs.sort((a, b) => b.ms - a.ms);
+
   return { days, start, ai: true, compare, jobs };
 }
 
 // Dev preview: a made-up split of `ms` of step time by part, the work share by type.
 function sampleParts(type: JobType | null, ms: number, random: () => number) {
   const work = type === "lint" || type === "other" ? 0.35 : type === "e2e" ? 0.45 : 0.55;
+
   const setup = {
     runner: 0.08,
     checkout: 0.06,
@@ -64,17 +72,21 @@ function sampleParts(type: JobType | null, ms: number, random: () => number) {
     ...(type === "e2e" ? { browsers: 0.4, system: 0.2 } : {}),
     ...(type === "build" || type === "deploy" ? { images: 0.25 } : {}),
   };
+
   const rest = Object.values(setup).reduce((sum, each) => sum + each, 0);
+
   const parts: PartTimes = {
     [type === "build" ? "build" : type === "test" || type === "e2e" ? "test" : "other"]: Math.round(
       ms * work,
     ),
   };
+
   for (const [item, share] of Object.entries(setup))
     parts[item as keyof typeof setup] = Math.round(
       ((ms * (1 - work) * share) / rest) * (0.7 + random() * 0.6),
     );
   // Half the jobs cache their packages.
   const cached: SetupItem[] = random() < 0.5 ? ["packages"] : [];
+
   return { parts, cached };
 }

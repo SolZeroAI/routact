@@ -18,6 +18,7 @@ import { log } from "../log.ts";
 // own hand-off; one older than a day GitHub has given up on.
 export const ORPHANED_AFTER_MS = 10 * 60_000;
 const ORPHANED_WINDOW_MS = 24 * 60 * 60_000;
+
 // Jobs looked at per sweep, newest first, and how many at once.
 export const MAX_ORPHANED = 200;
 const ORPHANED_BATCH = 25;
@@ -36,6 +37,7 @@ type Outcome = "ended" | "held" | "not_ours" | "skipped";
 export async function sweepOrphanedJobs(env: Env, now = Date.now()) {
   const db = createDb(env.DB);
   const labels = schema.workflowJob.labels;
+
   const queued = await db
     .select({
       id: schema.workflowJob.id,
@@ -61,9 +63,12 @@ export async function sweepOrphanedJobs(env: Env, now = Date.now()) {
     .limit(MAX_ORPHANED);
 
   const workspaces = new Map<number, Promise<string | null>>();
+
   const workspaceOf = (installationId: number) => {
     let id = workspaces.get(installationId);
+
     if (!id) workspaces.set(installationId, (id = workspaceIdForInstallation(db, installationId)));
+
     return id;
   };
 
@@ -71,21 +76,28 @@ export async function sweepOrphanedJobs(env: Env, now = Date.now()) {
     // Exactly one route label: a job that names several isn't one our relay answered.
     const routeLabels = job.labels.filter((label) => routeIdFromLabels([label]) !== null);
     const routeId = routeLabels.length === 1 ? routeIdFromLabels(routeLabels) : null;
+
     if (!routeId) return "skipped";
+
     const ours = await pickedLabel(db, {
       repositoryId: job.repositoryId,
       runId: job.runId,
       label: routeLabel(routeId),
     });
+
     if (!ours) return "not_ours";
     const workspaceId = await workspaceOf(job.installationId);
+
     if (!workspaceId) return "skipped";
+
     const held = await env.ROUTER.getByName(workspaceId).holds(routeId, {
       jobId: job.id,
       repositoryId: job.repositoryId,
       runId: job.runId,
     });
+
     if (held) return "held";
+
     const started = await env.STRANDED_JOB.getByName(strandedJobName(routeId, job.id)).start({
       routeId,
       jobId: job.id,
@@ -93,6 +105,7 @@ export async function sweepOrphanedJobs(env: Env, now = Date.now()) {
       repo: job.repo,
       reason: "orphaned",
     });
+
     // Already started by an earlier sweep or by the Router: nothing new.
     if (!started) return "skipped";
     log.info("sweep.orphaned_job_ended", "orphaned job ended", {
@@ -101,6 +114,7 @@ export async function sweepOrphanedJobs(env: Env, now = Date.now()) {
       repo: job.repo,
       routeId,
     });
+
     return "ended";
   };
 
@@ -111,6 +125,7 @@ export async function sweepOrphanedJobs(env: Env, now = Date.now()) {
     skipped: 0,
     failed: 0,
   };
+
   for (let i = 0; i < queued.length; i += ORPHANED_BATCH) {
     const results = await Promise.allSettled(queued.slice(i, i + ORPHANED_BATCH).map(sweepOne));
     results.forEach((result, j) => {
@@ -125,8 +140,10 @@ export async function sweepOrphanedJobs(env: Env, now = Date.now()) {
       }
     });
   }
+
   // Most sweeps end nothing; only one that did is worth a line.
   if (counts.ended || counts.failed)
     log.info("sweep.orphaned_jobs", "orphaned jobs swept", { queued: queued.length, ...counts });
+
   return counts;
 }

@@ -12,13 +12,16 @@ type Problem = { text: string; retry: boolean };
 
 function problemOf(caught: unknown): Problem {
   const code = caught instanceof AppError ? caught.code : null;
+
   if (code === "FORBIDDEN")
     return { text: "You need access to this repo on GitHub to see its log here.", retry: false };
+
   if (code === "GITHUB_RATE_LIMITED")
     return {
       text: "GitHub's API limit for this account is nearly used up, so the log is paused for a few minutes.",
       retry: true,
     };
+
   return { text: "Couldn't load the log from GitHub.", retry: true };
 }
 
@@ -91,12 +94,14 @@ function FailureDetail({
     queryFn: () => getJobFailure(jobId),
     staleTime: Infinity,
   });
+
   // Undefined while loading.
   const failure = query.data;
   // A retry shows the skeleton again until it answers.
   const problem = query.isError && !query.isFetching ? problemOf(query.error) : null;
   const retry = () => void query.refetch();
   const errorLines = failure?.log?.filter((line) => line.startsWith("##[error]")) ?? [];
+
   // Compact, an annotation whose text is already an error line in the log isn't said twice.
   const annotations =
     failure?.annotations.filter(
@@ -165,6 +170,7 @@ const RERUN = {
 /** The model's read on the failure, in one sentence. */
 function CauseNote({ cause }: { cause: FailureCause }) {
   const rerun = cause.rerun ? RERUN[cause.rerun] : "";
+
   return (
     <p className="text-sm text-muted-foreground">
       {CAUSES[cause.kind]}.{rerun}
@@ -209,6 +215,7 @@ function ProblemNote({
 /** Just the log's error lines, in red, with the whole excerpt behind a toggle. */
 function CompactLog({ lines, errors }: { lines: string[]; errors: string[] }) {
   const [open, setOpen] = useState(false);
+
   return (
     <div className="grid gap-1.5">
       <LogLines lines={open ? lines : errors} />
@@ -235,8 +242,10 @@ function LogLines({ lines }: { lines: string[] }) {
     <pre className="max-h-96 overflow-auto rounded-lg border bg-secondary/40 px-3 py-2 font-mono text-xs leading-5">
       {lines.map((line, index) => {
         const command = line.match(COMMAND)?.[1];
+
         if (command === "endgroup") return null;
         const text = command ? line.slice(command.length + 4) : line;
+
         return (
           <div
             key={index}

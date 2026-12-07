@@ -3,6 +3,7 @@ import type { Environment, Stat } from "@/lib/job-times";
 import type { RunnerBucket } from "./runner-days.ts";
 import type { HistoryJob } from "./runs.ts";
 import { zoneOffset } from "@/lib/time-zone";
+
 export type RunnerJob = Omit<HistoryJob, "usage">;
 
 /** One runner over a window (GET /api/job-times/runner), for its detail panel. */
@@ -34,5 +35,6 @@ export function getRunnerReport(key: string, { from, to }: { from: number; to: n
     to: String(to),
     utcOffset: String(utcOffset()),
   });
+
   return api<RunnerReport>(`/job-times/runner?${query}`);
 }

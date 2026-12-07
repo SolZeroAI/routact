@@ -25,9 +25,11 @@ const SAMPLE_RUNNERS = new Set(["ubuntu-latest", "macos-14"]);
 
 export function sampleSignals(days: number, filter: SignalFilter = {}): SignalsReport {
   const filtered = isFiltered(filter);
+
   if (filtered) days = Math.min(days, FILTERED_MAX_DAYS);
   // A filtered sample is about a third of everything.
   const scale = (days / 30) * (filtered ? 0.35 : 1);
+
   const row = (
     repository: string,
     subject: string,
@@ -46,6 +48,7 @@ export function sampleSignals(days: number, filter: SignalFilter = {}): SignalsR
     minutes: Math.round(minutes * scale),
     cost: cost * scale,
   });
+
   const signal = (id: SignalId, rows: SignalRow[]): Signal => ({
     id,
     area: SIGNAL_COPY[id].area,
@@ -54,6 +57,7 @@ export function sampleSignals(days: number, filter: SignalFilter = {}): SignalsR
     cost: rows.reduce((total, r) => total + r.cost, 0),
     rows,
   });
+
   return {
     days,
     totals: {
@@ -95,11 +99,13 @@ export function sampleSignals(days: number, filter: SignalFilter = {}): SignalsR
 
 function sampleTrend(days: number, scale: number): SignalTrend {
   const perDay = (12_700 * scale) / days;
+
   const wave = (day: number, lift: number) =>
     Math.max(
       0,
       Math.round(perDay * lift * (1 + 0.35 * Math.sin(day * 0.9) - (day % 7 > 4 ? 0.6 : 0))),
     );
+
   return {
     minutes: Array.from({ length: days }, (_, day) => wave(day, 1)),
     previous: Array.from({ length: days }, (_, day) => wave(day + 3, 0.82)),
@@ -113,6 +119,7 @@ export function sampleSignalRuns(row: SignalRowRef, days: number): SignalRunsRep
     "Bump vite to 8.1",
     "Docs: API keys",
   ];
+
   const runs = Array.from({ length: 8 }, (_, n): SignalRun => ({
     repositoryId: 1,
     repository: row.repository,
@@ -130,17 +137,20 @@ export function sampleSignalRuns(row: SignalRowRef, days: number): SignalRunsRep
     runMs: (4 + ((n * 5) % 11)) * 60_000 + n * 7_000,
     cost: 0.1 * (n + 1),
   }));
+
   return { days: Math.min(days, FILTERED_MAX_DAYS), runs, total: 34 };
 }
 
 // Sample Breakdown views that add up to the sample totals: 12.7K minutes and $486 over 30 days.
 function sampleBreakdown(scale: number): Record<BreakdownBy, Breakdown> {
   type Sums = [runs: number, minutes: number, cost: number];
+
   const scaled = ([runs, minutes, cost]: Sums) => ({
     runs: Math.round(runs * scale),
     minutes: Math.round(minutes * scale),
     cost: cost * scale,
   });
+
   const view = (rows: [string, ...Sums, string?][], other?: Sums): Breakdown => ({
     rows: rows.map(([name, runs, minutes, cost, repository]) => ({
       name,
@@ -150,6 +160,7 @@ function sampleBreakdown(scale: number): Record<BreakdownBy, Breakdown> {
     })),
     other: other ? scaled(other) : null,
   });
+
   return {
     person: view(
       [

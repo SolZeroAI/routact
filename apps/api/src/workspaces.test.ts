@@ -11,8 +11,10 @@ beforeAll(async () => {
 });
 
 const signIn = () => testing.signIn(env);
+
 const call = (path: string, cookie: string, body?: unknown) =>
   testing.call(env, path, cookie, body);
+
 const createWorkspace = (cookie: string, name: string, slug: string) =>
   testing.createWorkspace(env, cookie, name, slug);
 
@@ -63,6 +65,7 @@ describe("workspaces", () => {
     )
       .bind(workspace.id)
       .first();
+
     expect(row).toEqual({ workspace_id: workspace.id, user_id: user.id, role: "owner" });
   });
 
@@ -80,16 +83,20 @@ describe("workspaces", () => {
 
   test("a workspace can have more than one member", async () => {
     const { cookie } = await signIn();
+
     const {
       workspace: { id },
     } = await createWorkspace(cookie, "Initech", "initech");
+
     const admin = await testing.joinWorkspace(env, id, "admin");
     const member = await testing.joinWorkspace(env, id, "member");
+
     const rows = await env.DB.prepare(
       "select user_id, role from workspace_member where workspace_id = ? order by created_at",
     )
       .bind(id)
       .all();
+
     expect(rows.results).toEqual([
       expect.objectContaining({ role: "owner" }),
       { user_id: admin.user.id, role: "admin" },
@@ -149,9 +156,11 @@ describe("runner order", () => {
       version: body.version,
       ownOrders: [],
     });
+
     const row = await env.DB.prepare("select runner_order from workspace where id = ?")
       .bind(workspace.id)
       .first<{ runner_order: string }>();
+
     expect(JSON.parse(row!.runner_order)).toEqual(order);
   });
 
@@ -205,10 +214,12 @@ describe("public repos", () => {
   test("a member reads the public repos the workspace's installation still sees", async () => {
     const { cookie } = await signIn();
     const { workspace, cookie: jar } = await createWorkspace(cookie, "Repos", "repos-public");
+
     const repo = (id: number, name: string, isPrivate: number, removedAt: number | null = null) =>
       env.DB.prepare(
         "insert into github_repository (id, installation_id, full_name, private, removed_at, github_state_at, created_at, updated_at) values (?, ?, ?, ?, ?, 0, 0, 0)",
       ).bind(id, workspace.installationId, name, isPrivate, removedAt);
+
     await env.DB.batch([
       repo(7101, "repos-public/site", 0),
       repo(7102, "repos-public/app", 1),
@@ -238,6 +249,7 @@ describe("roles (#134)", () => {
       },
       env,
     );
+
   const post = (path: string, cookie: string, body: unknown) => call(path, cookie, body);
   const code = async (response: Response) => ((await response.json()) as { code?: string }).code;
 
@@ -262,6 +274,7 @@ describe("roles (#134)", () => {
     const { cookie } = await signIn();
     const { workspace, cookie: owner } = await createWorkspace(cookie, "Roles", "roles-owner");
     const admin = await testing.joinWorkspace(env, workspace.id, "admin");
+
     const [ownerRow] = (
       await env.DB.prepare(
         "select id from workspace_member where workspace_id = ? and role = 'owner'",
@@ -275,6 +288,7 @@ describe("roles (#134)", () => {
       memberId: ownerRow.id,
       role: "admin",
     });
+
     expect(demote.status).toBe(400);
     expect(await code(demote)).toBe("YOU_CANNOT_LEAVE_THE_ORGANIZATION_WITHOUT_AN_OWNER");
 
@@ -283,6 +297,7 @@ describe("roles (#134)", () => {
       memberId: ownerRow.id,
       role: "member",
     });
+
     expect(demotedByAdmin.ok).toBe(false);
 
     const owners = await env.DB.prepare(
@@ -290,6 +305,7 @@ describe("roles (#134)", () => {
     )
       .bind(workspace.id)
       .first();
+
     expect(owners).toEqual({ n: 1 });
   });
 
@@ -298,6 +314,7 @@ describe("roles (#134)", () => {
     const { workspace } = await createWorkspace(cookie, "Roles", "roles-member");
     const admin = await testing.joinWorkspace(env, workspace.id, "admin");
     const member = await testing.joinWorkspace(env, workspace.id, "member");
+
     const [adminRow] = (
       await env.DB.prepare("select id from workspace_member where user_id = ?")
         .bind(admin.user.id)
@@ -309,6 +326,7 @@ describe("roles (#134)", () => {
       memberId: adminRow.id,
       role: "member",
     });
+
     expect(await code(promote)).toBe("YOU_ARE_NOT_ALLOWED_TO_UPDATE_THIS_MEMBER");
   });
 
@@ -317,6 +335,7 @@ describe("roles (#134)", () => {
     const { workspace, cookie: owner } = await createWorkspace(cookie, "Roles", "roles-off");
     const admin = await testing.joinWorkspace(env, workspace.id, "admin");
     const organizationId = workspace.id;
+
     const attempts: [string, unknown][] = [
       [
         "/auth/organization/invite-member",
@@ -327,15 +346,18 @@ describe("roles (#134)", () => {
       ["/auth/organization/update", { organizationId, data: { name: "Renamed" } }],
       ["/auth/organization/delete", { organizationId }],
     ];
+
     for (const [path, body] of attempts) expect((await post(path, owner, body)).status).toBe(404);
     expect((await testing.call(env, "/auth/organization/list-invitations", owner)).status).toBe(
       404,
     );
+
     const members = await env.DB.prepare(
       "select count(*) as n from workspace_member where workspace_id = ?",
     )
       .bind(workspace.id)
       .first();
+
     expect(members).toEqual({ n: 2 });
   });
 });
@@ -395,6 +417,7 @@ describe("machine counts (#136)", () => {
       )
         .bind(id, userId, id)
         .run();
+
       if (!extra.includes("elsewhere"))
         await env.DB.prepare(
           "insert into machine_workspace (machine_id, workspace_id, created_at) values (?, ?, 1)",
@@ -402,6 +425,7 @@ describe("machine counts (#136)", () => {
           .bind(id, workspace.id)
           .run();
     };
+
     await insert("count-a", user.id);
     await insert("count-b", user.id);
     await insert("count-c", member.user.id);
@@ -470,6 +494,7 @@ describe("setup status", () => {
 describe("skipping runners that stop picking up jobs", () => {
   const cleared: string[] = [];
   const unhealthy = [{ key: "depot", label: "depot-ubuntu-24.04", misses: 3, retryAt: 1 }];
+
   const withRouter = () =>
     ({
       ...env,
@@ -480,6 +505,7 @@ describe("skipping runners that stop picking up jobs", () => {
         }),
       },
     }) as unknown as Env;
+
   const request = (path: string, cookie: string, method = "GET", body?: unknown) =>
     app.request(
       `/api/workspaces/${path}`,
@@ -589,17 +615,20 @@ describe("skipping runners that stop picking up jobs", () => {
       ...settings,
       max: 5,
     });
+
     expect(bad.status).toBe(400);
   });
 
   test("Try again now clears a runner type", async () => {
     const { cookie } = await signIn();
     const { workspace, cookie: jar } = await createWorkspace(cookie, "Health", "health-clear");
+
     const response = await request(
       `${workspace.id}/provider-health/depot/depot-ubuntu-24.04`,
       jar,
       "DELETE",
     );
+
     expect(response.status).toBe(200);
     expect(cleared).toContain("depot-ubuntu-24.04");
     const unknown = await request(`${workspace.id}/provider-health/nope/x`, jar, "DELETE");

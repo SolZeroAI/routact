@@ -210,20 +210,25 @@ export async function breakdown(
   const offsetMs = utcOffset * 60_000;
   const firstDay = Math.floor((from + offsetMs) / DAY_MS);
   const dayCount = Math.max(1, Math.floor((to - 1 + offsetMs) / DAY_MS) - firstDay + 1);
+
   // Cast, since D1 may bind the numbers as reals.
   const day = perDay
     ? sql`cast((${job.completedAt} + ${offsetMs}) / ${DAY_MS} as integer)`
     : sql`0`;
+
   const columns = COLUMNS[by];
   const byRunner = by === "provider" || by === "runner";
   const selected = columns.map((column, i) => sql`${column} as ${sql.raw(`d${i}`)}`);
   const inRepo = repoName ? sql` and ${job.repositoryFullName} = ${repoName}` : sql``;
   const where = sql`${windowWhere(workspaceId, new Date(from), to)} and ${jobFilterSql(filters)}${inRepo}`;
+
   const from_ = sql`${job}
     left join ${run} on ${run.id} = ${job.runId} and ${run.runAttempt} = ${job.runAttempt}`;
+
   const groupBy = (extra: SQL[]) => sql.join([...columns, sql`day`, ...extra], sql`, `);
   const lead = (parts: SQL[]) => (parts.length ? sql`${sql.join(parts, sql`, `)}, ` : sql``);
   const runLevel = RUN_LEVEL.has(by);
+
   // What prices a job, and for the provider and runner cuts the machine it ran on too.
   const priced = [
     ...prices.groupBy,
@@ -258,11 +263,15 @@ export async function breakdown(
   // A group's key and what its row shows, from its cut's columns (or, for the provider and runner
   // cuts, the runner environment).
   type Meta = Omit<BreakdownRow, keyof BreakdownCounts>;
+
   const envs = new Map<string, Environment>();
+
   type Runner = { labels: string[]; os: JobOs; env?: Environment };
+
   const metaOf = (values: (string | number | null)[], runner?: Runner): [string, Meta] => {
     const env = runner?.env;
     const text = (i: number) => (values[i] === null ? null : String(values[i]));
+
     switch (by) {
       case "workflow":
         return [
@@ -272,42 +281,57 @@ export async function breakdown(
       case "job": {
         const name = String(values[2]);
         const job = matrixName(name) ?? name;
+
         return [
           `${values[0]}\0${values[1] ?? ""}\0${job}`,
           { key: job, repository: String(values[0]), workflow: text(1) },
         ];
       }
+
       case "agent": {
         const key = runAgent(text(0), text(1))?.id ?? "none";
+
         return [key, { key }];
       }
+
       case "job_type": {
         const key = types?.(Number(values[0]), text(1), String(values[2])) ?? "unknown";
+
         return [key, { key }];
       }
+
       case "provider": {
         const key = providerOfEnvironment(env!.key, isCatalogProvider);
+
         return [key, { key }];
       }
+
       case "os": {
         const key = runner!.os;
+
         return [key, { key }];
       }
+
       case "runner":
         envs.set(env!.key, envs.get(env!.key) ?? env!);
+
         return [env!.key, { key: env!.key }];
       default: {
         const key = text(0) ?? "(none)";
+
         return [key, { key }];
       }
     }
   };
 
   type Group = { meta: Meta; sums: Sums; days: Sums[] | null };
+
   const groups = new Map<string, Group>();
   const total = emptySums();
+
   const groupFor = ([key, meta]: [string, Meta]) => {
     let group = groups.get(key);
+
     if (!group) {
       group = {
         meta,
@@ -316,15 +340,19 @@ export async function breakdown(
       };
       groups.set(key, group);
     }
+
     return group;
   };
+
   const dayOf = (group: Group, value: number) => group.days?.[Number(value) - firstDay];
 
   // Label sets repeat across many groups: read each once.
   const runners = new Map<string, Runner>();
+
   const runnerOf = (row: Row) => {
     const id = `${row.labels}\0${row.runner_group_name ?? ""}\0${row.machine_id ?? ""}`;
     let found = runners.get(id);
+
     if (!found) {
       const labels = JSON.parse(row.labels) as string[];
       found = {
@@ -334,12 +362,14 @@ export async function breakdown(
       };
       runners.set(id, found);
     }
+
     return found;
   };
 
   for (const row of rows) {
     const runner = runnerOf(row);
     const { labels } = runner;
+
     const sums: Sums = {
       ...emptySums(),
       jobs: Number(row.jobs),
@@ -359,12 +389,15 @@ export async function breakdown(
       waitMs: Math.max(0, Number(row.wait_ms ?? 0)),
       waits: Number(row.waits),
     };
+
     const group = groupFor(metaOf(dims(row, columns.length), runner));
     addSums(group.sums, sums);
     addSums(total, sums);
     const bucket = dayOf(group, row.day);
+
     if (bucket) addSums(bucket, sums);
   }
+
   // Only run-level cuts, which never need the environment.
   for (const row of runRows) {
     const group = groupFor(metaOf(dims(row, columns.length)));
@@ -372,16 +405,20 @@ export async function breakdown(
     group.sums.runs += runs;
     total.runs += runs;
     const bucket = dayOf(group, row.day);
+
     if (bucket) bucket.runs += runs;
   }
 
   await nameMachines(db, workspaceId, envs);
+
   const sorted = [...groups.values()].sort(
     (a, b) => b.sums[sort] - a.sums[sort] || b.sums.minutes - a.sums.minutes,
   );
+
   const shown = sorted.slice(0, limit);
   const left = sorted.slice(shown.length);
   const rest = emptySums();
+
   for (const group of left) addSums(rest, group.sums);
 
   return {
@@ -396,6 +433,7 @@ export async function breakdown(
     total: counts(total, runLevel),
     rows: shown.map(({ meta, sums, days }) => {
       const env = by === "runner" ? envs.get(meta.key) : undefined;
+
       return {
         ...meta,
         ...(env && { label: env.label, detail: env.detail }),

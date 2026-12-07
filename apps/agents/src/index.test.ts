@@ -18,6 +18,7 @@ function fakeEnv(
 ) {
   const asked: string[] = [];
   const posted: unknown[] = [];
+
   const env = {
     MCP_URL,
     AUTH_ISSUER: "https://app.relayrunner.dev/api/auth",
@@ -29,10 +30,13 @@ function fakeEnv(
         const workspace = headers.get("x-relayrunner-workspace");
         const method = init?.method ? `${init.method} ` : "";
         asked.push(method + url.pathname + url.search + (workspace ? ` @${workspace}` : ""));
+
         if (init?.body) posted.push(JSON.parse(String(init.body)));
+
         if (headers.get("authorization") !== "Bearer good") {
           return Response.json({ error: "invalid_token" }, { status: 401 });
         }
+
         if (url.pathname === "/api/me") {
           return Response.json({
             user: { id: "u1", name: "Ada" },
@@ -42,14 +46,17 @@ function fakeEnv(
             },
           });
         }
+
         const found = answers[url.pathname];
         const answer = typeof found === "function" ? found(workspace) : found;
+
         return answer === undefined
           ? Response.json(new AppError("NOT_FOUND"), { status: 404 })
           : Response.json(answer);
       },
     },
   } as unknown as Env;
+
   return { env, asked, posted };
 }
 
@@ -96,6 +103,7 @@ async function modernRpc(
       ...(typeof params.name === "string" && { "mcp-name": params.name }),
     },
   );
+
   return (await response.json()) as { result?: any; error?: { code: number } };
 }
 
@@ -104,10 +112,12 @@ const CI_INSIGHTS = "skill://relayrunner-ci-insights/SKILL.md";
 describe("mcp server", () => {
   test("publishes where to sign in", async () => {
     const { env } = fakeEnv();
+
     const response = await worker.fetch(
       new Request("https://agents.relayrunner.app/.well-known/oauth-protected-resource/mcp"),
       env,
     );
+
     expect(await response.json()).toMatchObject({
       resource: MCP_URL,
       authorization_servers: ["https://app.relayrunner.dev/api/auth"],
@@ -141,6 +151,7 @@ describe("mcp server", () => {
       new Request(`${MCP_URL}/server-card`, { method: "OPTIONS" }),
       env,
     );
+
     expect(preflight.status).toBe(204);
     expect(preflight.headers.get("access-control-allow-methods")).toBe("GET");
   });
@@ -164,6 +175,7 @@ describe("mcp server", () => {
         isDefault: false,
       },
     });
+
     const initialized = await rpc(env, {
       method: "initialize",
       params: {
@@ -172,11 +184,13 @@ describe("mcp server", () => {
         clientInfo: { name: "test", version: "1" },
       },
     });
+
     expect(initialized.status).toBe(200);
 
     const listed = (await (await rpc(env, { method: "tools/list" })).json()) as {
       result: { tools: { name: string; annotations: { readOnlyHint: boolean } }[] };
     };
+
     const names = listed.result.tools.map((tool) => tool.name);
     expect(names).toEqual(
       expect.arrayContaining([
@@ -209,6 +223,7 @@ describe("mcp server", () => {
     const called = (await (
       await rpc(env, { method: "tools/call", params: { name: "get_runner_order", arguments: {} } })
     ).json()) as { result: { content: { text: string }[]; isError?: boolean } };
+
     expect(called.result.isError).toBeFalsy();
     expect(JSON.parse(called.result.content[0].text)).toMatchObject({ isDefault: false });
     expect(asked).toContain("/api/workspaces/w1/runner-order");
@@ -230,6 +245,7 @@ describe("mcp server", () => {
       github: ["ubuntu-latest"],
       blacksmith: [],
     };
+
     const items = Array.from({ length: 50 }, (_, index) => ({
       id: 100 - index,
       type: "job.routed",
@@ -261,7 +277,9 @@ describe("mcp server", () => {
         starters: { startedBy: { login: "ada", member: { id: "u1", name: "Ada" } }, rerunBy: null },
       },
     }));
+
     const { env } = fakeEnv({ "/api/activity": { items, nextBefore: "1793836800000_50" } });
+
     const call = async (args: object) =>
       JSON.parse(
         (
@@ -307,6 +325,7 @@ describe("mcp server", () => {
 
   test("get_job_times filters workflows and leaves out times without samples", async () => {
     const stat = (samples: number) => ({ runs: samples + 1, successes: samples, samples });
+
     const { env } = fakeEnv({
       "/api/job-times": {
         days: 14,
@@ -339,12 +358,14 @@ describe("mcp server", () => {
         ],
       },
     });
+
     const called = (await (
       await rpc(env, {
         method: "tools/call",
         params: { name: "get_job_times", arguments: { repository: "APP" } },
       })
     ).json()) as { result: { content: { text: string }[] } };
+
     const report = JSON.parse(called.result.content[0].text);
     expect(report.environments.map((env: { key: string }) => env.key)).toEqual([
       "github:linux-2-core",
@@ -371,6 +392,7 @@ describe("mcp server", () => {
         breakdown: { person: { rows: [], other: null } },
       },
     });
+
     const call = async (name: string, args: object) =>
       JSON.parse(
         (
@@ -405,6 +427,7 @@ describe("mcp server", () => {
       waitMs: 4_000,
       trend: null,
     };
+
     const counts = {
       jobs: 4,
       failures: 1,
@@ -415,6 +438,7 @@ describe("mcp server", () => {
       quickStarts: 3,
       runnerFailures: 0,
     };
+
     const { env, asked } = fakeEnv({
       "/api/runs": { runs: [], truncated: false },
       "/api/usage": { totals: { jobs: 4 } },
@@ -475,6 +499,7 @@ describe("mcp server", () => {
         ],
       },
     });
+
     const call = async (name: string, args: object) =>
       JSON.parse(
         (
@@ -543,6 +568,7 @@ describe("mcp server", () => {
       },
       { workspaceIds: ["w1", "w2"], names: { w1: "Alpha", w2: "Beta" } },
     );
+
     const call = async (name: string, args: object) =>
       (
         (await (
@@ -578,12 +604,14 @@ describe("mcp server", () => {
       { "/api/feedback": { id: "f1", redacted: 1 } },
       { workspaceIds: ["w1", "w2"] },
     );
+
     const report = {
       category: "bug",
       summary: "list_runs misses queued runs",
       details: "token=ghp_secret",
       tool: "list_runs",
     };
+
     const call = async (args: object) =>
       (await (
         await rpc(env, { method: "tools/call", params: { name: "send_feedback", arguments: args } })
@@ -624,6 +652,7 @@ describe("mcp server", () => {
       "/api/workspaces/w1/provider-health": { enabled: false, previous: true },
       "/api/machines/m1/sharing": { machine: { id: "m1", name: "Mac", sharing: "only_me" } },
     });
+
     const call = async (name: string, args: object) =>
       (await (
         await rpc(env, { method: "tools/call", params: { name, arguments: args } })
@@ -699,10 +728,12 @@ describe("mcp server", () => {
       },
       { workspaceIds: ["w1", "w2"], names: { w1: "Acme", w2: "Beta" } },
     );
+
     const call = async (name: string, args: object) =>
       (await (
         await rpc(env, { method: "tools/call", params: { name, arguments: args } })
       ).json()) as { result: { content: { text: string }[]; isError?: boolean } };
+
     const text = async (name: string, args: object) =>
       (await call(name, args)).result.content[0].text;
 
@@ -752,8 +783,10 @@ describe("mcp server", () => {
       },
       { names: { w1: "Acme" } },
     );
+
     const changes = () => asked.filter((path) => !path.startsWith("/"));
     const elicitation = { elicitation: {} };
+
     const order = {
       name: "set_runner_order",
       arguments: {
@@ -780,6 +813,7 @@ describe("mcp server", () => {
       { ...order, inputResponses: { confirm: { action: "decline" } } },
       elicitation,
     );
+
     expect(JSON.parse(declined.result.content[0].text)).toMatchObject({ changed: false });
     expect(changes()).toHaveLength(1);
 
@@ -797,6 +831,7 @@ describe("mcp server", () => {
       { name: "pause_runner", arguments: { runner: "mac" } },
       elicitation,
     );
+
     expect(pause.result.inputRequests.confirm.params.message).toContain("Pause Mac?");
 
     // Every other change asks too: the model reads text anyone can write, such as CI logs.
@@ -828,15 +863,18 @@ describe("mcp server", () => {
 
   test("an API refusal is a tool error, not a crash", async () => {
     const { env } = fakeEnv();
+
     const called = (await (
       await rpc(env, { method: "tools/call", params: { name: "get_workspace", arguments: {} } })
     ).json()) as { result: { content: { text: string }[]; isError: boolean } };
+
     expect(called.result.isError).toBe(true);
     expect(called.result.content[0].text).toBe("Not found (NOT_FOUND)");
   });
 
   test("serves the agent skills to 2025-era clients", async () => {
     const { env } = fakeEnv();
+
     const initialized = (await (
       await rpc(env, {
         method: "initialize",
@@ -847,12 +885,14 @@ describe("mcp server", () => {
         },
       })
     ).json()) as { result: { capabilities: any; instructions: string } };
+
     expect(initialized.result.capabilities.extensions).toHaveProperty([SKILLS_EXTENSION_ID]);
     expect(initialized.result.instructions).toContain(CI_INSIGHTS);
 
     const listed = (await (await rpc(env, { method: "skills/list" })).json()) as {
       result: { skills: { uri: string; frontmatter: { name: string }; resources: unknown[] }[] };
     };
+
     expect(listed.result.skills.map((skill) => skill.uri)).toEqual([
       CI_INSIGHTS,
       "skill://relayrunner-route-jobs/SKILL.md",
@@ -870,12 +910,14 @@ describe("mcp server", () => {
     const read = (await (
       await rpc(env, { method: "resources/read", params: { uri: CI_INSIGHTS } })
     ).json()) as { result: { contents: { text: string; mimeType: string }[] } };
+
     expect(read.result.contents[0].mimeType).toBe("text/markdown");
     expect(read.result.contents[0].text).toContain("name: relayrunner-ci-insights");
 
     const unknown = (await (
       await rpc(env, { method: "skills/get", params: { uri: "skill://nope/SKILL.md" } })
     ).json()) as { error: { code: number } };
+
     expect(unknown.error.code).toBe(-32602);
   });
 
@@ -899,17 +941,22 @@ describe("mcp server", () => {
   // Prompts name tools in prose, so a renamed tool would leave them pointing at nothing.
   test("example prompts only name tools that exist", async () => {
     const { env } = fakeEnv();
+
     const list = async <T>(method: string) =>
       ((await (await rpc(env, { method })).json()) as { result: T }).result;
+
     const { prompts } = await list<{ prompts: { name: string }[] }>("prompts/list");
     const { tools } = await list<{ tools: { name: string }[] }>("tools/list");
     const toolNames = tools.map((tool) => tool.name);
+
     for (const { name } of prompts) {
       const got = (await (
         await rpc(env, { method: "prompts/get", params: { name, arguments: {} } })
       ).json()) as { result: { messages: { content: { text: string } }[] } };
+
       const named = got.result.messages[0].content.text.match(/\b(?:list|get)_[a-z_]+/g) ?? [];
       expect(named.length, name).toBeGreaterThan(0);
+
       for (const tool of named) expect(toolNames, `${name} names ${tool}`).toContain(tool);
     }
   });

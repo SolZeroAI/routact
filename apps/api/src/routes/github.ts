@@ -64,6 +64,7 @@ type SetupOutcome =
 const INSTALL_STATE_COOKIE = "rr_install_state";
 const SIGNUP_NEXT_COOKIE = "rr_signup_next";
 const SIGNUP_COOKIE = "rr_signup";
+
 const cookieOptions = (c: Context<AppEnv>) => ({
   path: "/api/github",
   httpOnly: true,
@@ -76,11 +77,14 @@ const cookieOptions = (c: Context<AppEnv>) => ({
 export const githubRoutes = new Hono<AppEnv>()
   .get("/install", requireUser, async (c) => {
     if (!c.env.GITHUB_APP_SLUG) throw new AppError("GITHUB_APP_NOT_CONFIGURED");
+
     const state = await signInstallState(c.env.BETTER_AUTH_SECRET, c.var.user!.id, {
       next: dashboardPath(c.req.query("next")),
       origin: new URL(c.req.url).origin,
     });
+
     setCookie(c, INSTALL_STATE_COOKIE, state, cookieOptions(c));
+
     return c.redirect(installUrl(c.env.GITHUB_APP_SLUG, state));
   })
 
@@ -90,9 +94,11 @@ export const githubRoutes = new Hono<AppEnv>()
     // GitHub comes back to the production host, so the cookie has to be set there.
     const production = new URL(c.env.BETTER_AUTH_URL).origin;
     const here = new URL(c.req.url);
+
     if (here.origin !== production)
       return c.redirect(`${production}${here.pathname}${here.search}`);
     const next = dashboardPath(c.req.query("next"));
+
     if (next) setCookie(c, SIGNUP_NEXT_COOKIE, next, cookieOptions(c));
     else deleteCookie(c, SIGNUP_NEXT_COOKIE, { path: "/api/github" });
     // A value only this browser holds, which has to come back in GitHub's state before /setup
@@ -100,6 +106,7 @@ export const githubRoutes = new Hono<AppEnv>()
     const signup = crypto.randomUUID();
     setCookie(c, SIGNUP_COOKIE, signup, cookieOptions(c));
     const state = await signInstallState(c.env.BETTER_AUTH_SECRET, null, { next, signup });
+
     return c.redirect(installUrl(c.env.GITHUB_APP_SLUG, state));
   })
 
@@ -108,14 +115,17 @@ export const githubRoutes = new Hono<AppEnv>()
     const stateParam = c.req.query("state") ?? getCookie(c, INSTALL_STATE_COOKIE);
     const signupNext = dashboardPath(getCookie(c, SIGNUP_NEXT_COOKIE));
     const signupCookie = getCookie(c, SIGNUP_COOKIE);
+
     const state = stateParam
       ? await verifyInstallState(c.env.BETTER_AUTH_SECRET, stateParam)
       : null;
+
     // GitHub's Setup URL is one fixed host, but the install may have started on another (the
     // workers.dev host `relayrunner connect` links to, a preview, or the custom domain), and the
     // session cookie only lives there. Hand the request back to that origin first, or this
     // host sees no session. The origin rides in the signed state, so this isn't an open redirect.
     const here = new URL(c.req.url);
+
     if (state?.origin && state.origin !== here.origin)
       return c.redirect(`${state.origin}${here.pathname}${here.search}`);
     // Used up either way.
@@ -132,6 +142,7 @@ export const githubRoutes = new Hono<AppEnv>()
     const validId = Number.isSafeInteger(installationId) && installationId > 0;
 
     const user = c.var.user;
+
     // Signed out: a new user signing up through the install, or a session that expired on the
     // way. Sign them in with GitHub, then come back here to add them to the workspace.
     if (!user) {
@@ -141,29 +152,36 @@ export const githubRoutes = new Hono<AppEnv>()
         installed,
         installationId: validId ? installationId : null,
       });
+
       // GitHub signed them in during the install and sent a code: use it, so there's no second
       // trip to GitHub. Only when the signup's state came back with it and matches this
       // browser's cookie: a cookie alone can be set by any page that links to /signup, and then a
       // code in someone else's link would sign this browser in to their account.
       const code = c.req.query("code");
       const ownSignup = !!state?.signup && state.signup === signupCookie;
+
       if (code && ownSignup && (await signInFromInstall(c, code))) return c.redirect(after);
+
       return signInWithGitHub(c, after);
     }
 
     // An org member without admin asked an owner to approve the install. Nothing to join yet; the
     // installation webhook makes the workspace once approved.
     if (requested) return done("requested");
+
     if (!validId) return done("invalid");
 
     const db = createDb(c.env.DB);
     const visible = await visibleInstallations(c);
+
     if (visible === "reauth") return done("reauth");
     const verified = visible.find((installation) => installation.id === installationId);
+
     // An install on an enterprise isn't one a user's token lists. It only reads the enterprise's
     // billing for the orgs in it, so record it and go back to the workspace (src/github/enterprise.ts).
     if (!verified) {
       const enterprise = await recordEnterpriseInstallation(c.env, db, installationId);
+
       if (!enterprise?.account) return done("not_found");
       // Read its billing now, so the page they land on already shows the shared minutes instead
       // of asking for the install they just made. A failure is recorded for the page to explain.
@@ -178,15 +196,19 @@ export const githubRoutes = new Hono<AppEnv>()
         },
         new Date(),
       );
+
       return done("enterprise");
     }
+
     await upsertInstallation(db, verified);
     const workspaceId = await ensureWorkspace(db, installationId);
+
     if (!workspaceId) return done("not_found");
     // The list is fresh from GitHub anyway: sync every membership it implies (#317). Signing in
     // on the way here may have synced already, so a fresh install says connected either way.
     const { joined } = await syncMemberships(db, user.id, visible);
     await setActiveWorkspace(c, workspaceId);
+
     return done(installed || joined.includes(workspaceId) ? "connected" : "updated");
   })
 
@@ -194,8 +216,10 @@ export const githubRoutes = new Hono<AppEnv>()
   // from GitHub on each call; nothing is stored. Any member of the owning workspace can see it.
   .get("/installations/:id/rate-limit", requireUser, requireWorkspace, async (c) => {
     const installationId = Number(c.req.param("id"));
+
     if (!Number.isSafeInteger(installationId) || installationId <= 0)
       throw new AppError("NOT_FOUND");
+
     const [row] = await c.var.db
       .select({ id: schema.githubInstallation.id })
       .from(schema.githubInstallation)
@@ -206,10 +230,12 @@ export const githubRoutes = new Hono<AppEnv>()
         ),
       )
       .limit(1);
+
     if (!row) throw new AppError("NOT_FOUND");
 
     try {
       const token = await appInstallationToken(c.env, installationId);
+
       return c.json(await rateLimits(token));
     } catch (error) {
       // A spent limit says so. Otherwise a suspended installation can't get a token, or GitHub is
@@ -226,6 +252,7 @@ export const githubRoutes = new Hono<AppEnv>()
 function withParam(path: string, key: string, value: string) {
   const url = new URL(path, "https://dashboard.invalid");
   url.searchParams.set(key, value);
+
   return `${url.pathname}${url.search}`;
 }
 
@@ -235,7 +262,9 @@ function withParam(path: string, key: string, value: string) {
 // a request to an org's owners, or a problem) opens Settings > GitHub, which explains it.
 export function setupLanding(next: string | null | undefined, outcome: SetupOutcome) {
   if (next) return withParam(next, "github", outcome);
+
   if (outcome === "connected") return "/runners";
+
   return withParam("/settings/github", "github", outcome);
 }
 
@@ -253,10 +282,14 @@ export function landingAfterSignIn({
   installationId: number | null;
 }) {
   if (requested) return withParam(next ?? "/settings/github", "github", "requested");
+
   if (!installationId) return next ?? "/settings/github?github=invalid";
   const setup = new URLSearchParams({ installation_id: String(installationId) });
+
   if (installed) setup.set("setup_action", "install");
+
   if (next) setup.set("next", next);
+
   return `/api/github/setup?${setup}`;
 }
 
@@ -270,7 +303,9 @@ async function setActiveWorkspace(c: Context<AppEnv>, workspaceId: string) {
       asResponse: true,
     })
     .catch(() => null);
+
   if (!response?.ok) return;
+
   for (const cookie of response.headers.getSetCookie())
     c.header("set-cookie", cookie, { append: true });
 }
@@ -281,9 +316,12 @@ async function signInFromInstall(c: Context<AppEnv>, code: string) {
   const response = await c.var.auth.api
     .signInFromInstall({ body: { code }, headers: c.req.raw.headers, asResponse: true })
     .catch(() => null);
+
   if (!response?.ok) return false;
+
   for (const cookie of response.headers.getSetCookie())
     c.header("set-cookie", cookie, { append: true });
+
   return true;
 }
 
@@ -301,18 +339,24 @@ async function signInWithGitHub(c: Context<AppEnv>, callbackURL: string) {
     headers: c.req.raw.headers,
     asResponse: true,
   });
+
   const { url } = (await response.json()) as { url?: string };
+
   if (!url) return c.redirect(`/login?redirect=${encodeURIComponent(callbackURL)}`);
+
   // Better Auth's state cookie, which its callback checks.
   for (const cookie of response.headers.getSetCookie())
     c.header("set-cookie", cookie, { append: true });
+
   return c.redirect(url);
 }
 
 // The installations GitHub shows this user, or 'reauth' if we have no usable token.
 async function visibleInstallations(c: Context<AppEnv>) {
   const token = await userGitHubToken(c.var.auth, createDb(c.env.DB), c.var.user!.id);
+
   if (!token) return "reauth" as const;
+
   return listOrReauth(token);
 }
 

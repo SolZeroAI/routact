@@ -9,10 +9,13 @@ const COMMAND = /^::(error|warning|notice)(?: (.*?))?::(.*)$/;
 /** Problems from GitHub workflow commands. Paths are made relative to `root`. */
 export function parseWorkflowCommands(output: string, root: string): Problem[] {
   const problems: Problem[] = [];
+
   for (const line of output.split("\n")) {
     const match = COMMAND.exec(line.trim());
+
     if (!match) continue;
     const props = parseProperties(match[2] ?? "");
+
     if (!props.file) continue;
     const path = relativePath(props.file, root);
     problems.push({
@@ -26,6 +29,7 @@ export function parseWorkflowCommands(output: string, root: string): Problem[] {
       message: stripPrefixes(unescapeData(match[3]), path, props.title),
     });
   }
+
   return problems;
 }
 
@@ -37,8 +41,10 @@ const GCC = /^(.+?):(\d+):(\d+): (error|warning|note|info|style): (.*)$/;
  */
 export function parseGccLines(output: string, root: string): Problem[] {
   const problems: Problem[] = [];
+
   for (const line of output.split("\n")) {
     const match = GCC.exec(line.trim());
+
     if (!match) continue;
     const [, file, row, column, severity, text] = match;
     const rule = /\s*\[(SC\d+)\]$/.exec(text);
@@ -51,6 +57,7 @@ export function parseGccLines(output: string, root: string): Problem[] {
       message: rule ? text.slice(0, rule.index) : text,
     });
   }
+
   return problems;
 }
 
@@ -72,11 +79,14 @@ export function parseOxfmtCheck(output: string): Problem[] {
 /** A matcher for `paths` globs: `**` spans directories, `*` and `?` stay inside one. */
 export function pathMatcher(globs: string[]): (path: string) => boolean {
   if (globs.length === 0) return () => true;
+
   const patterns = globs.map((glob) => {
     let source = "";
     const text = glob.replace(/^\.?\//, "");
+
     for (let i = 0; i < text.length; i++) {
       const char = text[i];
+
       if (char === "*" && text[i + 1] === "*") {
         // `**/` also matches no directories at all.
         const slash = text[i + 2] === "/";
@@ -86,18 +96,23 @@ export function pathMatcher(globs: string[]): (path: string) => boolean {
       else if (char === "?") source += "[^/]";
       else source += char.replace(/[.+^${}()|[\]\\]/g, "\\$&");
     }
+
     // A directory glob like `apps/` or `apps` covers everything under it.
     return new RegExp(`^${source}(?:/.*)?$`);
   });
+
   return (path) => patterns.some((pattern) => pattern.test(path));
 }
 
 function parseProperties(text: string) {
   const props: Record<string, string> = {};
+
   for (const pair of text.split(",")) {
     const at = pair.indexOf("=");
+
     if (at > 0) props[pair.slice(0, at).trim()] = unescapeProperty(pair.slice(at + 1));
   }
+
   return props;
 }
 
@@ -113,6 +128,7 @@ function unescapeProperty(text: string) {
 function relativePath(file: string, root: string) {
   const prefix = root.endsWith("/") ? root : `${root}/`;
   const path = file.startsWith(prefix) ? file.slice(prefix.length) : file;
+
   return path.replace(/^\.\//, "");
 }
 
@@ -121,16 +137,21 @@ function relativePath(file: string, root: string) {
 function stripPrefixes(message: string, path: string, title = "") {
   const name = path.split("/").pop() ?? path;
   const location = /^(\S+?):\d+(?::\d+)?: /.exec(message);
+
   let text =
     location && (location[1] === path || location[1].endsWith(name))
       ? message.slice(location[0].length)
       : message;
+
   const rule = /^([A-Z]+\d+) /.exec(text);
+
   if (rule && title.includes(rule[1])) text = text.slice(rule[0].length);
+
   return text;
 }
 
 function positive(value: string | undefined) {
   const number = Number(value);
+
   return Number.isInteger(number) && number > 0 ? number : undefined;
 }

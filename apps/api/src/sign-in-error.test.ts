@@ -23,10 +23,12 @@ async function pastRetryPause(start: () => Response | Promise<Response>) {
   vi.useFakeTimers({ toFake: ["setTimeout"] });
   let done = false;
   const response = Promise.resolve(start()).finally(() => (done = true));
+
   while (!done) {
     await new Promise((resolve) => setImmediate(resolve));
     vi.advanceTimersByTime(2000);
   }
+
   return response;
 }
 
@@ -35,9 +37,11 @@ function stubRefusedCode() {
   const realFetch = globalThis.fetch;
   vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(input instanceof Request ? input.url : input.toString());
+
     if (url.href === "https://github.com/login/oauth/access_token") {
       return Response.json({ error: "bad_verification_code" });
     }
+
     return realFetch(input, init);
   });
 }
@@ -52,12 +56,15 @@ async function startSignIn(body: Record<string, string>) {
     },
     env,
   );
+
   const { url } = (await started.json()) as { url: string };
   const state = new URL(url).searchParams.get("state")!;
+
   const cookie = started.headers
     .getSetCookie()
     .map((set) => set.split(";")[0])
     .join("; ");
+
   return { state, cookie };
 }
 
@@ -102,10 +109,13 @@ describe("sign-in errors", () => {
     const realFetch = globalThis.fetch;
     vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = new URL(input instanceof Request ? input.url : input.toString());
+
       if (url.href === "https://github.com/login/oauth/access_token") {
         calls++;
+
         return new Response("Access to this site has been restricted.", { status: 429 });
       }
+
       return realFetch(input, init);
     });
     const response = await pastRetryPause(() => callback(state, cookie));
@@ -119,15 +129,19 @@ describe("sign-in errors", () => {
     const realFetch = globalThis.fetch;
     vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = new URL(input instanceof Request ? input.url : input.toString());
+
       if (url.href === "https://github.com/login/oauth/access_token") {
         calls++;
+
         if (calls === 1) return new Response("restricted", { status: 429 });
+
         return Response.json({
           access_token: "gho_test",
           token_type: "bearer",
           scope: "user:email",
         });
       }
+
       if (url.href === "https://api.github.com/user") {
         return Response.json({
           id: 4243,
@@ -136,9 +150,11 @@ describe("sign-in errors", () => {
           email: "busy@example.com",
         });
       }
+
       if (url.href === "https://api.github.com/user/emails") {
         return Response.json([{ email: "busy@example.com", primary: true, verified: true }]);
       }
+
       return realFetch(input, init);
     });
     const response = await pastRetryPause(() => callback(state, cookie));

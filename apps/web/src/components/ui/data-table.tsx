@@ -82,6 +82,7 @@ export function dataTableColumns<TData extends RowData>() {
 }
 
 export type { ExpandedState };
+
 export type DataTableRow<TData extends RowData> = Row<typeof features, TData>;
 
 type Columns<TData extends RowData> = ReturnType<
@@ -94,11 +95,15 @@ type Columns<TData extends RowData> = ReturnType<
  */
 export function createCellContext<T>(name: string) {
   const Context = createContext<T | null>(null);
+
   function useCellContext() {
     const value = use(Context);
+
     if (value === null) throw new Error(`${name} cells render inside its Provider`);
+
     return value;
   }
+
   return [Context.Provider, useCellContext] as const;
 }
 
@@ -173,6 +178,7 @@ export function DataTable<TData extends RowData>({
 }) {
   const [ownSorting, setOwnSorting] = useState(initialSorting);
   const sorting = shownSorting ?? ownSorting;
+
   const table = useTable({
     features,
     columns,
@@ -184,6 +190,7 @@ export function DataTable<TData extends RowData>({
     enableSortingRemoval: !onSortingChange,
     onSortingChange: (change) => {
       const next = typeof change === "function" ? change(sorting) : change;
+
       if (onSortingChange) onSortingChange(next);
       else setOwnSorting(next);
     },
@@ -192,12 +199,15 @@ export function DataTable<TData extends RowData>({
     // Missing values (no runs yet, no price) sort after real ones either way.
     defaultColumn: { sortUndefined: "last" },
   });
+
   const rows = table.getRowModel().rows;
   const headers = table.getHeaderGroups()[0]?.headers ?? [];
+
   const span: TableSpan = {
     columns: headers.length,
     phoneHidden: headers.filter((header) => header.column.columnDef.meta?.hideOnPhone).length,
   };
+
   const items = useMemo(
     () => withSections(rows, sorting.length ? undefined : sectionOf),
     [rows, sorting, sectionOf],
@@ -212,6 +222,7 @@ export function DataTable<TData extends RowData>({
             const sorted = header.column.getIsSorted();
             const { align, info, label, hideOnPhone } = header.column.columnDef.meta ?? {};
             const title = header.column.columnDef.header;
+
             return (
               <TableHead
                 key={header.id}
@@ -281,7 +292,9 @@ export function DataTable<TData extends RowData>({
       )}
     </Table>
   );
+
   if (!exportAs) return tableElement;
+
   return (
     <div className="grid gap-1">
       <div className="-mt-1 flex justify-end">
@@ -323,11 +336,14 @@ function withSections<TData extends RowData>(
   rows.forEach((row, index) => {
     if (sectionOf && row.depth === 0) {
       const section = sectionOf(row.original);
+
       if (section !== last) items.push({ section, key: `section:${row.id}` });
       last = section;
     }
+
     items.push({ row, around: { previous: rows[index - 1], next: rows[index + 1] } });
   });
+
   return items;
 }
 
@@ -371,6 +387,7 @@ const DataRow = memo(function DataRow<TData extends RowData>({
   measure,
 }: DataRowProps<TData>) {
   const cells = row.getAllCells();
+
   return (
     <TableRow data-index={index} ref={measure} className={className}>
       {full ? (
@@ -412,6 +429,7 @@ function VirtualRows<TData extends RowData>({
   const [offset, setOffset] = useState(0);
   useLayoutEffect(() => {
     const top = bodyRef.current?.getBoundingClientRect().top;
+
     if (top !== undefined) setOffset(top + window.scrollY);
   }, []);
 
@@ -424,11 +442,13 @@ function VirtualRows<TData extends RowData>({
     getItemKey: useCallback(
       (index: number) => {
         const item = list[index]!;
+
         return "section" in item ? item.key : item.row.id;
       },
       [list],
     ),
   });
+
   const items = virtualizer.getVirtualItems();
   const before = items.length ? items[0]!.start - offset : 0;
   const after = items.length ? virtualizer.getTotalSize() - (items.at(-1)!.end - offset) : 0;
@@ -438,6 +458,7 @@ function VirtualRows<TData extends RowData>({
       {before > 0 && <Spacer height={before} span={span} />}
       {items.map((virtual) => {
         const item = list[virtual.index]!;
+
         if ("section" in item) {
           return (
             <SectionRow
@@ -449,7 +470,9 @@ function VirtualRows<TData extends RowData>({
             />
           );
         }
+
         const { row, around } = item;
+
         return (
           <DataRow
             key={virtual.key}
@@ -477,7 +500,9 @@ function Spacer({ height, span }: { height: number; span: TableSpan }) {
 
 function SortIcon({ sorted }: { sorted: false | "asc" | "desc" }) {
   if (sorted === "asc") return <ArrowUpIcon aria-hidden className="size-3.5" />;
+
   if (sorted === "desc") return <ArrowDownIcon aria-hidden className="size-3.5" />;
+
   return (
     <ArrowUpDownIcon
       aria-hidden

@@ -73,40 +73,65 @@ app.use("*", (c, next) =>
 
 // Public routes. These never touch auth, and only the unsubscribe link touches D1.
 app.route("/health", healthRoutes);
+
 app.route("/status", statusRoutes);
+
 // Signed unsubscribe links from emails: no session, only D1 when one is used.
 app.route("/unsubscribe", unsubscribeRoutes);
+
 // Operator admin: everything under /api/admin checks the Access JWT (docs/cloudflare-access.md).
 // Webhook dead letters need no session or D1, so they work while D1 is down.
 app.use("/admin/*", requireAccess);
+
 app.route("/admin/webhooks", adminWebhookRoutes);
+
 // Stripe's webhook: signed by Stripe, so no session; it opens D1 itself.
 app.route("/stripe", stripeRoutes);
 
 // Everything below sees c.var.auth, c.var.user and c.var.session, and the provider list
 // (withCatalog).
 app.use("*", attachSession, d1Session, withCatalog);
+
 app.route("/auth", authRoutes);
+
 app.route("/me", meRoutes);
+
 app.route("/flags", flagRoutes);
+
 app.route("/workspaces", workspaceRoutes);
+
 app.route("/activity", activityRoutes);
+
 app.route("/usage", usageRoutes);
+
 app.route("/signals", signalRoutes);
+
 app.route("/job-times", jobTimesRoutes);
+
 app.route("/runs", runRoutes);
+
 app.route("/providers", providerRoutes);
+
 app.route("/provider-account", providerAccountRoutes);
+
 app.route("/evaluations", evaluationRoutes);
+
 app.route("/github", githubRoutes);
+
 app.route("/machines", machineRoutes);
+
 app.route("/agents", agentRoutes);
+
 app.route("/feedback", feedbackRoutes);
+
 app.route("/telemetry", telemetryRoutes);
+
 app.route("/log-bucket", logBucketRoutes);
+
 // Operator admin over D1 (users, workspaces, runner prices): Access (above) and an operator
 // session.
 app.route("/admin", adminRoutes);
 
 app.notFound((c) => respondError(c, new AppError("NOT_FOUND")));
+
 app.onError((error, c) => respondError(c, error));

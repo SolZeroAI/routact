@@ -15,6 +15,7 @@ const count = (n: number) => Math.round(n).toLocaleString("en-US");
 function resets(cycleStart: string) {
   const start = new Date(cycleStart);
   const next = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 1));
+
   return utcShortDate(next);
 }
 
@@ -30,11 +31,13 @@ export function FreeMinutesMeter({
   const full = used >= quota;
   // Blacksmith and Checklane count free minutes as 2-vCPU minutes, so a 4-vCPU minute uses two.
   const unit = provider === "blacksmith" || provider === "checklane" ? "2-vCPU min" : "min";
+
   const pace = full
     ? `${count(used - quota)} ${unit} past free`
     : burnRatePerHour
       ? `${count(burnRatePerHour)} min/hour`
       : null;
+
   return (
     <div className="grid gap-1.5 rounded-lg border bg-well px-3 py-2.5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-xs">
@@ -73,14 +76,18 @@ export function ProviderFreeMinutes({ provider }: { provider: FreeMinutesProvide
       (read) => live && setMinutes(read),
       () => undefined,
     );
+
     return () => {
       live = false;
     };
   }, [provider]);
+
   if (!minutes) return null;
   const label = RUNNER_LABELS[provider];
   const connect = minutes.reason === "not_connected";
+
   if (!counted(minutes) && !connect) return null;
+
   return (
     <div className="grid max-w-3xl gap-3">
       <h2 className="font-semibold">Free minutes</h2>

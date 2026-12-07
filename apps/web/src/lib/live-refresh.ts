@@ -23,11 +23,14 @@ export const browserPage: LiveRefreshPage = {
   isVisible: () => document.visibilityState === "visible",
   onVisibilityChange(listener) {
     document.addEventListener("visibilitychange", listener);
+
     return () => document.removeEventListener("visibilitychange", listener);
   },
   onActivity(listener) {
     const options = { capture: true, passive: true };
+
     for (const type of ACTIVITY_EVENTS) window.addEventListener(type, listener, options);
+
     return () => {
       for (const type of ACTIVITY_EVENTS) window.removeEventListener(type, listener, options);
     };
@@ -56,11 +59,14 @@ export function startLiveRefresh(
   function tick() {
     clearTimeout(timer);
     timer = undefined;
+
     if (!live()) return;
+
     if (now() - lastRefresh >= intervalMs) {
       lastRefresh = now();
       void refresh();
     }
+
     const untilRefresh = lastRefresh + intervalMs - now();
     const untilIdle = lastActivity + idleMs - now();
     // The next refresh, or the moment the page goes idle if that comes first.
@@ -72,12 +78,15 @@ export function startLiveRefresh(
     if (page.isVisible()) lastActivity = now();
     tick();
   });
+
   const stopActivity = page.onActivity(() => {
     const wasIdle = now() - lastActivity >= idleMs;
     lastActivity = now();
+
     // Most input lands while already live, with a timer set: nothing more to do.
     if (wasIdle || timer === undefined) tick();
   });
+
   tick();
 
   return () => {
@@ -99,6 +108,7 @@ export function useLiveRefresh(
   latest.current = refresh;
   useEffect(() => {
     if (!enabled) return;
+
     return startLiveRefresh(() => latest.current(), { intervalMs, idleMs });
   }, [intervalMs, idleMs, enabled]);
 }

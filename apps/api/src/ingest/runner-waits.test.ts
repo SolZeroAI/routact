@@ -8,8 +8,10 @@ import { hostedRunner, waitBucket, waitKey } from "./runner-waits.ts";
 // runner_wait_day's key for a job's labels, or null when it isn't a hosted runner.
 function waitRunner(labels: string[], runnerGroupName: string | null) {
   const runner = hostedRunner(labels, runnerGroupName);
+
   return runner && waitKey(runner);
 }
+
 import { accountSpend, monthOf, workspaceSpend } from "../providers/prices/provider-spend.ts";
 import { BASE_BOOK, listRate } from "@relayrunner/providers";
 import * as testing from "../testing.ts";
@@ -35,6 +37,7 @@ beforeAll(async () => {
 async function workspace() {
   const { cookie } = await testing.signIn(env);
   const slug = `waits-${crypto.randomUUID().slice(0, 8)}`;
+
   return (await testing.createWorkspace(env, cookie, slug, slug)).workspace;
 }
 
@@ -80,6 +83,7 @@ async function deliver(installationId: number, job: Job = {}) {
       steps: [],
     },
   });
+
   return id;
 }
 

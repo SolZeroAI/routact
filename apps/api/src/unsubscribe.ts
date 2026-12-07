@@ -63,6 +63,7 @@ export async function unsubscribeToken(
     await key(secret, "sign"),
     payload(userId, workspaceId, type),
   );
+
   return `${encode(userId)}.${encode(workspaceId)}.${type}.${base64url(new Uint8Array(signature))}`;
 }
 
@@ -72,19 +73,25 @@ export async function unsubscribeToken(
  */
 export async function readUnsubscribeToken(secret: string, token: string) {
   const parts = token.split(".");
+
   const [user, workspace, type, signature] =
     parts.length === 3 ? [parts[0], null, parts[1], parts[2]] : parts;
+
   if (parts.length > 4 || !user || workspace === "" || !type || !signature) return null;
+
   if (!isNotificationType(type)) return null;
+
   try {
     const userId = decode(user);
     const workspaceId = workspace === null || workspace === undefined ? null : decode(workspace);
+
     const ok = await crypto.subtle.verify(
       "HMAC",
       await key(secret, "verify"),
       fromBase64url(signature),
       payload(userId, workspaceId, type),
     );
+
     return ok ? { userId, workspaceId, type } : null;
   } catch {
     return null;
@@ -102,6 +109,7 @@ export async function unsubscribeUrl(
 
 function page(env: Env, title: string, body: string, status: 200 | 404 = 200) {
   const settings = `${dashboardUrl(env)}/settings/notifications`;
+
   const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <meta name="robots" content="noindex"><title>${title} · RelayRunner</title>
@@ -116,6 +124,7 @@ a{color:inherit}
 @media(prefers-color-scheme:dark){body{background:#0b0d10;color:#e6edf3}p{color:#b4bcc6}button{background:#3fb950;color:#03140a}}
 </style></head>
 <body><main><h1>${title}</h1>${body}<p><a href="${settings}">Email settings</a></p></main></body></html>`;
+
   return new Response(html, { status, headers: { "content-type": "text/html; charset=utf-8" } });
 }
 
@@ -132,12 +141,16 @@ const notFound = (env: Env) =>
 async function linkOf(env: Env, token: string) {
   const found = await readUnsubscribeToken(env.BETTER_AUTH_SECRET, token);
   const name = found && NAMES[found.type];
+
   if (!name) return null;
+
   if (found.workspaceId === null) return { ...found, workspaceId: null, name };
+
   const [workspace] = await createDb(env.DB)
     .select({ name: schema.workspace.name })
     .from(schema.workspace)
     .where(eq(schema.workspace.id, found.workspaceId));
+
   return workspace
     ? {
         ...found,
@@ -150,7 +163,9 @@ async function linkOf(env: Env, token: string) {
 export const unsubscribeRoutes = new Hono<AppEnv>()
   .get("/:token", async (c) => {
     const link = await linkOf(c.env, c.req.param("token"));
+
     if (!link) return notFound(c.env);
+
     return page(
       c.env,
       `Unsubscribe from ${link.name}?`,
@@ -162,11 +177,13 @@ export const unsubscribeRoutes = new Hono<AppEnv>()
   // "List-Unsubscribe=One-Click" to the List-Unsubscribe URL.
   .post("/:token", async (c) => {
     const link = await linkOf(c.env, c.req.param("token"));
+
     if (!link) return notFound(c.env);
     const db = createDb(c.env.DB);
     await (link.workspaceId === null
       ? setNotification(db, link.userId, link.type, false)
       : setWorkspaceNotification(db, link.userId, link.workspaceId, link.type, false));
+
     return page(
       c.env,
       "You're unsubscribed",

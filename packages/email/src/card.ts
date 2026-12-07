@@ -32,6 +32,7 @@ export type EmailCardInput = {
 
 const SANS =
   "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif,'Apple Color Emoji','Segoe UI Emoji'";
+
 const MONO = "ui-monospace,'SF Mono',SFMono-Regular,Menlo,Consolas,monospace";
 
 const BG = "#0b0d10"; // --rr-bg
@@ -52,6 +53,7 @@ export const EMAIL_STYLE = { SANS, MONO, PANEL, LINE, INK, BODY, MUTED, GO } as 
  */
 export function withUnsubscribe(email: RenderedEmail, url: string | undefined): RenderedEmail {
   if (!url?.startsWith("https://")) return email;
+
   return {
     ...email,
     headers: {

@@ -32,6 +32,7 @@ const SIDEBAR_ORDER = new Map(
 export async function docsEntries() {
   const rank = (entry: DocsEntry) =>
     isChangelog(entry) ? Infinity : (SIDEBAR_ORDER.get(entry.id) ?? SIDEBAR_ORDER.size);
+
   return (await getCollection("docs"))
     .filter((entry) => entry.id.startsWith("docs/"))
     .sort((a, b) => rank(a) - rank(b));
@@ -44,6 +45,7 @@ function asidesToBlockquotes(body: string) {
     (_, kind: string, title: string | undefined, text: string) => {
       const label = title || kind.charAt(0).toUpperCase() + kind.slice(1);
       const lines = text.trim().split("\n");
+
       return (
         [`> **${label}:** ${lines[0]}`, ...lines.slice(1).map((l) => `> ${l}`)].join("\n") + "\n"
       );
@@ -73,6 +75,7 @@ function componentsToMarkdown(body: string) {
 export function toMarkdown(entry: DocsEntry) {
   const { title, description } = entry.data;
   const body = asidesToBlockquotes(componentsToMarkdown(stripMdx(entry.body ?? "")));
+
   return (
     [`# ${title}`, description ? `> ${description}` : "", body].filter(Boolean).join("\n\n") + "\n"
   );
@@ -80,11 +83,13 @@ export function toMarkdown(entry: DocsEntry) {
 
 export function toText(entry: DocsEntry, all: DocsEntry[], site: URL) {
   const abs = (path: string) => new URL(path, site).href;
+
   const index = all
     .map(
       (e) => `- ${e.data.title}: ${abs(markdownPath(e))}${e.id === entry.id ? " (this page)" : ""}`,
     )
     .join("\n");
+
   return [
     `RelayRunner docs: ${entry.data.title}`,
     `Page: ${abs(pagePath(entry))}`,
@@ -102,13 +107,17 @@ export function toText(entry: DocsEntry, all: DocsEntry[], site: URL) {
 
 export function llmsIndex(all: DocsEntry[], site: URL) {
   const abs = (path: string) => new URL(path, site).href;
+
   const link = (e: DocsEntry) =>
     `- [${e.data.title}](${abs(markdownPath(e))})${e.data.description ? `: ${e.data.description}` : ""}`;
+
   const section = (label: string, entries: DocsEntry[]) =>
     entries.length ? [`## ${label}`, "", ...entries.map(link), ""] : [];
+
   // One section per sidebar group, in sidebar order. The changelog gets its own, last.
   const docs = all.filter((e) => !isChangelog(e));
   const inGroup = (group: (typeof SIDEBAR)[number]) => (e: DocsEntry) => group.items.includes(e.id);
+
   const docSections = [
     ...SIDEBAR.flatMap((group) => section(group.label, docs.filter(inGroup(group)))),
     ...section(
@@ -116,6 +125,7 @@ export function llmsIndex(all: DocsEntry[], site: URL) {
       docs.filter((e) => !SIDEBAR_ORDER.has(e.id)),
     ),
   ];
+
   return [
     "# RelayRunner",
     "",
@@ -171,8 +181,10 @@ const RECENT_CHANGES = 15;
 function recentChangelog(entry: DocsEntry, site: URL) {
   const markdown = toMarkdown(entry);
   const [head, ...sections] = markdown.split(/^(?=## )/m);
+
   if (sections.length <= RECENT_CHANGES) return markdown;
   const more = `Older entries: ${new URL(markdownPath(entry), site).href}\n`;
+
   return [head, ...sections.slice(0, RECENT_CHANGES), more].join("");
 }
 
@@ -184,5 +196,6 @@ function recentChangelog(entry: DocsEntry, site: URL) {
 export function llmsFull(all: DocsEntry[], site: URL) {
   const docs = all.filter((entry) => !isChangelog(entry)).map(toMarkdown);
   const changelog = all.find((entry) => entry.id === CHANGELOG_ID);
+
   return [...docs, ...(changelog ? [recentChangelog(changelog, site)] : [])].join("\n---\n\n");
 }

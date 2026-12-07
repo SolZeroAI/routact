@@ -33,6 +33,7 @@ export async function generateJitConfig(
   runner: { name: string; labels: string[]; runnerGroupId?: number },
 ) {
   const path = `${runnersPath(scope)}/generate-jitconfig`;
+
   // A refusal's status (GitHubError) is what repo-runner.ts falls back on.
   const body = await sendJson<{
     runner: { id: number; labels?: { name: string }[] };
@@ -43,6 +44,7 @@ export async function generateJitConfig(
     runner_group_id: (scope.kind === "org" && runner.runnerGroupId) || DEFAULT_RUNNER_GROUP_ID,
     work_folder: "_work",
   });
+
   return {
     runnerId: body.runner.id,
     // The labels GitHub gave the runner, which may include defaults beyond the ones we asked for.
@@ -98,6 +100,7 @@ export async function listRunners(token: string, scope: RunnerScope): Promise<Gi
     ephemeral?: boolean;
     labels?: { name: string }[];
   }>(token, runnersPath(scope), "runners");
+
   return runners.map((runner) => ({
     id: runner.id,
     name: runner.name,
@@ -168,6 +171,7 @@ export async function listOrgRunnerGroups(token: string, org: string): Promise<R
     `/orgs/${org}/actions/runner-groups`,
     "runner_groups",
   );
+
   return groups.map(toRunnerGroup);
 }
 
@@ -185,6 +189,7 @@ export async function listRunnerGroupRunnerIds(token: string, org: string, group
     `/orgs/${org}/actions/runner-groups/${groupId}/runners`,
     "runners",
   );
+
   return runners.map((runner) => runner.id);
 }
 
@@ -195,5 +200,6 @@ export async function listRunnerGroupRepositoryIds(token: string, org: string, g
     `/orgs/${org}/actions/runner-groups/${groupId}/repositories`,
     "repositories",
   );
+
   return repos.map((repo) => repo.id);
 }

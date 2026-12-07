@@ -26,6 +26,7 @@ const account = (cookie: string, body?: unknown, method = "PUT", path = "") =>
 
 async function link(provider: string, workspace: string | null) {
   const op = await testing.signInOperator(env);
+
   return app.request(
     `/api/admin/providers/${provider}/workspace`,
     {
@@ -42,6 +43,7 @@ async function link(provider: string, workspace: string | null) {
 }
 
 let workspaces = 0;
+
 /** A workspace of its own, linked to `provider`. */
 async function providerWorkspace(provider: string) {
   workspaces += 1;
@@ -49,6 +51,7 @@ async function providerWorkspace(provider: string) {
   const { cookie: signedIn } = await testing.signIn(env);
   const { workspace, cookie } = await testing.createWorkspace(env, signedIn, "Provider org", slug);
   expect((await link(provider, slug)).status).toBe(200);
+
   return { workspace, cookie };
 }
 
@@ -79,12 +82,14 @@ describe("/api/provider-account", () => {
   test("owners edit the listing and it shows in Activity; members only look", async () => {
     const { workspace, cookie } = await providerWorkspace("warpbuild");
     const before = ((await (await account(cookie)).json()) as Account).provider;
+
     const res = await account(cookie, {
       summary: "Fast runners.",
       setup: before.setup,
       docsUrl: "https://warpbuild.example/docs",
       dashboardUrl: before.dashboardUrl,
     });
+
     expect(res.status).toBe(200);
     expect(((await res.json()) as Account).provider).toMatchObject({
       summary: "Fast runners.",
@@ -92,11 +97,13 @@ describe("/api/provider-account", () => {
       name: before.name,
       labels: before.labels,
     });
+
     const events = await env.DB.prepare(
       "select data from activity_event where workspace_id = ? and type = 'settings.provider_listing'",
     )
       .bind(workspace.id)
       .all<{ data: string }>();
+
     expect(events.results.map((row) => JSON.parse(row.data))).toEqual([
       { provider: "warpbuild", change: "listing", via: "dashboard" },
     ]);

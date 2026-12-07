@@ -42,6 +42,7 @@ export function EvaluateHeader({
 }) {
   const { name } = providerInfo(provider);
   const { icon, tile } = providerStyle(provider);
+
   return (
     <header className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between md:gap-6">
       <div className="flex min-w-0 flex-1 items-center gap-3.5">
@@ -81,6 +82,7 @@ export function EvaluationView({
   useEffect(() => {
     if (report && !ACTIVE_STATES.includes(report.state)) setPolling(false);
   }, [report]);
+
   if (!report)
     return (
       <>
@@ -93,6 +95,7 @@ export function EvaluationView({
       </>
     );
   const again = () => setRefresh((n) => n + 1);
+
   // Still waiting on a dispatch or a push, the evaluation is part of setup; once it runs there's no
   // going back through the steps, so they give way to the run's details and what to do next.
   if (report.state === "waiting")
@@ -107,6 +110,7 @@ export function EvaluationView({
         )}
       </>
     );
+
   return (
     <>
       <EvaluateHeader provider={provider} report={report} actions={<NextSteps report={report} />} />
@@ -121,10 +125,12 @@ export function EvaluationView({
 function NextSteps({ report }: { report: EvaluationReport }) {
   if (ACTIVE_STATES.includes(report.state)) return null;
   const { name } = providerInfo(report.provider);
+
   // Stopped before any run finished: nothing to add to the Router on.
   const empty =
     (report.state === "failed" || report.state === "cancelled") &&
     !report.attempts.some((a) => a.status === "done" && a.conclusion === "success");
+
   return (
     <div className="flex flex-wrap gap-2">
       <Button variant="outline" asChild>
@@ -160,12 +166,14 @@ function PushWait({
 }) {
   const title = report.workflow ?? workflowFile(report.workflowPath);
   const [busy, setBusy] = useState(false);
+
   const act = (call: () => Promise<unknown>) => async () => {
     setBusy(true);
     await call().catch(() => undefined);
     setBusy(false);
     onChange();
   };
+
   return (
     <div className="grid max-w-3xl gap-6">
       <RunMeta report={report} />
@@ -207,12 +215,14 @@ function NoDispatch({
 }) {
   const title = report.workflow ?? workflowFile(report.workflowPath);
   const [busy, setBusy] = useState(false);
+
   const act = (call: () => Promise<unknown>) => async () => {
     setBusy(true);
     await call().catch(() => undefined);
     setBusy(false);
     onChange();
   };
+
   return (
     <div className="grid max-w-3xl gap-6">
       <RunMeta report={report} />

@@ -14,7 +14,9 @@ type PullRequestMessage = Extract<WebhookMessage, { event: "pull_request" }>;
 /** Stores the pull request's row. False when its installation isn't one RelayRunner knows. */
 export async function recordPullRequest(db: Db, message: PullRequestMessage): Promise<boolean> {
   const { installationId, repository, pullRequest, receivedAt } = message;
+
   if (!installationId || !(await findInstallation(db, installationId))) return false;
+
   const values = {
     installationId,
     repositoryFullName: repository.fullName,
@@ -23,6 +25,7 @@ export async function recordPullRequest(db: Db, message: PullRequestMessage): Pr
     closedAt: parseDate(pullRequest.closedAt),
     githubUpdatedAt: parseDate(pullRequest.updatedAt) ?? new Date(receivedAt),
   };
+
   // Undefined in a message queued before they were read, which leaves what's stored.
   const details = {
     authorLogin: pullRequest.author,
@@ -33,6 +36,7 @@ export async function recordPullRequest(db: Db, message: PullRequestMessage): Pr
     deletions: pullRequest.deletions,
     changedFiles: pullRequest.changedFiles,
   };
+
   const upsert = (row: typeof values & Partial<typeof details>) =>
     db
       .insert(table)
@@ -42,6 +46,7 @@ export async function recordPullRequest(db: Db, message: PullRequestMessage): Pr
         set: { ...row, updatedAt: new Date() },
         setWhere: sql`excluded.github_updated_at >= ${table.githubUpdatedAt}`,
       });
+
   try {
     await upsert({ ...values, ...details }).catch((error) => {
       // Deployed ahead of the migration that adds the details: the dates still go in.
@@ -53,5 +58,6 @@ export async function recordPullRequest(db: Db, message: PullRequestMessage): Pr
     if (isMissingTable(error)) return false;
     throw error;
   }
+
   return true;
 }

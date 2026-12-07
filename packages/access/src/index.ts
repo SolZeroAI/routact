@@ -8,4 +8,5 @@ export {
   type AccessIdentity,
   type AccessResult,
 } from "./jwt.ts";
+
 export { isAdminPath, gateAdmin } from "./gate.ts";

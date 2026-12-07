@@ -35,6 +35,7 @@ function DeadLettersPage() {
   const [repository, setRepository] = useState("");
 
   const filter = { event: event.trim() || undefined, repository: repository.trim() || undefined };
+
   const shown = useMemo(
     () =>
       letters.filter(
@@ -49,6 +50,7 @@ function DeadLettersPage() {
   async function act(id: string, run: () => Promise<unknown>, done: string) {
     setBusy(id);
     setNotice(null);
+
     try {
       await run();
       setLetters((all) => all.filter((letter) => letter.id !== id));
@@ -73,6 +75,7 @@ function DeadLettersPage() {
     if (!filter.event && !filter.repository) return;
     setBusy("bulk");
     setNotice(null);
+
     try {
       const { replayed, more } = await replayMatching(filter);
       const gone = new Set(replayed);
@@ -90,6 +93,7 @@ function DeadLettersPage() {
   async function loadOlder() {
     if (!cursor) return;
     setLoading(true);
+
     try {
       const page = await listDeadLetters(cursor);
       setLetters((all) => [...all, ...page.deadLetters]);
@@ -183,6 +187,7 @@ const [LetterActions, useLetterActions] = createCellContext<{
 const TOP = { className: "py-3 align-top" };
 
 const column = dataTableColumns<DeadLetter>();
+
 const columns = column.columns([
   column.accessor("deadLetteredAt", {
     header: "Dead-lettered",
@@ -234,6 +239,7 @@ const columns = column.columns([
 
 function Actions({ letter }: { letter: DeadLetter }) {
   const { busy, replay, discard } = useLetterActions();
+
   return (
     <div className="flex justify-end gap-1">
       <Button size="sm" variant="outline" disabled={busy} onClick={() => replay(letter)}>

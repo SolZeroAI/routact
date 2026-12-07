@@ -15,15 +15,19 @@ export function cachedRead<T>(name: string, read: (db: Db) => Promise<T>, fallba
   // Only a value already read is shared. A read still in flight belongs to the request that
   // started it: if that request ends first, another request awaiting it would fail.
   let cached: { value: T; until: number } | undefined;
+
   return {
     async load(db: Db, now = Date.now()): Promise<T> {
       if (cached && now < cached.until) return cached.value;
+
       try {
         const value = await read(db);
         cached = { value, until: now + CACHE_MS };
+
         return value;
       } catch (error) {
         log.warn("d1_cache.unreadable", `${name} unreadable`, { cache: name, error });
+
         return fallback();
       }
     },

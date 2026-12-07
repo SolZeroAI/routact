@@ -13,6 +13,7 @@ export const STATUS_PAGE_URL = "https://status.relayrunner.dev";
 const CACHE_SECONDS = 60;
 
 export const SERVICE_STATES = ["operational", "degraded", "downtime", "maintenance"] as const;
+
 export type ServiceState = (typeof SERVICE_STATES)[number];
 
 /** An upstream service the status page follows, such as GitHub, while it isn't operational. */
@@ -63,10 +64,14 @@ function readUpstream(included: { type: string; attributes?: Record<string, unkn
     .filter((item) => item.type === "status_page_resource")
     .flatMap((item) => {
       const parsed = resource.safeParse(item.attributes);
+
       if (!parsed.success) return [];
       const row = parsed.data;
+
       if (row.resource_type !== "ThirdPartyService" || row.status_not_updated_since) return [];
+
       if (row.status !== "degraded" && row.status !== "downtime") return [];
+
       return [{ name: row.public_name, state: row.status } satisfies UpstreamStatus];
     })
     .sort((a, b) => Number(b.state === "downtime") - Number(a.state === "downtime"));
@@ -78,12 +83,15 @@ export function readStatusPage(body: unknown, now = Date.now()): ServiceStatus {
   const raw = page.data.attributes.aggregate_state;
   const state = (SERVICE_STATES as readonly string[]).includes(raw) ? (raw as ServiceState) : null;
   const upstream = readUpstream(page.included);
+
   if (state === null || state === "operational") return { state, incident: null, upstream };
+
   // The newest report that has started, hasn't ended and isn't resolved.
   const open = page.included
     .filter((item) => item.type === "status_report")
     .flatMap((item) => {
       const parsed = report.safeParse(item.attributes);
+
       return parsed.success ? [parsed.data] : [];
     })
     .filter(
@@ -93,6 +101,7 @@ export function readStatusPage(body: unknown, now = Date.now()): ServiceStatus {
         (!r.ends_at || Date.parse(r.ends_at) > now),
     )
     .sort((a, b) => Date.parse(b.starts_at ?? "") - Date.parse(a.starts_at ?? ""));
+
   return { state, incident: open[0]?.title ?? null, upstream };
 }
 
@@ -100,15 +109,19 @@ export const statusRoutes = new Hono<AppEnv>().get("/", async (c) => {
   // The site reads this from relayrunner.dev, and the answer is the same public page for everyone.
   c.header("access-control-allow-origin", "*");
   let status: ServiceStatus = { state: null, incident: null, upstream: [] };
+
   try {
     const res = await fetch(`${STATUS_PAGE_URL}/index.json`, {
       cf: { cacheTtl: CACHE_SECONDS, cacheEverything: true },
     });
+
     if (!res.ok) throw new Error(`status page answered ${res.status}`);
     status = readStatusPage(await res.json());
   } catch (error) {
     log.warn("status.read_failed", "couldn't read the status page", { error });
   }
+
   c.header("cache-control", `public, max-age=${status.state ? CACHE_SECONDS : 15}`);
+
   return c.json(status);
 });

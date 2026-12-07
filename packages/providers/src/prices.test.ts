@@ -47,6 +47,7 @@ test("a per-vCPU rate is multiplied by the label's vCPUs, a per-runner rate isn'
     { provider: "depot", rate: "linux", usd: 0.001, from: "2026-01-01" },
     { provider: "boat", rate: "boat-large", usd: 0.01, from: "2026-01-01" },
   ]);
+
   expect(listRate(book, "depot", "depot-ubuntu-24.04-8")).toBeCloseTo(0.008, 6);
   expect(listRate(book, "boat", "boat-large")).toBeCloseTo(0.01, 6);
   expect(listRate(book, "depot", "depot-macos-15")).toBeNull();
@@ -56,6 +57,7 @@ describe("every provider", () => {
   const rates = Object.entries(RATES).flatMap(([provider, each]) =>
     Object.keys(each).map((rate) => `${provider} ${rate}`),
   );
+
   const priced = new Set(BASE_PRICES.map((row) => `${row.provider} ${row.rate}`));
 
   test("has a base price for each of its rates", () => {

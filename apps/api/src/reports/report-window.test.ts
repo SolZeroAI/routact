@@ -21,10 +21,12 @@ describe("parseWindow", () => {
     expect(
       parseWindow({ from: String(from), to: String(now + DAY_MS) }, limits, now),
     ).toMatchObject({ from, to: now });
+
     const october = {
       from: String(Date.parse("2026-10-01")),
       to: String(Date.parse("2026-11-01")),
     };
+
     expect(parseWindow(october, { maxDays: 90, defaultDays: 30 }, now)).toMatchObject({
       from: Date.parse("2026-10-01"),
       to: Date.parse("2026-11-01"),
@@ -37,6 +39,7 @@ describe("parseWindow", () => {
       to: String(now),
       priorFrom: String(Date.parse("2026-10-01")),
     };
+
     expect(parseWindow(query, limits, now)?.prior).toEqual({
       from: Date.parse("2026-10-01"),
       to: Date.parse("2026-10-20T12:00:00Z"),
@@ -46,10 +49,12 @@ describe("parseWindow", () => {
   test("turns down windows out of order, half given, or past the limit", () => {
     expect(parseWindow({ from: String(now), to: String(now - DAY_MS) }, limits, now)).toBeNull();
     expect(parseWindow({ from: String(now - DAY_MS) }, limits, now)).toBeNull();
+
     const october = {
       from: String(Date.parse("2026-10-01")),
       to: String(Date.parse("2026-11-01")),
     };
+
     expect(parseWindow(october, limits, now)).toBeNull();
     const late = { from: String(now - DAY_MS), to: String(now), priorFrom: String(now) };
     expect(parseWindow(late, limits, now)).toBeNull();

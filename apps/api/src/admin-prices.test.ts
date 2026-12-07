@@ -17,7 +17,9 @@ async function call(path: string, cookie: string, init: RequestInit = {}) {
   const headers = new Headers(init.headers);
   headers.set("cookie", cookie);
   headers.set("Cf-Access-Jwt-Assertion", await accessJwt());
+
   if (init.body) headers.set("content-type", "application/json");
+
   return app.request(`/api/admin/prices${path}`, { ...init, headers }, env);
 }
 
@@ -26,6 +28,7 @@ async function operator() {
   await env.DB.prepare("update user set role = 'operator' where id = ?")
     .bind(signedIn.user.id)
     .run();
+
   return signedIn;
 }
 
@@ -34,6 +37,7 @@ const add = (cookie: string, body: object) =>
 
 async function rateOf(cookie: string, provider: string, rate: string) {
   const body = (await (await call("", cookie)).json()) as { rates: AdminRate[] };
+
   return body.rates.find((r) => r.provider === provider && r.rate === rate)!;
 }
 
@@ -85,16 +89,20 @@ describe("/api/admin/prices", () => {
   test("a found price waits for approval, or can be dismissed", async () => {
     const op = await operator();
     const today = new Date().toISOString().slice(0, 10);
+
     const pending = (id: string, rate: string, usd: number) =>
       env.DB.prepare(
         "insert into price_finding (id, provider, rate, usd, effective_from, source, found_at) values (?, 'warpbuild', ?, ?, ?, 'https://www.warpbuild.com/pricing', 0)",
       )
         .bind(id, rate, usd, today)
         .run();
+
     await pending("p1", "linux", 0.0025);
     await pending("p2", "arm", 0.002);
+
     const list = async () =>
       ((await (await call("", op.cookie)).json()) as { pending: PendingPrice[] }).pending;
+
     expect(await list()).toEqual([
       expect.objectContaining({ id: "p2", rate: "arm", usd: 0.002, current: 0.0015, per: "vcpu" }),
       expect.objectContaining({ id: "p1", rate: "linux", usd: 0.0025, current: 0.002 }),

@@ -19,6 +19,7 @@ describe("noRouteCheckRun", () => {
       "No runner available: acme has used 3,153 of its 3,000 free Blacksmith minutes (105%), past the 90% limit; `github` isn't set on this relay.",
       { name: "Usage", url: "https://app.example/usage" },
     );
+
     expect(check).toMatchObject({
       name: ROUTE_CHECK_NAME,
       headSha: "abc",
@@ -43,8 +44,10 @@ describe("clearNoRouteChecks", () => {
     vi.stubGlobal("fetch", async (input: URL | string, init: RequestInit = {}) => {
       const url = String(input);
       calls.push({ url, method: init.method ?? "GET", body: String(init.body ?? "") });
+
       return Response.json(init.method === "PATCH" ? {} : { check_runs: checks });
     });
+
     return calls;
   }
 
@@ -56,6 +59,7 @@ describe("clearNoRouteChecks", () => {
       { id: 4, conclusion: "success", external_id: "7:1" },
       { id: 5, conclusion: "failure", external_id: null },
     ]);
+
     await clearNoRouteChecks("token", run);
     const patches = calls.filter((call) => call.method === "PATCH");
     expect(patches.map((call) => call.url.split("/").pop())).toEqual(["1"]);
@@ -70,6 +74,7 @@ describe("hadUnroutableAttempt", () => {
     const env = await testing.createTestEnv();
     db = createDb(env.DB);
     const now = Date.now();
+
     const statements = [
       "insert into github_installation (id, account_id, account_login, account_type, created_at, updated_at) values (9, 12, 'route-org', 'Organization', ?1, ?1)",
       "insert into workspace (id, installation_id, name, slug, created_at) values ('w9', 9, 'W9', 'w9', ?1)",
@@ -77,6 +82,7 @@ describe("hadUnroutableAttempt", () => {
       `insert into route_decision (workspace_id, repository_id, run_id, run_attempt, step, runner, skipped, not_in_order, machine, github, hosted, reason, created_at) values ('w9', 1, 30, 1, null, null, '[]', '[]', '[]', '[]', '{}', 'No runner available: x.', ?1)`,
       `insert into route_decision (workspace_id, repository_id, run_id, run_attempt, step, runner, skipped, not_in_order, machine, github, hosted, created_at) values ('w9', 1, 31, 1, 'github', 'ubuntu-latest', '[]', '[]', '[]', '[]', '{}', ?1)`,
     ];
+
     for (const sql of statements) await env.DB.prepare(sql).bind(now).run();
   });
 

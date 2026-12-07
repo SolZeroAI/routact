@@ -33,6 +33,7 @@ export interface ReportWindow extends Window {
 export function withPrior(window: Window, priorFrom = 2 * window.from - window.to): ReportWindow {
   // Last month against the month before can be a day longer than it: stop where the window starts.
   const to = Math.min(window.from, priorFrom + window.to - window.from);
+
   return { ...window, prior: { from: priorFrom, to } };
 }
 
@@ -72,17 +73,21 @@ export function chartBuckets(window: Window, origin?: string, per?: string): Buc
       : per === "week" || windowDays(window) > 31
         ? 7 * DAY_MS
         : DAY_MS;
+
   const parsed = Epoch.safeParse(origin);
   // At most a bar before the window, so an odd origin can't make thousands of bars.
   const fits = parsed.success && parsed.data <= window.from && parsed.data > window.from - bucketMs;
+
   return { bucketMs, origin: fits ? parsed.data : window.from };
 }
 
 /** Each bar's start, from the first to the one `to` falls in. */
 export function bucketStarts({ to }: Window, { bucketMs, origin }: Buckets) {
   const count = Math.max(1, Math.ceil((to - origin) / bucketMs));
+
   return Array.from({ length: count }, (_, i) => origin + i * bucketMs);
 }
+
 const WindowQuery = z.object({ from: Epoch, to: Epoch, priorFrom: Epoch.optional() });
 
 /**
@@ -98,21 +103,29 @@ export function parseWindow(
   if (query.from === undefined && query.to === undefined) {
     const days = z.coerce.number().int().min(1).max(maxDays).default(defaultDays);
     const parsed = days.safeParse(query.days);
+
     return parsed.success ? withPrior(lastDays(parsed.data, now)) : null;
   }
+
   const parsed = WindowQuery.safeParse(query);
+
   if (!parsed.success) return null;
   const { from, priorFrom } = parsed.data;
   const to = Math.min(parsed.data.to, now);
+
   // A day of slack on `from`, so a calendar month that starts at the reader's midnight still fits.
   if (from >= to || from < now - (maxDays + 1) * DAY_MS) return null;
+
   if (priorFrom !== undefined && priorFrom >= from) return null;
+
   return withPrior({ from, to }, priorFrom);
 }
 
 /** parseWindow for a route: a request that isn't a window is turned down. */
 export function requireWindow(...args: Parameters<typeof parseWindow>) {
   const window = parseWindow(...args);
+
   if (!window) throw new AppError("INVALID_REQUEST");
+
   return window;
 }

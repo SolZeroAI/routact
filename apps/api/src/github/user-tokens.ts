@@ -40,13 +40,16 @@ export function refreshGitHubToken(
       options,
       tokenEndpoint: TOKEN_ENDPOINT,
     });
+
     const response = await fetcher(TOKEN_ENDPOINT, {
       method: "POST",
       body,
       headers,
       redirect: "manual",
     });
+
     const data = (await response.json().catch(() => null)) as Record<string, unknown> | null;
+
     if (!response.ok || !data || typeof data.error === "string" || !data.access_token) {
       const reason = typeof data?.error === "string" ? data.error : `http_${response.status}`;
       // A person's sign-in that has to be redone, not a fault: warn, so it doesn't open an Issue.
@@ -56,8 +59,11 @@ export function refreshGitHubToken(
       });
       throw new GitHubRefreshError(reason);
     }
+
     const tokens = getOAuth2Tokens(data);
+
     if (options.db) await saveRenewedTokens(options.db, refreshToken, tokens);
+
     return tokens;
   };
 }
@@ -93,16 +99,20 @@ async function saveRenewedTokens(db: Db, oldRefreshToken: string, tokens: OAuth2
             eq(schema.account.refreshToken, oldRefreshToken),
           ),
         );
+
       return;
     } catch (error) {
       const delay = SAVE_RETRY_MS[attempt];
+
       if (delay === undefined || !isRetryable(error)) {
         log.error("github.token_save_failed", "couldn't save renewed GitHub user tokens", {
           attempts: attempt + 1,
           error,
         });
+
         return;
       }
+
       await new Promise((resolve) => setTimeout(resolve, delay));
     }
   }
@@ -115,6 +125,7 @@ async function saveRenewedTokens(db: Db, oldRefreshToken: string, tokens: OAuth2
  */
 export function isExpired(expiresAt: Date | string | null | undefined, now = Date.now()) {
   if (!expiresAt) return false;
+
   return new Date(expiresAt).getTime() <= now;
 }
 
@@ -140,5 +151,6 @@ export async function forgetGitHubTokens(db: Db, githubUserId: number) {
       ),
     )
     .returning({ userId: schema.account.userId });
+
   return forgotten.length;
 }

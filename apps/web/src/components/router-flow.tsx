@@ -44,20 +44,25 @@ const MEASURES: Record<FlowMeasure, { label: string; noun: string }> = {
   minutes: { label: "Minutes", noun: "minutes" },
   cost: { label: "Spend", noun: "spend" },
 };
+
 const MEASURE_OPTIONS = FLOW_MEASURES.map((value) => ({ value, label: MEASURES[value].label }));
 const RAN_ON: Record<FlowRanOn, string> = { provider: "Provider", size: "Size" };
 const RAN_ON_OPTIONS = FLOW_RAN_ON.map((value) => ({ value, label: RAN_ON[value] }));
 
 const HEIGHT = 340;
+
 // Room above the nodes for the column heads.
 const TOP = 24;
 const NODE = 8;
+
 // A label's two lines, with a little air.
 const LABEL = 30;
 const GAP = 14;
+
 // Room for the repo names on the left and the providers or sizes on the right.
 const LEFT = 132;
 const RIGHT = 168;
+
 // Below this width the repo column goes and the chart starts at the router.
 const NARROW = 600;
 const HATCH = "router-flow-hatch";
@@ -75,8 +80,10 @@ const sizeName = (key: string) => (key === UNKNOWN_SIZE ? "Size unknown" : `${ke
 /** A value with its unit: "1.2K jobs", "380 min", "$4.10". */
 function format(value: number, measure: FlowMeasure) {
   if (measure === "cost") return money(value);
+
   if (measure === "minutes") return `${count(value)} min`;
   const { value: n, unit } = countStat(value, "job");
+
   return `${n} ${unit}`;
 }
 
@@ -119,6 +126,7 @@ export function RouterFlowChart({
       // The page works without it.
       () => live && setFlow(null),
     );
+
     return () => {
       live = false;
     };
@@ -126,6 +134,7 @@ export function RouterFlowChart({
 
   // Only once the router placed a job: a workspace that hasn't routed any has nothing to compare.
   if (!flow || !flow.links.some((link) => link.route !== "direct")) return null;
+
   return (
     <FlowCard
       flow={flow}
@@ -205,37 +214,48 @@ function FlowPlot({
   const [ref, width] = useWidth<HTMLDivElement>();
   const [hover, setHover] = useState<Hover | null>(null);
   const narrow = width < NARROW;
+
   const { columns, xs, layout } = useMemo(() => {
     const columns: FlowColumn[] = narrow ? ["route", ranOn] : ["repository", "route", ranOn];
     const left = narrow ? 0 : LEFT;
+
     const xs = columns.map(
       (_, i) => left + ((width - left - RIGHT - NODE) * i) / (columns.length - 1),
     );
+
     const layout: FlowLayout = width
       ? flowLayout({ links, measure, columns, xs, height: HEIGHT - TOP, nodeWidth: NODE, gap: GAP })
       : { total: 0, providers: [], sizes: [], nodes: [], ribbons: [] };
+
     return { columns, xs, layout };
   }, [links, measure, width, narrow, ranOn]);
+
   // Each node's label beside its middle, moved apart where small nodes crowd together.
   const labelY = useMemo(() => {
     const at = new Map<FlowNode, number>();
+
     for (const column of columns) {
       const nodes = layout.nodes.filter((node) => node.column === column);
+
       const ys = spreadLabels(
         nodes.map((node) => node.y + node.height / 2),
         LABEL,
         0,
         HEIGHT - TOP,
       );
+
       nodes.forEach((node, i) => at.set(node, ys[i]!));
     }
+
     return at;
   }, [columns, layout]);
+
   // Ribbons take the colour of where they end: a provider, or a size from smallest up.
   const colorOf = (key: string) =>
     key === "other" || key === UNKNOWN_SIZE
       ? "var(--job-none)"
       : seriesColor((ranOn === "size" ? layout.sizes : layout.providers).indexOf(key));
+
   const through = (node: FlowNode) => layout.ribbons.filter((r) => r[node.column] === node.key);
   const lit = hover && new Set(hover.ribbon ? [hover.ribbon] : through(hover.node!));
 
@@ -243,10 +263,12 @@ function FlowPlot({
     const box = event.currentTarget.closest("[data-flow]")!.getBoundingClientRect();
     setHover({ ...target, x: event.clientX - box.left, y: event.clientY - box.top });
   };
+
   const ribbonTip = (ribbon: FlowRibbon) => {
     const [jobs, minutes, cost] = FLOW_MEASURES.map((m) =>
       ribbon.links.reduce((total, link) => total + link[m], 0),
     );
+
     return (
       <>
         <TipHead
@@ -267,13 +289,17 @@ function FlowPlot({
       </>
     );
   };
+
   const nodeTip = (node: FlowNode) => {
     // A route splits by the last column, a size by provider, and a repo or a provider by route.
     const by: FlowColumn =
       node.column === "route" ? ranOn : node.column === "size" ? "provider" : "route";
+
     const parts = new Map<string, number>();
+
     for (const ribbon of through(node))
       parts.set(ribbon[by], (parts.get(ribbon[by]) ?? 0) + ribbon.value);
+
     return (
       <>
         <TipHead
@@ -329,6 +355,7 @@ function FlowPlot({
               })}
               {layout.nodes.map((node) => {
                 const bar = { x: node.x, y: node.y, width: NODE, height: node.height, rx: 2 };
+
                 return (
                   <g key={`${node.column}${node.key}`} onPointerMove={show({ node })}>
                     <rect

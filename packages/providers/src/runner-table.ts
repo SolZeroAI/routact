@@ -12,10 +12,12 @@ export const TABLE_PLATFORMS = [
   { id: "windows", label: "Windows" },
   { id: "macos", label: "macOS" },
 ] as const;
+
 export type TablePlatform = (typeof TABLE_PLATFORMS)[number]["id"];
 
 /** The sizes the table offers, in vCPUs. macOS runners come in one size each, so it has none. */
 export const TABLE_SIZES = [2, 4, 8, 16] as const;
+
 export type TableSize = (typeof TABLE_SIZES)[number];
 
 // The macOS runner a row shows, where it isn't the first one the provider's catalog lists. Null
@@ -38,8 +40,10 @@ export const includedText = (text: string) =>
 /** A provider's cheapest plan for real CI, trials and one-machine free tiers left out. */
 export function entryPlan(id: ProviderId) {
   const plans = providerPlans(id);
+
   if (!plans) return null;
   const plan = plans.plans.find((each) => !each.trial) ?? plans.plans[0]!;
+
   return {
     // GitHub's minutes come with a GitHub plan; you don't buy one for CI.
     plan: id === "github" ? "With your GitHub plan" : startsAt(plans),
@@ -71,12 +75,15 @@ export const cellKey = (platform: TablePlatform, vcpus: TableSize) =>
 function tableRow(id: ProviderId): RunnerTableRow {
   const catalog = runnerCatalog(BASE_BOOK, id).filter((row) => row.variant === null);
   const cells: RunnerTableRow["cells"] = {};
+
   for (const { id: platform } of TABLE_PLATFORMS) {
     const runners = catalog
       .filter((row) => row.platform === platform)
       .flatMap((row) => row.runners)
       .filter((runner) => !runner.larger && runner.usd && runner.size);
+
     const pick = TABLE_MACOS[id];
+
     const chosen =
       platform === "macos"
         ? [
@@ -89,6 +96,7 @@ function tableRow(id: ProviderId): RunnerTableRow {
             (size) =>
               [cellKey(platform, size), runners.find((r) => r.size!.vcpus === size)] as const,
           );
+
     for (const [key, runner] of chosen)
       if (runner)
         cells[key] = {
@@ -97,7 +105,9 @@ function tableRow(id: ProviderId): RunnerTableRow {
           usd: runner.usd!,
         };
   }
+
   const entry = entryPlan(id);
+
   return {
     id,
     name: PROVIDERS[id].name,
@@ -132,9 +142,12 @@ export function rowsFor(
   sort: "name" | "price",
 ): { row: RunnerTableRow; cell: RunnerCell }[] {
   const key = cellKey(platform, size);
+
   const shown = rows.flatMap((row) => {
     const cell = row.cells[key];
+
     return cell ? [{ row, cell }] : [];
   });
+
   return sort === "price" ? shown.sort((a, b) => a.cell.usd - b.cell.usd) : shown;
 }

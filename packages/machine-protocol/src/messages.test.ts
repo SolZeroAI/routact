@@ -42,9 +42,11 @@ describe("parseMachineMessage", () => {
       arch: "x64",
       runnerVersion: "2.329.0",
     };
+
     const parsed = parseMachineMessage(
       JSON.stringify({ ...hello, device: { kind: "toaster", cpuCores: -1 } }),
     );
+
     expect(parsed).toEqual({ ok: true, message: { ...hello, device: undefined } });
     const badVm = parseMachineMessage(JSON.stringify({ ...hello, vm: { cpus: 0 } }));
     expect(badVm).toMatchObject({ ok: true, message: { vm: undefined } });

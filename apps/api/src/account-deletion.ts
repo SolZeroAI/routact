@@ -49,12 +49,14 @@ export async function accountDeletionPlan(db: Db, userId: string): Promise<Accou
       .from(schema.machine)
       .where(and(eq(schema.machine.userId, userId), isNull(schema.machine.revokedAt))),
   ]);
+
   const plan: AccountDeletionPlan = {
     deleted: [],
     lastMember: [],
     kept: [],
     machines: machines[0]?.count ?? 0,
   };
+
   for (const { id, name, role, accountId, accountType, members } of workspaces) {
     if (accountType === "User" && accountId === githubId) plan.deleted.push({ id, name });
     else if (members > 1) plan.kept.push({ id, name });
@@ -62,6 +64,7 @@ export async function accountDeletionPlan(db: Db, userId: string): Promise<Accou
     // (src/github/memberships.ts), so uninstalling the App there is theirs to do.
     else plan.lastMember.push({ id, name, canDelete: canManage(role) });
   }
+
   return plan;
 }
 
@@ -101,6 +104,7 @@ async function revokeGitHubGrant(env: Env, db: Db, userId: string) {
     .from(schema.account)
     .where(and(eq(schema.account.userId, userId), eq(schema.account.providerId, "github")))
     .limit(1);
+
   if (!account?.accessToken) return;
   await githubFetch(
     { basic: [env.GITHUB_APP_CLIENT_ID, env.GITHUB_APP_CLIENT_SECRET] },

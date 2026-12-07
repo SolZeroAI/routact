@@ -34,7 +34,9 @@ interface DepotJob {
 
 export function depotJob(job: DepotJob): JobUsage | null {
   const jobId = text(job.jobId);
+
   if (!jobId) return null;
+
   return {
     jobId,
     runId: text(job.runId),
@@ -56,12 +58,14 @@ export const depot: BillingAdapter = {
       "ListGithubActionsConnections",
       {},
     );
+
     return { accountName: text(connections?.[0]?.account) };
   },
 
   async usage(ctx, window: UsageWindow) {
     const jobs: JobUsage[] = [];
     let pageToken: string | undefined;
+
     for (let page = 0; page < MAX_PAGES; page++) {
       const response = await call<{ jobs?: DepotJob[]; nextPageToken?: string | null }>(
         ctx,
@@ -73,13 +77,18 @@ export const depot: BillingAdapter = {
           ...(pageToken ? { pageToken } : {}),
         },
       );
+
       for (const job of response.jobs ?? []) {
         const usage = depotJob(job);
+
         if (usage) jobs.push(usage);
       }
+
       pageToken = response.nextPageToken ?? undefined;
+
       if (!pageToken) return { jobs, days: [] };
     }
+
     throw new ProviderApiError(`more than ${MAX_PAGES} pages of Depot jobs`);
   },
 };

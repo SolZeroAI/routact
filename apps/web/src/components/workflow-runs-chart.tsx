@@ -38,6 +38,7 @@ import {
 } from "@/lib/workflow-runs";
 
 export type ChartRunner = { key: string; name: string; color: string };
+
 export type { ChartMetric };
 
 const TOP = 12;
@@ -47,11 +48,13 @@ const VOLUME = 40;
 const AXIS = 26;
 const HEIGHT = TOP + PLOT + GAP + VOLUME + AXIS;
 const RIGHT = 12;
+
 /** The narrowest volume bar: runs crowded closer than this share one. */
 const MIN_BAR = 3;
 
 function costStep(max: number) {
   const steps = [0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10];
+
   return steps.find((step) => step >= max / 4) ?? 10;
 }
 
@@ -91,6 +94,7 @@ export function WorkflowRunsChart({
   // The p50, p90 and max over the chart follow the hovered run. Only they re-render on hover: the
   // plot is memoized, as redrawing hundreds of dots and bars per mouse move drops frames.
   const [hovered, setHovered] = useState<Hovered>();
+
   const { rows, groups, routed, typical } = useMemo(() => {
     const groups = groupRuns(
       runs.map((run, index) => ({ run, index })),
@@ -100,12 +104,14 @@ export function WorkflowRunsChart({
       runs: group.map((each) => each.run),
       byRunner: jobTimeByRunner(group.map((each) => each.run)),
     }));
+
     const rows: Row[] = runs.map((run, index) => ({
       x: index + 0.5,
       run,
       value: runValue(run, metric),
       group: 0,
     }));
+
     groups.forEach((group, at) => {
       for (let index = group.first; index < group.first + group.runs.length; index++)
         rows[index]!.group = at;
@@ -117,6 +123,7 @@ export function WorkflowRunsChart({
     const routed = valued.filter((row) => !row.run.evaluation);
     const spreads = rollingSpreads(routed.map((row) => row.value!));
     routed.forEach((row, at) => (row.spread = spreads[at]));
+
     return {
       rows,
       groups,
@@ -182,19 +189,24 @@ const RunsPlot = memo(function RunsPlot({
   const left = leftOf(metric);
   const plotWidth = Math.max(width - left - RIGHT, 1);
   const slot = plotWidth / Math.max(rows.length, 1);
+
   const max =
     Math.max(
       ...rows.map((row) => row.value ?? 0),
       cost ? 0.01 : metric === "wait" ? 10_000 : 60_000,
     ) * 1.08;
+
   const step = cost ? costStep(max) : niceStep(max / 4);
   const yMax = Math.ceil(max / step) * step;
   const ticks = Array.from({ length: Math.round(yMax / step) + 1 }, (_, i) => i * step);
+
   const volumeMax = Math.max(
     ...groups.map((group) => [...group.byRunner.values()].reduce((sum, ms) => sum + ms, 0)),
     1,
   );
+
   const barWidth = Math.max(1, slot * size - (slot * size > 4 ? 1 : 0));
+
   const axis = useMemo(
     () =>
       orderAxis(
@@ -260,7 +272,9 @@ const RunsPlot = memo(function RunsPlot({
           content={({ active, label }) => {
             const row = active ? rowAt(rows, label) : undefined;
             const group = row && groups[row.group];
+
             if (!group) return null;
+
             return (
               <div className={TIP_CARD}>
                 <RunsTip
@@ -368,12 +382,16 @@ function RunsTip({
   metric: ChartMetric;
 }) {
   const one = runs.length === 1 ? runs[0]! : null;
+
   const values = runs.flatMap((run) => {
     const value = runValue(run, metric);
+
     return value === null ? [] : [value];
   });
+
   const format = metric === "cost" ? costText : clock;
   const label = metric === "cost" ? "Cost" : metric === "wait" ? "Longest wait" : "Run time";
+
   return (
     <>
       <TipHead

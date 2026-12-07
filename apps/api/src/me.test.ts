@@ -26,11 +26,13 @@ describe("POST /api/me/legal", () => {
 
     const agreed = await testing.call(env, "/me/legal", cached, LEGAL_VERSIONS);
     expect(agreed.status).toBe(200);
+
     const row = await env.DB.prepare(
       "select terms_version, privacy_version, legal_agreed_at from user where id = ?",
     )
       .bind(user.id)
       .first<{ terms_version: string; privacy_version: string; legal_agreed_at: number }>();
+
     expect(row).toMatchObject({
       terms_version: LEGAL_VERSIONS.terms,
       privacy_version: LEGAL_VERSIONS.privacy,
@@ -42,10 +44,12 @@ describe("POST /api/me/legal", () => {
 
   test("refuses versions other than the current ones", async () => {
     const { cookie } = await testing.signIn(env);
+
     const old = await testing.call(env, "/me/legal", cookie, {
       ...LEGAL_VERSIONS,
       terms: "2000-01-01",
     });
+
     expect(old.status).toBe(409);
     expect(await old.json()).toMatchObject({ error: { code: "LEGAL_TERMS_OUTDATED" } });
     expect((await testing.call(env, "/me/legal", cookie, {})).status).toBe(400);
@@ -60,6 +64,7 @@ describe("POST /api/me/legal", () => {
 describe("PUT /api/me/analytics", () => {
   const put = (cookie: string, body: unknown) =>
     testing.call(env, "/me/analytics", cookie, body, "PUT");
+
   const offAt = async (cookie: string) =>
     (
       (await (await testing.call(env, "/auth/get-session", cookie)).json()) as {
@@ -95,6 +100,7 @@ describe("PUT /api/me/analytics", () => {
 describe("PUT /api/me/time-zone", () => {
   const put = (cookie: string, body: unknown) =>
     testing.call(env, "/me/time-zone", cookie, body, "PUT");
+
   const zoneOf = async (cookie: string) =>
     (
       (await (await testing.call(env, "/auth/get-session", cookie)).json()) as {

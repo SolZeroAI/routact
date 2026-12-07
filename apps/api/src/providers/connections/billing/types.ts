@@ -70,13 +70,16 @@ export async function requestJson<T>(
   // Called unbound: as `ctx.fetch(...)` the Workers runtime's fetch throws "Illegal invocation",
   // since its `this` would be the context object.
   const send = ctx.fetch;
+
   const response = await send(url, {
     method: init.method ?? "GET",
     headers: { authorization: `Bearer ${ctx.token}`, accept: "application/json", ...init.headers },
     body: init.body,
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
+
   if (!response.ok) throw await responseError(response);
+
   return (await response.json()) as T;
 }
 
@@ -92,6 +95,7 @@ export function connectUnary<T>(ctx: AdapterContext, url: string, body: unknown)
 export async function responseError(response: Response) {
   const body = (await response.text().catch(() => "")).slice(0, 200);
   const message = `${response.status} from ${new URL(response.url || "http://unknown").host}${body ? `: ${body}` : ""}`;
+
   return response.status === 401 || response.status === 403
     ? new ProviderAuthError(message)
     : new ProviderApiError(message);
@@ -101,12 +105,14 @@ export async function responseError(response: Response) {
 export function num(value: unknown): number | null {
   if (value === null || value === undefined || value === "") return null;
   const parsed = Number(value);
+
   return Number.isFinite(parsed) ? parsed : null;
 }
 
 export function date(value: unknown): Date | null {
   if (typeof value !== "string" || !value) return null;
   const parsed = new Date(value);
+
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
 

@@ -40,9 +40,11 @@ export function RunnerFilterMenu({
   const statuses = splitFilter(search.status);
   const owners = splitFilter(search.owner);
   const tones = new Set<string>([...rows.map((row) => row.view.tone), ...statuses]);
+
   const ownerOptions = [...new Set([...rows.map((row) => row.owner), ...owners])].sort(
     (a, b) => Number(b === "You") - Number(a === "You") || a.localeCompare(b),
   );
+
   const toggle = (values: string[], value: string, on: boolean) =>
     joinFilter(on ? [...values, value] : values.filter((v) => v !== value));
 

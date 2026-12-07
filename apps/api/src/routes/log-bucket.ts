@@ -33,25 +33,31 @@ export const logBucketRoutes = new Hono<AppEnv>()
   .use("*", requireManager)
   .put("/", async (c) => {
     const parsed = SaveBody.safeParse(await c.req.json().catch(() => null));
+
     if (!parsed.success) throw new AppError("BUCKET_INVALID");
     const workspaceId = c.var.workspace.id;
     const result = await saveBucket(c.env, c.var.db, workspaceId, c.var.user!.id, parsed.data);
+
     if (!result.ok) throw new AppError(result.error, { message: result.message });
     const { bucket } = result;
     await Promise.all([
       logsChanged(c, "settings.log_bucket", result.previousLogs, bucket.logs),
       destinationChanged(c, "bucket", bucket.bucket, result.changes),
     ]);
+
     return c.json(result.bucket);
   })
   .delete("/", async (c) => {
     const { bucket, previousLogs } = await deleteBucket(c.var.db, c.var.workspace.id);
     await logsChanged(c, "settings.log_bucket", previousLogs, bucket.logs);
+
     return c.json(bucket);
   })
   // Write a small test object with the saved settings.
   .post("/test", async (c) => {
     const result = await testBucketSettings(c.env, c.var.db, c.var.workspace.id);
+
     if (!result) throw new AppError("BUCKET_NOT_CONFIGURED");
+
     return c.json(result);
   });

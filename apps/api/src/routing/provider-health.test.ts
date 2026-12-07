@@ -22,6 +22,7 @@ const missed = (queuedAgo: number): JobSignal => ({
   startedAt: null,
   missed: true,
 });
+
 const started = (queuedAgo: number, startedAgo = queuedAgo - 1): JobSignal => ({
   key: "depot",
   label,
@@ -118,6 +119,7 @@ describe("jobSignals", () => {
       ],
       now,
     );
+
     expect(signals.get("w1")?.map(({ missed, startedAt }) => ({ missed, startedAt }))).toEqual([
       { missed: true, startedAt: null },
       { missed: false, startedAt: null },

@@ -28,6 +28,7 @@ const fonts = [
 const svg = (path) => `data:image/svg+xml;base64,${read(path).toString("base64")}`;
 const logo = svg("public/assets/runner-head.svg");
 const provider = (id) => svg(`public/providers/${id}.svg`);
+
 // Some logos are a PNG wrapped in an SVG, which Satori draws blank: use the PNG itself.
 const logoOf = (id) =>
   read(`public/providers/${id}.svg`)
@@ -43,6 +44,7 @@ const h = (type, style, ...children) => ({
     children: children.flat(),
   },
 });
+
 const img = (src, size, style = {}) => ({
   type: "img",
   props: { src, width: size, height: size, style },
@@ -59,6 +61,7 @@ const light = {
   first: "#eef7ee",
   firstEdge: "#9fd3a6",
 };
+
 const dark = {
   bg: "#0b0d10",
   ink: "#e6edf3",
@@ -77,6 +80,7 @@ const mono = (size, color, weight = 400) => ({
   fontWeight: weight,
   color,
 });
+
 const caps = (c) => ({
   color: c.mute,
   fontSize: 15,
@@ -89,6 +93,7 @@ const caps = (c) => ({
 function lane(c, { n, id, name, note, state }) {
   const on = state === "on";
   const off = state === "off";
+
   return h(
     "div",
     {
@@ -130,6 +135,7 @@ const brand = (c, size = 26, suffix) =>
  */
 function routeCard({ headline, accent, sub, lanes, url, size = 72 }) {
   const c = dark;
+
   return h(
     "div",
     {
@@ -217,6 +223,7 @@ export function homeCard() {
 export function integrationCard({ id, name, url }) {
   const github = id === "github";
   const runner = github ? "GitHub-hosted" : name;
+
   return routeCard({
     headline: "Personal runners first.",
     accent: [`${name} when`, "they're busy."],
@@ -240,6 +247,7 @@ export function integrationCard({ id, name, url }) {
  */
 export function integrationsCard() {
   const c = dark;
+
   const rows = [
     {
       job: "lint",
@@ -273,9 +281,11 @@ export function integrationsCard() {
     },
     { job: "arm64 tests", id: "depot", name: "Depot", why: "Top scores on Arm" },
   ];
+
   const check = `data:image/svg+xml;base64,${Buffer.from(
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="#0b0d10" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg>',
   ).toString("base64")}`;
+
   // A runner's label: its brand color, logo on a dark chip (as .brand-card does), name and reason.
   const label = ({ id, name, color, ink, why }) =>
     h(
@@ -311,6 +321,7 @@ export function integrationsCard() {
         h("div", { fontSize: 19, fontWeight: 600, opacity: 0.82 }, why),
       ),
     );
+
   const row = (r, i) =>
     h(
       "div",
@@ -331,6 +342,7 @@ export function integrationsCard() {
       h("div", { flex: 1, ...mono(22, c.ink, 500) }, r.job),
       label(r),
     );
+
   return h(
     "div",
     {
@@ -397,6 +409,7 @@ export function evaluateCard({ id, name, url, runs }) {
   const today = "#9aa3ad";
   const them = "#3987e5";
   const fixed = (src, size) => img(src, size, { flexShrink: 0 });
+
   return h(
     "div",
     {
@@ -519,10 +532,13 @@ function brandPill(c, id, name, size) {
   const branded = Boolean(bgFill && markInk);
   const bg = branded ? bgFill : c.lane;
   const ink = branded ? markInk : c.ink;
+
   const logo = branded
     ? `data:image/svg+xml;base64,${Buffer.from(mark).toString("base64")}`
     : logoOf(id);
+
   const outline = luminance(bg) < 0.12 ? { border: "2px solid #3a414c" } : {};
+
   return h(
     "div",
     {
@@ -549,6 +565,7 @@ function luminance(color) {
           .map((d) => d + d)
           .join("")
       : color.slice(1);
+
   return [0.2126, 0.7152, 0.0722].reduce(
     (sum, weight, i) => sum + weight * (parseInt(hex.slice(i * 2, i * 2 + 2), 16) / 255),
     0,
@@ -570,11 +587,14 @@ function runsChart(c, { width, height, today, them }) {
   // A fixed seed, so every provider's card shows the same history.
   let seed = 7;
   const noise = () => (seed = (seed * 16807) % 2147483647) / 2147483647 - 0.5;
+
   const medians = Array.from(
     { length: days },
     (_, day) => 3.4 + noise() * 0.7 + (day === 6 ? 1.1 : day === 7 ? 0.5 : 0),
   );
+
   let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">`;
+
   for (const min of [0, 2, 4, 6])
     svg += `<line x1="${left}" x2="${width - 6}" y1="${y(min)}" y2="${y(min)}" stroke="${c.line}"/>`;
   medians.forEach((min, day) => {
@@ -589,6 +609,7 @@ function runsChart(c, { width, height, today, them }) {
     svg += `<circle cx="${x(10.6) + run * 9}" cy="${y(min)}" r="6" fill="none" stroke="${them}" stroke-width="2.5"/>`;
   });
   svg += `<line x1="${x(10.4)}" x2="${x(13)}" y1="${y(2.05)}" y2="${y(2.05)}" stroke="${them}" stroke-width="2" stroke-dasharray="5 4"/></svg>`;
+
   return h(
     "div",
     { position: "relative", width, height },
@@ -629,6 +650,7 @@ const usd = (value) =>
 function change(from, to) {
   if (!from || to === null) return null;
   const pct = Math.round(((to - from) / from) * 100);
+
   return pct === 0 ? null : pct;
 }
 
@@ -638,6 +660,7 @@ const arrow = (color, up) =>
 /** A change against today, as Performance's tables show one: green and down, or red and up. */
 function drop(c, pct, size) {
   const color = pct < 0 ? c.go : "#f0817a";
+
   return h(
     "div",
     { alignItems: "center", gap: 5, ...mono(size, color) },
@@ -650,6 +673,7 @@ function drop(c, pct, size) {
 function rangeRow(c, fixed, { logo, label, tag, time, timeChange, range, tone, cost, costChange }) {
   const track = 110;
   const [low, high, median] = range;
+
   return h(
     "div",
     { alignItems: "center", gap: 12, padding: "15px 0", borderTop: `1px solid ${c.line}` },
@@ -696,6 +720,7 @@ function rangeRow(c, fixed, { logo, label, tag, time, timeChange, range, tone, c
 /** A docs page's card: its sidebar section, title, description and address. */
 export function docsCard({ section, title, description, url }) {
   const c = light;
+
   return h(
     "div",
     {
@@ -747,6 +772,7 @@ export function docsCard({ section, title, description, url }) {
 /** The README hero: jobs going through relayrunner to a runner order, in either theme. */
 export function readmeHero(theme) {
   const c = theme === "dark" ? dark : light;
+
   const job = (name) =>
     h(
       "div",
@@ -759,7 +785,9 @@ export function readmeHero(theme) {
       },
       name,
     );
+
   const wire = h("div", { flexGrow: 1, height: 2, margin: "0 20px", background: c.go });
+
   return h(
     "div",
     {
@@ -805,9 +833,11 @@ export function readmeHero(theme) {
 export async function renderPng(element, scale = 1) {
   const { width, height } = element.props.style;
   const markup = await satori(element, { width, height, fonts });
+
   const png = new Resvg(markup, { fitTo: { mode: "width", value: width * scale } })
     .render()
     .asPng();
+
   // A plain Uint8Array rather than a Node Buffer, so a Response takes it as a body.
   return new Uint8Array(png);
 }

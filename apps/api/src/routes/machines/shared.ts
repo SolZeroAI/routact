@@ -23,10 +23,13 @@ export async function pauseResponse(
   actor: PauseActor,
 ) {
   const result = await setMachinePaused(db, machineId, paused, actor);
+
   if (!result) throw new AppError("NOT_FOUND");
   const by = await pausedByName(db, result.machine);
   const link = env.MACHINE_LINK.getByName(machineId);
+
   if (result.changed) await link.notifyPaused(paused, by);
+
   return Response.json({
     machine: { ...presentMachine(result.machine, by), status: await link.status() },
   });

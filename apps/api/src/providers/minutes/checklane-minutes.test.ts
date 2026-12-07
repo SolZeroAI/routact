@@ -6,6 +6,7 @@ import type { Env } from "../../env.ts";
 import * as testing from "../../testing.ts";
 
 let env: Env;
+
 beforeAll(async () => {
   env = await testing.createTestEnv();
 });
@@ -16,6 +17,7 @@ async function installation() {
   const { cookie } = await testing.signIn(env);
   const slug = `acme-${crypto.randomUUID().slice(0, 8)}`;
   const { workspace } = await testing.createWorkspace(env, cookie, "Acme", slug);
+
   return { installationId: workspace.installationId, slug };
 }
 

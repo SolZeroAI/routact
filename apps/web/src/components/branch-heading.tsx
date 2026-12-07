@@ -18,6 +18,7 @@ export function BranchHeading({
   onToggle: () => void;
 }) {
   const pr = group.pullRequest;
+
   return (
     <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
       <button

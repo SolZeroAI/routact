@@ -40,8 +40,10 @@ export function renderFeedbackEmail(ctx: {
     ["Id", ctx.id],
     ["Redacted", ctx.redacted ? `${ctx.redacted} secret-like value(s)` : null],
   ];
+
   const meta = rows.filter((row): row is [string, string] => row[1] != null);
   const details = ctx.details ?? "(no details)";
+
   return renderEmailCard({
     subject: `[feedback] ${ctx.category ? `${ctx.category}: ` : ""}${ctx.summary}`,
     preheader: ctx.summary,
@@ -59,6 +61,8 @@ export function renderFeedbackEmail(ctx: {
 
 function sentFrom(ctx: { agent: unknown; machine?: { macAppVersion: string | null } | null }) {
   if (ctx.agent) return "by an agent through the RelayRunner MCP server";
+
   if (ctx.machine) return "with relayrunner feedback";
+
   return "from the RelayRunner dashboard";
 }

@@ -6,6 +6,7 @@ const jit = { runnerId: 9, labels: ["relayrunner"], encodedJitConfig: "e30=" };
 const org: RunnerScope = { kind: "org", org: "acme" };
 const runner = { name: "relayrunner-pick-1", labels: ["relayrunner"] };
 const log = { msg: "pick runner registered on the org", jobId: 1 };
+
 const refused = (status: number) =>
   Object.assign(new Error(`POST failed with ${status}`), { status });
 
@@ -29,10 +30,12 @@ describe("mintRepoFirst", () => {
 
   test("falls back to the org on a 4xx, after beforeFallback, and logs it", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+
     const mint = vi
       .fn<typeof generateJitConfig>()
       .mockRejectedValueOnce(refused(403))
       .mockResolvedValueOnce(jit);
+
     const beforeFallback = vi.fn(async () => {});
     await expect(
       mintRepoFirst("ghs_x", "acme/app", runner, {

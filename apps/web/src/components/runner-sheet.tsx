@@ -42,6 +42,7 @@ function useRunnerReport(key: string, range: TimeRange) {
     queryFn: async () => {
       const window = resolveRange(range);
       const report = await getRunnerReport(key, window);
+
       return { range, report, ended: window.to <= Date.now() - 60_000 };
     },
     staleTime: (query) => (query.state.data?.ended ? Infinity : 60_000),
@@ -59,8 +60,10 @@ export function RunnerSheet({ runnerKey, range }: { runnerKey: string; range: Ti
   const navigate = useNavigate();
   const close = () => void navigate({ to: ".", search: withRunner(), resetScroll: false });
   const setSearch = useSetSearch<{ runnerRange?: TimeRange }>();
+
   const setRange = (next: TimeRange) =>
     setSearch({ runnerRange: unlessDefault(next, RUNNER_DEFAULT_RANGE) });
+
   const { data: shown, isError: failed } = useRunnerReport(runnerKey, range);
   const machine = useMachine(runnerKey);
 
@@ -199,7 +202,9 @@ function Labels({ machine }: { machine: Machine }) {
     ...(machine.labels ?? []),
     ...(machine.routingLabel ? [machine.routingLabel] : []),
   ];
+
   if (labels.length === 0) return null;
+
   return (
     <p className="flex items-center gap-1 pl-[38px] text-xs text-muted-foreground">
       <RunnerLabels labels={labels} className="min-w-0" />
@@ -231,6 +236,7 @@ function Section({
 /** A time as "3:00 PM" today, or "Nov 13, 3:00 PM" on another day. */
 function timeLabel(ms: number) {
   const time = formatTime(ms, { hour: "numeric", minute: "2-digit" });
+
   return startOfDay(ms) === startOfDay(Date.now()) ? time : `${shortDate(ms)}, ${time}`;
 }
 
@@ -258,6 +264,7 @@ function Uptime({
   const { to } = report;
   const from = report.buckets[0]!.start;
   const now = Date.now();
+
   const spans = onlineSpans(
     report.connections ?? [],
     {
@@ -269,9 +276,11 @@ function Uptime({
     now,
     to,
   );
+
   const onlineMs = spans.reduce((sum, [start, end]) => sum + (end - start), 0);
   const span = to - from;
   const share = percent(onlineMs / span);
+
   return (
     <Section title="Online" aside={`${share} of ${phrase}`}>
       <div
@@ -303,6 +312,7 @@ function Axis({ from, to }: { from: number; to: number }) {
   const now = Date.now();
   const short = to - from <= 2 * DAY_MS;
   const label = short ? timeLabel : shortDate;
+
   return (
     <div className="flex justify-between text-[11px] text-muted-foreground tabular-nums">
       <span>{label(from)}</span>
@@ -316,11 +326,14 @@ function Throughput({ report, phrase }: { report: RunnerReport; phrase: string }
   const bars = report.buckets;
   const busyMs = bars.reduce((sum, bar) => sum + bar.busyMs, 0);
   const most = niceMax(Math.max(...bars.map((bar) => bar.jobs)));
+
   const busiest = bars.reduce<RunnerBucket | null>(
     (best, bar) => (bar.jobs > (best?.jobs ?? 0) ? bar : best),
     null,
   );
+
   const title = `Jobs per ${perBar(report.bucketMs)}`;
+
   return (
     <Section title={title} aside={`${minutes(busyMs / 60_000)} min running jobs`}>
       {report.stat.runs === 0 ? (
@@ -330,6 +343,7 @@ function Throughput({ report, phrase }: { report: RunnerReport; phrase: string }
           <div className="flex h-24 items-end gap-[2px]" role="img" aria-label={title}>
             {bars.map((bar) => {
               const ok = bar.jobs - bar.failures;
+
               return (
                 <div
                   key={bar.start}
@@ -367,7 +381,9 @@ function Throughput({ report, phrase }: { report: RunnerReport; phrase: string }
 
 function RecentJobs({ report }: { report: RunnerReport }) {
   const [folded, setFolded] = useState<ReadonlySet<string>>(new Set());
+
   if (!report.recent.length) return null;
+
   return (
     <Section title="Recent jobs">
       <div className="overflow-x-auto rounded-lg border">
@@ -442,6 +458,7 @@ function RecentJobRow({
   const wait = job.queuedAt === null ? null : job.startedAt - job.queuedAt;
   const run = job.completedAt - job.startedAt;
   const longWait = isLongWait(wait) && "font-semibold text-run";
+
   return (
     <tr
       className={cn(

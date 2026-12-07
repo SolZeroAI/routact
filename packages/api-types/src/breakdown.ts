@@ -14,9 +14,11 @@ export const BREAKDOWN_BY = [
   "job_type",
   "os",
 ] as const;
+
 export type BreakdownBy = (typeof BREAKDOWN_BY)[number];
 
 export const BREAKDOWN_SORTS = ["minutes", "runs", "jobs", "cost", "failures"] as const;
+
 export type BreakdownSort = (typeof BREAKDOWN_SORTS)[number];
 
 /** Rows a breakdown lists unless asked for more, and the most it lists; the rest are added up. */

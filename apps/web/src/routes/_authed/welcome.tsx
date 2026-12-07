@@ -30,6 +30,7 @@ export const Route = createFileRoute("/_authed/welcome")({
     if (authDisabled) return;
     // An install landed since (an owner approved it, say): go to it.
     const { data } = await organization.list();
+
     if (data?.length) throw redirect({ to: "/runners" });
   },
   loader: async (): Promise<Machine[]> => (await listMyMachines()).machines,

@@ -15,9 +15,11 @@ export const LEGAL_LINKS = {
  */
 export async function agreedSession(href: string) {
   const session = await cachedSession();
+
   if (session && legalToAgree(session.user).length > 0) {
     throw redirect({ to: "/agree", search: { redirect: href } });
   }
+
   return session;
 }
 

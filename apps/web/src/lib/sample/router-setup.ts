@@ -9,6 +9,7 @@ export function sampleRouterAccounts(
   const cycleStart = new Date(
     Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1),
   ).toISOString();
+
   const base = {
     installationId: 1,
     accountLogin: "acme",
@@ -22,6 +23,7 @@ export function sampleRouterAccounts(
     spendApp: true,
     enterprise: null,
   };
+
   if (kind === "enterprise")
     return [
       {
@@ -33,6 +35,7 @@ export function sampleRouterAccounts(
         usedMinutes: 31_400,
       },
     ];
+
   if (kind === "personal")
     return [
       {
@@ -47,6 +50,7 @@ export function sampleRouterAccounts(
         usedMinutes: 0,
       },
     ];
+
   return [
     {
       ...base,
@@ -70,6 +74,7 @@ export function sampleRouterSetup(): RouterSetup {
     runs,
     minutes,
   });
+
   const workflow = (
     repositoryId: number,
     repository: string,
@@ -84,6 +89,7 @@ export function sampleRouterSetup(): RouterSetup {
     routedRuns,
     jobs,
   });
+
   return {
     days: 14,
     workflows: [
@@ -127,6 +133,7 @@ export function sampleRunnerGroupCheck(): RunnerGroupCheck {
 /** Example auto jobs for the Router page's `VITE_AUTH_DISABLED=true` dev preview. */
 export function sampleAutoJobs(): AutoJobs {
   const now = Date.now();
+
   const job = (id: number, relayJob: string, fields: Partial<AutoJob> = {}): AutoJob => ({
     id,
     repositoryId: 1,
@@ -143,6 +150,7 @@ export function sampleAutoJobs(): AutoJobs {
     canEdit: true,
     ...fields,
   });
+
   return {
     size: 2,
     jobs: [

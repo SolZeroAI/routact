@@ -29,10 +29,13 @@ import { NOTIFICATION_TYPES, type NotificationType } from "../notifications.ts";
 import { and, desc, eq, gt } from "drizzle-orm";
 
 const AGENT_READ_SCOPE = "workspace:read";
+
 // The grant a token is for: the consent's reference id, copied into the access token.
 const GRANT_CLAIM = "grant_id";
+
 // Which of its workspaces an agent request reads. Optional when the grant has only one.
 export const AGENT_WORKSPACE_HEADER = "x-relayrunner-workspace";
+
 // How long after the picker consent may still pick up its grant.
 const PENDING_GRANT_MS = 30 * 60 * 1000;
 
@@ -47,6 +50,7 @@ export const AGENT_CONSENT_PAGE = "/agents/consent";
  */
 export function agentOAuth(env: Env) {
   const db = () => createDb(env.DB);
+
   return mcp({
     resource: env.AGENTS_MCP_URL,
     loginPage: "/login",
@@ -64,7 +68,9 @@ export function agentOAuth(env: Env) {
         !isContinuation || !(await pendingGrant(db(), session.id, user.id)),
       consentReferenceId: async ({ session, user }) => {
         const grantId = await pendingGrant(db(), session.id, user.id);
+
         if (!grantId) throw new APIError("BAD_REQUEST", { error: "no_agent_grant" });
+
         return grantId;
       },
     },
@@ -83,6 +89,7 @@ export function agentOAuth(env: Env) {
  */
 export function agentGrantClaim(env: Env) {
   const db = () => createDb(env.DB);
+
   return {
     id: "agent-grant-claim",
     init(ctx) {
@@ -91,10 +98,13 @@ export function agentGrantClaim(env: Env) {
           accessToken: async ({ user, client, referenceId }) => {
             if (!user) return {};
             const grantId = referenceId ?? (await consentGrant(db(), client.clientId, user.id));
+
             if (!grantId) throw new APIError("FORBIDDEN", { error: "no_agent_grant" });
+
             if ((await grantedWorkspaces(db(), grantId, user.id)).length === 0) {
               throw new APIError("FORBIDDEN", { error: "not_a_member" });
             }
+
             return { [GRANT_CLAIM]: grantId };
           },
         },
@@ -111,6 +121,7 @@ async function consentGrant(db: Db, clientId: string, userId: string) {
     .where(and(eq(schema.oauthConsent.clientId, clientId), eq(schema.oauthConsent.userId, userId)))
     .orderBy(desc(schema.oauthConsent.createdAt))
     .limit(1);
+
   return consent?.grantId ?? null;
 }
 
@@ -121,12 +132,14 @@ export async function agentClientName(db: Db, clientId: string) {
     .from(schema.oauthClient)
     .where(eq(schema.oauthClient.clientId, clientId))
     .limit(1);
+
   return client?.name ?? null;
 }
 
 /** The grant the workspace picker last wrote for this session, while consent may still use it. */
 export async function pendingGrant(db: Db, sessionId: unknown, userId: string) {
   if (typeof sessionId !== "string") return null;
+
   const [grant] = await db
     .select({ id: schema.agentGrant.id })
     .from(schema.agentGrant)
@@ -139,6 +152,7 @@ export async function pendingGrant(db: Db, sessionId: unknown, userId: string) {
     )
     .orderBy(desc(schema.agentGrant.createdAt))
     .limit(1);
+
   return grant?.id ?? null;
 }
 
@@ -187,10 +201,13 @@ export function agentWorkspaceId(
 ) {
   const id = requested ?? (agent.workspaces.length === 1 ? agent.workspaces[0].id : undefined);
   const granted = agent.workspaces.find((workspace) => workspace.id === id);
+
   if (!granted) return null;
+
   if (method !== "GET" && method !== "HEAD" && !granted.canWrite) {
     throw new AppError("AGENT_CHANGES_OFF");
   }
+
   return granted.id;
 }
 
@@ -207,13 +224,16 @@ export function agentMayChooseEmail(
 ) {
   if (workspaceId !== undefined) {
     if (agentWorkspaceId(agent, workspaceId, "PUT") === null) throw new AppError("NOT_FOUND");
+
     return;
   }
+
   if (NOTIFICATION_TYPES[type].workspace) {
     throw new AppError("INVALID_REQUEST", {
       message: "Agents choose emails about a workspace one workspace at a time. Pass workspaceId.",
     });
   }
+
   if (!agent.workspaces.some(({ canWrite }) => canWrite)) throw new AppError("AGENT_CHANGES_OFF");
 }
 
@@ -224,7 +244,9 @@ const JWKS_CACHE_KEY = {};
 // An OAuth access token, as opposed to a Better Auth session token (bearer plugin), which is opaque.
 export function agentBearer(headers: Headers) {
   const token = bearerToken(headers);
+
   if (!token) return null;
+
   try {
     return decodeProtectedHeader(token).typ === "at+jwt" ? token : null;
   } catch {
@@ -239,6 +261,7 @@ export function agentBearer(headers: Headers) {
  */
 export async function agentSession(env: Env, auth: Auth, token: string) {
   let claims;
+
   try {
     claims = await verifyJwsAccessToken(token, {
       jwksFetch: () => auth.api.getJwks(),
@@ -253,17 +276,23 @@ export async function agentSession(env: Env, auth: Auth, token: string) {
   } catch {
     return null;
   }
+
   const scopes = typeof claims.scope === "string" ? claims.scope.split(" ") : [];
+
   if (!scopes.includes(AGENT_READ_SCOPE)) return null;
   const db = createDb(env.DB);
   const grantId = claims[GRANT_CLAIM];
+
   if (typeof grantId !== "string") return null;
+
   // Read live, so disconnecting a workspace in Settings takes effect on the next request.
   const [workspaces, [user]] = await Promise.all([
     grantedWorkspaces(db, grantId, claims.sub!),
     db.select().from(schema.user).where(eq(schema.user.id, claims.sub!)).limit(1),
   ]);
+
   if (workspaces.length === 0 || !user) return null;
+
   return {
     user: user as Session["user"],
     agent: { grantId, clientId: String(claims.azp), workspaces } satisfies AgentPrincipal,

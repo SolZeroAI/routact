@@ -39,6 +39,7 @@ export function attentionItems(machines: Machine[], live: LiveJobs): AttentionIt
   // Queued jobs that won't start on their own.
   const stuck = live.queued.filter((job) => waitReason(job, undefined, active).problem);
   const pinned = (job: LiveJob) => job.environment.startsWith("machine:");
+
   const waitingOn = (machine: Machine) =>
     stuck.filter((job) =>
       pinned(job) ? job.environment === `machine:${machine.id}` : matches(job, machine),
@@ -48,8 +49,10 @@ export function attentionItems(machines: Machine[], live: LiveJobs): AttentionIt
   const missing: AttentionItem[] = [];
   const unhealthy: AttentionItem[] = [];
   const updates: AttentionItem[] = [];
+
   for (const machine of active) {
     if (isPersonal(machine) && machine.mine === false) continue;
+
     if (machine.github?.missing) {
       missing.push({
         key: `missing:${machine.id}`,
@@ -58,13 +61,16 @@ export function attentionItems(machines: Machine[], live: LiveJobs): AttentionIt
       });
       continue;
     }
+
     const low = lowDisk(machine);
+
     if (low !== null && !machine.unhealthy)
       unhealthy.push({
         key: `low-disk:${machine.id}`,
         text: `${machine.name} has ${low} GB of disk left`,
         fix: { kind: "runner", machine },
       });
+
     if (machine.unhealthy)
       unhealthy.push({
         key: `unhealthy:${machine.id}`,
@@ -74,6 +80,7 @@ export function attentionItems(machines: Machine[], live: LiveJobs): AttentionIt
     // A week from GitHub's cutoff for a runner update, or past it. Restarting `connect` updates
     // it, so only its owner can.
     const update = runnerUpdate(machine);
+
     if (update?.urgent)
       updates.push({
         key: `runner-update:${machine.id}`,
@@ -82,10 +89,13 @@ export function attentionItems(machines: Machine[], live: LiveJobs): AttentionIt
           : `${machine.name} needs a runner update soon`,
         fix: machine.mine ? { kind: "connect" } : { kind: "runner", machine },
       });
+
     // GitHub not answering leaves its status unknown.
     if (machine.github?.unreachable) continue;
     const waiting = waitingOn(machine);
+
     if (!waiting) continue;
+
     // In waitReason's order: offline first, then paused.
     if (!machine.status?.online) {
       items.push({
@@ -110,11 +120,13 @@ export function attentionItems(machines: Machine[], live: LiveJobs): AttentionIt
 
   // Jobs no runner in the workspace could take, one row per set of labels.
   const unmatched = new Map<string, number>();
+
   for (const job of stuck) {
     if (pinned(job) || active.some((machine) => matches(job, machine))) continue;
     const labels = job.labels.join(", ");
     unmatched.set(labels, (unmatched.get(labels) ?? 0) + 1);
   }
+
   for (const [labels, count] of unmatched) {
     items.push({
       key: `labels:${labels}`,
@@ -122,5 +134,6 @@ export function attentionItems(machines: Machine[], live: LiveJobs): AttentionIt
       fix: { kind: "add-runner" },
     });
   }
+
   return [...items, ...unhealthy, ...updates, ...missing];
 }

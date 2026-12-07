@@ -16,11 +16,13 @@ const sweep = (installationId: number): InstallationTask => ({
 describe("enqueueInstallationTasks", () => {
   test("sends at most 100 messages per batch", async () => {
     const sizes: number[] = [];
+
     const env = {
       INSTALLATION_TASKS: {
         sendBatch: async (messages: unknown[]) => void sizes.push(messages.length),
       },
     } as unknown as Env;
+
     await enqueueInstallationTasks(
       env,
       Array.from({ length: 250 }, (_, i) => sweep(i)),
@@ -32,10 +34,12 @@ describe("enqueueInstallationTasks", () => {
 describe("handleInstallationTaskBatch", () => {
   test("acks a task that logged its own failure, so the next cron run repeats it", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
+
     const env = {
       GITHUB_APP_ID: "1",
       GITHUB_APP_PRIVATE_KEY: { get: async () => Promise.reject(new Error("no key")) },
     } as unknown as Env;
+
     const ack = vi.fn();
     const retry = vi.fn();
     await handleInstallationTaskBatch(
@@ -53,6 +57,7 @@ describe("handleInstallationTaskBatch", () => {
     GITHUB_APP_ID: "1",
     GITHUB_APP_PRIVATE_KEY: { get: async () => Promise.reject(new Error("no key")) },
   } as unknown as Env;
+
   const digest: InstallationTask = { kind: "weekly-digest", workspaceId: "w1", from: 0 };
 
   async function deliver(task: InstallationTask, attempts: number) {
@@ -67,6 +72,7 @@ describe("handleInstallationTaskBatch", () => {
       } as unknown as MessageBatch<InstallationTask>,
       failingEnv,
     );
+
     return { ack, retry };
   }
 

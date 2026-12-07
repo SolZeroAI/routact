@@ -27,12 +27,15 @@ type CliCall = { kind: "verify" } | { kind: "usage"; start: string; end: string 
 async function run(ctx: AdapterContext, call: CliCall) {
   if (!ctx.cli) throw new ProviderApiError("the Blacksmith container isn't available here");
   const organization = ctx.options.organization;
+
   if (!organization) throw new ProviderApiError("no Blacksmith organization is set");
   const response = await ctx.cli({ ...call, token: ctx.token, organization } as CliRequest);
+
   if (!response.ok)
     throw response.reason === "auth"
       ? new ProviderAuthError(response.message)
       : new ProviderApiError(response.message);
+
   return response;
 }
 
@@ -60,7 +63,9 @@ interface BlacksmithJob {
 export function blacksmithDays(usage: BlacksmithUsage): DailyUsage[] {
   return (usage.daily ?? []).flatMap((row): DailyUsage[] => {
     const day = date(row.date ? `${row.date}T00:00:00Z` : undefined);
+
     if (!day) return [];
+
     return [
       {
         day: utcDay(day),
@@ -80,10 +85,12 @@ export function blacksmithDays(usage: BlacksmithUsage): DailyUsage[] {
 
 export function blacksmithJob(job: BlacksmithJob): JobUsage | null {
   const jobId = job.job_id === undefined ? null : text(String(job.job_id));
+
   if (!jobId) return null;
   const createdAt = date(job.created_at);
   const duration = num(job.duration_seconds);
   const billable = num(job.billable_minutes);
+
   return {
     jobId,
     runId: job.run_id === undefined ? null : text(String(job.run_id)),
@@ -106,6 +113,7 @@ const utcMidnight = (at: Date) =>
 export const blacksmith: BillingAdapter = {
   async verify(ctx) {
     const { usage } = await run(ctx, { kind: "verify" });
+
     return { accountName: text((usage as BlacksmithUsage)?.installation?.installation_name) };
   },
 
@@ -117,18 +125,23 @@ export const blacksmith: BillingAdapter = {
       start: utcMidnight(window.start).toISOString(),
       end: window.end.toISOString(),
     });
+
     const seen = new Set<string>();
     const jobs: JobUsage[] = [];
+
     for (const page of jobPages) {
       for (const raw of (page as { jobs?: BlacksmithJob[] })?.jobs ?? []) {
         const job = blacksmithJob(raw);
+
         // `jobs list` reaches back by whole days, so some jobs are older than the window.
         if (!job || seen.has(job.jobId)) continue;
+
         if (job.startedAt && job.startedAt < window.start) continue;
         seen.add(job.jobId);
         jobs.push(job);
       }
     }
+
     return { jobs, days: blacksmithDays(usage as BlacksmithUsage) };
   },
 };

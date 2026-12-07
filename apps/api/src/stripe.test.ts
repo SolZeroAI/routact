@@ -11,11 +11,13 @@ import { accessEnv, accessJwt } from "./testing-access.ts";
 
 const KEY = "rk_test_123";
 const SECRET = "whsec_test";
+
 // A Secrets Store binding holding `value`, or one whose secret was never created.
 const secret = (value?: string) =>
   ({
     get: async () => {
       if (value === undefined) throw new Error("Secret not found");
+
       return value;
     },
   }) as SecretsStoreSecret;
@@ -34,8 +36,10 @@ beforeAll(async () => {
 afterEach(() => vi.unstubAllGlobals());
 
 let events = 0;
+
 function event(type = "customer.created", object: object = { id: "cus_1", object: "customer" }) {
   events += 1;
+
   return {
     id: `evt_${events}`,
     object: "event",
@@ -49,6 +53,7 @@ function event(type = "customer.created", object: object = { id: "cus_1", object
 
 async function deliver(body: object, opts: { secret?: string; env?: Env } = {}) {
   const payload = JSON.stringify(body);
+
   const signature = await (
     await stripeClient(env)
   ).webhooks.generateTestHeaderStringAsync({
@@ -56,6 +61,7 @@ async function deliver(body: object, opts: { secret?: string; env?: Env } = {}) 
     secret: opts.secret ?? SECRET,
     cryptoProvider: webhookCrypto,
   });
+
   return app.request(
     "/api/stripe/webhook",
     { method: "POST", body: payload, headers: { "stripe-signature": signature } },
@@ -122,6 +128,7 @@ describe("POST /api/stripe/webhook", () => {
       { method: "POST", body: JSON.stringify(event()) },
       env,
     );
+
     expect(response.status).toBe(400);
   });
 
@@ -129,6 +136,7 @@ describe("POST /api/stripe/webhook", () => {
     const response = await deliver(event(), {
       env: { ...env, STRIPE_WEBHOOK_SECRET: secret() },
     });
+
     expect(response.status).toBe(503);
     expect(await response.json()).toMatchObject({ error: { code: "STRIPE_NOT_CONFIGURED" } });
   });
@@ -139,10 +147,13 @@ describe("handleStripeEvent", () => {
     const db = createDb(env.DB);
     const body = event("checkout.session.completed", { id: "cs_1" }) as unknown as Stripe.Event;
     let calls = 0;
+
     const handler: StripeHandler = async () => {
       calls += 1;
+
       if (calls === 1) throw new Error("D1 blip");
     };
+
     const handlers = { "checkout.session.completed": handler };
 
     await expect(handleStripeEvent(db, env, body, handlers)).rejects.toThrow("D1 blip");
@@ -162,6 +173,7 @@ describe("GET /api/admin/stripe", () => {
     headers.set("Cf-Access-Jwt-Assertion", await accessJwt());
     const response = await app.request("/api/admin/stripe", { headers }, e);
     expect(response.status).toBe(200);
+
     return (await response.json()) as AdminStripeStatus;
   }
 
@@ -169,6 +181,7 @@ describe("GET /api/admin/stripe", () => {
     const fetchMock = vi.fn(async (_url: RequestInfo | URL, _init?: RequestInit) =>
       Response.json({ object: "list", data: [], has_more: false, url: "/v1/customers" }),
     );
+
     vi.stubGlobal("fetch", fetchMock);
     const body = event();
     await deliver(body);

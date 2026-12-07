@@ -8,5 +8,6 @@ export function base64url(bytes: Uint8Array) {
 
 export function fromBase64url(text: string) {
   const binary = atob(text.replace(/-/g, "+").replace(/_/g, "/"));
+
   return Uint8Array.from(binary, (char) => char.charCodeAt(0));
 }

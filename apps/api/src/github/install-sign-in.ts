@@ -28,14 +28,17 @@ export function installSignIn(options: { setupURL: string }) {
         async (ctx) => {
           const providers = await ctx.context.socialProviders;
           const github = providers.find((provider) => provider.id === "github");
+
           if (!github) throw new APIError("NOT_FOUND", { message: "GitHub sign-in is off" });
 
           // The code was issued for the first callback URL, so the exchange names that one.
           const tokens = await github
             .validateAuthorizationCode({ code: ctx.body.code, redirectURI: options.setupURL })
             .catch(() => null);
+
           if (!tokens) throw new APIError("UNAUTHORIZED", { message: "invalid_code" });
           const info = await github.getUserInfo(tokens);
+
           if (!info?.user?.email) throw new APIError("UNAUTHORIZED", { message: "no_email" });
           const accountId = String((info.data as { id: number | string }).id);
 
@@ -58,9 +61,11 @@ export function installSignIn(options: { setupURL: string }) {
               oauth: { providerId: github.id, profile: info.data as Record<string, unknown> },
             },
           });
+
           if (result.error || !result.data)
             throw new APIError("UNAUTHORIZED", { message: result.error ?? "sign_in_failed" });
           await setSessionCookie(ctx, result.data);
+
           return ctx.json({ ok: true, isRegister: !!result.isRegister });
         },
       ),

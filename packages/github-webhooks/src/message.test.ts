@@ -45,6 +45,7 @@ describe("toWebhookMessage", () => {
       },
       "2026-11-09T12:04:01Z",
     );
+
     expect(message).toEqual({
       deliveryId: "d",
       action: "completed",
@@ -91,6 +92,7 @@ describe("toWebhookMessage", () => {
       },
       "2026-11-04T00:00:00Z",
     );
+
     expect(message).toEqual({
       deliveryId: "d",
       action: "added",
@@ -117,6 +119,7 @@ describe("toWebhookMessage", () => {
       suspended_at: "2026-11-04T12:00:00Z",
       permissions: { pull_requests: "write", checks: "write", bad: 1 },
     };
+
     expect(
       toWebhookMessage("installation", "d", { action: "suspend", installation }),
     ).toMatchObject({
@@ -181,6 +184,7 @@ describe("toWebhookMessage", () => {
       private: false,
       owner: { login: "acme" },
     };
+
     expect(
       toWebhookMessage(
         "repository",
@@ -255,6 +259,7 @@ describe("toWebhookMessage", () => {
 
     test("keeps when it opened, merged and closed", () => {
       const at = (day: number) => `2026-11-${day}T00:00:00Z`;
+
       const message = toWebhookMessage("pull_request", "d", {
         ...payload("closed"),
         pull_request: {
@@ -267,6 +272,7 @@ describe("toWebhookMessage", () => {
           updated_at: at(23),
         },
       });
+
       expect(message).toMatchObject({
         pullRequest: { openedAt: at(20), mergedAt: at(22), closedAt: at(22), updatedAt: at(23) },
       });
@@ -277,6 +283,7 @@ describe("toWebhookMessage", () => {
         ...payload("opened"),
         pull_request: { number: 3, title: "feat: x", head: { sha: "abc" }, body: null },
       });
+
       expect(message).toMatchObject({ pullRequest: { body: "" } });
     });
 
@@ -429,8 +436,10 @@ describe("job start", () => {
       runner_name,
     },
   });
+
   const startedAt = (status: string, runner: string | null) => {
     const message = toWebhookMessage("workflow_job", "d", payload(status, runner));
+
     return message?.event === "workflow_job" ? message.job.startedAt : undefined;
   };
 
@@ -475,6 +484,7 @@ describe("events nothing reads", () => {
       repository: { id: 1, full_name: "a/b" },
       workflow_run: { id: 42, status: action === "requested" ? "queued" : action },
     });
+
     expect(toWebhookMessage("workflow_run", "d", run("in_progress"))).toBeNull();
     expect(toWebhookMessage("workflow_run", "d", run("requested"))).not.toBeNull();
     expect(toWebhookMessage("workflow_run", "d", run("completed"))).not.toBeNull();

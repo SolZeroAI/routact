@@ -16,6 +16,7 @@ export const d1Session = createMiddleware<AppEnv>(async (c, next) => {
   c.set("db", createDb(session));
   await next();
   const bookmark = session.getBookmark();
+
   if (!bookmark || bookmark === sent) return;
   setCookie(c, BOOKMARK_COOKIE, bookmark, {
     path: "/api",

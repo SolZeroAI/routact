@@ -12,6 +12,7 @@ import { log } from "../log.ts";
 // c.var.accessIdentity.
 export const requireAccess = createMiddleware<AppEnv>(async (c, next) => {
   const gate = await gateAdmin(c.req.raw, c.env);
+
   if ("response" in gate) return gate.response;
   c.set("accessIdentity", gate.identity);
   await next();

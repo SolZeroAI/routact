@@ -8,12 +8,17 @@ import { isRetryable } from "./db/retry.ts";
  */
 export function isTransient(error: unknown, depth = 0): boolean {
   if (!(error instanceof Error) || depth > 3) return false;
+
   if (error instanceof GitHubError) return error.status >= 500;
+
   if (isRetryable(error)) return true;
+
   if (error.name === "TimeoutError" || error.name === "AbortError") return true;
+
   if (
     /network connection lost|connection (reset|refused|timed out)|fetch failed/i.test(error.message)
   )
     return true;
+
   return isTransient(error.cause, depth + 1);
 }

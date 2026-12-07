@@ -41,6 +41,7 @@ export function AiSwitchCard({
     setOffAt(next ? null : new Date().toISOString());
     setPending(true);
     setError(null);
+
     try {
       await setWorkspaceAi(workspaceId, next);
     } catch (caught) {
@@ -136,6 +137,7 @@ function DeleteLabelsDialog({
   async function confirm() {
     setPending(true);
     setError(null);
+
     try {
       await deleteAiAnswers(workspaceId);
       onDeleted();

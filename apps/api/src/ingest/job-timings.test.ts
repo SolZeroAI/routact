@@ -57,12 +57,14 @@ let ids = 0;
 async function connectedWorkspace() {
   ids += 1;
   const { cookie: signedIn } = await testing.signIn(env);
+
   const { workspace, cookie } = await testing.createWorkspace(
     env,
     signedIn,
     `Usage ${ids}`,
     `usage-${ids}`,
   );
+
   const installationId = 4000 + ids;
   const db = createDb(env.DB);
   await db.insert(schema.githubInstallation).values({
@@ -88,6 +90,7 @@ async function connectedWorkspace() {
       githubStateAt: new Date(),
     },
   ]);
+
   return { cookie, installationId, workspaceId: workspace.id };
 }
 
@@ -95,6 +98,7 @@ let jobIds = 50_000;
 
 function step(name: string, started: string | null, completed: string | null) {
   const at = (time: string | null) => time && `2026-11-20T${time}Z`;
+
   return {
     name,
     number: 1,
@@ -113,6 +117,7 @@ function finished(
 ): WebhookMessage {
   jobIds += 1;
   const completed = Date.now() - 3_600_000;
+
   return {
     event: "workflow_job",
     deliveryId: `usage-${jobIds}`,
@@ -147,6 +152,7 @@ function finished(
 async function usage(cookie: string, days = 30) {
   const res = await testing.call(env, `/usage?days=${days}`, cookie);
   expect(res.status).toBe(200);
+
   return (await res.json()) as UsageReport;
 }
 
@@ -194,11 +200,13 @@ describe("usage report", () => {
 
   test("lists each provider's runners on their own, at their own prices, picks left out", async () => {
     const { cookie, installationId } = await connectedWorkspace();
+
     const blacksmith = {
       labels: ["blacksmith-2vcpu-ubuntu-2404"],
       runnerName: "blacksmith-1",
       runnerGroupName: "blacksmith scale sets - blacksmith-2vcpu-ubuntu-2404",
     };
+
     await processWebhook(env, finished(installationId, 90, blacksmith));
     await processWebhook(env, finished(installationId, 20, blacksmith));
     await processWebhook(
@@ -231,23 +239,28 @@ describe("usage report", () => {
     const { installationId } = await connectedWorkspace();
     const done = finished(installationId, 30);
     await env.DB.exec("alter table job_count rename to job_count_off");
+
     try {
       await expect(processWebhook(env, done)).rejects.toThrow();
     } finally {
       await env.DB.exec("alter table job_count_off rename to job_count");
     }
+
     // The queue redelivers the same message.
     await processWebhook(env, done);
+
     const counted = await env.DB.prepare(
       "select sum(success) as n from job_count where installation_id = ?",
     )
       .bind(installationId)
       .first<{ n: number }>();
+
     expect(counted?.n).toBe(1);
   });
 
   test("follows a job through its webhooks, counting it once it finishes", async () => {
     const { cookie, installationId } = await connectedWorkspace();
+
     const done = finished(installationId, 10, {
       steps: [
         step("Set up job", "10:00:00", "10:00:02"),
@@ -255,14 +268,18 @@ describe("usage report", () => {
         { ...step("Deploy", null, null), conclusion: "skipped" },
       ],
     });
+
     if (done.event !== "workflow_job") throw new Error("expected a job");
+
     const timingOf = async () => {
       const [row] = await createDb(env.DB)
         .select()
         .from(schema.jobTiming)
         .where(eq(schema.jobTiming.id, done.job.id));
+
       return row;
     };
+
     const queued = {
       ...done,
       deliveryId: "queued",
@@ -277,6 +294,7 @@ describe("usage report", () => {
         completedAt: null,
       },
     } satisfies WebhookMessage;
+
     const running = {
       ...done,
       deliveryId: "running",
@@ -321,20 +339,25 @@ describe("usage report", () => {
         const url = String(input);
         requested.push(new URL(url).pathname);
         const id = Number(/check-runs\/(\d+)\/annotations/.exec(url)?.[1]);
+
         return Response.json((annotations.get(id) ?? []).map((message) => ({ message })));
       }),
     );
+
     const conclusionOf = async (message: WebhookMessage) => {
       if (message.event !== "workflow_job") throw new Error("expected a job");
       await processWebhook(env, message);
+
       const [row] = await createDb(env.DB)
         .select()
         .from(schema.jobTiming)
         .where(eq(schema.jobTiming.id, message.job.id));
+
       return row?.conclusion;
     };
 
     const timedOut = finished(installationId, 900, { conclusion: "cancelled" });
+
     if (timedOut.event !== "workflow_job") throw new Error("expected a job");
     annotations.set(timedOut.job.id, [
       "The job has exceeded the maximum execution time of 15m0s",
@@ -356,16 +379,19 @@ describe("usage report", () => {
     const { cookie, installationId } = await connectedWorkspace();
     await processWebhook(env, finished(installationId, 10));
     const old = finished(installationId, 10);
+
     if (old.event !== "workflow_job") throw new Error("expected a job");
     const at = Date.now() - (JOB_TIMING_RETENTION_DAYS + 1) * 86_400_000;
     old.job.startedAt = new Date(at - 10_000).toISOString();
     old.job.completedAt = new Date(at).toISOString();
     await processWebhook(env, old);
     expect(await purgeOldJobTimings(createDb(env.DB))).toBeGreaterThanOrEqual(1);
+
     const rows = await createDb(env.DB)
       .select({ id: schema.jobTiming.id })
       .from(schema.jobTiming)
       .where(eq(schema.jobTiming.installationId, installationId));
+
     expect(rows).toHaveLength(1);
     expect((await usage(cookie)).totals.jobs).toBe(1);
   });
@@ -375,37 +401,49 @@ describe("usage report", () => {
     const db = createDb(env.DB);
     // Noon UTC, 70 days ago (past RAW_RETENTION_DAYS), so every job lands on the same day.
     const day = Math.floor((Date.now() - 70 * 86_400_000) / 86_400_000) * 86_400_000;
+
     const at = (message: WebhookMessage, minutes: number) => {
       if (message.event !== "workflow_job") throw new Error("expected a job");
       const completed = day + 12 * 3_600_000 + minutes * 60_000;
+
       const seconds =
         (Date.parse(message.job.completedAt!) - Date.parse(message.job.startedAt!)) / 1000;
+
       message.job.startedAt = new Date(completed - seconds * 1000).toISOString();
       message.job.completedAt = new Date(completed).toISOString();
+
       return message;
     };
+
     await processWebhook(env, finished(installationId, 10));
     await processWebhook(env, at(finished(installationId, 12), 0));
     await processWebhook(env, at(finished(installationId, 90), 1));
     await processWebhook(env, at(finished(installationId, 20, { labels: ["macos-latest"] }), 2));
     await processWebhook(env, at(finished(installationId, 0, { conclusion: "skipped" }), 3));
+
     // Job lengths come from jobs' own rows only, so they're left out of the comparison.
     const withoutLengths = async (days: number) => {
       const { lengths: _, ...report } = await usage(cookie, days);
+
       return report;
     };
+
     const before = await withoutLengths(90);
 
     await purgeOldJobTimings(db);
+
     const raw = await db
       .select({ id: schema.jobTiming.id })
       .from(schema.jobTiming)
       .where(eq(schema.jobTiming.installationId, installationId));
+
     expect(raw).toHaveLength(1);
+
     const rolled = await db
       .select()
       .from(schema.jobTimingDaily)
       .where(eq(schema.jobTimingDaily.installationId, installationId));
+
     expect(rolled).toHaveLength(2);
     expect(rolled.find((row) => row.labels[0] === "ubuntu-latest")).toMatchObject({
       day: new Date(day),
@@ -431,16 +469,19 @@ describe("usage report", () => {
     const { installationId } = await connectedWorkspace();
     const db = createDb(env.DB);
     const recent = finished(installationId, 10);
+
     if (recent.event !== "workflow_job") throw new Error("expected a job");
     const at = Date.now() - (RAW_RETENTION_DAYS - 1) * 86_400_000;
     recent.job.startedAt = new Date(at - 10_000).toISOString();
     recent.job.completedAt = new Date(at).toISOString();
     await processWebhook(env, recent);
     await purgeOldJobTimings(db);
+
     const raw = await db
       .select({ id: schema.jobTiming.id })
       .from(schema.jobTiming)
       .where(eq(schema.jobTiming.installationId, installationId));
+
     expect(raw).toHaveLength(1);
   });
 
@@ -460,15 +501,19 @@ describe("usage report", () => {
       { ...spend, month: recent },
     ]);
     await purgeOldJobTimings(db);
+
     const waits = await db
       .select({ day: schema.runnerWaitDay.day })
       .from(schema.runnerWaitDay)
       .where(eq(schema.runnerWaitDay.installationId, installationId));
+
     expect(waits).toEqual([{ day: recent }]);
+
     const months = await db
       .select({ month: schema.providerSpendMonth.month })
       .from(schema.providerSpendMonth)
       .where(eq(schema.providerSpendMonth.installationId, installationId));
+
     expect(months).toEqual([{ month: recent }]);
   });
 
@@ -477,6 +522,7 @@ describe("usage report", () => {
     const db = createDb(env.DB);
     const stuck = finished(installationId, 10);
     const fresh = finished(installationId, 10);
+
     for (const message of [stuck, fresh]) {
       if (message.event !== "workflow_job") throw new Error("expected a job");
       await processWebhook(env, {
@@ -485,22 +531,26 @@ describe("usage report", () => {
         job: { ...message.job, status: "in_progress", conclusion: null, completedAt: null },
       });
     }
+
     if (stuck.event !== "workflow_job") throw new Error("expected a job");
     await db
       .update(schema.jobTiming)
       .set({ createdAt: new Date(Date.now() - 8 * 86_400_000) })
       .where(eq(schema.jobTiming.id, stuck.job.id));
     expect(await purgeOldJobTimings(db)).toBeGreaterThanOrEqual(1);
+
     const rows = await db
       .select({ id: schema.jobTiming.id })
       .from(schema.jobTiming)
       .where(eq(schema.jobTiming.installationId, installationId));
+
     expect(rows).toHaveLength(1);
   });
 
   test("stores no timing for a skipped job that reaches the queue", async () => {
     const { installationId } = await connectedWorkspace();
     const skipped = finished(installationId, 0, { conclusion: "skipped", labels: [] });
+
     if (skipped.event !== "workflow_job") throw new Error("expected a job");
     // Seen while queued first, so its open row has to go too.
     await processWebhook(env, {
@@ -509,10 +559,12 @@ describe("usage report", () => {
       job: { ...skipped.job, status: "queued", conclusion: null, completedAt: null },
     });
     await processWebhook(env, skipped);
+
     const timings = await createDb(env.DB)
       .select({ id: schema.jobTiming.id })
       .from(schema.jobTiming)
       .where(eq(schema.jobTiming.id, skipped.job.id));
+
     expect(timings).toHaveLength(0);
   });
 
@@ -529,6 +581,7 @@ describe("routed job minutes", () => {
     const { installationId, workspaceId } = await connectedWorkspace();
     const label = "blacksmith-2vcpu-ubuntu-2404";
     const routed = finished(installationId, 90, { labels: [label], runnerName: "blacksmith-1" });
+
     if (routed.event !== "workflow_job") throw new Error("not a job");
     await env.DB.prepare(
       `insert into route_decision (workspace_id, repository_id, run_id, run_attempt, step, runner, skipped, not_in_order, machine, github, hosted, created_at) values (?1, ?2, ?3, 1, 'blacksmith', ?4, '[]', '[]', '[]', '[]', '{}', ?5)`,
@@ -542,6 +595,7 @@ describe("routed job minutes", () => {
     });
     // GitHub delivering it again doesn't count the job twice.
     expect(await processWebhook(env, routed)).not.toHaveProperty("billedMinutes");
+
     // A job no pick routed, a skipped one, and a pick itself.
     for (const job of [
       finished(installationId, 30),
@@ -555,13 +609,16 @@ describe("routed job minutes", () => {
 describe("archive", () => {
   // Noon UTC, 75 days ago: past raw retention, so the hourly cleanup rolls the day up.
   const day = Math.floor((Date.now() - 75 * 86_400_000) / 86_400_000) * 86_400_000;
+
   const aged = (message: WebhookMessage, minutes: number) => {
     if (message.event !== "workflow_job") throw new Error("expected a job");
     const completed = day + 12 * 3_600_000 + minutes * 60_000;
     message.job.startedAt = new Date(completed - 10_000).toISOString();
     message.job.completedAt = new Date(completed).toISOString();
+
     return message;
   };
+
   const kept = async (installationId: number) =>
     createDb(env.DB)
       .select({ id: schema.jobTiming.id })

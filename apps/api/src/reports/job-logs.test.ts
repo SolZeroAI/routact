@@ -37,6 +37,7 @@ describe("noRunnerLogs", () => {
       "No runner available: relayrunner has used 3,153 of its 3,000 free Blacksmith minutes.",
       { name: "Usage", url: "https://app.example/usage" },
     );
+
     expect(step).toMatchObject({
       ok: false,
       lines: [
@@ -54,6 +55,7 @@ describe("noRunnerLogs", () => {
       steps,
       "No runner available: this GitHub App installation is suspended.",
     );
+
     expect(step.lines).toHaveLength(1);
     expect(step.summary).toBe(
       "### This job couldn't be routed\n\nNo runner available: this GitHub App installation is suspended.\n",
@@ -74,6 +76,7 @@ describe("uploadJobLogs", () => {
     planId: "plan",
     jobId: "job",
   };
+
   const times = { startedAt: new Date(0), completedAt: new Date(1000) };
 
   function stubFetch(respond: (url: string) => Response = () => Response.json({ ok: true })) {
@@ -86,14 +89,17 @@ describe("uploadJobLogs", () => {
         headers: new Headers(init.headers),
         body: String(init.body ?? ""),
       });
+
       if (url.includes("SignedBlobURL"))
         return Response.json({
           logs_url: `https://blob.example/${calls.length}`,
           summary_url: `https://blob.example/${calls.length}`,
           blob_storage_type: "BLOB_STORAGE_TYPE_AZURE",
         });
+
       return respond(url);
     });
+
     return calls;
   }
 

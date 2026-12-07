@@ -38,9 +38,11 @@ describe("sendEmail", () => {
     await expect(
       sendEmail(envWith(), { to: "a@example.com", template: "welcome", context: {} }),
     ).resolves.toBeUndefined();
+
     const failing = vi.fn(async () => {
       throw new Error("sender not verified");
     });
+
     await expect(
       sendEmail(envWith(failing), {
         to: "ops@example.com",

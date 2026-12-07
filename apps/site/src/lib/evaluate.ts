@@ -34,16 +34,21 @@ const SAMPLE_RUN_MS = { today: 208_000, provider: 124_000 };
 export function sampleRuns(id: string) {
   const minutes = (ms: number) => Math.max(1, Math.ceil(ms / 60_000));
   const github = githubRate(BASE_BOOK, "linux-2-core") ?? 0;
+
   const label = (
     labelForSize(id, 2, 0) ?? AUTO_SIZES.map((vcpus) => labelForSize(id, vcpus, 0)).find(Boolean)
   )?.toLowerCase();
+
   let rate: number | null = null;
+
   if (label && isProviderId(id)) {
     rate = listRate(BASE_BOOK, id, label);
     const perMinute = providerPlans(id)?.perMinute;
     const vcpus = runnerSize(id, label)?.vcpus;
+
     if (rate === null && perMinute && vcpus) rate = (perMinute / 2) * vcpus;
   }
+
   return {
     today: { ms: SAMPLE_RUN_MS.today, usd: minutes(SAMPLE_RUN_MS.today) * github },
     provider: {

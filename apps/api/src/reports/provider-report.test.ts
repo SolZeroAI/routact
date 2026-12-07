@@ -25,6 +25,7 @@ type Timing = typeof schema.jobTiming.$inferInsert;
 function timing(installationId: number, seconds: number, job: Partial<Timing> = {}): Timing {
   jobIds += 1;
   const completed = Date.now() - 3_600_000;
+
   return {
     id: jobIds,
     installationId,
@@ -47,18 +48,21 @@ function timing(installationId: number, seconds: number, job: Partial<Timing> = 
 
 async function report<T = ProviderReport>(cookie: string, path: string) {
   const res = await testing.call(env, path, cookie);
+
   return { status: res.status, body: (await res.json()) as T };
 }
 
 describe("provider report", () => {
   test("totals the provider's jobs and splits them by runner type", async () => {
     const { cookie: signedIn } = await testing.signIn(env);
+
     const { workspace, cookie } = await testing.createWorkspace(
       env,
       signedIn,
       "Providers",
       "providers",
     );
+
     const installationId = 8100;
     const db = createDb(env.DB);
     await db.insert(schema.githubInstallation).values({
@@ -76,6 +80,7 @@ describe("provider report", () => {
       private: false,
       githubStateAt: new Date(),
     });
+
     const rows = [
       timing(installationId, 60),
       timing(installationId, 120),
@@ -92,6 +97,7 @@ describe("provider report", () => {
         workflowName: "Lint",
       }),
     ];
+
     for (let i = 0; i < rows.length; i += 5)
       await db.insert(schema.jobTiming).values(rows.slice(i, i + 5));
 
@@ -135,10 +141,12 @@ describe("provider report", () => {
       accountType: "Organization",
     });
     await testing.useInstallation(env, workspace.id, installationId);
+
     // Ubicloud's standard 2 vCPU minute went from $0.001 to $0.00125 on 2026-09-01. Arm, since
     // x64 is priced at premium.
     const at = (day: string, minutes: number) => {
       const completed = Date.parse(`${day}T12:00:00Z`);
+
       return timing(installationId, minutes * 60, {
         labels: ["ubicloud-standard-2-arm"],
         queuedAt: new Date(completed - minutes * 60_000),
@@ -146,6 +154,7 @@ describe("provider report", () => {
         completedAt: new Date(completed),
       });
     };
+
     await db.insert(schema.jobTiming).values([at("2026-08-25", 100), at("2026-09-05", 100)]);
 
     const now = Date.parse("2026-09-10");
@@ -182,6 +191,7 @@ describe("provider report", () => {
     const DAY = 86_400_000;
     const now = Date.parse("2026-09-10T18:00:00Z");
     const origin = Date.parse("2026-09-07T00:00:00Z");
+
     // A job of `minutes` that finished at `completed`, after waiting `waitS` seconds.
     const at = (completed: number, minutes: number, waitS: number, job: Partial<Timing> = {}) =>
       timing(installationId, minutes * 60, {
@@ -190,6 +200,7 @@ describe("provider report", () => {
         completedAt: new Date(completed),
         ...job,
       });
+
     const rows = [
       // In the window: Sep 7 and Sep 9.
       at(origin + 12 * 3_600_000, 3, 5),
@@ -203,6 +214,7 @@ describe("provider report", () => {
       at(origin - 2 * DAY, 10, 5),
       at(origin - 9 * DAY, 30, 5),
     ];
+
     for (let i = 0; i < rows.length; i += 5)
       await db.insert(schema.jobTiming).values(rows.slice(i, i + 5));
 
@@ -244,6 +256,7 @@ describe("provider report", () => {
     await testing.useInstallation(env, workspace.id, installationId);
     const DAY = 86_400_000;
     const origin = Date.parse("2026-09-07T00:00:00Z");
+
     const at = (completed: number, minutes: number, waitS: number, job: Partial<Timing> = {}) =>
       timing(installationId, minutes * 60, {
         queuedAt: new Date(completed - minutes * 60_000 - waitS * 1000),
@@ -251,7 +264,9 @@ describe("provider report", () => {
         completedAt: new Date(completed),
         ...job,
       });
+
     const noon = origin + 12 * 3_600_000;
+
     const rows = [
       at(noon, 1, 10),
       at(noon + 1000, 2, 20),
@@ -263,14 +278,17 @@ describe("provider report", () => {
       at(noon, 2, 5, { labels: ["blacksmith-2vcpu-ubuntu-2404"] }),
       at(noon, 2, 5, { labels: ["ubuntu-latest"], runnerGroupName: "GitHub Actions" }),
     ];
+
     for (let i = 0; i < rows.length; i += 5)
       await db.insert(schema.jobTiming).values(rows.slice(i, i + 5));
 
     const window = { from: origin, to: origin + 2 * DAY };
+
     const body = await providerTrends(db, workspace.id, "blacksmith", window, {
       bucketMs: DAY,
       origin,
     });
+
     expect(body.runners.map((r) => [r.label, r.jobs])).toEqual([
       [expect.stringContaining("4"), 5],
       [expect.stringContaining("2"), 1],

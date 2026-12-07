@@ -45,10 +45,12 @@ describe("attentionItems", () => {
 
   test("an offline machine with jobs waiting on it, fixed by whoever can", () => {
     const mine = machine({ id: "a", name: "laptop", status: offline, mine: true });
+
     const items = attentionItems(
       [mine],
       queued(job({ id: 1, environment: "machine:a" }), job({ id: 2, environment: "machine:a" })),
     );
+
     expect(items).toEqual([
       { key: "offline:a", text: "laptop is offline with 2 jobs waiting", fix: { kind: "connect" } },
     ]);
@@ -82,6 +84,7 @@ describe("attentionItems", () => {
       paused: { at: "", by: null },
       canRevoke: true,
     });
+
     expect(attentionItems([paused], queued(job({ environment: "machine:a" })))).toEqual([
       {
         key: "paused:a",
@@ -102,6 +105,7 @@ describe("attentionItems", () => {
         job({ id: 4, labels: ["ubuntu-latest"], environment: "github:linux-2-core" }),
       ),
     );
+
     expect(items.map((item) => item.text)).toEqual([
       "2 jobs waiting for a runner with self-hosted, windows",
       "1 job waiting for a runner with gpu",
@@ -116,6 +120,7 @@ describe("attentionItems", () => {
       source: "github",
       github: { org: "acme", repo: null, runnerId: 7, missing: true, unreachable: false },
     });
+
     expect(attentionItems([gone], queued(job({})))).toEqual([
       {
         key: "missing:g",
@@ -128,11 +133,13 @@ describe("attentionItems", () => {
   test("a machine jobs skip for failing in setup, retried by whoever can", () => {
     const unhealthy = { cause: "disk_full" as const, failures: 1, retryAt: 0 };
     const full = machine({ id: "f", name: "build-box", unhealthy, canRevoke: true });
+
     const theirs = machine({
       id: "s",
       name: "mini",
       unhealthy: { cause: "setup_failed", failures: 3, retryAt: 0 },
     });
+
     expect(attentionItems([full, theirs], NO_LIVE_JOBS)).toEqual([
       {
         key: "unhealthy:f",
@@ -156,14 +163,17 @@ describe("attentionItems", () => {
       running: 0,
       disk: { freeMb, totalMb: 500_000 },
     });
+
     const low = machine({ id: "l", name: "build-box", status: disk(3_000) });
     const roomy = machine({ id: "r", name: "studio", status: disk(50_000) });
+
     const skipped = machine({
       id: "s",
       name: "mini",
       status: disk(10),
       unhealthy: { cause: "disk_full", failures: 1, retryAt: 0 },
     });
+
     expect(attentionItems([low, roomy, skipped], NO_LIVE_JOBS).map((item) => item.text)).toEqual([
       "build-box has 2.9 GB of disk left",
       "mini is skipped because its disk is full",
@@ -176,6 +186,7 @@ describe("attentionItems", () => {
       update: "2.331.0",
       updateBy: new Date(Date.now() + days * 86_400_000).toISOString(),
     });
+
     const mine = machine({ id: "m", name: "studio", mine: true, runner: runner(-1) });
     const theirs = machine({ id: "t", name: "mini", runner: runner(3) });
     // Weeks before the cutoff it's only a note on the card.

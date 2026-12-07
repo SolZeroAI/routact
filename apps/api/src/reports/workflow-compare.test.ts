@@ -19,12 +19,14 @@ let ids = 900_000;
 async function connectedWorkspace() {
   workspaces += 1;
   const { cookie: signedIn } = await testing.signIn(env);
+
   const { workspace, cookie } = await testing.createWorkspace(
     env,
     signedIn,
     `Compare ${workspaces}`,
     `compare-${workspaces}`,
   );
+
   const installationId = 9100 + workspaces;
   await createDb(env.DB)
     .insert(schema.githubInstallation)
@@ -35,6 +37,7 @@ async function connectedWorkspace() {
       accountType: "Organization",
     });
   await testing.useInstallation(env, workspace.id, installationId);
+
   return { cookie, installationId, workspaceId: workspace.id, repositoryId: installationId * 10 };
 }
 
@@ -48,6 +51,7 @@ function run(
   { hoursAgo = 1, labels = ["ubuntu-latest"], conclusion = "success", runId = (ids += 1) } = {},
 ): Timing[] {
   const completed = Date.now() - hoursAgo * HOUR;
+
   return (
     [
       ["lint", lint],
@@ -74,6 +78,7 @@ function run(
 
 async function insert(rows: Timing[]) {
   const db = createDb(env.DB);
+
   for (let i = 0; i < rows.length; i += 5)
     await db.insert(schema.jobTiming).values(rows.slice(i, i + 5));
 }
@@ -84,10 +89,12 @@ async function seed() {
   const workspace = await connectedWorkspace();
   const { installationId } = workspace;
   const rows: Timing[] = [];
+
   for (let i = 0; i < 5; i++) {
     rows.push(...run(installationId, [30, 90], { hoursAgo: i + 1 }));
     rows.push(...run(installationId, [20, 50], { hoursAgo: i + 1.5, labels: NAMESPACE }));
   }
+
   rows.push(...run(installationId, [30, 10], { conclusion: "failure", hoursAgo: 7 }));
   rows.push(...run(installationId, [30, 10], { conclusion: "failure", hoursAgo: 8 }));
   const evaluationRun = (ids += 1);
@@ -111,6 +118,7 @@ async function seed() {
       runId: evaluationRun,
       state: "done",
     });
+
   return workspace;
 }
 
@@ -137,6 +145,7 @@ describe("workflow costs on the Performance page", () => {
   test("needs enough whole runs on GitHub and the other runner", () => {
     const runs = (environment: string | null, ms: number, n: number) =>
       Array.from({ length: n }, () => ({ environment, ms }));
+
     expect(fastestRunner([...runs("github:linux-2-core", 100, 5), ...runs("a:x", 50, 4)])).toBe(
       null,
     );
@@ -154,11 +163,13 @@ describe("workflow costs on the Performance page", () => {
 describe("one workflow's page", () => {
   test("lists its runs and each runner's whole-run and per-job times", async () => {
     const { cookie, repositoryId } = await seed();
+
     const res = await testing.call(
       env,
       `/job-times/workflow?repositoryId=${repositoryId}&workflow=CI`,
       cookie,
     );
+
     expect(res.status).toBe(200);
     const report = (await res.json()) as WorkflowReport;
     expect(report).toMatchObject({
@@ -189,12 +200,14 @@ describe("one workflow's page", () => {
         .jobs.map((job) => job.name)
         .toSorted(),
     ).toEqual(["lint", "test"]);
+
     // Each job's place in its run, so the page can tell which one finished last.
     for (const run of report.runs)
       for (const job of run.jobs) {
         expect(job.startMs).toBeLessThanOrEqual(job.endMs);
         expect(job.endMs).toBeLessThanOrEqual(run.ms);
       }
+
     expect(report.runs.every((run) => run.jobs.some((job) => job.endMs === run.ms))).toBe(true);
     expect(report.untried).toContain("blacksmith");
     expect(report.untried).not.toContain("namespace");
@@ -203,8 +216,10 @@ describe("one workflow's page", () => {
   test("is not found with no runs in the window, or in another workspace", async () => {
     const { repositoryId } = await seed();
     const other = await connectedWorkspace();
+
     const call = (cookie: string, query: string) =>
       testing.call(env, `/job-times/workflow?repositoryId=${repositoryId}${query}`, cookie);
+
     expect((await call(other.cookie, "&workflow=CI")).status).toBe(404);
     const { cookie } = await connectedWorkspace();
     expect((await call(cookie, "&workflow=Deploy")).status).toBe(404);

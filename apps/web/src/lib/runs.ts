@@ -12,6 +12,7 @@ import {
   type TimeRange,
   windowQuery,
 } from "@/lib/time-range";
+
 export type RunStatus = "queued" | "in_progress" | "completed";
 
 /** One attempt of a workflow run (GET /api/runs). Times are epoch ms. */
@@ -110,10 +111,14 @@ export type JobStep = {
 
 /** A run attempt as History's `?run=` names it: `repositoryId-runId-runAttempt`. */
 export type RunIds = Pick<Run, "repositoryId" | "runId" | "runAttempt">;
+
 export const runParam = (run: RunIds) => `${run.repositoryId}-${run.runId}-${run.runAttempt}`;
+
 export function parseRunParam(value: unknown): RunIds | undefined {
   const match = typeof value === "string" && /^(\d+)-(\d+)-(\d+)$/.exec(value);
+
   if (!match) return undefined;
+
   return { repositoryId: Number(match[1]), runId: Number(match[2]), runAttempt: Number(match[3]) };
 }
 
@@ -161,12 +166,14 @@ export const pullRequestUrl = (repository: string, number: number) =>
 
 /** Both History views open on the last week. */
 export const HISTORY_DEFAULT_RANGE: TimeRange = "7d";
+
 /** History's ranges: the usual job ranges, or any days as far back as jobs keep their own rows. */
 export const HISTORY_RANGES: RangeOptions = { ...JOB_RANGES, customDays: RAW_RETENTION_DAYS };
 
 /** The workspace's runs in a range, or with `only`, just one workflow's. */
 export function getRuns(range: TimeRange, only?: WorkflowRef, filters: RunFilters = {}) {
   const extra = only ? { repo: only.repository, workflow: only.workflow } : {};
+
   return api<RunsReport>(`/runs?${reportQuery(range, { ...filters, ...extra })}`);
 }
 
@@ -177,6 +184,7 @@ export function getJobs(range: TimeRange, filters: RunFilters = {}) {
 // History's reports, a load per range and set of filters.
 export const runsQuery = (range: TimeRange, filters: RunFilters = {}) =>
   pageQuery(["runs", range, filters], () => getRuns(range, undefined, filters));
+
 // Each range is its own load, since the newest jobs alone can fill a busy workspace's list.
 export const jobsQuery = (range: TimeRange, filters: RunFilters = {}) =>
   pageQuery(["jobs", range, filters], () => getJobs(range, filters));
@@ -187,11 +195,14 @@ function priorQuery<T>(path: "runs" | "jobs", range: TimeRange, filters: RunFilt
   return pageQuery([path, "prior", range, filters], async () => {
     const window = priorWindow(range, RAW_RETENTION_DAYS);
     const url = path === "runs" ? "/runs" : "/runs/jobs";
+
     return window ? api<T>(`${url}?${windowQuery(window, { ...filters })}`) : null;
   });
 }
+
 export const priorRunsQuery = (range: TimeRange, filters: RunFilters = {}) =>
   priorQuery<RunsReport>("runs", range, filters);
+
 export const priorJobsQuery = (range: TimeRange, filters: RunFilters = {}) =>
   priorQuery<JobsReport>("jobs", range, filters);
 
@@ -226,9 +237,12 @@ export function getJobFailure(jobId: number) {
 /** What started a run, the way people say it: "PR #12", "push", "manual". */
 export function triggerText(run: Pick<Run, "event" | "pullRequest">) {
   if (!run.event) return null;
+
   if (run.event.startsWith("pull_request"))
     return run.pullRequest ? `PR #${run.pullRequest}` : "pull request";
+
   if (run.event === "workflow_dispatch") return "manual";
+
   return run.event.replaceAll("_", " ");
 }
 
@@ -238,10 +252,12 @@ export const isFailure = (conclusion: string | null) =>
 
 /** How a finished run or job ended, as History's chart and Result filter group them. */
 export type Result = "success" | "failed" | "cancelled";
+
 export const resultOf = (conclusion: string | null): Result =>
   conclusion === "success" ? "success" : isFailure(conclusion) ? "failed" : "cancelled";
 
 /** A wait this long is worth pointing out. */
 export const LONG_WAIT_MS = 60_000;
+
 export const isLongWait = (wait: number | null): wait is number =>
   wait !== null && wait >= LONG_WAIT_MS;

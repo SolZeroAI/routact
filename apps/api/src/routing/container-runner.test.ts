@@ -68,6 +68,7 @@ describe("containerRunnerGroupId", () => {
       { id: 1, name: "Default" },
       { id: 4, name: "default public" },
     ];
+
     expect(containerRunnerGroupId(groups, 1)).toBe(4);
     expect(containerRunnerGroupId([{ id: 1, name: "Default" }], 1)).toBe(1);
   });

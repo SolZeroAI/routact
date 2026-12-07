@@ -74,6 +74,7 @@ const NPX = "npx relayrunner connect";
       const ua = navigator.userAgent;
       const data = navigator.userAgentData;
       const set = (platform) => dl.setAttribute("data-platform", platform);
+
       if (/Android|iPhone|iPad|iPod/.test(ua) || data?.mobile) set("mobile");
       else if (/Windows/.test(ua)) set("windows");
       else if (/Linux|CrOS/.test(ua)) set("linux");

@@ -36,10 +36,12 @@ const NEW_CODE_ACTIONS = new Set(["opened", "reopened", "synchronize"]);
  */
 export function lintTarget(message: WebhookMessage): { key: string; work: LintWork } | null {
   const { installationId } = message;
+
   if (!installationId) return null;
   let headSha: string;
   let pullRequest: number | undefined;
   let key: string;
+
   if (message.event === "pull_request" && NEW_CODE_ACTIONS.has(message.action ?? "")) {
     ({ headSha, number: pullRequest } = message.pullRequest);
     key = `${message.repository.fullName}@${headSha}`;
@@ -49,6 +51,7 @@ export function lintTarget(message: WebhookMessage): { key: string; work: LintWo
     key = `rerun:${message.deliveryId}`;
   } else return null;
   const work = { installationId, repo: message.repository.fullName, headSha, pullRequest };
+
   return { key, work };
 }
 
@@ -68,6 +71,7 @@ export function checksAppToken(env: Env, installationId: number) {
 /** The Checks App's installation on a repo, or null when it isn't installed there. */
 export async function checksAppInstallationId(env: Env, repo: string) {
   const key = await importAppPrivateKey(await env.GITHUB_CHECKS_APP_PRIVATE_KEY.get());
+
   return repoInstallationId(await appJwt(env.GITHUB_CHECKS_APP_ID, key), repo);
 }
 
@@ -82,10 +86,13 @@ export function lintJobResult(
 ): CheckResult {
   if (!Array.isArray(results)) return { ok: false, reason: `Lint didn't run: ${results.error}` };
   const annotations = details === "job" ? lintJobAnnotations(results) : undefined;
+
   const failed = results.filter(
     (result) => result.status === "failed" || result.status === "errored",
   );
+
   if (failed.length === 0) return { ok: true, annotations };
+
   const list = failed
     .map((result) =>
       result.status === "errored"
@@ -93,6 +100,7 @@ export function lintJobResult(
         : `${result.tool} (${plural(result.total.error, "error")})`,
     )
     .join(", ");
+
   return {
     ok: false,
     reason: `Lint failed: ${list}. ${details === "job" ? "This job's annotations show" : "The Lint check runs on this commit show"} each problem.`,
@@ -109,12 +117,15 @@ export function lintJobLog(results: LintResult[]): string[] {
     const { error, warning } = result.total;
     const counts = `${error} ${error === 1 ? "error" : "errors"}, ${warning} ${warning === 1 ? "warning" : "warnings"}`;
     const head = `${result.tool}: ${result.status} (${counts}, ${result.durationMs} ms)`;
+
     if (result.status === "errored")
       return [`##[error]${head}`, ...(result.output?.trim().split("\n") ?? [])];
+
     return [
       head,
       ...result.problems.map((problem) => {
         const column = problem.column ? `:${problem.column}` : "";
+
         return `  ${problem.path}:${problem.line}${column} ${problem.level} ${problem.message}`;
       }),
     ];
@@ -138,13 +149,16 @@ export function lintJobAnnotations(results: LintResult[]): JobAnnotation[] {
       title: `${result.tool} didn't run`,
       message: result.output?.trim() || `${result.tool} exited with an error.`,
     }));
+
   const rank = { error: 0, warning: 1, notice: 2 };
+
   const problems = results
     .flatMap((result) => result.problems.map((problem) => ({ tool: result.tool, problem })))
     .toSorted((a, b) => rank[a.problem.level] - rank[b.problem.level])
     .slice(0, Math.max(0, MAX_JOB_ANNOTATIONS - errored.length))
     .map(({ tool, problem }): JobAnnotation => {
       const columns = oneLineColumns(problem);
+
       return {
         level: JOB_LEVEL[problem.level],
         title: problem.title ?? tool,
@@ -155,6 +169,7 @@ export function lintJobAnnotations(results: LintResult[]): JobAnnotation[] {
         ...(columns ? { startColumn: columns.start, endColumn: columns.end } : {}),
       };
     });
+
   return [...errored, ...problems];
 }
 
@@ -171,6 +186,7 @@ function oneLineColumns(problem: Problem) {
  */
 export async function startLintChecks(env: Env, target: { key: string; work: LintWork }) {
   const org = target.work.repo.split("/")[0];
+
   if (!containerRunnerAllowed(env.CONTAINER_RUNNER_ORGS, org)) return;
   await env.LINT_RUNNER.getByName(target.key).start(target.work);
 }
@@ -183,23 +199,30 @@ export type ChangedLines = Map<string, Set<number> | "all">;
 
 export function changedLines(files: PullRequestFile[]): ChangedLines {
   const changed: ChangedLines = new Map();
+
   for (const file of files) {
     if (file.status === "removed") continue;
+
     if (file.patch === undefined) {
       if (file.changes > 0) changed.set(file.filename, "all");
       continue;
     }
+
     const lines = new Set<number>();
     let line = 0;
+
     for (const text of file.patch.split("\n")) {
       const hunk = /^@@ -\d+(?:,\d+)? \+(\d+)/.exec(text);
+
       if (hunk) line = Number(hunk[1]);
       else if (text.startsWith("+")) lines.add(line++);
       else if (text.startsWith(" ")) line++;
       // "-" lines are gone from the new file, and "\ No newline at end of file" isn't a line.
     }
+
     changed.set(file.filename, lines);
   }
+
   return changed;
 }
 
@@ -210,10 +233,14 @@ export function changedLines(files: PullRequestFile[]): ChangedLines {
  */
 export function likelyPreExisting(problem: Problem, changed: ChangedLines) {
   const lines = changed.get(problem.path);
+
   if (!lines) return true;
+
   if (lines === "all") return false;
+
   for (let line = problem.line; line <= (problem.endLine ?? problem.line); line++)
     if (lines.has(line)) return false;
+
   return true;
 }
 
@@ -227,6 +254,7 @@ export interface LintContext {
 
 // GitHub takes at most 50 annotations per check run update.
 const MAX_ANNOTATIONS = 50;
+
 // GitHub caps a check run summary at 65,535 characters; the findings lists stop well short.
 const MAX_LIST_CHARS = 60_000;
 
@@ -242,6 +270,7 @@ export function lintCheckOutput(result: LintResult, context: LintContext): Check
       title: "Nothing to check",
       summary: `No files for ${result.tool} here.`,
     };
+
   if (result.status === "errored")
     return {
       conclusion: "failure",
@@ -250,21 +279,27 @@ export function lintCheckOutput(result: LintResult, context: LintContext): Check
     };
   const conclusion = result.status === "failed" ? "failure" : "success";
   const counts = countsText(result.total);
+
   if (!counts)
     return { conclusion, title: "No problems", summary: `${result.tool} found no problems.` };
   const all = sum(result.total);
+
   const listed =
     all > result.problems.length ? ` Listing the first ${result.problems.length} of ${all}.` : "";
+
   const link = (problem: Problem, view = "blob") =>
     `https://github.com/${context.repo}/${view}/${context.headSha}/${problem.path}#L${problem.line}`;
+
   const { changed } = context;
   const fresh: Problem[] = [];
   const old: Problem[] = [];
+
   for (const problem of result.problems)
     (changed && likelyPreExisting(problem, changed) ? old : fresh).push(problem);
   const oldText = countsText(tally(old));
   let lead = `${result.tool} found ${counts}.`;
   let title = counts;
+
   if (!fresh.length && all === old.length) {
     lead = `${result.tool} found ${counts}, all on lines this pull request doesn't change, so they were likely already there.`;
     title = `${counts}, likely pre-existing`;
@@ -272,13 +307,16 @@ export function lintCheckOutput(result: LintResult, context: LintContext): Check
     lead += ` ${oldText} ${old.length === 1 ? "is" : "are"} on lines this pull request doesn't change, so likely already there.`;
     title = `${counts} (${oldText} likely pre-existing)`;
   }
+
   const sections = [lead + listed];
+
   if (!old.length) sections.push(findingsList(fresh, link));
   else {
     if (fresh.length) sections.push(`### On changed lines\n\n${findingsList(fresh, link)}`);
     // A blame link per line, for when and where each one came in.
     sections.push(`### Likely pre-existing\n\n${findingsList(old, link, true)}`);
   }
+
   // Problems on changed lines first, as GitHub takes only the first 50.
   const annotations = [
     ...fresh.slice(0, MAX_ANNOTATIONS).map(annotation),
@@ -287,6 +325,7 @@ export function lintCheckOutput(result: LintResult, context: LintContext): Check
       title: `Likely pre-existing${problem.title ? `: ${problem.title}` : ""}`,
     })),
   ];
+
   return { conclusion, title, summary: sections.join("\n\n"), annotations };
 }
 
@@ -300,19 +339,24 @@ function findingsList(
   const byPath = Map.groupBy(problems, (problem) => problem.path);
   const lines: string[] = [];
   let length = 0;
+
   for (const [path, group] of byPath) {
     for (const [index, problem] of group.entries()) {
       const rule = problem.title ? ` \`${problem.title.replaceAll("`", "")}\`` : "";
       const line = `${index === 0 ? `\n**${escape(path)}**\n\n` : ""}- [Line ${problem.line}](${link(problem)}) ${problem.level}${rule}: ${escape(problem.message)}${blame ? ` ([blame](${link(problem, "blame")}))` : ""}`;
+
       if (length + line.length > MAX_LIST_CHARS) {
         // Each line so far is one problem.
         lines.push(`\n…and ${problems.length - lines.length} more.`);
+
         return lines.join("\n").trim();
       }
+
       lines.push(line);
       length += line.length + 1;
     }
   }
+
   return lines.join("\n").trim();
 }
 
@@ -323,7 +367,9 @@ function escape(text: string) {
 
 function tally(problems: Problem[]): LintResult["total"] {
   const total = { error: 0, warning: 0, notice: 0 };
+
   for (const problem of problems) total[problem.level]++;
+
   return total;
 }
 
@@ -346,6 +392,7 @@ export function lintUnavailableOutput(reason: string): CheckRunOutput {
 
 function annotation(problem: Problem): NonNullable<CheckRunOutput["annotations"]>[number] {
   const columns = oneLineColumns(problem);
+
   return {
     path: problem.path,
     start_line: problem.line,

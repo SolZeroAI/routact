@@ -45,16 +45,19 @@ export async function alertWorkspaces(env: Env, db: Db, alerts: HealthAlert[]) {
     runnerAlerts(db, alerts),
     unroutableAlerts(alerts),
   ]);
+
   await sendWorkspaceAlerts(env, db, due.flat());
 }
 
 /** Sends each workspace its problems, one email per person per kind of email. */
 async function sendWorkspaceAlerts(env: Env, db: Db, due: WorkspaceAlert[]) {
   if (!due.length) return;
+
   const batches = new Map<
     string,
     { workspaceId: string; type: NotificationType; alerts: WorkspaceAlert[] }
   >();
+
   for (const alert of due) {
     const type = PROBLEM_TYPES[alert.problem.kind];
     const key = `${alert.workspaceId}:${type}`;
@@ -62,7 +65,9 @@ async function sendWorkspaceAlerts(env: Env, db: Db, due: WorkspaceAlert[]) {
     batch.alerts.push(alert);
     batches.set(key, batch);
   }
+
   const ids = [...new Set(due.map((alert) => alert.workspaceId))];
+
   const workspaces = new Map(
     (
       await db
@@ -75,9 +80,11 @@ async function sendWorkspaceAlerts(env: Env, db: Db, due: WorkspaceAlert[]) {
         .where(inArray(schema.workspace.id, ids))
     ).map((workspace) => [workspace.id, workspace]),
   );
+
   await Promise.all(
     [...batches.values()].map(async ({ workspaceId, type, alerts }) => {
       const workspace = workspaces.get(workspaceId);
+
       if (!workspace) return;
       const recipients = await workspaceRecipients(db, workspaceId, type);
       await Promise.all(

@@ -47,14 +47,18 @@ export async function getSession(): Promise<Session | null> {
  */
 export async function readSession(): Promise<Session | null | undefined> {
   let session: Session | null;
+
   try {
     const { data, error } = await authClient.getSession();
+
     if (error) return undefined;
     session = data ?? null;
   } catch {
     return undefined;
   }
+
   rememberSignedIn(Boolean(session));
+
   return session;
 }
 
@@ -69,6 +73,7 @@ const SIGNED_IN_COOKIE = "rr_signed_in";
 function rememberSignedIn(signedIn: boolean) {
   // Only the dashboard at app.<domain> shares it with <domain>; previews and localhost don't.
   const { hostname } = window.location;
+
   if (!hostname.startsWith("app.")) return;
   const domain = hostname.slice("app.".length);
   const value = signedIn ? "1" : "";

@@ -18,6 +18,7 @@ export const Route = createFileRoute("/agents/workspace")({
   loader: async ({ location }) => {
     if (!(await agreedSession(location.href))) return { signedIn: false as const };
     const { data } = await organization.list();
+
     return {
       signedIn: true as const,
       workspaces: (data ?? []).map(({ id, name, logo }) => ({ id, name, logo: logo ?? null })),
@@ -29,6 +30,7 @@ export const Route = createFileRoute("/agents/workspace")({
 function AgentWorkspacePage() {
   usePageTitle("Choose workspaces");
   const loaded = Route.useLoaderData();
+
   return (
     <BrandedPage>
       {loaded.signedIn ? <PickWorkspaces workspaces={loaded.workspaces} /> : <SignedOut />}
@@ -48,7 +50,9 @@ function PickWorkspaces({
   function toggle(id: string) {
     setPicked((current) => {
       const next = new Set(current);
+
       if (!next.delete(id)) next.add(id);
+
       return next;
     });
   }
@@ -56,10 +60,12 @@ function PickWorkspaces({
   async function choose() {
     setError(null);
     setPending(true);
+
     try {
       await grantAgentWorkspaces([...picked]);
       // Better Auth finds the grant for this session, then redirects to consent.
       const { error } = await authClient.oauth2.continue({ postLogin: true });
+
       if (error) throw new Error(error.message ?? "Couldn't continue");
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Couldn't continue");

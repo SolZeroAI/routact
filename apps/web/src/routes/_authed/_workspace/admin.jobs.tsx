@@ -18,8 +18,10 @@ const HOUR_MS = 3_600_000;
 
 // Operator admin, behind Cloudflare Access and an operator session (apps/api/src/routes/admin.ts).
 const DEFAULT_DAYS = 7;
+
 // `internal` counts our own workspaces too.
 type Search = { days?: number; internal?: true };
+
 const validateSearch = (search: Record<string, unknown>): Search => ({
   days: rangeParam(search.days, RANGES, DEFAULT_DAYS),
   internal: [true, "true", 1, "1"].includes(search.internal as never) || undefined,
@@ -29,6 +31,7 @@ export const Route = createFileRoute("/_authed/_workspace/admin/jobs")({
   validateSearch,
   loader: ({ location }) => {
     const search = validateSearch(location.search);
+
     return getJobCounts(search.days ?? DEFAULT_DAYS, Boolean(search.internal));
   },
   // A new range or filter loads in the page, keeping the last one up meanwhile.
@@ -37,6 +40,7 @@ export const Route = createFileRoute("/_authed/_workspace/admin/jobs")({
 });
 
 const jobsIn = (counts: JobCounts) => counts.success + counts.failed + counts.cancelled;
+
 const RESULTS = [
   ["success", "Succeeded"],
   ["failed", "Failed"],
@@ -60,6 +64,7 @@ function JobsPage() {
     getJobCounts(days, internal)
       .then((next) => live && setReport(next))
       .catch(() => undefined);
+
     return () => {
       live = false;
     };
@@ -128,6 +133,7 @@ function JobsPage() {
 type Row = JobCountReport["installations"][number];
 
 const column = dataTableColumns<Row>();
+
 const number = (
   id: string,
   header: string,

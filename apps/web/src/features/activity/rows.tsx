@@ -67,8 +67,10 @@ function sentence(item: ActivityItem) {
     case "machine.enrolled": {
       const platform = [item.data.os, item.data.arch].filter(Boolean).join(" ");
       const verb = item.data.source === "github" ? "was added from GitHub" : "enrolled";
+
       return `${verb}${platform ? ` (${platform})` : ""}`;
     }
+
     case "machine.connected":
       return "connected";
     case "machine.disconnected":
@@ -121,8 +123,10 @@ function settingsSentence(item: ActivityItem) {
     case "settings.runner_order": {
       const { repository, steps } = item.data;
       const order = repository ? `${repository}'s runner order` : "the runner order";
+
       return `set ${order} to ${steps.map(stepText).join(", then ")}`;
     }
+
     case "settings.runner_order_removed":
       return `put ${item.data.repository} back on the workspace's runner order`;
     case "settings.auto_size":
@@ -130,13 +134,17 @@ function settingsSentence(item: ActivityItem) {
     case "settings.job_size": {
       const { job, workflow, repository, size, first } = item.data;
       const name = `${repository} › ${workflow ?? job}`;
+
       if (size === null && first === null) return `put ${name} back on the defaults`;
+
       const parts = [
         size === null ? "the default size" : `${size} vCPU`,
         ...(first ? [`trying ${RUNNER_LABELS[first]} first`] : []),
       ];
+
       return `set ${name} to ${parts.join(", ")}`;
     }
+
     case "settings.retries":
       return item.data.enabled
         ? `turned on automatic retries, up to ${item.data.max} per run`
@@ -163,6 +171,7 @@ function settingsSentence(item: ActivityItem) {
         : `started archiving ${item.data.logs === "all" ? "every job's log" : "failed jobs' logs"} to a bucket`;
     case "settings.provider_listing": {
       const name = providerInfo(item.data.provider).name;
+
       switch (item.data.change) {
         case "listing":
           return `edited ${name}'s listing`;
@@ -173,18 +182,23 @@ function settingsSentence(item: ActivityItem) {
         case "hidden":
           return `hid ${name} from the Providers page`;
       }
+
       return "";
     }
+
     case "settings.log_destination": {
       const { target, change, name } = item.data;
+
       if (target === "bucket")
         return change === "place"
           ? `moved the log archive to the ${name} bucket`
           : "changed the log archive's access key";
+
       return change === "place"
         ? `pointed telemetry at ${name}`
         : "changed the telemetry endpoint's headers";
     }
+
     default:
       return "";
   }
@@ -193,6 +207,7 @@ function settingsSentence(item: ActivityItem) {
 // " through Claude" when a person made the change with an agent.
 function throughAgent(item: ActivityItem) {
   const { agent } = item.data as { agent?: string };
+
   return agent ? ` through ${agent}` : "";
 }
 
@@ -270,6 +285,7 @@ function Row({
 }) {
   const cell = "hidden min-w-0 items-center truncate text-xs text-muted-foreground sm:flex";
   const meta = cells && [cells.runner, cells.repo].filter(Boolean);
+
   return (
     <li className="col-span-full grid grid-cols-subgrid items-center border-b border-border/60 py-2 text-sm last:border-b-0">
       <span className="flex w-4 justify-center">{icon}</span>
@@ -337,6 +353,7 @@ const QUIET = "text-muted-foreground hover:text-foreground";
 // the branch after it: "relayrunner · main". The name opens the repo on GitHub.
 function RepoCell({ repository, branch }: { repository: string; branch?: string | null }) {
   const name = repository.slice(repository.indexOf("/") + 1);
+
   return (
     <span
       className="flex min-w-0 items-center gap-1.5"
@@ -362,14 +379,17 @@ function RepoCell({ repository, branch }: { repository: string; branch?: string 
 function StarterCell({ starters }: { starters: ActivityStarters }) {
   const { startedBy, rerunBy } = starters;
   const who = rerunBy ?? startedBy;
+
   if (!who) return null;
   const label = (starter: ActivityStarter) => starter.member?.name ?? starter.login;
+
   const title = [
     startedBy && `Started by ${label(startedBy)}`,
     rerunBy && `re-run by ${label(rerunBy)}`,
   ]
     .filter(Boolean)
     .join(", ");
+
   return (
     <span className="flex min-w-0 items-center gap-1.5" title={title}>
       <GithubUser
@@ -402,7 +422,9 @@ function Reason({
   toggle?: Toggle;
 }) {
   const style = `text-xs underline decoration-dotted underline-offset-2 ${REASON_TONES[tone]}`;
+
   if (!toggle) return <span className={style}>{text}</span>;
+
   return (
     <button
       type="button"
@@ -419,6 +441,7 @@ function Reason({
 export function EventRow({ item, now }: { item: ActivityItem; now: number }) {
   const Icon = EVENT_ICONS[item.type];
   const online = item.type === "machine.connected";
+
   if (item.type === "minutes.overage")
     return (
       <Row
@@ -433,6 +456,7 @@ export function EventRow({ item, now }: { item: ActivityItem; now: number }) {
         </span>
       </Row>
     );
+
   if (item.type.startsWith("settings.")) {
     return (
       <Row
@@ -448,6 +472,7 @@ export function EventRow({ item, now }: { item: ActivityItem; now: number }) {
       </Row>
     );
   }
+
   if (item.type.startsWith("member.")) {
     const who =
       item.type === "member.joined"
@@ -455,6 +480,7 @@ export function EventRow({ item, now }: { item: ActivityItem; now: number }) {
         : item.type === "member.removed" && item.data.left
           ? (item.actor?.name ?? item.data.memberName)
           : item.actor?.name;
+
     return (
       <Row
         icon={
@@ -473,6 +499,7 @@ export function EventRow({ item, now }: { item: ActivityItem; now: number }) {
       </Row>
     );
   }
+
   return (
     <Row
       icon={
@@ -508,10 +535,14 @@ export function EventRow({ item, now }: { item: ActivityItem; now: number }) {
 // What happened to the job: "passed", "waiting for a machine", ...
 function jobVerb(job: ActivityJob) {
   if (job.status === "in_progress") return "running";
+
   if (job.status !== "completed")
     return job.runner.type === "machine" ? "waiting for its machine" : "queued";
+
   if (job.conclusion === "success") return "passed";
+
   if (isFailed(job.conclusion)) return "failed";
+
   return job.conclusion?.replace("_", " ") ?? "finished";
 }
 
@@ -528,10 +559,13 @@ export function JobRow({ job, now }: { job: ActivityJob; now: number }) {
   // GitHub never sent the job anywhere: a job it needed failed, so its runs-on was never worked
   // out. Usually folded into its relay's "couldn't run" entry; this row is for runs without one.
   const unrouted = runner.type === "github" && !runner.label;
+
   const runnerName =
     runner.type === "machine" ? (runner.name ?? "a self-hosted machine") : runner.label;
+
   const summary = walk ? walkSummary(walk) : null;
   const toggle = summary ? { open, onToggle: () => setOpen(!open) } : undefined;
+
   return (
     <Row
       icon={<StatusIcon status={job.status} conclusion={job.conclusion} className={ICON} />}
@@ -610,6 +644,7 @@ export function CheckRow({
   now: number;
 }) {
   const { data } = item;
+
   const on =
     data.pullRequest === null
       ? {
@@ -624,6 +659,7 @@ export function CheckRow({
           label: `#${data.pullRequest}`,
           className: "",
         };
+
   return (
     <Row
       icon={<StatusIcon status="completed" conclusion={data.conclusion} className={ICON} />}
@@ -689,6 +725,7 @@ export function UnroutableRow({
   const { data } = item;
   const toggle = data.walk ? { open, onToggle: () => setOpen(!open) } : undefined;
   const names = jobNames(item.jobsNotRun ?? []);
+
   return (
     <Row
       icon={<Ban aria-label="Couldn't run" className={`${ICON} text-destructive`} />}
@@ -741,6 +778,7 @@ export function RetryRow({
   now: number;
 }) {
   const { data } = item;
+
   return (
     <Row
       icon={<RotateCw aria-hidden className={`${ICON} text-muted-foreground`} />}
@@ -768,5 +806,6 @@ export function RetryRow({
 function runnerKey(runner: ActivityRunner) {
   if (runner.type === "machine")
     return runner.machineId ? `machine:${runner.machineId}` : "self-hosted:";
+
   return runner.type === "hosted" ? `${runner.provider}:${runner.label}` : `github:${runner.label}`;
 }

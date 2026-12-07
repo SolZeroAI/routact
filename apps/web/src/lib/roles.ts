@@ -19,6 +19,7 @@ export function canEditMember(
   target: { role: string; userId: string },
 ) {
   if (!canManage(actor.role) || actor.userId === target.userId) return false;
+
   return target.role !== "owner" || actor.role === "owner";
 }
 

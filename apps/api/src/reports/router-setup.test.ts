@@ -23,6 +23,7 @@ function job(
   ids += 1;
   const { hoursAgo = 1, ...rest } = overrides;
   const completed = Date.now() - hoursAgo * HOUR;
+
   return {
     id: ids,
     installationId,
@@ -69,6 +70,7 @@ test("lists workflows, routed or not, and the hosted labels jobs ran on", async 
     // Older than the window.
     job(installationId, 4, { workflowName: "Nightly", hoursAgo: 24 * 20 }),
   ];
+
   await db.insert(schema.jobTiming).values(rows);
 
   const setup = await routerSetup(db, workspace.id);

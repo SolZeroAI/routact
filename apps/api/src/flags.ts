@@ -25,31 +25,39 @@ import { log } from "./log.ts";
 export function flagContext(c: Context<AppEnv>) {
   const context: Record<string, string> = {};
   const user = c.var.user;
+
   if (user) {
     context.targetingKey = user.id;
     context.userId = user.id;
+
     if (isOperator(user)) context.role = "operator";
   }
+
   const workspace = c.var.workspace;
+
   if (workspace) {
     context.workspaceId = workspace.id;
     context.workspaceSlug = workspace.slug;
   }
+
   return context;
 }
 
 /** Whether `key` is on for this request's user and workspace. */
 export async function isFlagOn(c: Context<AppEnv>, key: FlagKey): Promise<boolean> {
   const cached = c.var.flags?.[key];
+
   if (cached !== undefined) return cached;
   const value = await evaluate(c, key);
   c.set("flags", { ...c.var.flags, [key]: value });
+
   return value;
 }
 
 /** Every flag in FLAG_KEYS, evaluated together. */
 export async function evaluateFlags(c: Context<AppEnv>): Promise<Flags> {
   const values = await Promise.all(FLAG_KEYS.map((key: FlagKey) => isFlagOn(c, key)));
+
   return Object.fromEntries(FLAG_KEYS.map((key: FlagKey, i) => [key, values[i]])) as Flags;
 }
 
@@ -66,12 +74,15 @@ export function requireFlag(key: FlagKey) {
 
 async function evaluate(c: Context<AppEnv>, key: string) {
   const flags = c.env.FLAGS;
+
   if (!flags) return false;
+
   try {
     return await flags.getBooleanValue(key, false, flagContext(c));
   } catch (error) {
     // The binding returns the default for known failures; anything else stays off too.
     log.warn("flags.evaluation_failed", "flag evaluation failed", { flag: key, error });
+
     return false;
   }
 }

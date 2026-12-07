@@ -36,6 +36,7 @@ export function OtherMachinesBanner({
   if (others.length === 0) return null;
   const one = others.length === 1 ? others[0]! : null;
   const ws = <span className="font-mono">{workspace}</span>;
+
   return (
     <div
       role="status"
@@ -93,13 +94,16 @@ export function OtherMachinesDialog({
     // With one machine to add, it's the one the user came for.
     setPicked(new Set(others.length === 1 ? [others[0]!.id] : []));
     setError(null);
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- picks a default only when the dialog opens.
   }, [open]);
 
   function toggle(id: string) {
     setPicked((current) => {
       const next = new Set(current);
+
       if (next.has(id)) next.delete(id);
       else next.add(id);
+
       return next;
     });
   }
@@ -107,6 +111,7 @@ export function OtherMachinesDialog({
   async function add() {
     setAdding(true);
     setError(null);
+
     try {
       await addMachinesToWorkspace([...picked]);
       await onAdded();
@@ -136,6 +141,7 @@ export function OtherMachinesDialog({
               const checked = picked.has(machine.id);
               const model = machine.device ? deviceName(machine.device) : null;
               const os = machine.device?.osVersion ?? (machine.os ? OS_NAMES[machine.os] : null);
+
               return (
                 <label
                   key={machine.id}

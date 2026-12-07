@@ -17,6 +17,7 @@ export function cloudProviderFor(
   providers: readonly CatalogProvider[] = BASE_CATALOG,
 ): CloudProvider | null {
   const found = catalogProviderOf(providers, labels);
+
   return found?.id === "runs-on" ? { ...found, label: runsOnRunner(labels) } : found;
 }
 
@@ -26,10 +27,13 @@ export function cloudProviderFor(
  */
 function runsOnRunner(labels: string[]): string {
   const parts = labels.flatMap((label) => label.split(/[/,]/));
+
   for (const key of ["runner=", "fleet="]) {
     const part = parts.find((p) => p.startsWith(key));
+
     if (part) return part.slice(key.length);
   }
+
   return "custom";
 }
 
@@ -38,4 +42,5 @@ function runsOnRunner(labels: string[]): string {
 // recognised by their runner group instead.
 const GITHUB_HOSTED_LABEL =
   /^(ubuntu-(latest|slim|\d{2}\.\d{2}(-arm)?)|windows-(latest|\d{4}(-vs\d{4})?|11(-vs\d{4})?-arm)|macos-(latest|\d+)(-(intel|large|xlarge))?|macos-latest-(large|xlarge)|xcode-\d+)$/;
+
 export const isGitHubHostedLabel = (label: string) => GITHUB_HOSTED_LABEL.test(label);

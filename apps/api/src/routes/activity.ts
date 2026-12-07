@@ -30,7 +30,9 @@ const ActivityQuery = z.object({
 export const activityRoutes = new Hono<AppEnv>()
   .get("/", requireUser, requireWorkspace, async (c) => {
     const parsed = ActivityQuery.safeParse(c.req.query());
+
     if (!parsed.success) throw new AppError("INVALID_REQUEST");
+
     return c.json(await listActivity(c.var.db, c.var.workspace.id, parsed.data));
   })
   .get("/options", requireUser, requireWorkspace, async (c) =>

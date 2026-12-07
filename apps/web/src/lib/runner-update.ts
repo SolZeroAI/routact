@@ -10,8 +10,10 @@ const UPDATE_SOON_MS = 7 * 86_400_000;
  */
 export function runnerUpdate(machine: Pick<Machine, "runner">, now = Date.now()) {
   const runner = machine.runner;
+
   if (!runner?.update) return null;
   const updateBy = runner.updateBy ? Date.parse(runner.updateBy) : null;
+
   return {
     version: runner.version,
     latest: runner.update,

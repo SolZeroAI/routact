@@ -24,11 +24,13 @@ import { hostedProviderOf } from "@relayrunner/providers";
 import { routeIdFromLabels } from "../routing/routing.ts";
 
 export const ROUTING_LABEL_PREFIX = "rr-runner-";
+
 // 8 lowercase hex characters. Distinct from a route's `rr-<12 hex>` label.
 const ROUTING_LABEL = /^rr-runner-[0-9a-f]{8}$/;
 
 export function newRoutingLabel() {
   const bytes = crypto.getRandomValues(new Uint8Array(4));
+
   return ROUTING_LABEL_PREFIX + [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
@@ -36,8 +38,10 @@ export function newRoutingLabel() {
 export function routingLabelFromLabels(labels: string[]): string | null {
   for (const label of labels) {
     const lower = label.toLowerCase();
+
     if (ROUTING_LABEL.test(lower)) return lower;
   }
+
   return null;
 }
 
@@ -81,6 +85,7 @@ const OS: Record<string, "linux" | "macos" | "windows"> = {
   macos: "macos",
   windows: "windows",
 };
+
 const ARCH: Record<string, "x64" | "arm64" | "arm"> = { x64: "x64", arm64: "arm64", arm: "arm" };
 
 export function runnerOs(runner: { os: string }) {
@@ -90,8 +95,10 @@ export function runnerOs(runner: { os: string }) {
 export function runnerArch(runner: { labels: string[] }) {
   for (const label of runner.labels) {
     const arch = ARCH[label.toLowerCase()];
+
     if (arch) return arch;
   }
+
   return null;
 }
 
@@ -129,9 +136,12 @@ function toGroupAccess(group: RunnerGroup, repositoryIds: number[] | null): Grou
  */
 export function groupBlocksRepo(access: GroupAccess, repo: { id: number; private: boolean }) {
   if (!repo.private && !access.allowsPublicRepositories) return "public" as const;
+
   if (!repo.private && access.visibility === "private") return "private_only" as const;
+
   if (access.visibility === "selected" && !access.repositoryIds?.includes(repo.id))
     return "not_selected" as const;
+
   return null;
 }
 
@@ -145,13 +155,16 @@ export function groupAllows(
   repo: { id: number; private: boolean },
 ) {
   if (!access) return true;
+
   if (access.restrictedToWorkflows) return false;
+
   return groupBlocksRepo(access, repo) === null;
 }
 
 /** One runner group's access, such as Default's. The repo list is read only for `selected`. */
 export async function fetchOneGroupAccess(token: string, org: string, groupId: number) {
   const group = await getOrgRunnerGroup(token, org, groupId);
+
   return toGroupAccess(
     group,
     group.visibility === "selected"
@@ -163,11 +176,14 @@ export async function fetchOneGroupAccess(token: string, org: string, groupId: n
 /** "Default group · all private repos", for the dashboard. */
 export function describeAccess(access: GroupAccess | null | undefined) {
   if (!access) return null;
+
   const repos =
     access.visibility === "selected"
       ? `${access.repositoryIds?.length ?? 0} selected ${access.repositoryIds?.length === 1 ? "repo" : "repos"}`
       : "all private repos";
+
   const group = access.groupName === "Default" ? "Default group" : `${access.groupName} group`;
+
   return access.restrictedToWorkflows
     ? `${group} · selected workflows only`
     : `${group} · ${repos}`;
@@ -192,9 +208,11 @@ export async function fetchGroupAccess(
           : listRunnerGroupRunnerIds(token, org, group.id),
         group.visibility === "selected" ? listRunnerGroupRepositoryIds(token, org, group.id) : null,
       ]);
+
       for (const id of runnerIds) access.set(id, toGroupAccess(group, repositoryIds));
     }),
   );
+
   return access;
 }
 
@@ -211,6 +229,7 @@ export function addedRunnerScope(
   repo: string | null | undefined,
 ): RunnerScope | null {
   if (machine.githubRepositoryId === null) return { kind: "org", org };
+
   return repo ? { kind: "repo", repo } : null;
 }
 
@@ -225,8 +244,11 @@ export const runnerListKey = (installationId: number, scope: RunnerScope) =>
 /** Why a runner can't be added, or null when it can. */
 export function cannotAdd(runner: GitHubRunner, access: GroupAccess | null | undefined) {
   if (isOwnRunner(runner)) return "own";
+
   if (isEphemeralRunner(runner)) return "ephemeral";
+
   if (access?.restrictedToWorkflows) return "workflows";
+
   return null;
 }
 
@@ -244,18 +266,22 @@ export async function readRunners(
 ) {
   const token = await appInstallationToken(env, installationId);
   const runners = await listRunners(token, scope);
+
   const access =
     groups && scope.kind === "org"
       ? await fetchGroupAccess(token, scope.org, runners)
       : new Map<number, GroupAccess>();
+
   return { token, runners, access };
 }
 
 /** A runner's labels as stored on its machine row (a JSON array), or none. */
 export function parseStoredLabels(json: string | null): string[] {
   if (!json) return [];
+
   try {
     const labels = JSON.parse(json) as unknown;
+
     return Array.isArray(labels)
       ? labels.filter((label): label is string => typeof label === "string")
       : [];
@@ -275,6 +301,7 @@ export function runnerStatus(
   repo: { id: number; private: boolean },
 ): { online: boolean; state: "idle" | "busy" | null; labels?: string[] } {
   if (!runner || !groupAllows(access, repo)) return { online: false, state: null };
+
   return {
     labels: matchLabels(runner.labels),
     online: runner.status === "online",

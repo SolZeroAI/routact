@@ -27,9 +27,11 @@ function FailedIcon({ className, ...props }: IconProps) {
 }
 
 type Status = { Icon: ComponentType<IconProps>; label: string; className: string };
+
 const QUIET = "text-muted-foreground";
 const FAILED: Status = { Icon: FailedIcon, label: "Failed", className: "text-destructive" };
 const CANCELLED: Status = { Icon: CircleSlashIcon, label: "Cancelled", className: QUIET };
+
 const STATUS: Record<string, Status> = {
   in_progress: { Icon: LoaderCircleIcon, label: "In progress", className: "animate-spin text-run" },
   queued: { Icon: CircleDashedIcon, label: "Queued", className: QUIET },
@@ -61,6 +63,7 @@ export function StatusIcon({
     ...CANCELLED,
     label: conclusion ?? "Finished",
   };
+
   return (
     <shown.Icon
       role="img"

@@ -15,6 +15,7 @@ import type { RequestOrigin } from "../machines/device-origin.ts";
 // The header GET /api/machines/connect uses to tell MachineLink which machine authenticated.
 // MachineLink isn't reachable from outside the API Worker, so only that route can set it.
 export const MACHINE_ID_HEADER = "x-relayrunner-machine-id";
+
 // ...and where the connection came from (a RequestOrigin as JSON), which request.cf can't carry.
 export const MACHINE_ORIGIN_HEADER = "x-relayrunner-machine-origin";
 
@@ -97,6 +98,7 @@ export function handleFrame(
   if (typeof frame !== "string") return reject(session, "invalid_message", "frames must be text");
 
   const parsed = parseMachineMessage(frame);
+
   if (!parsed.ok) {
     return reject(
       session,
@@ -107,10 +109,13 @@ export function handleFrame(
 
   const message = parsed.message;
   const heard = { ...session, lastHeardAt: now };
+
   if (message.type === "hello") {
     if (session.hello) return reject(session, "invalid_message", "hello was already sent");
+
     if (message.machineId !== session.machineId)
       return reject(session, "invalid_message", "machineId doesn't match this machine's token");
+
     const {
       os,
       arch,
@@ -124,6 +129,7 @@ export function handleFrame(
       isolated,
       vm,
     } = message;
+
     // A machine that just said hello has no job from this gateway yet.
     return {
       state: {
@@ -148,25 +154,30 @@ export function handleFrame(
   }
 
   if (!session.hello) return reject(session, "invalid_message", "send hello first");
+
   if (message.type === "status") {
     const running = message.running ?? (message.state === "busy" ? 1 : 0);
     // A new hello object only when the CLI updated its runner while connected, so MachineLink
     // can tell it changed.
     const { runnerVersion } = message;
+
     const hello =
       runnerVersion && runnerVersion !== session.hello.runnerVersion
         ? { ...session.hello, runnerVersion }
         : session.hello;
+
     return {
       state: { ...heard, hello, state: message.state, running, disk: message.disk ?? session.disk },
     };
   }
+
   // A repeat, or one for a rotation already finished, only counts as a heartbeat.
   if (message.type === "token_saved")
     return {
       state: { ...heard, pendingTokenHash: undefined },
       promote: session.pendingTokenHash,
     };
+
   // Job progress for a route. Hearing it still counts as a heartbeat.
   return { state: heard, job: message };
 }
@@ -197,6 +208,7 @@ export const OFFLINE: MachineStatus = {
 export function statusOf(session: SessionState | null | undefined, now: number): MachineStatus {
   if (!session?.hello || session.closedAt !== undefined || isStale(session, now)) return OFFLINE;
   const state = session.state ?? "idle";
+
   return {
     online: true,
     state,

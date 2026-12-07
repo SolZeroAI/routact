@@ -48,6 +48,7 @@ export async function machineMilestones(db: Db) {
       .where(eq(schema.routeDecision.step, "machine"))
       .groupBy(schema.routeDecision.workspaceId),
   ]);
+
   return {
     machineAt: new Map(machines.map((row) => [row.workspaceId, iso(row.at)])),
     firstMachineJobAt: new Map(machineJobs.map((row) => [row.workspaceId, iso(row.at)])),
@@ -63,6 +64,7 @@ export async function workspaceJobs(db: Db, now = new Date()): Promise<Map<strin
   const since = now.getTime() - ADOPTION_WINDOW_MS;
   const job = schema.jobTiming;
   const ran = and(RAN_ON_RUNNER, sql`not ${PICK}`);
+
   const [recent, latest] = await Promise.all([
     db
       .select({
@@ -86,12 +88,15 @@ export async function workspaceJobs(db: Db, now = new Date()): Promise<Map<strin
       })
       .from(schema.workspace),
   ]);
+
   const counts = new Map(recent.map((row) => [row.workspaceId, row]));
+
   return new Map(
     latest
       .filter((row) => row.at !== null)
       .map((row) => {
         const count = counts.get(row.workspaceId);
+
         return [
           row.workspaceId,
           {

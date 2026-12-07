@@ -26,7 +26,9 @@ import { log } from "../log.ts";
 export function enterpriseInstallation(installation: AppInstallation): GitHubInstallation | null {
   const account = installation.account;
   const type = account?.type ?? installation.target_type;
+
   if (type !== "Enterprise" || !account?.slug) return null;
+
   return {
     id: installation.id,
     account: { id: account.id, login: account.slug, type: "Enterprise" },
@@ -47,14 +49,18 @@ const BATCH = 50;
 export async function syncAppInstallations(env: Env, db: Db, now = new Date()) {
   const installations = await listAppInstallations(await mainAppJwt(env));
   const writes = [];
+
   for (const installation of installations) {
     const enterprise = enterpriseInstallation(installation);
+
     if (enterprise) await upsertInstallation(db, enterprise, now);
     else if (installation.permissions)
       writes.push(recordPermissions(db, installation.id, installation.permissions, now));
   }
+
   for (let i = 0; i < writes.length; i += BATCH) {
     const [first, ...rest] = writes.slice(i, i + BATCH);
+
     if (first) await db.batch([first, ...rest]);
   }
 }
@@ -66,6 +72,7 @@ export async function syncAppInstallations(env: Env, db: Db, now = new Date()) {
  */
 export async function recordEnterpriseInstallation(env: Env, db: Db, installationId: number) {
   let installation: AppInstallation | null;
+
   try {
     installation = await getAppInstallation(await mainAppJwt(env), installationId);
   } catch (error) {
@@ -73,11 +80,15 @@ export async function recordEnterpriseInstallation(env: Env, db: Db, installatio
       installationId,
       error,
     });
+
     return null;
   }
+
   const enterprise = installation && enterpriseInstallation(installation);
+
   if (!enterprise) return null;
   await upsertInstallation(db, enterprise);
+
   return enterprise;
 }
 
@@ -91,7 +102,9 @@ export async function linkEnterpriseOrganizations(
   orgLogins: Iterable<string>,
 ) {
   const logins = [...new Set([...orgLogins].map((login) => login.toLowerCase()))];
+
   if (!logins.length) return;
+
   const orgs = await db
     .select({ id: schema.githubInstallation.accountId })
     .from(schema.githubInstallation)
@@ -101,6 +114,7 @@ export async function linkEnterpriseOrganizations(
         inArray(sql`lower(${schema.githubInstallation.accountLogin})`, logins),
       ),
     );
+
   if (!orgs.length) return;
   await db
     .insert(schema.githubEnterpriseOrganization)
@@ -124,6 +138,7 @@ export async function linkEnterpriseOrganizations(
  */
 export async function workspaceEnterprises(db: Db, userId: string) {
   const enterprise = alias(schema.githubInstallation, "enterprise");
+
   const rows = await db
     .select({
       id: schema.workspace.id,
@@ -151,6 +166,7 @@ export async function workspaceEnterprises(db: Db, userId: string) {
       ),
     )
     .where(eq(schema.workspaceMember.userId, userId));
+
   return rows.map(({ id, slug, enterpriseId }) => ({
     id,
     enterprise:

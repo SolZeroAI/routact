@@ -23,6 +23,7 @@ const NOW = Date.parse("2026-11-23T12:00:00Z");
 beforeEach(async () => {
   env = await testing.createTestEnv();
   db = createDb(env.DB);
+
   for (const statement of [
     "insert into github_installation (id, account_id, account_login, account_type, created_at, updated_at) values (8, 11, 'acme', 'Organization', ?1, ?1)",
     "insert into workspace (id, installation_id, name, slug, created_at) values ('w1', 8, 'W1', 'w1', ?1)",
@@ -76,25 +77,34 @@ function job(id: number, runId: number) {
 
 function github(runs: unknown[]) {
   const calls: string[] = [];
+
   const fetch = vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input);
     calls.push(url);
+
     if (url.includes("/actions/runs?")) return Response.json({ workflow_runs: runs });
     const jobs = url.match(/\/actions\/runs\/(\d+)\/attempts\/1\/jobs/);
+
     if (jobs) return Response.json({ jobs: [job(Number(jobs[1]) * 10, Number(jobs[1]))] });
+
     if (url.endsWith("/repos/acme/web")) return Response.json({ default_branch: "main" });
+
     return new Response("not found", { status: 404 });
   });
+
   vi.stubGlobal("fetch", fetch);
+
   return calls;
 }
 
 test("a new installation queues one import", async () => {
   const sent: unknown[] = [];
+
   const queued = {
     ...env,
     INSTALLATION_TASKS: { sendBatch: async (messages: unknown[]) => void sent.push(...messages) },
   } as unknown as Env;
+
   await queueRunHistory(queued, db, 8);
   await queueRunHistory(queued, db, 8);
   expect(sent).toEqual([{ body: { kind: "run-history", installationId: 8 } }]);
@@ -107,6 +117,7 @@ test("an installation from before imports has no state", async () => {
 
 test("imports runs, and the jobs of each workflow's baseline runs", async () => {
   await db.insert(schema.runHistoryImport).values({ installationId: 8, state: "queued" });
+
   const calls = github([
     run(1),
     run(2),
@@ -115,6 +126,7 @@ test("imports runs, and the jobs of each workflow's baseline runs", async () => 
     run(4, { conclusion: "failure" }),
     run(5, { event: "workflow_dispatch" }),
   ]);
+
   await importRunHistory(env, 8, NOW);
 
   expect(await runHistoryState(db, 8)).toEqual({ state: "done", runs: 5 });
@@ -174,6 +186,7 @@ test("while importing, the workflow list adds the workflows GitHub lists", async
         : new Response("not found", { status: 404 }),
     ),
   );
+
   const known = {
     repositoryId: 5,
     repository: "acme/web",
@@ -185,6 +198,7 @@ test("while importing, the workflow list adds the workflows GitHub lists", async
     relayed: false,
     dispatched: false,
   };
+
   const list = await withGitHubWorkflows(env, db, 8, [known]);
   expect(list.map((w) => [w.path, w.runs, w.relayed])).toEqual([
     // No relay seen in a few imported runs isn't known yet either.

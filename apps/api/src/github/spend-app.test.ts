@@ -10,9 +10,11 @@ import {
 import * as testing from "../testing.ts";
 
 let env: Env;
+
 beforeAll(async () => {
   env = await testing.createTestEnv();
 });
+
 afterEach(async () => {
   vi.unstubAllGlobals();
   await createDb(env.DB).delete(schema.spendInstallation);
@@ -55,13 +57,17 @@ describe("syncSpendInstallations", () => {
   test("adds installs it didn't hear about and drops ones that are gone", async () => {
     const db = createDb(env.DB);
     await recordSpendInstallation(db, event("created", 20, 2, "2026-11-11T10:00:00Z"));
+
     const pem = generateKeyPairSync("rsa", { modulusLength: 2048 })
       .privateKey.export({ type: "pkcs8", format: "pem" })
       .toString();
+
     vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
       const url = new URL(input instanceof Request ? input.url : String(input));
+
       if (url.pathname === "/app/installations")
         return Response.json([{ id: 30, account: { id: 3, login: "org-3" }, suspended_at: null }]);
+
       return new Response("not found", { status: 404 });
     });
     await syncSpendInstallations(

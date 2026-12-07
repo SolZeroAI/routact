@@ -30,36 +30,46 @@ export type RepoProgress = {
 
 const ROUTE_SKILL_URL =
   "https://raw.githubusercontent.com/relayrunner/relayrunner/main/skills/relayrunner-route-jobs/SKILL.md";
+
 /** Installs the agent skills (skills/ at the repo root) with the skills CLI. */
 export const SKILLS_INSTALL = "npx skills add relayrunner/relayrunner";
+
 // Ends both prompts: the skill for the details, and a nudge to install it so the next repo needs no prompt.
 const DETAILS = `Details: ${ROUTE_SKILL_URL}\n\nIf the RelayRunner skills aren't installed, suggest \`${SKILLS_INSTALL}\` for next time.`;
 const BRANCH = "relayrunner/route-jobs";
 const PR_TITLE = "ci: route jobs through RelayRunner";
+
 // Jobs that ship something start unchecked: `init` skips most of them, and they're the ones a
 // person wants to look at before moving.
 const SHIPS = /deploy|release|publish/i;
 
 export function repoProgress(setup: RouterSetup | null): RepoProgress {
   const byRepo = new Map<number, SetupWorkflow[]>();
+
   for (const w of setup?.workflows ?? []) {
     const list = byRepo.get(w.repositoryId);
+
     if (list) list.push(w);
     else byRepo.set(w.repositoryId, [w]);
   }
+
   const visibility = new Map((setup?.repos ?? []).map((repo) => [repo.id, repo.private]));
   const left: RepoToRoute[] = [];
   const routedIn = new Map<number, string[]>();
   let routed = 0;
+
   for (const [id, workflows] of byRepo) {
     const through = workflows.filter((w) => w.routedRuns > 0).map((w) => w.workflow);
+
     if (through.length > 0) routedIn.set(id, through);
     const open = workflows.filter((w) => w.routedRuns === 0).sort((a, b) => b.runs - a.runs);
     const [busiest] = open;
+
     if (!busiest) {
       routed += 1;
       continue;
     }
+
     left.push({
       id,
       name: busiest.repository,
@@ -67,6 +77,7 @@ export function repoProgress(setup: RouterSetup | null): RepoProgress {
       workflows: open,
     });
   }
+
   const quiet = (setup?.repos ?? [])
     .filter((repo) => !byRepo.has(repo.id))
     .map((repo) => ({
@@ -75,6 +86,7 @@ export function repoProgress(setup: RouterSetup | null): RepoProgress {
       private: repo.private,
       workflows: [],
     }));
+
   return {
     left: left.sort((a, b) => repoRuns(b) - repoRuns(a) || a.name.localeCompare(b.name)),
     quiet,
@@ -94,6 +106,7 @@ export function firstRouted(
   watched: string[] | null,
 ): string | null {
   const through = progress.routedIn.get(repoId) ?? [];
+
   return through.find((w) => watched === null || watched.includes(w)) ?? null;
 }
 
@@ -126,6 +139,7 @@ export function defaultPicks(repo: RepoToRoute): Set<string> {
  */
 export function sizable(job: SetupJob) {
   const label = job.label?.toLowerCase();
+
   return (
     job.legs === 1 &&
     relayJobFor(job.name) !== null &&
@@ -150,6 +164,7 @@ export function pickedJobs(repo: RepoToRoute, picks: Set<string>): PickedJob[] {
 // is set on the Router page. Otherwise `--exact` keeps each job's label.
 function routeSteps(named: boolean, auto: boolean): string[] {
   const flags = auto ? " --json" : " --exact --json";
+
   return [
     named
       ? "Run `npx relayrunner@latest init --plan --json`. Match the jobs listed by workflow and job name, and leave every other job alone. If init refuses the repo, say why and skip it."
@@ -171,9 +186,11 @@ const jobLine = (job: PickedJob) => `${job.workflow} / ${job.job}`;
 /** What to paste into a coding agent to route one repo's picked jobs and open a PR. */
 export function routePrompt(repo: string, jobs: PickedJob[] | null, auto: boolean): string {
   const named = jobs !== null;
+
   const intro = named
     ? `Route these GitHub Actions jobs in ${repo} through RelayRunner:\n${jobs.map((job) => `- ${jobLine(job)}`).join("\n")}`
     : `Route ${repo}'s GitHub Actions jobs through RelayRunner.`;
+
   return [
     intro,
     numbered([
@@ -194,6 +211,7 @@ export function routeAllPrompt(
   const list = repos
     .map((repo) => `- ${repo.name}: ${repo.jobs.map(jobLine).join(", ")}`)
     .join("\n");
+
   return [
     `Route GitHub Actions jobs through RelayRunner in these repos, one PR per repo:\n${list}`,
     `For each repo:\n${numbered([

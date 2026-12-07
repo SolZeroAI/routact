@@ -33,6 +33,7 @@ export const adminStripeRoutes = new Hono<AppEnv>().get("/", async (c) => {
   const mode = stripeMode(key);
   let keyWorks = false;
   let keyError: string | null = null;
+
   if (mode) {
     try {
       // The cheapest call a restricted key with Customers access can make.
@@ -44,11 +45,13 @@ export const adminStripeRoutes = new Hono<AppEnv>().get("/", async (c) => {
   } else {
     keyError = key ? "Not a Stripe secret key." : "STRIPE_SECRET_KEY isn't set.";
   }
+
   const events = await createDb(c.env.DB)
     .select()
     .from(schema.stripeEvent)
     .orderBy(desc(schema.stripeEvent.receivedAt))
     .limit(20);
+
   return c.json({
     mode,
     apiVersion: Stripe.API_VERSION,

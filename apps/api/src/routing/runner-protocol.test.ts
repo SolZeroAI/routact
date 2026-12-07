@@ -31,8 +31,10 @@ beforeAll(async () => {
     true,
     ["sign", "verify"],
   )) as CryptoKeyPair;
+
   publicKey = pair.publicKey;
   const key = (await crypto.subtle.exportKey("jwk", pair.privateKey)) as JsonWebKey;
+
   const encoded = Buffer.from(
     JSON.stringify({
       ".runner": encodeFile({ AgentId: "12", AgentName: "pick-1", ServerUrlV2: broker }),
@@ -49,6 +51,7 @@ beforeAll(async () => {
       }),
     }),
   ).toString("base64");
+
   jit = decodeJitConfig(encoded);
 });
 
@@ -70,10 +73,14 @@ function stubFetch(respond: (call: Call) => Response) {
       headers: init.headers as Record<string, string>,
       body: String(init.body ?? ""),
     };
+
     calls.push(call);
+
     if (url === tokenUrl) return Response.json({ access_token: "runner-token", expires_in: 3600 });
+
     return respond(call);
   });
+
   return calls;
 }
 
@@ -81,8 +88,10 @@ async function openedClient(respond: (call: Call) => Response) {
   const calls = stubFetch((call) =>
     call.url === `${broker}/session` ? Response.json({ sessionId: "session-1" }) : respond(call),
   );
+
   const client = new RunnerClient(jit, "2.338.2");
   await client.openSession();
+
   return { client, calls };
 }
 
@@ -125,6 +134,7 @@ describe("poll", () => {
     const { client, calls } = await openedClient(() =>
       Response.json({ messageType: "RunnerJobRequest", body: JSON.stringify(request) }),
     );
+
     await expect(client.poll()).resolves.toEqual(request);
     expect(new URL(calls.at(-1)!.url).searchParams.get("runnerVersion")).toBe("2.338.2");
   });
@@ -133,10 +143,13 @@ describe("poll", () => {
     const { client } = await openedClient((call) =>
       call.url.includes("sessionId") ? new Response(null, { status: 202 }) : new Response(null),
     );
+
     await expect(client.poll()).resolves.toBeNull();
+
     const other = await openedClient(() =>
       Response.json({ messageType: "RunnerRefresh", body: "{}" }),
     );
+
     await expect(other.client.poll()).resolves.toBeNull();
   });
 
@@ -144,6 +157,7 @@ describe("poll", () => {
     const { client } = await openedClient(() =>
       Response.json({ messageType: "RunnerJobRequest", body: "x", iv: "y" }),
     );
+
     await expect(client.poll()).rejects.toThrow("Encrypted job messages");
   });
 
@@ -151,6 +165,7 @@ describe("poll", () => {
     const { client } = await openedClient(
       () => new Response("Runner version is deprecated", { status: 403 }),
     );
+
     await expect(client.poll()).rejects.toThrow("status 403");
   });
 });
@@ -171,6 +186,7 @@ describe("claim and complete", () => {
       ],
     },
   };
+
   const request: JobRequest = {
     runner_request_id: "request-1",
     run_service_url: service,
@@ -181,6 +197,7 @@ describe("claim and complete", () => {
     const { client, calls } = await openedClient((call) =>
       call.url.endsWith("/acquirejob") ? Response.json(job) : new Response(null),
     );
+
     const claimed = await client.claim(request);
     expect(claimed).toMatchObject({ token: "job-token", serviceUrl: `${service}/job` });
     expect(calls.map((call) => new URL(call.url).pathname).slice(-2)).toEqual([
@@ -192,9 +209,11 @@ describe("claim and complete", () => {
 
   test("reads the job's GITHUB_TOKEN from its variables", async () => {
     const withToken = { ...job, variables: { "system.github.token": { value: "ghs_job" } } };
+
     const { client } = await openedClient((call) =>
       call.url.endsWith("/acquirejob") ? Response.json(withToken) : new Response(null),
     );
+
     expect((await client.claim(request)).githubToken).toBe("ghs_job");
   });
 
@@ -208,6 +227,7 @@ describe("claim and complete", () => {
     const { client, calls } = await openedClient((call) =>
       call.url.endsWith("/acquirejob") ? Response.json(job) : new Response(null, { status: 204 }),
     );
+
     await client.complete(await client.claim(request), "succeeded", {
       outputs: { runner: '"ubuntu-24.04"' },
     });
@@ -226,6 +246,7 @@ describe("claim and complete", () => {
     const { client, calls } = await openedClient((call) =>
       call.url.endsWith("/acquirejob") ? Response.json(job) : new Response(null, { status: 204 }),
     );
+
     await client.complete(await client.claim(request), "failed", { error: "No runner available." });
     const body = JSON.parse(calls.at(-1)!.body);
     expect(body).toMatchObject({
@@ -238,10 +259,13 @@ describe("claim and complete", () => {
   test("still fails the job when GitHub turns the annotation down", async () => {
     const { client, calls } = await openedClient((call) => {
       if (call.url.endsWith("/acquirejob")) return Response.json(job);
+
       if (call.url.endsWith("/completejob") && call.body.includes("annotations"))
         return new Response("bad annotation", { status: 400 });
+
       return new Response(null, { status: 204 });
     });
+
     await client.complete(await client.claim(request), "failed", { error: "No runner available." });
     const completions = calls.filter((call) => call.url.endsWith("/completejob"));
     expect(completions).toHaveLength(2);
@@ -256,6 +280,7 @@ describe("complete with annotations", () => {
     token: "job-token",
     serviceUrl: `${service}/job`,
   } as ClaimedJob;
+
   const problem = { level: "WARNING", message: "unused", path: "a.ts", startLine: 3 } as const;
 
   test("sends them after the error", async () => {
@@ -273,10 +298,13 @@ describe("complete with annotations", () => {
         ? new Response("bad annotation", { status: 400 })
         : new Response(null, { status: 204 }),
     );
+
     await client.complete(job, "failed", { error: "Lint failed.", annotations: [problem] });
+
     const sent = calls
       .filter((call) => call.url.endsWith("/completejob"))
       .map((call) => JSON.parse(call.body).annotations?.length ?? 0);
+
     expect(sent).toEqual([2, 1, 0]);
   });
 });
@@ -294,6 +322,7 @@ describe("latestRunnerVersion", () => {
       status: 302,
       headers: { location: `https://github.com/actions/runner/releases/tag/v${version}` },
     });
+
   afterEach(() => resetRunnerVersionCache());
 
   test("reads the release redirect", async () => {
@@ -333,10 +362,13 @@ describe("latestRunnerVersion", () => {
     // The real timeout, shortened so the test doesn't wait the whole five seconds.
     const realTimeout = AbortSignal.timeout.bind(AbortSignal);
     const timeout = vi.spyOn(AbortSignal, "timeout").mockImplementation(() => realTimeout(5));
+
     try {
       vi.stubGlobal("fetch", (_url: string, init?: RequestInit) => {
         const signal = init?.signal;
+
         if (!signal) throw new Error("the lookup must bound itself with a signal");
+
         return new Promise<Response>((_resolve, reject) => {
           signal.addEventListener("abort", () =>
             reject(new DOMException("The operation timed out.", "TimeoutError")),

@@ -77,6 +77,7 @@ export type WeeklyDigestInput = {
 const PROVIDER_COLORS: Record<string, string> = { machine: GO, github: "#8b949e" };
 const OTHER_COLORS = ["#2a78d6", "#eda100", "#e87ba4", "#6250d6", "#1baf7a"];
 const CHART_HEIGHT = 96;
+
 // A meter past its included minutes, in the chart's amber.
 const BILLED = "#eda100";
 
@@ -86,10 +87,12 @@ const compactFormat = new Intl.NumberFormat("en-US", {
   notation: "compact",
   maximumFractionDigits: 1,
 });
+
 export const compact = (n: number) => compactFormat.format(n);
 
 export function usd(n: number): string {
   if (n >= 1000) return `$${compact(n)}`;
+
   return n > 0 && n < 10 ? `$${n.toFixed(2)}` : `$${Math.round(n)}`;
 }
 
@@ -101,14 +104,19 @@ const pctChange = (now: number, before: number | undefined) =>
 
 function change(now: number, before: number | undefined) {
   const pct = pctChange(now, before);
+
   if (pct === null) return null;
+
   return pct === 0 ? "same as last week" : `${pct > 0 ? "+" : "−"}${Math.abs(pct)}%`;
 }
 
 function subtitle(input: WeeklyDigestInput) {
   const pct = pctChange(input.minutes, input.prior?.minutes);
+
   if (pct === null) return "Here's where your CI time went.";
+
   if (Math.abs(pct) < 5) return "About as busy as the week before.";
+
   return pct > 0
     ? `Busier than the week before, up ${pct}% in minutes.`
     : `Quieter than the week before, down ${-pct}% in minutes.`;
@@ -119,6 +127,7 @@ const td = (style: string, body: string, attrs = "") =>
 
 function stats(input: WeeklyDigestInput) {
   const { prior } = input;
+
   const cell = (value: string, label: string, note: string | null) =>
     td(
       "padding:0 10px 16px 0;vertical-align:top;",
@@ -126,7 +135,9 @@ function stats(input: WeeklyDigestInput) {
 <div style="font-size:14px;color:${MUTED};">${label}${note ? ` · ${note}` : ""}</div>`,
       ' width="50%"',
     );
+
   const passed = input.passed === null ? "–" : percent(input.passed);
+
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">
 <tr>${cell(compact(input.minutes), "CI minutes", change(input.minutes, prior?.minutes))}${cell(input.runs.toLocaleString("en-US"), "runs", change(input.runs, prior?.runs))}</tr>
 <tr>${cell(passed, "of jobs passed", prior?.passed != null ? `was ${percent(prior.passed)}` : null)}${cell(usd(input.spend), "spend at list prices", prior ? `was ${usd(prior.spend)}` : null)}</tr>
@@ -144,7 +155,9 @@ function chart(input: WeeklyDigestInput, colors: Map<string, string>) {
   const totals = input.dayLabels.map((_, i) =>
     input.providers.reduce((sum, p) => sum + (p.perDay[i] ?? 0), 0),
   );
+
   const max = Math.max(...totals, 1);
+
   const columns = input.dayLabels.map((label, i) => {
     // Bottom to top in the order the rows list them, so the busiest sits on the axis.
     const parts = input.providers
@@ -154,8 +167,10 @@ function chart(input: WeeklyDigestInput, colors: Map<string, string>) {
         height: Math.max(2, Math.round((p.perDay[i]! / max) * CHART_HEIGHT)),
       }))
       .reverse();
+
     const used = parts.reduce((sum, part) => sum + part.height, 0);
     const bars = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${CHART_HEIGHT - used > 0 ? spacer(CHART_HEIGHT - used) : ""}${parts.map((part) => spacer(part.height, part.color)).join("")}</table>`;
+
     return td(
       "padding:0 4px;text-align:center;vertical-align:bottom;",
       `<div style="font-size:12px;color:${MUTED};padding-bottom:4px;">${totals[i] ? compact(totals[i]!) : "&nbsp;"}</div>${bars}
@@ -163,6 +178,7 @@ function chart(input: WeeklyDigestInput, colors: Map<string, string>) {
       ' valign="bottom" align="center"',
     );
   });
+
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>${columns.join("")}</tr></table>`;
 }
 
@@ -213,6 +229,7 @@ function allowanceRows(allowances: DigestAllowance[]) {
       const share = Math.min(100, Math.max(1, Math.round((a.used / a.included) * 100)));
       const color = a.billed ? BILLED : GO;
       const meter = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:6px;"><tr><td width="${share}%" height="4" style="height:4px;background-color:${color};font-size:0;line-height:0;">&nbsp;</td>${share < 100 ? `<td height="4" style="height:4px;background-color:${LINE};font-size:0;line-height:0;">&nbsp;</td>` : ""}</tr></table>`;
+
       return row([
         td(`${cellStyle}color:${INK};`, `${escapeHtml(a.name)}${meter}`),
         td(
@@ -239,8 +256,10 @@ const jobs = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "job" : "j
 /** "Blacksmith hit its minutes limit, so 42 jobs went to the next runner." */
 export function limitText(limit: DigestLimit) {
   const moved = `${jobs(limit.jobs)} went to the next runner`;
+
   if (limit.kind === "starts")
     return `${limit.name} had no job starts left on its plan, so ${moved}.`;
+
   return `${limit.name} hit its ${limit.kind} limit, so ${moved}.`;
 }
 
@@ -264,6 +283,7 @@ function changeRows(changes: DigestChange[]) {
 
 function providerColors(providers: DigestProvider[]) {
   let next = 0;
+
   return new Map(
     providers.map((p) => [
       p.id,
@@ -345,5 +365,6 @@ export function renderWeeklyDigestEmail(input: WeeklyDigestInput): RenderedEmail
     cta: { url: input.usageUrl, label: "Open usage →" },
     footNoteHtml: `You get this because you own or admin ${escapeHtml(input.workspace)} on RelayRunner. <a href="${escapeHtml(input.unsubscribeUrl)}" style="color:${BODY};text-decoration:underline;">Unsubscribe from this workspace's digest</a> · <a href="${escapeHtml(input.settingsUrl)}" style="color:${BODY};text-decoration:underline;">Email settings</a>`,
   });
+
   return withUnsubscribe(email, input.unsubscribeUrl);
 }

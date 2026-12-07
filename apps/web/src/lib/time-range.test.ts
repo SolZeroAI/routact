@@ -137,6 +137,7 @@ describe("timeRangeParam", () => {
 describe("priorWindow", () => {
   const local = (month: number, day: number, hour = 0) =>
     new Date(2026, month, day, hour).getTime();
+
   const DAY = 24 * HOUR;
 
   test("is the stretch just before a rolling range", () => {

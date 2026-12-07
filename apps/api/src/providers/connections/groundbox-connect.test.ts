@@ -32,23 +32,31 @@ function stubGroundbox(groundbox: FakeGroundbox) {
   let issued = 0;
   vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(String(input));
+
     if (url.pathname === "/oauth/token") {
       const body = new URLSearchParams(String(init?.body));
       groundbox.tokenCalls.push(body);
+
       if (groundbox.refuseCode) return json({ error: "invalid_grant" }, 400);
       issued++;
+
       return json({
         access_token: `gbx_signin_${issued}`,
         token_type: "Bearer",
         scope: "account:read billing:read",
       });
     }
+
     if (url.pathname === "/oauth/revoke") {
       groundbox.revoked.push(new URLSearchParams(String(init?.body)).get("token")!);
+
       return json({});
     }
+
     const auth = new Headers(init?.headers).get("authorization") ?? "";
+
     if (!auth.startsWith("Bearer gbx_")) return json({ error: { code: "unauthorized" } }, 401);
+
     // Anything the connection's first read asks for: an account that's fine.
     return json({
       team: { id: "team_1", name: "acme" },
@@ -69,6 +77,7 @@ const fakeGroundbox = (overrides: Partial<FakeGroundbox> = {}): FakeGroundbox =>
 async function owner() {
   const { cookie } = await testing.signIn(env);
   const slug = `acme-${crypto.randomUUID().slice(0, 8)}`;
+
   return testing.createWorkspace(env, cookie, "Acme", slug);
 }
 
@@ -86,6 +95,7 @@ async function connect(cookie: string, next = "/settings/providers") {
   const jar = testing.withSetCookies(cookie, start.response);
   const state = authorize.searchParams.get("state")!;
   const back = await get(`/providers/groundbox/callback?code=gbo_the-code&state=${state}`, jar);
+
   return { authorize, back };
 }
 
@@ -132,6 +142,7 @@ describe("Connect with Groundbox", () => {
     const listed = (await (await testing.call(env, "/providers/connections", cookie)).json()) as {
       signIn: string[];
     };
+
     expect(listed.signIn).toContain("groundbox");
   });
 
@@ -150,6 +161,7 @@ describe("Connect with Groundbox", () => {
       undefined,
       "DELETE",
     );
+
     expect(removed.status).toBe(200);
     expect(groundbox.revoked).toEqual(["gbx_signin_1", "gbx_signin_2"]);
     expect(await connectionRow(workspace.id)).toBeNull();
@@ -166,10 +178,12 @@ describe("Connect with Groundbox", () => {
     const again = await get("/providers/groundbox/connect", cookie);
     const jar2 = testing.withSetCookies(cookie, again.response);
     const state = new URL(again.location!).searchParams.get("state");
+
     const cancelled = await get(
       `/providers/groundbox/callback?error=access_denied&state=${state}`,
       jar2,
     );
+
     expect(cancelled.location).toBe("/settings/providers?groundbox=cancelled");
 
     stubGroundbox(fakeGroundbox({ refuseCode: true }));
@@ -182,12 +196,15 @@ describe("Connect with Groundbox", () => {
     const bare = await testing.createTestEnv({
       env: { PROVIDER_TOKEN_KEY: { get: async () => KEY }, GROUNDBOX_OAUTH_CLIENT_ID: "" },
     });
+
     const { cookie } = await testing.signIn(bare);
     const { cookie: active } = await testing.createWorkspace(bare, cookie, "Acme", "acme-gbx-bare");
     expect((await testing.call(bare, "/providers/groundbox/connect", active)).status).toBe(404);
+
     const listed = (await (await testing.call(bare, "/providers/connections", active)).json()) as {
       signIn: string[];
     };
+
     expect(listed.signIn).not.toContain("groundbox");
   });
 });

@@ -27,6 +27,7 @@ import { BLACKSMITH_PORT, type CliRequest, type CliResponse } from "./protocol.t
 
 // One CLI call that takes longer than this is stopped.
 const COMMAND_TIMEOUT_MS = 60_000;
+
 // Requests are a few hundred bytes; anything much bigger isn't one.
 const MAX_BODY_BYTES = 16_384;
 
@@ -50,6 +51,7 @@ function blacksmith(args: string[], home: string, stdin?: string) {
       },
       timeout: COMMAND_TIMEOUT_MS,
     });
+
     let stdout = "";
     let stderr = "";
     child.stdout.on("data", (chunk) => (stdout += chunk));
@@ -66,12 +68,14 @@ function blacksmith(args: string[], home: string, stdin?: string) {
 async function json(args: string[], home: string, token: string, stdin?: string) {
   const { code, stdout, stderr } = await blacksmith(args, home, stdin);
   const output = scrub(`${stderr}\n${code === 0 ? "" : stdout}`, token);
+
   if (code !== 0) {
     throw new CliError(
       isAuthFailure(output) ? "auth" : "error",
       `blacksmith ${args.slice(0, 2).join(" ")} exited ${code}: ${output}`,
     );
   }
+
   if (!stdin) {
     try {
       return JSON.parse(stdout) as unknown;
@@ -79,20 +83,25 @@ async function json(args: string[], home: string, token: string, stdin?: string)
       throw new CliError("error", `blacksmith ${args.slice(0, 2).join(" ")} didn't print JSON`);
     }
   }
+
   return null;
 }
 
 export async function run(request: CliRequest): Promise<CliResponse> {
   const { token, organization } = request;
+
   if (typeof token !== "string" || !token || !validOrganization(organization))
     return { ok: false, reason: "error", message: "the request needs a token and an organization" };
   const home = await mkdtemp(join(tmpdir(), "blacksmith-"));
+
   try {
     await json(loginArgs(organization), home, token, `${token}\n`);
+
     if (request.kind === "verify")
       return { ok: true, usage: await json(verifyArgs(), home, token), jobPages: [] };
     const start = rfc3339(request.start);
     const end = rfc3339(request.end);
+
     if (!start || !end)
       return { ok: false, reason: "error", message: "start and end must be dates" };
     const usage = await json(usageArgs(start, end), home, token);
@@ -101,12 +110,15 @@ export async function run(request: CliRequest): Promise<CliResponse> {
     // A cursor seen before would only read the same page again.
     const seen = new Set<string>();
     let cursor: string | null = null;
+
     do {
       const page = await json(jobsArgs(since, cursor), home, token);
       jobPages.push(page);
+
       if (cursor) seen.add(cursor);
       cursor = nextCursor(page, new Date(start));
     } while (cursor && !seen.has(cursor) && jobPages.length < MAX_JOB_PAGES);
+
     return { ok: true, usage, jobPages };
   } catch (error) {
     return error instanceof CliError
@@ -119,10 +131,13 @@ export async function run(request: CliRequest): Promise<CliResponse> {
 
 async function readJson(request: IncomingMessage): Promise<unknown> {
   let body = "";
+
   for await (const chunk of request) {
     body += chunk;
+
     if (body.length > MAX_BODY_BYTES) throw new Error("request too large");
   }
+
   return JSON.parse(body);
 }
 
@@ -137,15 +152,20 @@ const server = createServer(async (request, response) => {
     response.writeHead(status, { "content-type": "application/json" });
     response.end(JSON.stringify(body));
   };
+
   const path = new URL(request.url ?? "/", "http://blacksmith").pathname;
+
   if (path === "/health") return reply(200, { ok: true });
+
   if (path !== "/run" || request.method !== "POST") return reply(404, { error: "not_found" });
   let body: unknown;
+
   try {
     body = await readJson(request);
   } catch {
     return reply(400, { ok: false, reason: "error", message: "the request isn't JSON" });
   }
+
   if (!isRequest(body))
     return reply(400, { ok: false, reason: "error", message: "unknown request" });
   reply(200, await run(body));

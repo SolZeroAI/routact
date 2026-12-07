@@ -15,6 +15,7 @@ const all = async <T>(sql: string, ...binds: unknown[]) =>
       .bind(...binds)
       .all<T>()
   ).results;
+
 const workspaceOf = async (installationId: number) =>
   (await env.DB.prepare("select * from workspace where installation_id = ?")
     .bind(installationId)
@@ -142,12 +143,15 @@ describe("reset to one workspace per installation (#316)", () => {
 
   test("members carry over, with their roles, into each workspace rebuilt from theirs", async () => {
     const personal = await workspaceOf(102);
+
     const members = (id: string) =>
       all("select user_id, role from workspace_member where workspace_id = ? order by user_id", id);
+
     const expected = [
       { user_id: "u1", role: "owner" },
       { user_id: "u2", role: "admin" },
     ];
+
     expect(await members("wa")).toEqual(expected);
     expect(await members(personal.id)).toEqual(expected);
     expect(await members((await workspaceOf(103)).id)).toEqual([]);
@@ -155,11 +159,13 @@ describe("reset to one workspace per installation (#316)", () => {
 
   test("machines stay, adopted runners follow their installation, and orphans go", async () => {
     const personal = await workspaceOf(102);
+
     const machines = Object.fromEntries(
       (await all<{ id: string; workspace_id: string }>("select id, workspace_id from machine")).map(
         (row) => [row.id, row.workspace_id],
       ),
     );
+
     expect(machines.ma).toBe("wa");
     expect(machines.mg).toBe(personal.id);
     // mb's owner (u1) is in the rebuilt workspaces, so it moves into one of them.

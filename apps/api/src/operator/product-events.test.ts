@@ -25,6 +25,7 @@ async function workspace(name: string) {
   ids += 1;
   const { cookie, user, githubId } = await testing.signIn(env);
   const { workspace } = await testing.createWorkspace(env, cookie, name, `events-${ids}`);
+
   return { workspace, user, githubId };
 }
 
@@ -87,6 +88,7 @@ async function routed(
 
 function window() {
   const until = new Date(Date.now() + 1_000);
+
   return { since: new Date(until.getTime() - PING_WINDOW_MS), until };
 }
 
@@ -101,10 +103,12 @@ describe("product events", () => {
   test("a signup and an App install, credited to the installer", async () => {
     const { workspace: ws, user, githubId } = await workspace("Kiln Events");
     const db = createDb(env.DB);
+
     const [row] = await db
       .select({ installationId: schema.workspace.installationId })
       .from(schema.workspace)
       .where(eq(schema.workspace.id, ws.id));
+
     await db
       .update(schema.githubInstallation)
       .set({ installerGithubId: githubId })
@@ -141,9 +145,11 @@ describe("product events", () => {
     await machineArrives(ws.id, `ev-m-${ws.id}`, "machine.connected", new Date(now - 500), user.id);
     const db = createDb(env.DB);
     const { since, until } = window();
+
     const machines = forWorkspace(await collectProductEvents(db, since, until), ws.id).filter(
       (e) => e.event === "machine_connected",
     );
+
     expect(machines).toHaveLength(1);
     expect(machines[0]).toMatchObject({
       distinct_id: user.id,
@@ -168,10 +174,12 @@ describe("product events", () => {
     await routed(ws.id, "machine", new Date(now - 2_000), githubId);
     await routed(ws.id, "github", new Date(now - 1_000), githubId);
     const { since, until } = window();
+
     const jobs = forWorkspace(
       await collectProductEvents(createDb(env.DB), since, until),
       ws.id,
     ).filter((e) => e.event === "job_routed");
+
     expect(jobs.map((e) => e.properties.step)).toEqual(["machine", "github"]);
     expect(jobs[0]?.distinct_id).toBe(user.id);
     expect(jobs[0]?.properties).toMatchObject({ $groups: { workspace: ws.id } });
@@ -192,10 +200,12 @@ describe("product events", () => {
     await db
       .insert(schema.machine)
       .values({ id: machineId, workspaceId: ws.id, userId: owner.id, name: "studio" });
+
     const [row] = await db
       .select({ installationId: schema.workspace.installationId })
       .from(schema.workspace)
       .where(eq(schema.workspace.id, ws.id));
+
     await routed(ws.id, "machine", new Date(Date.now() - 1_000), starterGithubId);
     // routed() gave this run repository 9000 + ids and run id ids.
     await db.insert(schema.workflowJob).values({
@@ -214,9 +224,11 @@ describe("product events", () => {
       githubCreatedAt: new Date(),
     });
     const { since, until } = window();
+
     const jobs = forWorkspace(await collectProductEvents(db, since, until), ws.id).filter(
       (e) => e.event === "job_routed",
     );
+
     expect(jobs.map((e) => e.distinct_id)).toEqual([owner.id]);
   });
 
@@ -317,9 +329,11 @@ describe("product events", () => {
       createdAt: new Date(),
     });
     const { since, until } = window();
+
     const agents = forWorkspace(await collectProductEvents(db, since, until), ws.id).filter(
       (e) => e.event === "agent_connected",
     );
+
     expect(agents).toHaveLength(1);
     expect(agents[0]).toMatchObject({
       distinct_id: user.id,
@@ -330,17 +344,22 @@ describe("product events", () => {
   test("an App uninstall goes out right away, before its workspace is deleted", async () => {
     const { workspace: ws } = await workspace("Uninstall Events");
     const db = createDb(env.DB);
+
     const [row] = await db
       .select({ installationId: schema.workspace.installationId })
       .from(schema.workspace)
       .where(eq(schema.workspace.id, ws.id));
+
     const uninstall = await readUninstall(env, db, row!.installationId!);
     expect(uninstall).toMatchObject({ workspaceId: ws.id, accountType: "organization", days: 0 });
     const sent: { batch: ProductEvent[] }[] = [];
+
     const fetcher = (async (_url: string, init: RequestInit) => {
       sent.push(JSON.parse(String(init.body)));
+
       return new Response("{}");
     }) as unknown as typeof fetch;
+
     expect(
       await sendUninstallEvent({ ...env, POSTHOG_TOKEN: "phc_test" }, uninstall!, fetcher),
     ).toBe(true);
@@ -373,10 +392,13 @@ describe("product events", () => {
   test("sends one batch with the token, and nothing without one", async () => {
     await workspace("Batch Events");
     const sent: { url: string; body: { api_key: string; batch: ProductEvent[] } }[] = [];
+
     const fetcher = (async (url: string, init: RequestInit) => {
       sent.push({ url, body: JSON.parse(String(init.body)) });
+
       return new Response("{}");
     }) as unknown as typeof fetch;
+
     const at = new Date(Date.now() + 1_000);
 
     expect(await sendProductEvents({ ...env, POSTHOG_TOKEN: undefined }, at, fetcher)).toBe(0);
@@ -411,6 +433,7 @@ describe("activityProductEvent", () => {
         },
       },
     } as never);
+
     expect(event).toEqual({
       name: "job_unroutable",
       properties: { before_order: false, skip_reasons: ["machine_full", "minutes_limit"] },

@@ -41,13 +41,21 @@ import { handleWebhookBatch } from "./ingest/webhook-queue.ts";
 import { wellKnown } from "./auth/well-known.ts";
 
 export { ContainerRunner } from "./durable-objects/container-runner.ts";
+
 export { BlacksmithSyncer } from "./durable-objects/blacksmith-syncer.ts";
+
 export { LintRunner } from "./durable-objects/lint-runner.ts";
+
 export { MachineLink } from "./durable-objects/machine-link.ts";
+
 export { PickRunner } from "./durable-objects/pick-runner.ts";
+
 export { Router } from "./durable-objects/router.ts";
+
 export { StrandedJob } from "./durable-objects/stranded-job.ts";
+
 export { ProviderTakeover } from "./durable-objects/provider-takeover.ts";
+
 export { EvaluationWorkflow } from "./workflows/evaluation.ts";
 
 // Match the second, third and fourth entries of triggers.crons in wrangler.jsonc.
@@ -62,6 +70,7 @@ function healthAlertTasks(env: Env, db: Db, at: Date) {
     sweepRunners: sweepRunners(env, db, at),
     sweepUnroutable: sweepUnroutable(db, at),
   };
+
   return {
     ...checks,
     sendHealthAlerts: Promise.allSettled(Object.values(checks))
@@ -79,14 +88,19 @@ export default {
     // Webhooks, signal rollups and trace exports work out jobs' providers (environmentFor), so
     // operator-added providers have to be loaded here too, not only for dashboard routes.
     await loadCatalog(createDb(env.DB));
+
     if (batch.queue === INSTALLATION_TASK_QUEUE)
       return handleInstallationTaskBatch(batch as MessageBatch<InstallationTask>, env);
+
     if (batch.queue === TELEMETRY_QUEUE)
       return handleTelemetryBatch(batch as MessageBatch<TelemetryMessage>, env);
+
     if (batch.queue === JOB_LOG_QUEUE)
       return handleJobLogBatch(batch as MessageBatch<JobLogMessage>, env);
+
     if (batch.queue === OPERATOR_PINGS_QUEUE)
       return handleOperatorPingBatch(batch as MessageBatch<OperatorPingMessage>, env);
+
     return handleWebhookBatch(batch as MessageBatch<WebhookMessage>, env);
   },
   // Every 15 minutes: queue a read of each org's Actions usage from GitHub billing (#116), rescue
@@ -109,6 +123,7 @@ export default {
     const db = createDb(env.DB);
     const archive = { jobs: env.CI_JOBS_ARCHIVE, runs: env.CI_RUNS_ARCHIVE };
     await loadCatalog(db);
+
     const tasks: Record<string, Promise<unknown>> = controller.cron === USAGE_CRON
       ? {
           ...healthAlertTasks(env, db, at),
@@ -141,6 +156,7 @@ export default {
                 syncRunnerReleases(db, token),
               ),
             };
+
     // Each runs even if another throws; a failure still fails the invocation, and one that keeps
     // failing reaches operators (src/operator/health-issues.ts).
     await runCronTasks(db, tasks);

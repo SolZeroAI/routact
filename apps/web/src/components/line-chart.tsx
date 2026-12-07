@@ -57,6 +57,7 @@ export function LineChart({
   const top = Math.min(Math.max(Math.ceil((max * 1.05) / tick), 1) * tick, Math.max(ceiling, tick));
   const ticks = Array.from({ length: Math.round(top / tick) + 1 }, (_, i) => i * tick);
   const data = starts.map((start, i) => ({ start, i }));
+
   type Row = (typeof data)[number];
 
   // A point on its own has no line to sit on, so it gets a dot.
@@ -98,12 +99,15 @@ export function LineChart({
           isAnimationActive={false}
           content={({ active, payload }) => {
             const row = payload?.[0]?.payload as Row | undefined;
+
             if (!active || !row) return null;
+
             return (
               <div className={TIP_CARD}>
                 <TipHead title={dayHeading(row.start, bucketMs)} />
                 {lines.map((line) => {
                   const value = line.values[row.i];
+
                   return (
                     <TipRow
                       key={line.key}

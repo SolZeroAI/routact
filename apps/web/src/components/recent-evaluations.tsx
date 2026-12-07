@@ -26,6 +26,7 @@ import { PublicRepoMark } from "@/components/public-repo";
 /** "25m ago", "yesterday", "12 days ago". */
 const ago = (at: number) => {
   const days = Math.floor((Date.now() - at) / 86_400_000);
+
   return days < 1 ? timeAgo(at) : days === 1 ? "yesterday" : `${days} days ago`;
 };
 
@@ -38,10 +39,12 @@ export function useRecentEvaluations(provider: string) {
       (next) => live && setList(next),
       () => live && setList([]),
     );
+
     return () => {
       live = false;
     };
   }, [provider]);
+
   return list;
 }
 
@@ -49,7 +52,9 @@ export function useRecentEvaluations(provider: string) {
 function change(now: number | null, then: number | null, more: string, less: string) {
   if (now === null || then === null || then === 0) return null;
   const pct = Math.round(((now - then) / then) * 100);
+
   if (pct === 0) return `same ${less === "cheaper" ? "cost" : "time"}`;
+
   return pct < 0 ? `${-pct}% ${less}` : `${pct}% ${more}`;
 }
 
@@ -58,27 +63,37 @@ function outcome(e: RecentEvaluation) {
     change(e.ms, e.baselineMs, "slower", "faster"),
     change(e.usd, e.baselineUsd, "more per run", "cheaper"),
   ].filter(Boolean);
+
   const result = versus.length ? versus.join(" · ") : null;
+
   if (ACTIVE_STATES.includes(e.state)) {
     if (e.state === "waiting") return "Waiting for a workflow_dispatch trigger";
+
     if (e.finished === 0) return `Run 1 of ${e.runs} going`;
+
     return `Run ${e.attempt} of ${e.runs} going · ${result ?? ""} so far`;
   }
+
   if (e.state === "failed") return `Failed on run ${e.attempt} of ${e.runs}`;
+
   if (e.state === "cancelled")
     return e.finished === 0
       ? "Stopped before a run finished"
       : `Stopped after ${e.finished} of ${e.runs} runs${result ? ` · ${result}` : ""}`;
+
   return result ?? `${e.runs} runs`;
 }
 
 function StateIcon({ state }: { state: RecentEvaluation["state"] }) {
   if (ACTIVE_STATES.includes(state))
     return <LoaderCircleIcon aria-label="Running" className="size-4 animate-spin text-run" />;
+
   if (state === "failed")
     return <TriangleAlertIcon aria-label="Failed" className="size-4 text-destructive" />;
+
   if (state === "cancelled")
     return <CircleSlashIcon aria-label="Stopped" className="size-4 text-muted-foreground" />;
+
   return <CheckIcon aria-label="Done" className="size-4 text-go" />;
 }
 
@@ -94,9 +109,11 @@ export function RecentEvaluations({
   const { name } = providerInfo(provider);
   // Only the latest shows until asked: older ones are usually earlier tries of the same thing.
   const [open, setOpen] = useState(false);
+
   if (evaluations.length === 0) return null;
   const more = evaluations.length - 1;
   const shown = open ? evaluations : evaluations.slice(0, 1);
+
   return (
     <div className={cn("grid gap-3", className)}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -105,6 +122,7 @@ export function RecentEvaluations({
       <ul className="overflow-hidden rounded-xl border bg-card">
         {shown.map((e) => {
           const title = e.workflow ?? e.workflowPath.split("/").pop();
+
           return (
             <li key={e.id} className="relative border-b last:border-0 hover:bg-raised">
               <div className="flex items-start gap-3 px-4 py-3 text-sm">

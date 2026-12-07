@@ -64,12 +64,14 @@ import { rangePhrase, type TimeRange, trendPhrase } from "@/lib/time-range";
 import { cn, elapsed } from "@/lib/utils";
 
 const ranges = rangeSearch(HISTORY_RANGES, HISTORY_DEFAULT_RANGE);
+
 // While a run is going, how often the list is refetched. Paused while the tab is hidden or idle
 // (lib/live-refresh.ts).
 const LIST_REFRESH_MS = 15_000;
 const HOVER_INTENT_MS = 120;
 
 type View = (typeof TABS)[number]["value"];
+
 const RESULTS = ["all", "success", "failed", "cancelled", "running"] as const;
 const ROUTED = ["all", "routed"] as const;
 const RUN_SORTS = ["newest", "longest", "slowest"] as const;
@@ -97,6 +99,7 @@ export const Route = createFileRoute("/_authed/_workspace/history")({
   validateSearch: (search: Record<string, unknown>): HistorySearch => {
     const run = parseRunParam(search.run) ? (search.run as string) : undefined;
     const job = Number(search.job);
+
     return {
       view: viewOf(TABS, search.view),
       run,
@@ -118,7 +121,9 @@ export const Route = createFileRoute("/_authed/_workspace/history")({
     const search = location.search as HistorySearch;
     const range = ranges.rangeOf(search);
     const filters = parseRunFilters(search);
+
     if (view === "jobs") return { view, jobs: await loadPage(jobsQuery(range, filters)) };
+
     return { view, runs: await loadPage(runsQuery(range, filters)) };
   },
   // A tab shows as it was when it's come back to: the Workflows tab refreshes itself while runs
@@ -135,7 +140,9 @@ const byKey = (report: { environments: Environment[] }): Environments =>
 function Panel({ runs, environments }: { runs?: Run[]; environments: Environments }) {
   const { run, job } = Route.useSearch();
   const ids = parseRunParam(run);
+
   if (!ids) return null;
+
   return (
     <RunSheet
       key={run}
@@ -149,6 +156,7 @@ function Panel({ runs, environments }: { runs?: Run[]; environments: Environment
 
 function HistoryPage() {
   const loaded = Route.useLoaderData();
+
   return (
     <section>
       <PageHeader title="History">
@@ -167,6 +175,7 @@ function HistoryPage() {
 
 function Jobs({ report }: { report: JobsReport }) {
   const environments = useMemo(() => byKey(report), [report]);
+
   return (
     <>
       <JobList report={report} />
@@ -176,14 +185,18 @@ function Jobs({ report }: { report: JobsReport }) {
 }
 
 type ResultFilter = (typeof RESULTS)[number];
+
 type RoutedFilter = (typeof ROUTED)[number];
+
 type RunSort = (typeof RUN_SORTS)[number];
+
 // Runs still going, and ones without a usual time to compare with, go last.
 const SORTS: Record<RunSort, ((run: Run) => number) | null> = {
   newest: null, // The report's own order.
   longest: (run) => run.wallMs ?? -1,
   slowest: (run) => (run.wallMs !== null && run.usualMs ? run.wallMs / run.usualMs : -1),
 };
+
 function WorkflowRuns({ loaded }: { loaded: RunsReport }) {
   const open = Route.useSearch({ select: (search) => search.run });
   const search = Route.useSearch();
@@ -204,12 +217,14 @@ function WorkflowRuns({ loaded }: { loaded: RunsReport }) {
   const [grouped, setGrouped] = useGrouped();
   const [opened, toggleGroup] = useOpenGroups();
   const repositories = useMemo(() => repositoriesOf(report.runs), [report]);
+
   // The report holds the whole range, so the filters are applied here.
   const matches = useCallback(
     (run: Run) =>
       (repository === "all" || run.repository === repository) && (routed === "all" || run.routed),
     [repository, routed],
   );
+
   const runs = useMemo(() => {
     const shown = report.runs.filter(
       (run) =>
@@ -219,30 +234,38 @@ function WorkflowRuns({ loaded }: { loaded: RunsReport }) {
             ? run.status !== "completed"
             : run.status === "completed" && resultOf(run.conclusion) === result)),
     );
+
     const by = SORTS[sort];
+
     return by ? shown.sort((a, b) => by(b) - by(a)) : shown;
   }, [report, matches, result, sort]);
+
   // The chart counts every result in its legend and shows the one picked.
   const chartPoints = useMemo(
     () => (result === "running" ? [] : runPoints(report.runs.filter(matches))),
     [report, matches, result],
   );
+
   // The prior stretch's runs, for the chart's change. A capped list isn't the whole stretch.
   const prior = useQuery({ ...priorRunsQuery(range, filters), enabled: !report.truncated }).data;
+
   const priorPoints = useMemo(
     () => prior?.runs && runPoints(prior.runs.filter(matches)),
     [prior, matches],
   );
+
   // Newest first, runs group by pull request or branch, main first. Another order lists them.
   const groups = useMemo(
     () => (grouped && sort === "newest" ? pinDefaultBranch(groupByBranch(runs)) : null),
     [grouped, sort, runs],
   );
+
   // Listed newest first, a heading starts each day: when each run last changed.
   const runDays = useMemo(
     () => (sort === "newest" ? runs.map((run) => dayHeading(run.updatedAt)) : null),
     [runs, sort],
   );
+
   // Refetched while a run on screen is going, so new jobs, runs and results show without a reload.
   // A failed refetch keeps the last answer up; the next tick retries.
   useLiveRefresh(() => refetch(), {
@@ -251,6 +274,7 @@ function WorkflowRuns({ loaded }: { loaded: RunsReport }) {
   });
   const environments = useMemo(() => byKey(report), [report]);
   const showRepository = repositories.length > 1;
+
   const runRow = (run: Run) => (
     <RunRow
       run={run}
@@ -358,6 +382,7 @@ function WorkflowRuns({ loaded }: { loaded: RunsReport }) {
                     )
                   : runs.map((run, index) => {
                       const day = runDays?.[index];
+
                       return (
                         <Fragment key={runParam(run)}>
                           {day && day !== runDays[index - 1] && (
@@ -391,6 +416,7 @@ const RunRow = memo(function RunRow({
   open: boolean;
 }) {
   const superseded = run.supersededBy ? "Superseded by a newer run" : undefined;
+
   const meta = [
     run.title ? run.workflow : null,
     showRepository && (
@@ -405,6 +431,7 @@ const RunRow = memo(function RunRow({
     superseded?.toLowerCase(),
     run.startedAt ? timeAgo(run.startedAt) : null,
   ].filter(Boolean);
+
   const prefetch = usePrefetchRun(run);
 
   return (
@@ -485,6 +512,7 @@ const RunGroup = memo(function RunGroup({
   const runs = group.items;
   const workflows = new Set(runs.map((run) => run.workflow));
   const shown = all ? runs : runs.slice(0, GROUP_RUNS);
+
   return (
     <li>
       <GroupSummary
@@ -554,6 +582,7 @@ function GroupRunRow({
   // A new commit after the first starts below a short divider.
   const divided = newCommit && !first;
   const prefetch = usePrefetchRun(run);
+
   const commit = newCommit && (
     <span className="min-w-0 truncate text-muted-foreground">
       {run.sha && <span className="font-mono text-xs">{shortSha(run.sha)}</span>}
@@ -561,10 +590,12 @@ function GroupRunRow({
       {run.startedAt && ` · ${timeAgo(run.startedAt)}`}
     </span>
   );
+
   const notes = [
     run.runAttempt > 1 && `attempt ${run.runAttempt}`,
     superseded?.toLowerCase(),
   ].filter(Boolean);
+
   return (
     <li className={cn(divided && "mt-1 border-t pt-1 [margin-left:3rem]")}>
       <RunLink
@@ -609,6 +640,7 @@ function GroupRunRow({
 function usePrefetchRun(run: Run) {
   const hover = useRef<ReturnType<typeof setTimeout>>(undefined);
   const prefetch = () => void queryClient.prefetchQuery(runJobsQuery(run, run.status));
+
   return {
     onPointerEnter: () => (hover.current = setTimeout(prefetch, HOVER_INTENT_MS)),
     onPointerLeave: () => clearTimeout(hover.current),
@@ -619,6 +651,7 @@ function usePrefetchRun(run: Run) {
 /** Where a run's jobs ran, one mark per provider, each listing its runners on hover. */
 function RanOn({ keys, environments }: { keys: string[]; environments: Environments }) {
   const runners = keys.map((key) => environments.get(key) ?? { key, label: key });
+
   return <RunnerMarks runners={runners} className="hidden sm:flex" />;
 }
 
@@ -630,6 +663,7 @@ function WallTime({ run, bar = true }: { run: Run; bar?: boolean }) {
   const running = run.status !== "completed";
   const now = useNow(running);
   const ms = running ? (run.startedAt ? now - run.startedAt : null) : run.wallMs;
+
   return (
     <span className="grid w-20 justify-items-end gap-1 tabular-nums">
       <span className={cn("text-sm font-semibold", running && "font-normal text-muted-foreground")}>

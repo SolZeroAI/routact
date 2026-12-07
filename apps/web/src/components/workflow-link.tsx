@@ -27,6 +27,7 @@ export function WorkflowLink({
   "to" | "from" | "search" | "children"
 > & { className?: string }) {
   if (!workflow) return <span className={className}>{fallback}</span>;
+
   return (
     <Link
       to="."

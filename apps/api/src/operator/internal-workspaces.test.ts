@@ -15,6 +15,7 @@ async function operator() {
   await env.DB.prepare("update user set role = 'operator' where id = ?")
     .bind(signedIn.user.id)
     .run();
+
   return signedIn;
 }
 
@@ -29,6 +30,7 @@ async function memberless(slug: string, installerGithubId: number) {
       workspace.installationId,
     ),
   ]);
+
   return workspace.id;
 }
 
@@ -37,11 +39,14 @@ describe("internal workspaces", () => {
     const op = await operator();
     const ours = (await testing.createWorkspace(env, op.cookie, "Ours", "ours-internal")).workspace;
     const customer = await testing.signIn(env);
+
     const theirs = (await testing.createWorkspace(env, customer.cookie, "Acme", "acme-internal"))
       .workspace;
+
     // An operator invited into a customer's org doesn't hide it.
     const shared = (await testing.createWorkspace(env, customer.cookie, "Both", "both-internal"))
       .workspace;
+
     await env.DB.prepare(
       "insert into workspace_member (id, workspace_id, user_id, role, created_at) values (?, ?, ?, 'member', ?)",
     )
@@ -52,6 +57,7 @@ describe("internal workspaces", () => {
 
     const db = createDb(env.DB);
     const ids = await internalWorkspaceIds(db);
+
     const expected = {
       [ours.id]: true,
       [theirs.id]: false,
@@ -59,6 +65,7 @@ describe("internal workspaces", () => {
       [installedByUs]: true,
       [installedByThem]: false,
     };
+
     for (const [id, internal] of Object.entries(expected)) {
       expect([id, ids.has(id)]).toEqual([id, internal]);
       expect([id, await isInternalWorkspace(db, id)]).toEqual([id, internal]);

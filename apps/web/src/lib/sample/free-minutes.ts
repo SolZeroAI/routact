@@ -6,6 +6,7 @@ import type { FreeMinutes } from "../free-minutes.ts";
 /** Dev-preview data: `connected` a workspace partway through its free minutes. */
 export function sampleFreeMinutes(provider: FreeMinutesProvider, connected: boolean): FreeMinutes {
   const now = new Date();
+
   return {
     status: connected ? "ok" : "not_available",
     reason: connected ? null : "not_connected",

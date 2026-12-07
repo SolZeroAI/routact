@@ -41,6 +41,7 @@ export const UNROUTABLE_DAYS = 7;
 /** The last UNROUTABLE_DAYS days, today included, from the reader's midnight. */
 export function getUnroutable(workspaceId: string, now = Date.now()) {
   const from = startOfDay(now, 1 - UNROUTABLE_DAYS);
+
   return api<UnroutableReport>(
     `/workspaces/${encodeURIComponent(workspaceId)}/unroutable?from=${from}&to=${now}`,
   );
@@ -88,6 +89,7 @@ const providerName = (key: string) =>
 export function reasonText(reason: ReasonKey) {
   if (reason.kind === "setup") return SETUP_REASONS[reason.reason];
   const text = ROUTING_REASONS[reason.reason as SkipReason] ?? reason.reason.replaceAll("_", " ");
+
   return `${providerName(reason.provider)}: ${text}`;
 }
 
@@ -107,11 +109,14 @@ const RELAY_DOCS = `${DOCS_URL}/reference/relay-inputs`;
 export function reasonFix(reason: ReasonKey): ReasonFix | null {
   if (reason.kind === "setup") {
     if (reason.reason === "unreadable_job" || reason.reason === "other") return null;
+
     return { label: "Check GitHub access", to: "/settings/github" };
   }
+
   const { provider } = reason;
   const name = providerName(provider);
   const page = { to: "/providers/$provider" as const, provider };
+
   switch (reason.reason as SkipReason) {
     case "no_machine":
     case "machine_full":

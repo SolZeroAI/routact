@@ -66,12 +66,14 @@ describe("spans", () => {
     const ids = await runIds(7, 90, 2);
     expect(ids.traceId).toMatch(/^[0-9a-f]{32}$/);
     expect(ids.spanId).toMatch(/^[0-9a-f]{16}$/);
+
     const spans = await jobSpans({
       repository,
       job,
       ranOn: { provider: "github", runner: "ubuntu-latest" },
       usage: null,
     });
+
     expect(spans.map((s) => s.name)).toEqual([
       "build",
       "Waiting for a runner",
@@ -109,6 +111,7 @@ describe("spans", () => {
       ranOn: null,
       usage: null,
     });
+
     expect(rest).toEqual([]);
     expect(span!.attributes["cicd.pipeline.task.run.result"]).toBe("cancellation");
     expect(span!.attributes["relayrunner.billed_minutes"]).toBeNull();
@@ -122,6 +125,7 @@ describe("spans", () => {
       route: { provider: "depot", skipped: ["machine: all busy"] },
       retry: true,
     });
+
     expect(span).toMatchObject({
       ...(await runIds(7, 90, 2)),
       name: "RUN CI",

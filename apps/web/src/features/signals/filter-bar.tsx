@@ -33,21 +33,26 @@ export function FilterBar({
   range: TimeRange;
 }) {
   const setSearch = useSetSearch<Search>();
+
   // A workflow or folder shows with its repo, and goes with it, so the repo shows on its own only
   // without one.
   const shown = FILTER_KEYS.filter(
     (key) => filter[key] && !(key === "repo" && (filter.workflow || filter.path)),
   );
+
   const parts = shown.map((key) => {
     const value = filter[key]!;
+
     if (key === "workflow") {
       const path = report.breakdown.workflow.rows[0]?.workflowPath ?? null;
+
       return {
         label: FILTER_LABELS[key],
         value: <WorkflowName repository={filter.repo ?? ""} name={value} path={path} />,
         clear: { workflow: undefined, repo: filter.path ? filter.repo : undefined },
       };
     }
+
     if (key === "path") {
       return {
         label: FILTER_LABELS[key],
@@ -55,6 +60,7 @@ export function FilterBar({
         clear: { path: undefined, repo: filter.workflow ? filter.repo : undefined },
       };
     }
+
     return {
       label: FILTER_LABELS[key],
       value: key === "trigger" ? triggerName(value) : value,

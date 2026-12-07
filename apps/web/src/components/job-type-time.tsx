@@ -60,6 +60,7 @@ export function JobTypes({ range, repository }: { range: TimeRange; repository: 
     getJobTypeTimes(range)
       .then((next) => live && setReport(next))
       .catch(() => live && setFailed(true));
+
     return () => {
       live = false;
     };
@@ -67,10 +68,12 @@ export function JobTypes({ range, repository }: { range: TimeRange; repository: 
   const summary = useMemo(() => report && summarize(report, repository), [report, repository]);
 
   if (failed) return <Empty>Job types didn't load. Try again in a moment.</Empty>;
+
   if (!report || !summary)
     return (
       <div aria-busy aria-label="Loading" className="h-64 animate-pulse rounded-xl bg-muted" />
     );
+
   if (summary.runs === 0) return <Empty>No finished jobs in {rangePhrase(range)}.</Empty>;
   const sorted = summary.types.some((type) => type.key !== "none");
 
@@ -182,6 +185,7 @@ function Shares({
         <tbody>
           {summary.types.map((type) => {
             const expanded = open === type.key;
+
             return (
               <Fragment key={type.key}>
                 <tr
@@ -239,6 +243,7 @@ const TOP_JOBS = 5;
 function TopJobs({ type, total, compare }: { type: TypeTotal; total: number; compare: boolean }) {
   const shown = type.jobs.slice(0, TOP_JOBS);
   const rest = type.jobs.length - shown.length;
+
   return (
     <>
       {shown.map((job) => (
@@ -299,6 +304,7 @@ function Daily({ summary, repository }: { summary: TypeSummary; repository: stri
       })),
     [summary],
   );
+
   const buckets = useMemo(
     () =>
       summary.days.map((day) => ({
@@ -309,8 +315,10 @@ function Daily({ summary, repository }: { summary: TypeSummary; repository: stri
       })),
     [summary],
   );
+
   const { shown, legend } = useSeriesPick(series);
   const select = useHistoryDrill(DAY_MS, repository);
+
   return (
     <ChartCard
       title="Minutes per day"

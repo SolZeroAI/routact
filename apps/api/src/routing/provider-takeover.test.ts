@@ -16,6 +16,7 @@ describe("provider misses per repo", () => {
     expect(again.backoffMs).toBe(FIRST_BACKOFF_MS * 2);
     expect(again.retryAt).toBe(100 + FIRST_BACKOFF_MS * 2);
     let state = again;
+
     for (let i = 0; i < 10; i++) state = missed(state, 0);
     expect(state.backoffMs).toBe(MAX_BACKOFF_MS);
   });

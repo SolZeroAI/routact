@@ -34,21 +34,25 @@ let ids = 0;
 async function connectedOrg(accountType = "Organization", { ownerIsAccount = true } = {}) {
   ids += 1;
   const { cookie: signedIn, user, githubToken } = await testing.signIn(env);
+
   const { workspace, cookie } = await testing.createWorkspace(
     env,
     signedIn,
     `Billing ${ids}`,
     `billing-${ids}`,
   );
+
   const installationId = 7000 + ids;
   const org = `billing-org-${ids}`;
   const db = createDb(env.DB);
+
   // A personal account is owned by the GitHub user who signed in and made the workspace, unless a
   // test wants an owner who isn't here.
   const [ownerAccount] = await db
     .select({ accountId: schema.account.accountId })
     .from(schema.account)
     .where(eq(schema.account.userId, user.id));
+
   await db.insert(schema.githubInstallation).values({
     id: installationId,
     accountId:
@@ -75,12 +79,14 @@ async function connectedOrg(accountType = "Organization", { ownerIsAccount = tru
       githubStateAt: NOW,
     },
   ]);
+
   return { db, cookie, installationId, org, workspaceId: workspace.id, githubToken };
 }
 
 function item(day: string, repositoryName: string, quantity: number, sku = "Actions Linux") {
   const rate = sku === "Actions macOS" ? 0.062 : 0.006;
   const gross = quantity * rate;
+
   return {
     date: `${day}T05:22:12Z`,
     product: "actions",
@@ -135,34 +141,48 @@ function fakeGitHub(fake: GitHubFake) {
   const realFetch = globalThis.fetch;
   vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = input instanceof Request ? input.url : String(input);
+
     if (!url.startsWith("https://api.github.com/")) return realFetch(input, init);
     const { pathname, search } = new URL(url);
     calls.push(pathname + search);
     tokens[pathname] = new Headers(init?.headers).get("authorization") ?? "";
+
     if (pathname.endsWith("/settings/billing/usage")) {
       if (fake.usageStatus) return new Response("Forbidden", { status: fake.usageStatus });
+
       if (fake.refuse?.includes(tokens[pathname]!))
         return new Response("Forbidden", { status: 403 });
       const center = new URLSearchParams(search).get("cost_center_id");
+
       if (center) return Response.json({ usageItems: fake.costCenters?.[center] ?? [] });
+
       const own = Object.entries(fake.usageFor ?? {}).find(([name]) =>
         pathname.includes(`/${name}/`),
       );
+
       return Response.json({ usageItems: own ? own[1] : (fake.usage ?? []) });
     }
+
     const minted = pathname.match(/^\/app\/installations\/(\d+)\/access_tokens$/);
+
     if (minted) return Response.json({ token: `spend-${minted[1]}` }, { status: 201 });
+
     if (pathname === "/app/installations") return Response.json(fake.appInstallations ?? []);
+
     if (pathname.endsWith("/settings/billing/cost-centers"))
       return Response.json({
         costCenters: Object.keys(fake.costCenters ?? {}).map((id) => ({ id, name: id })),
       });
+
     if (pathname.endsWith("/settings/billing/budgets"))
       return Response.json({ budgets: fake.budgets ?? [] });
+
     if (pathname.startsWith("/orgs/") || pathname === "/user")
       return Response.json({ plan: { name: fake.plan ?? "free" } });
+
     return new Response("not found", { status: 404 });
   });
+
   return Object.assign(calls, { tokens });
 }
 
@@ -179,6 +199,7 @@ const actionsBudget = {
 describe("pollInstallation", () => {
   test("stores month totals per repo and SKU, plan and budget, and counts private and unknown repos", async () => {
     const { db, installationId, org } = await connectedOrg();
+
     const calls = fakeGitHub({
       plan: "free",
       usage: [
@@ -192,13 +213,16 @@ describe("pollInstallation", () => {
       ],
       budgets: [actionsBudget, { ...actionsBudget, budget_product_sku: "packages" }],
     });
+
     await pollInstallation(db, "tok", { id: installationId, accountLogin: org }, NOW);
 
     expect(calls).toContain(`/organizations/${org}/settings/billing/usage?year=2026&month=11`);
+
     const rows = await db
       .select()
       .from(schema.actionsUsage)
       .where(eq(schema.actionsUsage.installationId, installationId));
+
     expect(rows).toHaveLength(4);
     expect(
       rows.find((row) => row.repositoryName === "app" && row.sku === "Actions Linux"),
@@ -241,6 +265,7 @@ describe("pollInstallation", () => {
       .from(schema.actionsUsageDay)
       .where(eq(schema.actionsUsageDay.installationId, installationId))
       .orderBy(schema.actionsUsageDay.day);
+
     expect(days).toEqual([
       { day: "2026-11-03", usedMinutes: 120 },
       { day: "2026-11-05", usedMinutes: 51.7 },
@@ -269,6 +294,7 @@ describe("pollInstallation", () => {
       .select()
       .from(schema.actionsUsage)
       .where(eq(schema.actionsUsage.installationId, installationId));
+
     expect(rows.map((row) => row.quantity)).toEqual([160]);
     const usage = await accountUsage(db, installationId, NOW);
     expect(usage?.usedMinutes).toBe(160);
@@ -292,16 +318,19 @@ describe("pollInstallation", () => {
       .from(schema.actionsUsage)
       .where(eq(schema.actionsUsage.installationId, installationId))
       .orderBy(schema.actionsUsage.repositoryName);
+
     // The unchanged row keeps its first write; "unmirrored" is gone, and so is its day.
     expect(rows).toEqual([
       { repositoryName: "api", updatedAt: NOW },
       { repositoryName: "app", updatedAt: earlier },
     ]);
+
     const days = await db
       .select({ day: schema.actionsUsageDay.day })
       .from(schema.actionsUsageDay)
       .where(eq(schema.actionsUsageDay.installationId, installationId))
       .orderBy(schema.actionsUsageDay.day);
+
     expect(days.map((row) => row.day)).toEqual(["2026-11-03", "2026-11-05"]);
   });
 
@@ -309,6 +338,7 @@ describe("pollInstallation", () => {
     const { db, installationId, org, workspaceId } = await connectedOrg();
     const installation = { id: installationId, accountLogin: org, workspaceId };
     const overage = { ...item("2026-11-08", "app", 100), netAmount: 0.6 };
+
     const overageEvents = () =>
       db
         .select()
@@ -411,6 +441,7 @@ describe("enterprise", () => {
     await db
       .insert(schema.githubInstallation)
       .values({ id, accountId: id, accountLogin: slug, accountType: "Enterprise" });
+
     return db;
   }
 
@@ -418,6 +449,7 @@ describe("enterprise", () => {
     const org = await connectedOrg();
     const other = await connectedOrg();
     const db = await enterpriseInstalled(ENTERPRISE_INSTALL, "acme-ent");
+
     const calls = fakeGitHub({
       usage: [
         enterpriseItem(org.org, "app", 1000),
@@ -429,6 +461,7 @@ describe("enterprise", () => {
       ],
       budgets: [{ ...actionsBudget, budget_scope: "enterprise", budget_amount: 50 }],
     });
+
     await pollInstallation(
       db,
       "ent-token",
@@ -485,6 +518,7 @@ describe("enterprise", () => {
   test("the hourly sync finds a new enterprise install, and the poll reads it without a workspace", async () => {
     const org = await connectedOrg();
     const id = ENTERPRISE_INSTALL + 2;
+
     const calls = fakeGitHub({
       plan: "enterprise",
       usage: [enterpriseItem(org.org, "app", 300)],
@@ -503,23 +537,28 @@ describe("enterprise", () => {
         },
       ],
     });
+
     await syncAppInstallations(keyedEnv(), org.db, NOW);
     await runActionsUsagePoll(keyedEnv(), NOW);
+
     // The same list keeps what each org install granted.
     const [orgRow] = await org.db
       .select({ permissions: schema.githubInstallation.permissions })
       .from(schema.githubInstallation)
       .where(eq(schema.githubInstallation.id, org.installationId));
+
     expect(orgRow!.permissions).toEqual({ pull_requests: "write" });
 
     expect(calls).toContain("/enterprises/found-ent/settings/billing/usage?year=2026&month=11");
     expect(calls.tokens["/enterprises/found-ent/settings/billing/usage"]).toBe(
       `Bearer spend-${id}`,
     );
+
     const [workspace] = await org.db
       .select()
       .from(schema.workspace)
       .where(eq(schema.workspace.installationId, id));
+
     expect(workspace).toBeUndefined();
     expect(await accountUsage(org.db, org.installationId, NOW)).toMatchObject({
       enterprise: "found-ent",
@@ -532,10 +571,12 @@ describe("enterprise", () => {
     const org = await connectedOrg();
     const id = ENTERPRISE_INSTALL + 3;
     const db = await enterpriseInstalled(id, "centered-ent");
+
     const calls = fakeGitHub({
       usage: [enterpriseItem("not-installed", "tools", 26)],
       costCenters: { "cc-1": [enterpriseItem(org.org, "app", 6000)] },
     });
+
     await pollInstallation(
       db,
       "ent-token",
@@ -581,11 +622,13 @@ describe("accountUsage", () => {
 
 // An env with keys for both the main App and the Spend App, so either can mint a token.
 let pem: string | undefined;
+
 function keyedEnv(): Env {
   pem ??= generateKeyPairSync("rsa", { modulusLength: 2048 })
     .privateKey.export({ type: "pkcs8", format: "pem" })
     .toString();
   const key = { get: async () => pem! };
+
   return {
     ...env,
     GITHUB_APP_ID: "1",
@@ -597,13 +640,16 @@ function keyedEnv(): Env {
 // The cron queues one read per account; this runs what it queued, as the consumer would.
 async function runActionsUsagePoll(target: Env, now: Date) {
   const queued: InstallationTask[] = [];
+
   const queue = {
     sendBatch: async (messages: { body: InstallationTask }[]) => {
       queued.push(...messages.map((message) => message.body));
     },
   } as unknown as Queue<InstallationTask>;
+
   await pollActionsUsage({ ...target, INSTALLATION_TASKS: queue }, now);
   expect(queued.every((task) => task.kind === "actions-usage")).toBe(true);
+
   for (const task of queued) await runInstallationTask(target, task);
 }
 
@@ -612,17 +658,22 @@ describe("pollActionsUsage", () => {
     const idle = await connectedOrg();
     const busy = await connectedOrg();
     fakeGitHub({ plan: "team", usage: [item("2026-11-04", "app", 10)] });
+
     const queuedAt = async (at: Date) => {
       const queued: number[] = [];
+
       const queue = {
         sendBatch: async (messages: { body: InstallationTask }[]) => {
           for (const { body } of messages)
             if (body.kind === "actions-usage") queued.push(body.account.id);
         },
       } as unknown as Queue<InstallationTask>;
+
       await pollActionsUsage({ ...env, INSTALLATION_TASKS: queue }, at);
+
       return queued;
     };
+
     for (const { installationId, org } of [idle, busy])
       await pollInstallation(idle.db, "tok", { id: installationId, accountLogin: org }, NOW);
     await idle.db.insert(schema.jobTiming).values({
@@ -645,10 +696,12 @@ describe("pollActionsUsage", () => {
 
   test("reads a personal account with its owner's sign-in token", async () => {
     const { db, installationId, org, githubToken } = await connectedOrg("User");
+
     const calls = fakeGitHub({
       plan: "pro",
       usage: [item("2026-11-04", "app", 120), item("2026-11-04", "site", 500)],
     });
+
     vi.spyOn(console, "error").mockImplementation(() => {});
     await runActionsUsagePoll(env, NOW);
 
@@ -717,11 +770,13 @@ describe("pollActionsUsage", () => {
       .where(github);
     vi.spyOn(console, "error").mockImplementation(() => {});
     const read = (calls: string[]) => calls.some((call) => call.startsWith(`/users/${org}/`));
+
     const checkedAt = async () => {
       const [row] = await db
         .select({ checkedAt: schema.actionsBilling.checkedAt })
         .from(schema.actionsBilling)
         .where(eq(schema.actionsBilling.installationId, installationId));
+
       return row?.checkedAt;
     };
 
@@ -756,15 +811,19 @@ describe("pollActionsUsage", () => {
 
   test("reads an org with the Spend App's token when the org installed it", async () => {
     const { db, installationId, org } = await connectedOrg();
+
     const [installation] = await db
       .select({ accountId: schema.githubInstallation.accountId })
       .from(schema.githubInstallation)
       .where(eq(schema.githubInstallation.id, installationId));
+
     await recordSpendInstallation(db, spendEvent("created", installation!.accountId, org, 77));
     const calls = fakeGitHub({ usage: [item("2026-11-04", "app", 30)] });
+
     const pem = generateKeyPairSync("rsa", { modulusLength: 2048 })
       .privateKey.export({ type: "pkcs8", format: "pem" })
       .toString();
+
     await runActionsUsagePoll(
       { ...env, GITHUB_SPEND_APP_PRIVATE_KEY: { get: async () => pem } },
       NOW,
@@ -782,15 +841,19 @@ describe("pollActionsUsage", () => {
 
   test("a refused Spend token falls back to the main App's", async () => {
     const { db, installationId, org } = await connectedOrg();
+
     const [installation] = await db
       .select({ accountId: schema.githubInstallation.accountId })
       .from(schema.githubInstallation)
       .where(eq(schema.githubInstallation.id, installationId));
+
     await recordSpendInstallation(db, spendEvent("created", installation!.accountId, org, 78));
+
     const calls = fakeGitHub({
       usage: [item("2026-11-04", "app", 30)],
       refuse: ["Bearer spend-78"],
     });
+
     await runActionsUsagePoll(keyedEnv(), NOW);
     expect(calls.tokens[`/organizations/${org}/settings/billing/usage`]).toBe(
       `Bearer spend-${installationId}`,
@@ -829,6 +892,7 @@ describe("pollActionsUsage", () => {
       .select({ accountId: schema.githubInstallation.accountId })
       .from(schema.githubInstallation)
       .where(eq(schema.githubInstallation.id, installationId));
+
     vi.useFakeTimers({ now: later.getTime() + 60_000, toFake: ["Date"] });
     await recordSpendInstallation(db, spendEvent("created", installation!.accountId, org, 79));
     vi.useRealTimers();
@@ -839,17 +903,21 @@ describe("pollActionsUsage", () => {
 
   test("records a token failure per installation and keeps going", async () => {
     const { db, installationId } = await connectedOrg();
+
     const broken = {
       ...env,
       GITHUB_APP_ID: "1",
       GITHUB_APP_PRIVATE_KEY: { get: async () => Promise.reject(new Error("no key")) },
     } as Env;
+
     vi.spyOn(console, "error").mockImplementation(() => {});
     await runActionsUsagePoll(broken, NOW);
+
     const [billing] = await db
       .select()
       .from(schema.actionsBilling)
       .where(eq(schema.actionsBilling.installationId, installationId));
+
     expect(billing).toMatchObject({ failure: "error", error: "no key", readAt: null });
     expect((await accountUsage(db, installationId, NOW))?.reason).toBe("error");
   });
@@ -890,6 +958,7 @@ describe("POST /api/usage/actions/refresh", () => {
       checkedAt: new Date(now.getTime() - 10 * 60_000),
       readAt: new Date(now.getTime() - 10 * 60_000),
     });
+
     const calls = fakeGitHub({
       plan: "enterprise",
       usageFor: {
@@ -897,6 +966,7 @@ describe("POST /api/usage/actions/refresh", () => {
       },
       usage: [],
     });
+
     const refresh = () => testing.call(keyedEnv(), "/usage/actions/refresh", cookie, {});
 
     const res = await refresh();
@@ -914,6 +984,7 @@ describe("POST /api/usage/actions/refresh", () => {
     const before = calls.filter(
       (call) => call.includes(`/new-ent/`) || call.includes(`/${org}`),
     ).length;
+
     expect((await refresh()).status).toBe(200);
     expect(
       calls.filter((call) => call.includes(`/new-ent/`) || call.includes(`/${org}`)).length,
@@ -936,6 +1007,7 @@ describe("helpers", () => {
       readAt: new Date(NOW.getTime() + minutes * 60_000),
       usedMinutes: used,
     });
+
     expect(burnRate([at(0, 10)])).toBeNull();
     expect(burnRate([at(0, 10), at(5, 20)])).toBeNull();
     expect(burnRate([at(0, 10), at(30, 20), at(120, 70)])).toBe(30);

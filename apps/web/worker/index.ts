@@ -32,16 +32,22 @@ interface Env extends AccessEnv {
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
+
     if (isPostHogPath(pathname)) return proxyPostHog(request);
+
     if (pathname.startsWith("/api/webhooks/")) {
       return env.WEBHOOKS.fetch(request);
     }
+
     if (isAdminPath(pathname)) {
       const gate = await gateAdmin(request, env);
+
       if ("response" in gate) return gate.response;
+
       // Who Access let in: lets an agent check its service token before it drives an admin view.
       if (pathname === "/admin/access") return Response.json({ identity: gate.identity });
     }
+
     // OAuth discovery for agent sign-in (apps/api/src/auth/well-known.ts).
     if (
       pathname === "/api" ||
@@ -50,6 +56,7 @@ export default {
     ) {
       return env.API.fetch(request);
     }
+
     return (await evaluatePage(request, env.ASSETS)) ?? env.ASSETS.fetch(request);
   },
 } satisfies ExportedHandler<Env>;

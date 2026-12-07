@@ -49,10 +49,12 @@ const [RowContext, useRowContext] = createCellContext<{
 
 const STATUS_ORDER = Object.fromEntries(STATUSES.map((status, index) => [status.value, index]));
 const getRowId = (row: RunnerRow) => row.machine.id;
+
 const rowClassName = (row: { original: RunnerRow }) =>
   cn(row.original.view.tone === "offline" && "bg-dormant");
 
 const column = dataTableColumns<RunnerRow>();
+
 const columns = column.columns([
   column.accessor((row) => row.machine.name, {
     id: "name",
@@ -86,6 +88,7 @@ const columns = column.columns([
     meta: { className: "min-w-52" },
     cell: ({ row }) => {
       const { view } = row.original;
+
       return (
         <span className="grid min-w-0 gap-0.5 text-xs">
           <BandLabel tone={view.tone} name={row.original.machine.name} slots={view.slotSquares}>
@@ -156,10 +159,12 @@ export function RunnerList({
   onRemovedFromWorkspace?: () => void;
 }) {
   const [sharing, setSharing] = useState<RunnerRow | null>(null);
+
   const context = useMemo(
     () => ({ jobTimes, onRemovedFromWorkspace, openSharing: setSharing }),
     [jobTimes, onRemovedFromWorkspace],
   );
+
   return (
     <RowContext value={context}>
       <DataTable
@@ -186,11 +191,13 @@ export function RunnerList({
 
 function TypicalCell({ machineId }: { machineId: string }) {
   const { jobTimes } = useRowContext();
+
   return <TypicalJob jobTime={jobTimes[machineId]} />;
 }
 
 function RunsCell({ row }: { row: RunnerRow }) {
   const { openSharing } = useRowContext();
+
   return (
     <span className="flex text-xs text-ink-2">
       <MachineRuns view={row.view} onChange={() => openSharing(row)} />
@@ -204,6 +211,7 @@ function RowActions({ row }: { row: RunnerRow }) {
   const { onRemovedFromWorkspace, openSharing } = useRowContext();
   const actions = useMachineActions(machine, onRemovedFromWorkspace);
   const { pending, error } = actions;
+
   return (
     <span className="inline-flex items-center gap-2">
       {error && !actions.confirming && (

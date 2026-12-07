@@ -31,18 +31,23 @@ export async function readBoatStarts(
 ): Promise<StartsLeft | null> {
   const connections = schema.providerConnection;
   const key = and(eq(connections.workspaceId, workspaceId), eq(connections.provider, "boat"));
+
   const [connection] = await db
     .select({ token: connections.token, failure: connections.failure })
     .from(connections)
     .where(key)
     .limit(1);
+
   // A refused key stays refused until someone pastes a new one, which clears the failure.
   if (!connection || connection.failure === "token_rejected") return null;
+
   try {
     const token = await connectionBearer(env, db, workspaceId, "boat", connection.token, fetcher);
+
     return await boatLimits({ token, options: {}, fetch: fetcher });
   } catch (error) {
     log.warn("provider.boat_limits_unreadable", "boat limits unreadable", { workspaceId, error });
+
     if (error instanceof ProviderAuthError)
       // Settings › Providers then says the key stopped working.
       await db
@@ -53,6 +58,7 @@ export async function readBoatStarts(
           failedAt: now,
         })
         .where(key);
+
     return null;
   }
 }
@@ -63,10 +69,13 @@ export async function readBoatStarts(
  */
 export function ranOutOfStarts(starts: StartsLeft | null, taken = 0): StartLimit | null {
   if (!starts) return null;
+
   for (const window of PAUSING_WINDOWS) {
     const left = starts[window];
+
     if (left && left.remaining - taken <= 0) return { window, limit: left.limit };
   }
+
   return null;
 }
 
@@ -88,7 +97,9 @@ export class StartBudget {
       const reading = { at: now, starts: read().catch(() => null), taken: 0 };
       this.reading = reading;
     }
+
     const reading = this.reading;
+
     return ranOutOfStarts(await reading.starts, reading.taken);
   }
 

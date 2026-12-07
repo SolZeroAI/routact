@@ -5,9 +5,12 @@ export function createTestR2(): R2Bucket {
     string,
     { body: string; uploaded: Date; customMetadata: Record<string, string> }
   >();
+
   const object = (key: string) => {
     const stored = objects.get(key);
+
     if (!stored) return null;
+
     return {
       key,
       size: stored.body.length,
@@ -29,6 +32,7 @@ export function createTestR2(): R2Bucket {
         uploaded: new Date(),
         customMetadata: options.customMetadata ?? {},
       });
+
       return object(key);
     },
     get: async (key: string) => object(key),
@@ -41,6 +45,7 @@ export function createTestR2(): R2Bucket {
       const start = cursor ? Number(cursor) : 0;
       const page = keys.slice(start, start + limit);
       const truncated = start + limit < keys.length;
+
       return {
         objects: page.map(object),
         truncated,
@@ -49,5 +54,6 @@ export function createTestR2(): R2Bucket {
       };
     },
   };
+
   return bucket as unknown as R2Bucket;
 }

@@ -67,6 +67,7 @@ describe("lintTarget", () => {
 
 describe("lintCheckOutput", () => {
   const commit: LintContext = { repo: "acme/app", headSha: "abc", changed: null };
+
   const result = (overrides: Partial<LintResult>): LintResult => ({
     tool: "oxlint",
     status: "passed",
@@ -104,6 +105,7 @@ describe("lintCheckOutput", () => {
       }),
       commit,
     );
+
     expect(output.conclusion).toBe("failure");
     expect(output.title).toBe("1 error, 1 warning");
     expect(output.summary).toBe(
@@ -141,6 +143,7 @@ describe("lintCheckOutput", () => {
       level: "error" as const,
       message: "x",
     }));
+
     const output = lintCheckOutput(
       result({
         tool: "ruff",
@@ -150,6 +153,7 @@ describe("lintCheckOutput", () => {
       }),
       commit,
     );
+
     expect(output.annotations).toHaveLength(50);
     expect(output.summary).toContain("Listing the first 60 of 70.");
     expect(output.summary).toContain("#L60) error: x");
@@ -166,17 +170,20 @@ describe("lintCheckOutput", () => {
 
   test("still fails on a pull request, but marks problems off its changed lines", () => {
     const pr = { ...commit, changed: new Map([["a.yml", new Set([13])]]) };
+
     const problems = [
       { path: "a.yml", line: 13, level: "error" as const, title: "unpinned-uses", message: "u" },
       { path: "a.yml", line: 20, level: "error" as const, title: "unpinned-uses", message: "u" },
       { path: "b.yml", line: 1, level: "warning" as const, message: "w" },
     ];
+
     const failed = result({
       tool: "zizmor",
       status: "failed",
       problems,
       total: { error: 2, warning: 1, notice: 0 },
     });
+
     const output = lintCheckOutput(failed, pr);
     expect(output.conclusion).toBe("failure");
     expect(output.title).toBe("2 errors, 1 warning (1 error, 1 warning likely pre-existing)");
@@ -216,12 +223,14 @@ describe("changedLines", () => {
       { filename: "moved.ts", status: "renamed", changes: 0 },
       { filename: "gone.ts", status: "removed", changes: 4, patch: "@@ -1 +0,0 @@\n-x" },
     ]);
+
     expect(changed).toEqual(
       new Map<string, Set<number> | "all">([
         ["a.ts", new Set([2, 3, 11])],
         ["big.bin", "all"],
       ]),
     );
+
     const problem = (path: string, line: number, endLine?: number) => ({
       path,
       line,
@@ -229,6 +238,7 @@ describe("changedLines", () => {
       level: "error" as const,
       message: "m",
     });
+
     expect(likelyPreExisting(problem("a.ts", 2), changed)).toBe(false);
     expect(likelyPreExisting(problem("a.ts", 1, 2), changed)).toBe(false);
     expect(likelyPreExisting(problem("a.ts", 4), changed)).toBe(true);
@@ -285,6 +295,7 @@ describe("lintJobResult", () => {
         { path: "b.ts", line: 5, column: 3, level: "error", title: "no-debugger", message: "no" },
       ],
     };
+
     const errored: LintResult = { ...result("zizmor", "errored"), output: "bad config\n" };
     expect(lintJobResult([failed, errored], "job")).toEqual({
       ok: false,

@@ -57,13 +57,16 @@ const machines = machineRows(id);
 const shape = shapeExample(id);
 const also = alsoGoodAt(id);
 const limit = LIMITS[id];
+
 // A long plans note keeps its first two sentences; the rest is in the questions or on the provider's site.
 const planNote = plans.note?.match(/[^.]+\.(\s|$)/g)?.slice(0, 2).join("").trim();
+
 // "Mac apps" keeps its capital; "Cost per build" becomes "cost per build".
 const alsoLabel =
   also && /^(Mac|Windows|Docker|Arm)\b/.test(also.label)
     ? also.label
     : also?.label.charAt(0).toLowerCase() + (also?.label.slice(1) ?? "");
+
 // The YAML diff, one line each: a job before and after it gets a relay.
 const diff: ["ctx" | "add" | "del", string][] = [
   ["ctx", "jobs:"],
@@ -80,6 +83,7 @@ const diff: ["ctx" | "add" | "del", string][] = [
 const heading = github
   ? "Route GitHub Actions jobs to GitHub-hosted runners."
   : `Route GitHub Actions jobs to ${name}.`;
+
 const description = github
   ? "Use GitHub-hosted runners after your own machines, so you use GitHub minutes only when you need them."
   : `${name} for GitHub Actions: prices, plans, benchmarks against GitHub-hosted runners, and how to send jobs to it from your workflows.`;
@@ -92,6 +96,7 @@ const alone = github
       "Your own machines sit idle.",
       limit?.alone ?? "Switching hosts means editing every workflow.",
     ];
+
 const routed = github
   ? [
       "GitHub-hosted takes jobs when your machines are busy.",
@@ -137,6 +142,7 @@ const faqs = [
       },
   ...(p.quirks.faqs ?? []),
 ];
+
 const faqData = {
   "@context": "https://schema.org",
   "@type": "FAQPage",
@@ -151,14 +157,18 @@ const faqData = {
 const scale = (rows: BenchRow[]) => Math.max(...rows.map((row) => Math.max(row.provider, row.github)));
 const timeMax = scale(bench.time);
 const throughputMax = scale(bench.throughput);
+
 const fmt = (row: BenchRow, v: number) =>
   row.unit === "s" ? `${v.toFixed(1)}s` : `${Math.round(v).toLocaleString("en-US")} MB/s`;
+
 // Ubicloud's write speed is its headline, so its throughput row comes first.
 const throughputFirst = bench.throughput.length > 0;
+
 const groups = [
   { rows: bench.time, max: timeMax, unit: "Seconds, shorter is better" },
   { rows: bench.throughput, max: throughputMax, unit: "MB/s, longer is better" },
 ].filter((group) => group.rows.length > 0);
+
 if (throughputFirst) groups.reverse();
 ---
 

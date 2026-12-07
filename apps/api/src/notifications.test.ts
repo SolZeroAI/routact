@@ -24,6 +24,7 @@ const list = async (cookie: string) =>
 
 const set = (cookie: string, type: string, enabled: unknown) =>
   testing.call(env, `/me/notifications/${type}`, cookie, { enabled }, "PUT");
+
 const operator = () => testing.signInOperator(env);
 
 describe("/api/me/notifications", () => {
@@ -66,6 +67,7 @@ describe("/api/me/notifications", () => {
     const { workspace: a } = await testing.createWorkspace(env, cookie, "Alpha", "notify-alpha");
     const { workspace: b } = await testing.createWorkspace(env, cookie, "Beta", "notify-beta");
     const digest = async () => (await list(cookie)).find((n) => n.type === "weekly-digest");
+
     const one = (workspaceId: string, enabled: boolean, type = "weekly-digest") =>
       testing.call(env, `/me/notifications/${type}`, cookie, { enabled, workspaceId }, "PUT");
 
@@ -143,12 +145,14 @@ describe("/api/me/notifications", () => {
     const { user, cookie } = await testing.signIn(env);
     const send = vi.fn(async () => ({ messageId: "m" }));
     const withEmail = { ...env, EMAIL: { send } as unknown as SendEmail };
+
     const notice: EmailArgs = {
       to: user.email,
       userId: user.id,
       template: "machine-connected",
       context: { machineName: "mbp", workspaceNames: [], connectedAt: new Date() },
     };
+
     await sendEmail(withEmail, notice);
     expect(send).toHaveBeenCalledOnce();
     await set(cookie, "machine-connected", false);

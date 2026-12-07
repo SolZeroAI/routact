@@ -25,6 +25,7 @@ describe("AppError", () => {
       message: "Pick one.",
       details: { fields: ["a"] },
     });
+
     expect(error.toJSON()).toEqual({
       error: { code: "INVALID_REQUEST", message: "Pick one.", details: { fields: ["a"] } },
     });

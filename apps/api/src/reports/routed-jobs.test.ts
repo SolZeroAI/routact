@@ -21,6 +21,7 @@ beforeAll(async () => {
 async function workspace() {
   const { cookie } = await testing.signIn(env);
   const slug = `routed-${crypto.randomUUID().slice(0, 8)}`;
+
   return testing.createWorkspace(env, cookie, slug, slug);
 }
 
@@ -101,6 +102,7 @@ describe("routed jobs", () => {
       // Nothing fit.
       pick(ws.id, 4, { step: null, runner: null }),
     ]);
+
     const jobs: Job[] = [
       // The pick itself: not counted.
       { runId: 1, labels: ["relayrunner"] },
@@ -117,6 +119,7 @@ describe("routed jobs", () => {
       // No runner ever took it.
       { runId: 1, labels: ["rr-abc"], runnerName: null },
     ];
+
     for (const job of jobs) await finish(db, ws.installationId, job);
 
     const res = await testing.call(env, "/usage?days=7", cookie);
@@ -127,9 +130,11 @@ describe("routed jobs", () => {
 
     // Once the day leaves job_timing, routed_job_day holds it and the totals stay the same.
     await rollUpJobTimings(db, Date.now() + (RAW_RETENTION_DAYS + 2) * DAY_MS);
+
     const days = await db.query.routedJobDay.findMany({
       where: (t, { eq }) => eq(t.installationId, ws.installationId),
     });
+
     expect(days).toEqual([
       {
         installationId: ws.installationId,

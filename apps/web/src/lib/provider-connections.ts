@@ -1,5 +1,6 @@
 import type { BillingProviderId } from "@relayrunner/providers";
 import { api } from "@/lib/api";
+
 /** One provider on Settings → Providers (GET /api/providers/connections). Never the token. */
 export type ProviderConnection = {
   provider: BillingProviderId;

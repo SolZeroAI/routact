@@ -244,13 +244,17 @@ export interface Integration {
 
 export function integration(id: IntegrationId): Integration {
   const { name, summary, labels, example, setup, docsUrl, dashboardUrl } = PROVIDERS[id];
+
   const prices = ratePrices(BASE_BOOK, id).flatMap(({ rate, per, history }) => {
     // The price on the day the site was built; a dated row that hasn't started isn't shown.
     const today = priceAt(history);
+
     if (!today) return [];
     const price = rateText(today.usd);
+
     return [{ name: rateName(rate), price: per === "vcpu" ? `${price} per vCPU` : price }];
   });
+
   return {
     id,
     name,
@@ -272,4 +276,5 @@ export const INTEGRATIONS = INTEGRATION_IDS.map(integration);
 /** Where people suggest a provider we don't support yet: a GitHub issue, or email. */
 export const SUGGEST_ISSUE_URL =
   "https://github.com/relayrunner/relayrunner/issues/new?title=Integration%20request%3A%20";
+
 export const SUGGEST_EMAIL = "mailto:feedback@relayrunner.app?subject=Integration%20request";

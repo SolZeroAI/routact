@@ -33,6 +33,7 @@ export async function spendInstallationId(db: Db, accountId: number) {
     .from(schema.spendInstallation)
     .where(eq(schema.spendInstallation.accountId, accountId))
     .limit(1);
+
   return row && !row.suspendedAt ? row.installationId : null;
 }
 
@@ -61,8 +62,10 @@ export async function recordSpendInstallation(
   message: Extract<WebhookMessage, { event: "installation" }>,
 ) {
   const installation = message.installation;
+
   if (!installation?.account) return;
   const at = new Date(message.receivedAt);
+
   if (message.action === "deleted") {
     await db
       .delete(schema.spendInstallation)
@@ -72,8 +75,10 @@ export async function recordSpendInstallation(
           lte(schema.spendInstallation.githubStateAt, at),
         ),
       );
+
     return;
   }
+
   await upsert(
     db,
     {
@@ -91,6 +96,7 @@ export async function syncSpendInstallations(env: Env, now = new Date()) {
   const key = await importAppPrivateKey(await env.GITHUB_SPEND_APP_PRIVATE_KEY.get());
   const installations = await listAppInstallations(await appJwt(env.GITHUB_SPEND_APP_ID, key));
   const db = createDb(env.DB);
+
   for (const installation of installations) {
     // Spend is an org App; an account without a login (an enterprise) isn't one it reads.
     if (!installation.account?.login) continue;
@@ -105,6 +111,7 @@ export async function syncSpendInstallations(env: Env, now = new Date()) {
       now,
     );
   }
+
   const ids = installations.map((installation) => installation.id);
   await db
     .delete(schema.spendInstallation)

@@ -35,7 +35,9 @@ export function hostedRunner(
 ): HostedRunner | null {
   const env = environmentFor(labels, runnerGroupName, null);
   const provider = environmentProvider(env);
+
   if (NOT_HOSTED.has(provider)) return null;
+
   return { provider, label: labelOfEnvironment(env.key), size: env.size };
 }
 
@@ -75,6 +77,7 @@ export function runnerWaitUpsert(db: Db, job: FinishedJob) {
   const waitMs = Math.max(0, job.startedAt.getTime() - job.queuedAt.getTime());
   const bucket = waitBucket(waitMs);
   const failed = job.ranSteps === false && job.conclusion === "failure" ? 1 : 0;
+
   return db
     .insert(table)
     .values({

@@ -31,8 +31,10 @@ export async function workspaceInstallationToken(
   // Work queued before it carried its workspace mints here, as it used to.
   if (!workspaceId) return appInstallationToken(env, installationId);
   const cached = cachedInstallationToken(installationId);
+
   if (cached) return cached.token;
   let answer: SharedTokenAnswer;
+
   try {
     answer = await env.ROUTER.getByName(workspaceId).installationToken(installationId);
   } catch {
@@ -40,9 +42,11 @@ export async function workspaceInstallationToken(
     // App uninstalled) fails the same way here, with the error callers expect.
     return appInstallationToken(env, installationId);
   }
+
   // Rebuilt here, since a rate limit decides how callers retry.
   if ("rateLimited" in answer)
     throw new GitHubRateLimitError(answer.message, undefined, answer.retryAfter);
   keepInstallationToken(installationId, answer);
+
   return answer.token;
 }

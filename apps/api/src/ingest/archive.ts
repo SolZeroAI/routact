@@ -10,11 +10,13 @@ const runs = schema.workflowRun;
 
 // Rows per send and per read: well under a stream's 5 MB request limit.
 const PAGE = 1_000;
+
 // Pages of runs per hourly run; past that the next run carries on.
 const RUN_PAGES = 10;
 
 /** One job, as archive/ci_jobs.schema.json declares it. */
 export type ArchivedJob = ReturnType<typeof archivedJob>;
+
 /** One run attempt, as archive/ci_runs.schema.json declares it. */
 export type ArchivedRun = ReturnType<typeof archivedRun>;
 
@@ -82,9 +84,11 @@ export function archivedRun(row: typeof runs.$inferSelect) {
 async function send<T extends Record<string, unknown>>(stream: Pipeline<T>, rows: T[]) {
   try {
     await stream.send(rows);
+
     return true;
   } catch (error) {
     log.warn("archive.send_failed", "archive rows not sent", { rows: rows.length, error });
+
     return false;
   }
 }
@@ -101,6 +105,7 @@ export async function archiveJobDay(
 ) {
   // job_timing_completed_idx, read in (completed_at, id) order so each page starts after the last.
   let after: [number, number] = [start, 0];
+
   for (;;) {
     const rows = await db
       .select()
@@ -113,7 +118,9 @@ export async function archiveJobDay(
       )
       .orderBy(asc(jobs.completedAt), asc(jobs.id))
       .limit(PAGE);
+
     if (rows.length === 0) return true;
+
     if (!(await send(stream, rows.map(archivedJob)))) return false;
     const last = rows.at(-1)!;
     after = [last.completedAt!.getTime(), last.id];
@@ -126,6 +133,7 @@ export async function archiveJobDay(
  */
 export async function archiveOldRuns(db: Db, stream: Pipeline<ArchivedRun>, cutoff: Date) {
   let deleted = 0;
+
   for (let i = 0; i < RUN_PAGES; i += 1) {
     // workflow_run_updated_idx.
     const rows = await db
@@ -134,13 +142,18 @@ export async function archiveOldRuns(db: Db, stream: Pipeline<ArchivedRun>, cuto
       .where(lt(runs.githubUpdatedAt, cutoff))
       .orderBy(asc(runs.githubUpdatedAt))
       .limit(PAGE);
+
     if (rows.length === 0 || !(await send(stream, rows.map(archivedRun)))) break;
+
     // One bound parameter, under D1's limit, however many rows.
     const result = await db.run(
       sql`delete from ${runs} where rowid in (select value from json_each(${JSON.stringify(rows.map((row) => row.rowid))}))`,
     );
+
     deleted += result.meta.changes ?? 0;
+
     if (rows.length < PAGE) break;
   }
+
   return deleted;
 }

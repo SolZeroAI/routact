@@ -7,6 +7,7 @@ import {
 import { parseRepoConfig, type ConfigResult } from "./repo-config.ts";
 
 type Config = Extract<ConfigResult, { kind: "config" }>;
+
 const config = (text: string) => parseRepoConfig("relayrunner.yml", text) as Config;
 const on = config("checks:\n  pr-title: true\n");
 
@@ -85,6 +86,7 @@ describe("prDescriptionCheckRun", () => {
 
 describe("pullRequestCheckRuns", () => {
   const both = config("checks:\n  pr-title: true\n  pr-description: true\n");
+
   const pr = {
     number: 3,
     title: "feat: x",
@@ -96,6 +98,7 @@ describe("pullRequestCheckRuns", () => {
     closedAt: null,
     updatedAt: null,
   };
+
   const names = (checks: { name: string }[]) => checks.map((check) => check.name);
 
   test("posts nothing without a config", () => {
@@ -199,6 +202,7 @@ describe("parseRepoConfig", () => {
       "p",
       "checks:\n  pr-title: true\n  lint: [oxlint, oxfmt, oxlint]\n",
     );
+
     expect(both).toMatchObject({
       prTitle: { types: [] },
       lint: { tools: ["oxlint", "oxfmt"], paths: [] },

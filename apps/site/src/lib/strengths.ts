@@ -57,42 +57,51 @@ const cost = (stat: string, score: number): Strength => ({
   line: "the builds per $1 of GitHub‑hosted",
   score,
 });
+
 const mac = (stat: string, score: number): Strength => ({
   stat: `${stat}×`,
   line: "faster Mac builds than GitHub‑hosted",
   score,
 });
+
 const windows = (usd: number): Strength => ({
   stat: `$${usd.toFixed(3)}`,
   line: "a Windows minute, vs GitHub’s $0.010",
   score: -usd,
 });
+
 const docker = (stat: string, score: number): Strength => ({
   stat: `${stat}×`,
   line: "faster Docker builds from a cold cache",
   score,
 });
+
 const compile = (stat: string, score: number): Strength => ({
   stat: `${stat}×`,
   line: "faster Redis compile than GitHub‑hosted",
   score,
 });
+
 const disk = (stat: string, score: number): Strength => ({
   stat: `${stat}×`,
   line: "GitHub‑hosted’s disk sync rate",
   score,
 });
+
 const install = (stat: string, score: number): Strength => ({
   stat: `${stat}×`,
   line: "faster apt-get installs than GitHub‑hosted",
   score,
 });
+
 const FREE_MINUTES: Strength = { stat: "3,000", line: "free minutes a month" };
 const NO_LIMIT: Strength = { stat: "No limit", line: "on jobs at once" };
+
 const CACHE: Strength = {
   stat: "Drop-in",
   line: "faster actions/cache, no workflow changes",
 };
+
 const ANY_REPO: Strength = {
   stat: "Any repo",
   line: "works on personal accounts",
@@ -283,6 +292,7 @@ export const STRENGTH_CARDS = LIST.map((provider) => {
   const { id } = provider;
   const entry = entryPlan(id);
   const cell = RUNNER_TABLE_ROWS.find((row) => row.id === id)?.cells[cellKey("linux", 2)];
+
   return {
     id,
     color: provider.color,
@@ -308,6 +318,7 @@ const TAGS: Partial<Record<NeedId, string>> = {
   install: "Big installs",
   arm: "Arm builds",
 };
+
 const PROOFS: Partial<Record<NeedId, string>> = {
   cost: "the builds per dollar",
   mac: "faster than GitHub‑hosted",
@@ -321,11 +332,14 @@ const PROOFS: Partial<Record<NeedId, string>> = {
 function tagged(provider: Provider, pick: NeedId | "hero") {
   if (pick === "hero") {
     const hero = provider.hero!;
+
     return { tag: hero.tag ?? hero.label, proof: hero.proof };
   }
+
   const strength = provider.strengths[pick]!;
   const suffix = PROOFS[pick];
   const line = strength.line[0].toUpperCase() + strength.line.slice(1);
+
   return {
     tag: TAGS[pick] ?? LABELS[pick],
     proof: strength.proof ?? (suffix ? `${strength.stat} ${suffix}` : line),
@@ -339,6 +353,7 @@ function everything(): CardFace[] {
   return STRENGTH_CARDS.map(({ id }) => {
     const provider = byId(id)!;
     const { tag, proof } = tagged(provider, provider.hero ? "hero" : provider.main);
+
     return { id, title: tag, proof, star: false };
   });
 }
@@ -346,13 +361,17 @@ function everything(): CardFace[] {
 /** The providers with a strength in one situation: ranked best first with the best starred, or by name. */
 function ranking(need: NeedId) {
   const ranked = RANKED.has(need);
+
   const rows = STRENGTH_CARDS.flatMap(({ id }) => {
     const strength = byId(id)!.strengths[need];
+
     return strength ? [{ id, strength }] : [];
   });
+
   if (ranked) rows.sort((a, b) => b.strength.score! - a.strength.score!);
   // A tie in the number shown stars every card that shows it.
   const top = ranked ? rows[0]?.strength.stat : undefined;
+
   return rows.map((row) => ({ ...row, star: row.strength.stat === top }));
 }
 
@@ -388,20 +407,25 @@ export const brandFill = (color?: string) => ({
  */
 export function strengthChips(id: IntegrationId): { stat: string; label: string }[] {
   const provider = byId(id);
+
   if (!provider) return [];
   const needs = Object.keys(provider.strengths) as NeedId[];
   needs.sort((a, b) => Number(b === provider.main) - Number(a === provider.main));
+
   const chips = needs.map((need) => {
     const strength = provider.strengths[need]!;
+
     return {
       stat: strength.stat,
       // "3,000 free minutes a month" reads better than "3,000 Free to start".
       label: need === "free" ? strength.line : LABELS[need],
     };
   });
+
   // A headline that isn't one of the situations (Ubicloud's file writes) leads; one that is stays
   // with that situation's own measure, so the chip matches the benchmarks below it.
   const hero = provider.hero;
+
   return hero && !Object.values(LABELS).includes(hero.label)
     ? [{ stat: hero.stat, label: hero.label }, ...chips]
     : chips;
@@ -413,14 +437,18 @@ export function strengthChips(id: IntegrationId): { stat: string; label: string 
  */
 export function alsoGoodAt(id: IntegrationId) {
   const provider = byId(id);
+
   if (!provider) return null;
   const needs = Object.keys(provider.strengths) as NeedId[];
   const need = RANKED.has(provider.main) ? provider.main : needs.find((each) => RANKED.has(each));
+
   if (!need) return null;
   const own = provider.strengths[need]!;
+
   const others = ranking(need)
     .filter((row) => row.id !== id)
     .slice(0, 3);
+
   return {
     label: LABELS[need],
     own,
@@ -455,5 +483,6 @@ const HOME_PICKS: [IntegrationId, NeedId | "hero"][] = [
 
 export const HOME_HIGHLIGHTS = HOME_PICKS.map(([id, pick]) => {
   const { name, href, logo, color } = STRENGTH_CARDS.find((card) => card.id === id)!;
+
   return { id, ...tagged(byId(id)!, pick), name, href, logo, color };
 });

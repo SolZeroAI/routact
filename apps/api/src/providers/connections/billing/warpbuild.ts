@@ -42,13 +42,16 @@ function report(ctx: AdapterContext, window: UsageWindow, page: number, perPage:
     page: String(page),
     per_page: String(perPage),
   });
+
   return requestJson<CiBilling>(ctx, `${BASE}/reports/billing/ci?${query}`);
 }
 
 // TODO(real key): billed_time is assumed to be seconds; the reference doesn't give its unit.
 export function warpJob(job: WarpJob): JobUsage | null {
   const jobId = text(job.vcs_job_id);
+
   if (!jobId) return null;
+
   return {
     jobId,
     runId: text(job.run_id),
@@ -66,8 +69,10 @@ export function warpJob(job: WarpJob): JobUsage | null {
 export function warpDays(chart: CiBilling["chart"]): DailyUsage[] {
   return (chart?.daily ?? []).flatMap((day) => {
     const at = date(day.date ? `${day.date.slice(0, 10)}T00:00:00Z` : undefined);
+
     if (!at) return [];
     const jobs = (day.segments ?? []).reduce((sum, s) => sum + (num(s.job_count) ?? 0), 0);
+
     return [{ day: at, unit: "jobs", quantity: jobs, costUsd: num(day.total_cost) }];
   });
 }
@@ -76,6 +81,7 @@ export const warpbuild: BillingAdapter = {
   async verify(ctx) {
     const now = new Date();
     await report(ctx, { start: new Date(now.getTime() - 86_400_000), end: now }, 1, 1);
+
     // The report names the organization only by id.
     return { accountName: null };
   },
@@ -83,15 +89,21 @@ export const warpbuild: BillingAdapter = {
   async usage(ctx, window: UsageWindow) {
     const jobs: JobUsage[] = [];
     let days: DailyUsage[] = [];
+
     for (let page = 1; page <= MAX_PAGES; page++) {
       const response = await report(ctx, window, page, 200);
+
       if (page === 1) days = warpDays(response.chart);
+
       for (const job of response.jobs?.items ?? []) {
         const usage = warpJob(job);
+
         if (usage) jobs.push(usage);
       }
+
       if (page >= (response.jobs?.total_pages ?? 0)) return { jobs, days };
     }
+
     throw new ProviderApiError(`more than ${MAX_PAGES} pages of WarpBuild jobs`);
   },
 };

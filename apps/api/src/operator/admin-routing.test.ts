@@ -13,6 +13,7 @@ beforeAll(async () => {
 
 const HOUR = 60 * 60 * 1000;
 const MIN = 60 * 1000;
+
 // 14:30 UTC, so the 24-hour window runs from 15:00 yesterday to 15:00 today.
 const now = new Date("2026-11-13T14:30:00Z");
 const at = (msAgo: number) => new Date(now.getTime() - msAgo);
@@ -60,6 +61,7 @@ describe("unroutableReasons", () => {
 
 describe("peakWaiting", () => {
   const from = 0;
+
   const job = (createdAt: number, endAt: number | null) => ({
     workspaceId: "w",
     createdAt,
@@ -75,6 +77,7 @@ describe("peakWaiting", () => {
       3,
       250,
     );
+
     // Three overlap at 25–30. In the second bucket one carries over until 120 and another waits
     // later, never together. None wait in the third.
     expect(peaks).toEqual([3, 1, 0]);
@@ -98,8 +101,10 @@ describe("routingHealth", () => {
     const { workspace: ours } = await testing.createWorkspace(env, op.cookie, "Ours", "ours");
 
     let run = 0;
+
     const decision = (workspaceId: string, createdAt: Date, waited: boolean) => {
       run += 1;
+
       return {
         workspaceId,
         repositoryId: 5_000,
@@ -115,6 +120,7 @@ describe("routingHealth", () => {
         createdAt,
       };
     };
+
     await db.insert(schema.routeDecision).values([
       decision(workspace.id, at(2 * HOUR), false),
       decision(workspace.id, at(2 * HOUR), true),
@@ -145,6 +151,7 @@ describe("routingHealth", () => {
         },
         occurredAt,
       });
+
     const offline = {
       step: null,
       skipped: [
@@ -155,6 +162,7 @@ describe("routingHealth", () => {
       machine: ["self-hosted"],
       github: [],
     };
+
     await failed(workspace.id, at(HOUR), offline);
     await failed(workspace.id, at(HOUR), offline);
     await failed(
@@ -166,6 +174,7 @@ describe("routingHealth", () => {
     await failed(ours.id, at(HOUR), offline);
 
     let jobId = 70_000;
+
     const machineJob = (createdAt: Date, startedAt: Date | null, labels = ["rr-0123456789ab"]) => ({
       id: (jobId += 1),
       installationId: workspace.installationId,
@@ -181,6 +190,7 @@ describe("routingHealth", () => {
       githubCreatedAt: createdAt,
       startedAt,
     });
+
     await db.insert(schema.workflowJob).values([
       machineJob(at(2 * HOUR), at(2 * HOUR - MIN)),
       machineJob(at(2 * HOUR), at(2 * HOUR - 10 * MIN)),

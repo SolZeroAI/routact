@@ -16,18 +16,22 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   // here, not through authDisabled, so the build drops the sample module.
   if (import.meta.env.DEV && import.meta.env.VITE_AUTH_DISABLED === "true") {
     const { sampleAnswer } = await import("@/lib/sample/answers");
+
     return sampleAnswer(path, init) as T;
   }
+
   const res = await fetch(`/api${path}`, {
     credentials: "include",
     ...init,
     headers: { "content-type": "application/json", ...init?.headers },
   });
+
   if (!res.ok) {
     const error = parseError(await res.json().catch(() => null), res.status);
     errorListener?.(error, path);
     throw error;
   }
+
   return (await res.json()) as T;
 }
 

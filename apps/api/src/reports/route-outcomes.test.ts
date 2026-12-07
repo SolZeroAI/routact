@@ -18,6 +18,7 @@ type Decision = typeof schema.routeDecision.$inferInsert;
 
 function decision(workspaceId: string, createdAt: number, row: Partial<Decision> = {}): Decision {
   runIds += 1;
+
   return {
     workspaceId,
     repositoryId: 1,
@@ -94,6 +95,7 @@ describe("route outcomes", () => {
       `/workspaces/${id}/route-outcomes?from=${origin}&to=${origin + 2.5 * DAY}&origin=${origin}`,
       cookie,
     );
+
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({ runs: 6, bucketMs: DAY });
   });

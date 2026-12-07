@@ -253,20 +253,35 @@ export const GatewayMessage = z.discriminatedUnion("type", [
 ]);
 
 export type DeviceKind = z.infer<typeof DeviceKind>;
+
 export type Device = z.infer<typeof Device>;
+
 export type HelloMessage = z.infer<typeof HelloMessage>;
+
 export type StatusMessage = z.infer<typeof StatusMessage>;
+
 export type JobUsage = z.infer<typeof JobUsage>;
+
 export type JobMessage = z.infer<typeof JobMessage>;
+
 export type TokenSavedMessage = z.infer<typeof TokenSavedMessage>;
+
 export type MachineMessage = z.infer<typeof MachineMessage>;
+
 export type RunJob = z.infer<typeof RunJob>;
+
 export type RunMessage = z.infer<typeof RunMessage>;
+
 export type ErrorMessage = z.infer<typeof ErrorMessage>;
+
 export type PausedMessage = z.infer<typeof PausedMessage>;
+
 export type TokenMessage = z.infer<typeof TokenMessage>;
+
 export type WaitingMessage = z.infer<typeof WaitingMessage>;
+
 export type QueueEntry = z.infer<typeof QueueEntry>;
+
 export type GatewayMessage = z.infer<typeof GatewayMessage>;
 
 export type ParseResult<T> =
@@ -292,6 +307,7 @@ export function encodeMessage(message: MachineMessage | GatewayMessage): string 
 
 function parse<T>(schema: z.ZodType<T>, frame: string): ParseResult<T> {
   let data: unknown;
+
   try {
     data = JSON.parse(frame);
   } catch (error) {
@@ -301,6 +317,7 @@ function parse<T>(schema: z.ZodType<T>, frame: string): ParseResult<T> {
   // Check the version before the shape, so a peer on another version gets a version error
   // rather than a confusing complaint about a field that changed.
   const v = typeof data === "object" && data !== null ? (data as { v?: unknown }).v : undefined;
+
   if (v !== PROTOCOL_VERSION) {
     return {
       ok: false,
@@ -310,8 +327,10 @@ function parse<T>(schema: z.ZodType<T>, frame: string): ParseResult<T> {
   }
 
   const result = schema.safeParse(data);
+
   if (!result.success) {
     return { ok: false, reason: "invalid_message", error: z.prettifyError(result.error) };
   }
+
   return { ok: true, message: result.data };
 }

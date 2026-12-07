@@ -14,24 +14,32 @@ export const attachSession = createMiddleware<AppEnv>(async (c, next) => {
   const auth = createAuth(c.env, waitUntil(c), url.hostname);
   c.set("auth", auth);
   const token = agentBearer(c.req.raw.headers);
+
   if (token) {
     const result = await agentSession(c.env, auth, token);
+
     if (!result) throw new AppError("INVALID_TOKEN");
     annotate({ "user.id": result.user.id, "relayrunner.agent_grant_id": result.agent.grantId });
+
     if (!agentMayCall(c.req.method, url.pathname)) {
       throw new AppError("AGENT_NOT_ALLOWED");
     }
+
     const limit = await c.env.AGENT_LIMITER?.limit({
       key: `${result.user.id}:${result.agent.grantId}`,
     });
+
     if (limit && !limit.success) {
       throw new AppError("RATE_LIMITED", { retryAfter: 60 });
     }
+
     c.set("user", result.user);
     c.set("session", null);
     c.set("agent", result.agent);
+
     return next();
   }
+
   const result = await auth.api.getSession({ headers: c.req.raw.headers });
   c.set("user", result?.user ?? null);
   c.set("session", result?.session ?? null);
@@ -43,6 +51,7 @@ export const attachSession = createMiddleware<AppEnv>(async (c, next) => {
 export function waitUntil(c: Pick<Context, "executionCtx">) {
   try {
     const ctx = c.executionCtx;
+
     return (promise: Promise<unknown>) => ctx.waitUntil(promise);
   } catch {
     return undefined;
@@ -52,6 +61,7 @@ export function waitUntil(c: Pick<Context, "executionCtx">) {
 // Runs `promise` after the response where there's a waitUntil, else waits for it (tests).
 export async function inBackground(c: Pick<Context, "executionCtx">, promise: Promise<unknown>) {
   const defer = waitUntil(c);
+
   if (defer) defer(promise);
   else await promise;
 }

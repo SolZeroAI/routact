@@ -41,6 +41,7 @@ interface Route {
   events: ReadonlySet<WebhookMessage["event"]>;
   app?: WebhookApp;
 }
+
 const ROUTES: Record<string, Route> = {
   "/api/webhooks/github": {
     secret: "GITHUB_WEBHOOK_SECRET",
@@ -71,7 +72,9 @@ const ROUTES: Record<string, Route> = {
 
 export async function handleRequest(request: Request, env: Env): Promise<Response> {
   const route = ROUTES[new URL(request.url).pathname];
+
   if (!route) return fail("NOT_FOUND");
+
   if (request.method !== "POST") return fail("METHOD_NOT_ALLOWED", { allow: "POST" });
 
   const { app } = route;
@@ -85,23 +88,29 @@ export async function handleRequest(request: Request, env: Env): Promise<Respons
   });
 
   const secret = await readSecret(env[route.secret]);
+
   if (!secret) {
     log("error", "github webhook secret not configured", { app, event, deliveryId });
+
     return fail("WEBHOOK_SECRET_NOT_CONFIGURED");
   }
 
   const body = await request.text();
+
   if (!(await verifyGitHubSignature(secret, body, request.headers.get("x-hub-signature-256")))) {
     log("warn", "github webhook signature rejected", { app, event, deliveryId });
+
     return fail("WEBHOOK_SIGNATURE_INVALID");
   }
 
   if (event === "ping") {
     log("log", "github webhook received", { app, event, deliveryId });
+
     return Response.json({ ok: true });
   }
 
   let payload: unknown = null;
+
   try {
     payload = JSON.parse(body);
   } catch {
@@ -110,6 +119,7 @@ export async function handleRequest(request: Request, env: Env): Promise<Respons
 
   const parsed = toWebhookMessage(event, deliveryId, payload);
   const message = parsed && route.events.has(parsed.event) ? { ...parsed, app } : null;
+
   const summary = {
     app,
     event,
@@ -118,8 +128,10 @@ export async function handleRequest(request: Request, env: Env): Promise<Respons
     installationId: (payload as any)?.installation?.id,
     repository: (payload as any)?.repository?.full_name,
   };
+
   if (!message) {
     log("log", "github webhook ignored", summary);
+
     return new Response(null, { status: 202 });
   }
 
@@ -130,9 +142,12 @@ export async function handleRequest(request: Request, env: Env): Promise<Respons
       ...summary,
       error: error instanceof Error ? error.message : String(error),
     });
+
     return fail("WEBHOOK_ENQUEUE_FAILED");
   }
+
   log("log", "github webhook queued", summary);
+
   return new Response(null, { status: 202 });
 }
 
@@ -148,6 +163,7 @@ async function readSecret(binding: SecretsStoreSecret | undefined) {
 
 function fail(code: ErrorCode, headers?: HeadersInit) {
   const error = new AppError(code);
+
   return Response.json(error.toJSON(), { status: error.status, headers });
 }
 

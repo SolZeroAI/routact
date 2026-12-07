@@ -11,9 +11,11 @@ import { forgetRateLimits, handleJobLogBatch, type JobLogMessage } from "./logs.
 import { runIds, stepSpanId } from "./spans.ts";
 
 const KEY = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))));
+
 const pem = generateKeyPairSync("rsa", { modulusLength: 2048 })
   .privateKey.export({ type: "pkcs8", format: "pem" })
   .toString();
+
 const queued: { body: JobLogMessage; delaySeconds?: number }[] = [];
 let env: Env;
 
@@ -49,6 +51,7 @@ afterEach(() => {
 
 async function owner() {
   const { cookie } = await testing.signIn(env);
+
   return testing.createWorkspace(env, cookie, "Acme", `acme-${crypto.randomUUID().slice(0, 8)}`);
 }
 
@@ -132,18 +135,22 @@ function stubFetch({
   vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     const { pathname } = new URL(url);
+
     if (/\/app\/installations\/\d+\/access_tokens$/.test(pathname))
       return Response.json({ token: "t" }, { status: 201 });
+
     if (pathname === "/rate_limit")
       return Response.json({
         resources: {
           core: { limit: 5000, used: 5000 - remaining, remaining, reset: Date.now() / 1000 + 600 },
         },
       });
+
     if (pathname.endsWith("/logs") && url.startsWith("https://api.github.com/"))
       return log === null ? new Response("gone", { status: 404 }) : new Response(log);
     const headers = new Headers(init?.headers);
     const raw = init?.body as Uint8Array | string;
+
     const text =
       headers.get("content-encoding") === "gzip"
         ? await new Response(
@@ -152,15 +159,19 @@ function stubFetch({
               .pipeThrough(new DecompressionStream("gzip")),
           ).text()
         : String(raw);
+
     sent.push({ url, headers, body: JSON.parse(text) });
     const status = statuses ? (statuses.shift() ?? 200) : (endpoint as number);
+
     return new Response(status === 200 ? "{}" : "nope", { status });
   });
+
   return sent;
 }
 
 function batchOf(messages: JobLogMessage[]) {
   const acked: number[] = [];
+
   const batch = {
     queue: "relayrunner-job-logs",
     messages: messages.map((body, i) => ({
@@ -170,6 +181,7 @@ function batchOf(messages: JobLogMessage[]) {
       retry: () => {},
     })),
   } as unknown as MessageBatch<JobLogMessage>;
+
   return { batch, acked };
 }
 
@@ -177,6 +189,7 @@ async function queuedLog(conclusion = "failure") {
   const { cookie, workspace } = await owner();
   await save(cookie, settings);
   await exportJob(env, createDb(env.DB), jobMessage(workspace.installationId, conclusion));
+
   return { cookie, workspace };
 }
 
@@ -227,9 +240,11 @@ describe("sending", () => {
     expect(sent[0]!.headers.get("x-honeycomb-team")).toBe("hc-key-abcd1234");
 
     const [resourceLogs] = sent[0]!.body.resourceLogs;
+
     const resource = Object.fromEntries(
       resourceLogs.resource.attributes.map((a: any) => [a.key, Object.values(a.value)[0]]),
     );
+
     expect(resource).toMatchObject({
       "service.name": "github-actions",
       "vcs.repository.name": "acme/app",
@@ -255,11 +270,13 @@ describe("sending", () => {
     const { cookie } = await queuedLog();
     stubFetch({ log: null });
     let message = queued.shift()!.body;
+
     for (const tries of [1, 2]) {
       await handleJobLogBatch(batchOf([message]).batch, env);
       expect(queued[0]).toMatchObject({ body: { tries }, delaySeconds: 60 });
       message = queued.shift()!.body;
     }
+
     await handleJobLogBatch(batchOf([message]).batch, env);
     expect(queued).toHaveLength(0);
     const view = await (await testing.call(env, "/telemetry", cookie)).json();
@@ -276,10 +293,12 @@ describe("sending", () => {
 
   test("resumes from the request that failed", async () => {
     await queuedLog();
+
     const big = Array.from(
       { length: 3_000 },
       (_, i) => `2026-11-14T10:00:12.0000000Z line ${i}`,
     ).join("\n");
+
     const sent = stubFetch({ log: big, endpoint: [200, 503] });
     await handleJobLogBatch(batchOf([queued.shift()!.body]).batch, env);
     expect(sent).toHaveLength(2);
@@ -330,9 +349,11 @@ describe("log lines", () => {
   test("keeps a long log's start and end, and says what it left out", async () => {
     const line = "x".repeat(1023);
     const count = (HEAD_BYTES + TAIL_BYTES) / 1024 + 100;
+
     async function* source() {
       for (let i = 0; i < count; i++) yield `2026-11-14T10:00:12.0000000Z ${i} ${line}`;
     }
+
     const toRecord = await logRecords({
       id: 1,
       runId: 2,
@@ -342,7 +363,9 @@ describe("log lines", () => {
       conclusion: "failure",
       steps: [],
     });
+
     const bodies: string[] = [];
+
     for await (const chunk of chunks(source(), toRecord, "https://github.com/job"))
       bodies.push(...chunk.map((record) => record.body));
     const cut = bodies.findIndex((body) => body.includes("left out here"));
@@ -374,16 +397,21 @@ function stubBucket(status = 200) {
   vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
     const request = new Request(input, init);
     const { pathname, hostname } = new URL(request.url);
+
     if (/\/app\/installations\/\d+\/access_tokens$/.test(pathname))
       return Response.json({ token: "t" }, { status: 201 });
+
     if (pathname === "/rate_limit")
       return Response.json({
         resources: { core: { limit: 5000, used: 0, remaining: 5000, reset: 0 } },
       });
+
     if (hostname === "api.github.com") return new Response(LOG);
+
     const text = await new Response(
       request.body!.pipeThrough(new DecompressionStream("gzip")),
     ).text();
+
     puts.push({
       url: request.url,
       method: request.method,
@@ -393,8 +421,10 @@ function stubBucket(status = 200) {
         .split("\n")
         .map((line) => JSON.parse(line)),
     });
+
     return new Response(status === 200 ? "" : "<Error/>", { status });
   });
+
   return puts;
 }
 
@@ -402,6 +432,7 @@ function stubBucket(status = 200) {
 async function destinations(cookie: string) {
   const response = await testing.call(env, "/activity?filter=settings", cookie);
   const { items } = (await response.json()) as { items: { type: string; data: any }[] };
+
   return items
     .filter((item) => item.type === "settings.log_destination")
     .map(({ data }) => [data.target, data.change, data.name]);
@@ -432,6 +463,7 @@ describe("bucket", () => {
 
   test("turns away an endpoint with the bucket in it, and odd folders", async () => {
     const { cookie } = await owner();
+
     for (const body of [
       { ...bucketSettings, endpoint: `${bucketSettings.endpoint}/ci-logs` },
       { ...bucketSettings, endpoint: "https://ci-logs.s3.us-east-1.amazonaws.com" },

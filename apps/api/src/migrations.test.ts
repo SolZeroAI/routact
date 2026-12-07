@@ -4,6 +4,7 @@ import { describe, expect, test } from "vitest";
 // Migrations are named YYYYMMDDHHMMSS_name.sql (drizzle-kit's `timestamp` prefix), never 0001_name.sql.
 const dir = new URL("../migrations/", import.meta.url);
 const files = readdirSync(dir).filter((name) => name.endsWith(".sql"));
+
 const journal = JSON.parse(readFileSync(new URL("meta/_journal.json", dir), "utf8")) as {
   entries: { tag: string }[];
 };

@@ -15,6 +15,7 @@ export function sampleUnroutable(now = Date.now()): UnroutableReport {
     workflow,
     job,
   });
+
   const reasons: UnroutableReport["reasons"] = [
     {
       kind: "routing",
@@ -52,6 +53,7 @@ export function sampleUnroutable(now = Date.now()): UnroutableReport {
       latest: latest(80, "acme/docs", "Deploy", "publish"),
     },
   ];
+
   return {
     from: startOfDay(now, 1 - UNROUTABLE_DAYS),
     to: now,

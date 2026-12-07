@@ -49,9 +49,12 @@ export function useServiceStatus(): ServiceStatus {
     refetchInterval: REFRESH_MS,
     staleTime: REFRESH_MS / 2,
   });
+
   const upstream = data?.upstream?.[0];
+
   // A state this build doesn't know reads as operational too, rather than a blank label.
   if (!data?.state || !(data.state in LABELS)) return { state: "operational", upstream };
+
   return { state: data.state, incident: data.incident ?? undefined, upstream };
 }
 
@@ -76,6 +79,7 @@ export function StatusLink({ className }: { className?: string }) {
   const dot = showUpstream ? "degraded" : state;
   const title = showUpstream ? upstreamLabel(upstream) : LABELS[state];
   const label = showUpstream ? upstream.name : state === "operational" ? "Status" : LABELS[state];
+
   return (
     <a
       href={STATUS_URL}
@@ -96,8 +100,10 @@ export function StatusLink({ className }: { className?: string }) {
  */
 export function StatusBanner() {
   const { state, incident, upstream } = useServiceStatus();
+
   if (state === "operational") {
     if (!upstream) return null;
+
     return (
       <a
         href={STATUS_URL}
@@ -118,6 +124,7 @@ export function StatusBanner() {
       </a>
     );
   }
+
   return (
     <a
       href={STATUS_URL}

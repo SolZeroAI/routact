@@ -15,6 +15,7 @@ const JOB_WINDOWS = [
 ] as const;
 
 export const JOBS_PAGE_SIZE = 100;
+
 // A runaway pager stops here.
 export const MAX_JOB_PAGES = 50;
 
@@ -28,6 +29,7 @@ export const validOrganization = (value: unknown): value is string =>
 export function rfc3339(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const at = new Date(value);
+
   return Number.isNaN(at.getTime()) ? null : at.toISOString().replace(/\.\d{3}Z$/, "Z");
 }
 
@@ -59,6 +61,7 @@ export const usageArgs = (start: string, end: string) => [
 /** The smallest lookback that reaches `start`, or the longest one there is. */
 export function jobsSince(start: Date, now: Date): string {
   const reach = now.getTime() - start.getTime();
+
   return (JOB_WINDOWS.find((window) => window.ms >= reach) ?? JOB_WINDOWS.at(-1)!).since;
 }
 
@@ -81,11 +84,15 @@ export const jobsArgs = (since: string, cursor: string | null) => [
 export function nextCursor(page: unknown, start: Date): string | null {
   if (!page || typeof page !== "object") return null;
   const { jobs, next_cursor: cursor } = page as { jobs?: unknown; next_cursor?: unknown };
+
   if (typeof cursor !== "string" || !cursor) return null;
+
   const times = (Array.isArray(jobs) ? jobs : [])
     .map((job) => new Date((job as { created_at?: string })?.created_at ?? "").getTime())
     .filter((time) => !Number.isNaN(time));
+
   if (times.length > 0 && Math.min(...times) < start.getTime()) return null;
+
   return cursor;
 }
 
@@ -99,7 +106,9 @@ export const isAuthFailure = (output: string) => AUTH_FAILURE.test(output);
 /** Output with the token taken out, trimmed to what's worth sending back. */
 export function scrub(output: string, token: string): string {
   let clean = output;
+
   for (const secret of [token, token.split("|").at(-1) ?? ""])
     if (secret.length >= 8) clean = clean.split(secret).join("[token]");
+
   return clean.trim().slice(-500);
 }

@@ -25,7 +25,9 @@ export interface RunAttempt {
 export function routeCheckTarget(contextData: unknown): RunAttempt | null {
   const commit = jobCommit(contextData);
   const context = jobContext(contextData);
+
   if (!commit || !context) return null;
+
   return { ...commit, runId: context.runId, runAttempt: context.runAttempt };
 }
 
@@ -40,6 +42,7 @@ export function noRouteCheckRun(run: RunAttempt, reason: string, fix?: FixLink) 
   const lead = noRunnerLead(reason);
   const title = lead.length > TITLE_LENGTH ? `${lead.slice(0, TITLE_LENGTH - 1)}…` : lead;
   const runUrl = `https://github.com/${run.repo}/actions/runs/${run.runId}`;
+
   const summary = [
     `The relay in [this run](${runUrl}) couldn't pick a runner, so the jobs that need it didn't start.`,
     `> ${reason}`,
@@ -47,6 +50,7 @@ export function noRouteCheckRun(run: RunAttempt, reason: string, fix?: FixLink) 
       ? `[Open ${fix.name}](${fix.url}) to fix it, then re-run the failed jobs.`
       : "Re-run the failed jobs once it's fixed.",
   ].join("\n\n");
+
   return {
     name: ROUTE_CHECK_NAME,
     headSha: run.headSha,
@@ -64,6 +68,7 @@ export async function hadUnroutableAttempt(
 ) {
   if (runAttempt <= 1) return false;
   const d = schema.routeDecision;
+
   const [row] = await db
     .select({ id: d.id })
     .from(d)
@@ -76,6 +81,7 @@ export async function hadUnroutableAttempt(
       ),
     )
     .limit(1);
+
   return Boolean(row);
 }
 
@@ -85,10 +91,13 @@ export async function hadUnroutableAttempt(
  */
 export async function clearNoRouteChecks(token: string, run: RunAttempt) {
   const checks = await checkRunsNamed(token, run.repo, run.headSha, ROUTE_CHECK_NAME);
+
   const earlier = checks.filter((check) => {
     const [runId, attempt] = (check.external_id ?? "").split(":").map(Number);
+
     return check.conclusion === "failure" && runId === run.runId && attempt < run.runAttempt;
   });
+
   await Promise.all(
     earlier.map((check) =>
       completeCheckRun(token, run.repo, check.id, {

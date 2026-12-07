@@ -25,6 +25,7 @@ describe("refreshGitHubToken", () => {
         token_type: "bearer",
       }),
     );
+
     const tokens = await refreshGitHubToken(options, fetcher as typeof fetch)("ghr_old");
     expect(tokens).toMatchObject({ accessToken: "ghu_new", refreshToken: "ghr_new" });
     expect(tokens.accessTokenExpiresAt!.getTime()).toBeGreaterThan(Date.now());
@@ -39,6 +40,7 @@ describe("refreshGitHubToken", () => {
     const db = createDb(env.DB);
     const mine = eq(schema.account.userId, user.id);
     await db.update(schema.account).set({ refreshToken: "ghr_mine" }).where(mine);
+
     const fetcher = async () =>
       Response.json({
         access_token: "ghu_renewed",
@@ -47,8 +49,10 @@ describe("refreshGitHubToken", () => {
         refresh_token_expires_in: 15897600,
         token_type: "bearer",
       });
+
     // D1 turns the first write away.
     const update = db.update.bind(db);
+
     const spy = vi.spyOn(db, "update").mockImplementationOnce(
       () =>
         ({
@@ -60,6 +64,7 @@ describe("refreshGitHubToken", () => {
 
     await refreshGitHubToken({ ...options, db }, fetcher as typeof fetch)("ghr_mine");
     expect(spy).toHaveBeenCalledTimes(2);
+
     const [account] = await db
       .select({
         accessToken: schema.account.accessToken,
@@ -67,16 +72,19 @@ describe("refreshGitHubToken", () => {
       })
       .from(schema.account)
       .where(mine);
+
     expect(account).toEqual({ accessToken: "ghu_renewed", refreshToken: "ghr_renewed" });
   });
 
   test("throws GitHub's reason when it refuses the refresh with a 200", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
+
     const fetcher = async () =>
       Response.json({
         error: "bad_refresh_token",
         error_description: "The refresh token passed is incorrect or expired.",
       });
+
     const refresh = refreshGitHubToken(options, fetcher as typeof fetch)("ghr_old");
     await expect(refresh).rejects.toBeInstanceOf(GitHubRefreshError);
     await expect(refresh).rejects.toMatchObject({ reason: "bad_refresh_token" });
@@ -151,6 +159,7 @@ describe("a revoked authorization", () => {
       })
       .from(schema.account)
       .where(eq(schema.account.providerId, "github"));
+
     expect(accounts).toEqual(
       expect.arrayContaining([
         { userId: "revoker", accessToken: null, refreshToken: null },

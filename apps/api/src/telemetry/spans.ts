@@ -11,6 +11,7 @@ import type { JobUsage } from "@relayrunner/machine-protocol";
 import { jobUrl } from "../reports/run-job.ts";
 
 export type AttributeValue = string | number | boolean | string[];
+
 export type Attributes = Record<string, AttributeValue | null | undefined>;
 
 export interface Span {
@@ -43,6 +44,7 @@ export function repositoryResource(repository: Repository): Attributes {
 
 async function hashId(text: string, bytes: number) {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+
   return Array.from(new Uint8Array(digest, 0, bytes), (b) => b.toString(16).padStart(2, "0")).join(
     "",
   );
@@ -57,6 +59,7 @@ export const stepSpanId = (jobId: number, step: number) => hashId(`job:${jobId}:
 /** A run attempt's trace id, and its root span's id. */
 export async function runIds(repositoryId: number, runId: number, runAttempt: number) {
   const key = `${repositoryId}:${runId}:${runAttempt}`;
+
   return { traceId: await hashId(`trace:${key}`, 16), spanId: await hashId(`run:${key}`, 8) };
 }
 
@@ -69,17 +72,20 @@ const RESULTS: Record<string, string> = {
   skipped: "skip",
   timed_out: "timeout",
 };
+
 const FAILED = new Set(["failure", "timeout", "error"]);
 
 function result(conclusion: string | null) {
   const value = conclusion ? (RESULTS[conclusion] ?? "error") : "error";
   // error.type is required on failed spans; GitHub's conclusion is the most specific we have.
   const failed = FAILED.has(value);
+
   return { value, error: failed ? (conclusion ?? "error") : undefined };
 }
 
 const time = (iso: string | null | undefined) => {
   const ms = iso ? Date.parse(iso) : Number.NaN;
+
   return Number.isNaN(ms) ? null : ms;
 };
 
@@ -116,9 +122,11 @@ export interface RunDetails {
 export async function runSpan({ repository, run, route, retry }: RunDetails): Promise<Span | null> {
   const start = time(run.runStartedAt);
   const end = time(run.updatedAt);
+
   if (start === null || end === null) return null;
   const ids = await runIds(repository.id, run.id, run.runAttempt);
   const { value, error } = result(run.conclusion);
+
   return {
     ...ids,
     name: run.workflowName ? `RUN ${run.workflowName}` : "RUN",
@@ -162,11 +170,13 @@ export async function jobSpans({ repository, job, ranOn, usage }: JobDetails): P
   const queued = time(job.createdAt);
   const started = time(job.startedAt);
   const end = time(job.completedAt);
+
   if (queued === null || end === null) return [];
   const { traceId, spanId: runSpanId } = await runIds(repository.id, job.runId, job.runAttempt);
   const spanId = await jobSpanId(job.id);
   const { value, error } = result(job.conclusion);
   const ran = started !== null && started >= queued;
+
   const spans: Span[] = [
     {
       traceId,
@@ -197,6 +207,7 @@ export async function jobSpans({ repository, job, ranOn, usage }: JobDetails): P
       error,
     },
   ];
+
   if (ran && started > queued)
     spans.push({
       traceId,
@@ -208,10 +219,13 @@ export async function jobSpans({ repository, job, ranOn, usage }: JobDetails): P
       end: started,
       attributes: { "relayrunner.provider": ranOn?.provider },
     });
+
   const steps = await Promise.all(
     (job.steps ?? []).map((step) => stepSpan(traceId, spanId, job.id, step)),
   );
+
   for (const span of steps) if (span) spans.push(span);
+
   return spans;
 }
 
@@ -223,9 +237,11 @@ async function stepSpan(
 ): Promise<Span | null> {
   const start = time(step.startedAt);
   const end = time(step.completedAt);
+
   // Skipped steps and ones that never ran have no times worth drawing.
   if (start === null || end === null || step.conclusion === "skipped") return null;
   const { value, error } = result(step.conclusion);
+
   return {
     traceId,
     spanId: await stepSpanId(jobId, step.number),
@@ -248,6 +264,7 @@ export async function testSpans(now = Date.now()): Promise<Span[]> {
   const traceId = await hashId(`test:${now}`, 16);
   const spanId = await hashId(`test-run:${now}`, 8);
   const attributes = { "relayrunner.test": true };
+
   return [
     {
       traceId,
@@ -279,9 +296,12 @@ const STATUS_ERROR = 2;
 function encodeValue(value: AttributeValue): Record<string, unknown> {
   if (Array.isArray(value))
     return { arrayValue: { values: value.map((v) => ({ stringValue: v })) } };
+
   if (typeof value === "boolean") return { boolValue: value };
+
   if (typeof value === "number")
     return Number.isInteger(value) ? { intValue: String(value) } : { doubleValue: value };
+
   return { stringValue: value };
 }
 

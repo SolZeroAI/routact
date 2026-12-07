@@ -11,14 +11,17 @@ vi.mock("./github-app.ts", async (original) => ({
 
 function envWith(installationToken: (installationId: number) => Promise<SharedTokenAnswer>) {
   const asked: string[] = [];
+
   const env = {
     ROUTER: {
       getByName: (workspaceId: string) => {
         asked.push(workspaceId);
+
         return { installationToken };
       },
     },
   } as unknown as Env;
+
   return { env, asked };
 }
 
@@ -37,9 +40,11 @@ describe("workspaceInstallationToken", () => {
 
   test("uses a token already in this isolate without asking", async () => {
     keepInstallationToken(7, { token: "ghs_held", expiresAt: Date.now() + 3_600_000 });
+
     const { env, asked } = envWith(async () => {
       throw new Error("not asked");
     });
+
     expect(await workspaceInstallationToken(env, "ws_1", 7)).toBe("ghs_held");
     expect(asked).toEqual([]);
   });
@@ -50,6 +55,7 @@ describe("workspaceInstallationToken", () => {
       retryAfter: 30,
       message: "GitHub is refusing new installation tokens for now",
     }));
+
     const error = await workspaceInstallationToken(env, "ws_1", 7).catch((caught) => caught);
     expect(error).toBeInstanceOf(GitHubRateLimitError);
     expect(error.retryAfter).toBe(30);
@@ -59,6 +65,7 @@ describe("workspaceInstallationToken", () => {
     const { env } = envWith(async () => {
       throw new Error("Durable Object reset");
     });
+
     expect(await workspaceInstallationToken(env, "ws_1", 7)).toBe("ghs_direct");
     expect(await workspaceInstallationToken(env, undefined, 7)).toBe("ghs_direct");
   });

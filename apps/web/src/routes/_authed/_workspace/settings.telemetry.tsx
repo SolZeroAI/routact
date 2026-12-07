@@ -34,6 +34,7 @@ import {
 export const Route = createFileRoute("/_authed/_workspace/settings/telemetry")({
   loader: async () => {
     const [telemetry, bucket] = await Promise.all([getTelemetry(), getLogBucket()]);
+
     return { telemetry, bucket };
   },
   component: TelemetrySettingsPage,
@@ -108,11 +109,13 @@ function TelemetrySettingsPage() {
 /** "Sending traces and failed jobs' logs.", or null when neither is on. */
 function sending({ enabled, logs }: Pick<Telemetry, "enabled" | "logs">) {
   const parts = [enabled && "traces", logs !== "off" && LOGS_OF[logs]].filter(Boolean);
+
   return parts.length ? `Sending ${parts.join(" and ")}.` : null;
 }
 
 function Status({ telemetry }: { telemetry: Telemetry }) {
   if (!telemetry.configured) return null;
+
   return (
     <ExportStatus
       status={telemetry}
@@ -132,9 +135,11 @@ function ExportForm({
   onChange: (telemetry: Telemetry) => void;
 }) {
   const [preset, setPreset] = useState<PresetId>(presetFor(telemetry));
+
   const [endpoint, setEndpoint] = useState(
     telemetry.configured ? telemetry.endpoint : PRESETS[0].endpoint,
   );
+
   const [headers, setHeaders] = useState(() => rowsFrom(telemetry));
   const [serviceName, setServiceName] = useState(telemetry.serviceName);
   const [enabled, setEnabled] = useState(telemetry.configured ? telemetry.enabled : true);
@@ -164,6 +169,7 @@ function ExportForm({
   async function run(action: () => Promise<void>) {
     setPending(true);
     setNotice(null);
+
     try {
       await action();
     } catch (caught) {
@@ -185,6 +191,7 @@ function ExportForm({
         enabled,
         logs,
       });
+
       onChange(saved);
       setHeaders(rowsFrom(saved));
       setNotice({ ok: true, text: "Saved. Send a test trace to check it works." });

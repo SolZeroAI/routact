@@ -5,6 +5,7 @@ import * as testing from "./testing.ts";
 
 // Uninstalling the App needs its private key; record the call instead.
 const deleteInstallation = vi.hoisted(() => vi.fn(async (_env: unknown, _id: number) => {}));
+
 vi.mock("./github/github-app.ts", async (original) => ({
   ...(await original<typeof import("./github/github-app.ts")>()),
   deleteInstallation,
@@ -59,6 +60,7 @@ async function setUp() {
       Date.now(),
     ),
   ]);
+
   return {
     me,
     cookie: solo.cookie,
@@ -104,15 +106,18 @@ describe("DELETE /api/me", () => {
       { confirm: true, deleteWorkspaces: [solo.id] },
       "DELETE",
     );
+
     expect(response.status).toBe(200);
     // The session cookie is cleared in this browser.
     expect(response.headers.getSetCookie().join("\n")).toMatch(/session_token=;/);
 
     expect(await count("select count(*) as n from user where id = ?", me.user.id)).toBe(0);
+
     for (const table of ["session", "account", "workspace_member", "machine"])
       expect(await count(`select count(*) as n from ${table} where user_id = ?`, me.user.id)).toBe(
         0,
       );
+
     for (const workspace of [personal, solo])
       expect(await count("select count(*) as n from workspace where id = ?", workspace.id)).toBe(0);
     expect(deleteInstallation.mock.calls.map(([, id]) => id).sort()).toEqual(
@@ -129,11 +134,13 @@ describe("DELETE /api/me", () => {
         teammate.user.id,
       ),
     ).toBe(1);
+
     const event = await env.DB.prepare(
       "select actor_user_id, data from activity_event where workspace_id = ? and type = 'member.joined'",
     )
       .bind(org.id)
       .first<{ actor_user_id: string | null; data: string }>();
+
     expect(event?.actor_user_id).toBeNull();
     expect(JSON.parse(event!.data)).toEqual({
       name: DELETED_ACCOUNT_NAME,
@@ -178,6 +185,7 @@ describe("DELETE /api/me", () => {
     await env.DB.prepare("update workspace_member set role = 'owner' where workspace_id = ?")
       .bind(solo.id)
       .run();
+
     const shared = await testing.call(
       env,
       "/me",
@@ -185,6 +193,7 @@ describe("DELETE /api/me", () => {
       { confirm: true, deleteWorkspaces: [org.id] },
       "DELETE",
     );
+
     expect(shared.status).toBe(409);
     expect(await count("select count(*) as n from user where id = ?", me.user.id)).toBe(1);
     expect((await testing.call(env, "/me", cookie)).status).toBe(200);

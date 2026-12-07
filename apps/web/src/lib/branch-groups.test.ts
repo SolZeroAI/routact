@@ -30,6 +30,7 @@ describe("groupByBranch", () => {
       job(4, { branch: null }),
       job(5, { branch: "fix" }),
     ]);
+
     expect(groups.map((group) => group.items.map((each) => each.id))).toEqual([
       [1, 3, 5],
       [2],
@@ -47,6 +48,7 @@ describe("groupByBranch", () => {
       job(2, { branch: "fix", sha: "a" }),
       job(3, { branch: "fix", sha: "b" }),
     ]);
+
     expect(groups[0]!.items.map((each) => each.id)).toEqual([1, 3, 2]);
   });
 
@@ -65,6 +67,7 @@ describe("pinDefaultBranch", () => {
       // A pull request from a branch named main is still a pull request.
       { ...job(4, { branch: "main", pullRequest: 9 }), repositoryId: 2 },
     ]);
+
     expect(pinDefaultBranch(groups).map((group) => group.items[0]!.id)).toEqual([3, 1, 2, 4]);
   });
 
@@ -74,6 +77,7 @@ describe("pinDefaultBranch", () => {
       job(2, { branch: "master", defaultBranch: "trunk" }),
       job(3, { branch: "trunk", defaultBranch: "trunk" }),
     ]);
+
     expect(pinDefaultBranch(groups).map((group) => group.branch)).toEqual([
       "trunk",
       "main",
@@ -86,6 +90,7 @@ describe("pinDefaultBranch", () => {
       job(1, { branch: "fix" }),
       { ...job(2, { branch: "main" }), defaultBranch: null },
     ]);
+
     expect(pinDefaultBranch(groups).map((group) => group.branch)).toEqual(["fix", "main"]);
   });
 });

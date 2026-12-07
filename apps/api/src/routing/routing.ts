@@ -54,12 +54,14 @@ import { minutesCheck, type MinutesSkip, type MinutesUsage } from "./minutes-rul
 import { context, dictionary, scalar } from "./pipeline-context.ts";
 
 export const ROUTE_LABEL_PREFIX = "rr-";
+
 // 12 lowercase hex characters.
 const ROUTE_LABEL = /^rr-([0-9a-f]{12})$/;
 
 // How long a picked machine is held for its route's job before the hold lapses. The job is
 // normally queued seconds after the pick finishes.
 export const ROUTE_HOLD_MS = 10 * 60_000;
+
 // How long a route is kept at all, so a redelivered webhook still finds it.
 export const ROUTE_TTL_MS = 24 * 60 * 60_000;
 
@@ -96,6 +98,7 @@ export interface Route {
 
 export function newRouteId() {
   const bytes = crypto.getRandomValues(new Uint8Array(6));
+
   return [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
@@ -105,8 +108,10 @@ export const routeLabel = (routeId: string) => `${ROUTE_LABEL_PREFIX}${routeId}`
 export function routeIdFromLabels(labels: string[]): string | null {
   for (const label of labels) {
     const match = ROUTE_LABEL.exec(label.toLowerCase());
+
     if (match) return match[1];
   }
+
   return null;
 }
 
@@ -152,7 +157,9 @@ export function takeHold(
 ): MachineHold | null {
   const live = holds.filter((hold) => now < hold.until);
   const renews = live.some((hold) => hold.routeId === want.routeId);
+
   if (!renews && live.length + capacity.running >= capacity.slots) return null;
+
   return { ...want, until: now + ROUTE_HOLD_MS };
 }
 
@@ -165,9 +172,12 @@ export async function chooseAndHold<M extends { id: string }>(
   hold: (machine: M) => Promise<boolean>,
 ): Promise<M | null> {
   const taken = new Set<string>();
+
   for (;;) {
     const machine = choose(taken);
+
     if (!machine) return null;
+
     if (await hold(machine)) return machine;
     taken.add(machine.id);
   }
@@ -218,7 +228,9 @@ export function admits(
 ): boolean {
   if ((machine.sharing ?? "anyone") === "anyone") return true;
   const owner = machine.ownerGithubId;
+
   if (owner == null || job.startedBy?.id !== owner) return false;
+
   return (job.runAttempt ?? 1) > 1 || job.triggeredBy?.id === owner;
 }
 
@@ -236,6 +248,7 @@ export function needsOwnerAccess(
 ): boolean {
   if ((machine.sharing ?? "anyone") !== "anyone") return false;
   const owner = machine.ownerGithubId;
+
   return owner == null || job.startedBy?.id !== owner || job.triggeredBy?.id !== owner;
 }
 
@@ -254,8 +267,11 @@ export function machineLabels(machine: { os: string | null; arch: string | null 
   const labels = ["self-hosted"];
   const os = machine.os ? OS_LABELS[machine.os] : undefined;
   const arch = machine.arch ? ARCH_LABELS[machine.arch] : undefined;
+
   if (os) labels.push(os);
+
   if (arch) labels.push(arch);
+
   return labels;
 }
 
@@ -265,12 +281,14 @@ export function isolatedLabels(machine: {
   isolatedArch: string | null;
 }) {
   if (!machine.isolatedOs) return undefined;
+
   return machineLabels({ os: machine.isolatedOs, arch: machine.isolatedArch });
 }
 
 /** A relay input's labels: comma-separated, trimmed, empties dropped. */
 export function parseLabels(input: unknown): string[] {
   if (typeof input !== "string") return [];
+
   return input
     .split(",")
     .map((label) => label.trim())
@@ -280,6 +298,7 @@ export function parseLabels(input: unknown): string[] {
 /** Whether a machine has every wanted label, ignoring case as GitHub does. */
 export function hasLabels(machine: string[], wanted: string[]) {
   const have = new Set(machine.map((label) => label.toLowerCase()));
+
   return wanted.every((label) => have.has(label.toLowerCase()));
 }
 
@@ -330,6 +349,7 @@ function vmFits(machine: Places, wanted: MachineWant) {
  */
 export function fits(machine: Places, wanted: string[] | MachineWant) {
   const want = wantOf(wanted);
+
   return hostFits(machine, want) || vmFits(machine, want);
 }
 
@@ -340,8 +360,11 @@ export function fits(machine: Places, wanted: string[] | MachineWant) {
  */
 export function runsIsolated(machine: Places, wanted: string[] | MachineWant, fallback: string[]) {
   const want = wantOf(wanted);
+
   if (!vmFits(machine, want)) return false;
+
   if (!hostFits(machine, want)) return true;
+
   return fallback.some((label) => /^ubuntu/i.test(label));
 }
 
@@ -355,6 +378,7 @@ export function machineCpus(machine: {
   isolatedOs: string | null;
 }): { cpus: number | null; isolatedCpus?: number | null } {
   if (machine.isolatedOs) return { cpus: machine.cpuCores, isolatedCpus: machine.vmCpus };
+
   return { cpus: machine.vmCpus ?? machine.cpuCores };
 }
 
@@ -369,18 +393,23 @@ export function placeNow(
   hello: { os: string; isolated?: { os: string } },
 ): "host" | "vm" | null {
   if (route.isolated) return hello.isolated && hello.isolated.os === route.os ? "vm" : null;
+
   if (route.os === undefined || route.os === hello.os) return "host";
+
   return hello.isolated?.os === route.os ? "vm" : null;
 }
 
 /** When each machine was last picked: the newest route per machine. */
 export function lastPicked(routes: Route[]): Map<string, number> {
   const picked = new Map<string, number>();
+
   for (const route of routes) {
     const previous = picked.get(route.machineId);
+
     if (previous === undefined || route.createdAt > previous)
       picked.set(route.machineId, route.createdAt);
   }
+
   return picked;
 }
 
@@ -391,8 +420,10 @@ export type HeldSlots = ReadonlyMap<string, number>;
 /** Routes still holding their machine (holdsMachine), counted per machine. */
 export function heldSlots(routes: Route[], now: number): Map<string, number> {
   const held = new Map<string, number>();
+
   for (const route of routes)
     if (holdsMachine(route, now)) held.set(route.machineId, (held.get(route.machineId) ?? 0) + 1);
+
   return held;
 }
 
@@ -400,12 +431,14 @@ export function heldSlots(routes: Route[], now: number): Map<string, number> {
 function slotsInUse(machine: Candidate, held: number) {
   const slots = machine.slots ?? 1;
   const running = machine.running ?? (machine.state === "busy" ? 1 : 0);
+
   return { slots, used: machine.online ? running + held : slots };
 }
 
 /** Whether an online machine has a slot no running job or held route takes. */
 export function hasFreeSlot(machine: Candidate, held: HeldSlots) {
   const { slots, used } = slotsInUse(machine, held.get(machine.id) ?? 0);
+
   return machine.online && used < slots;
 }
 
@@ -427,17 +460,21 @@ export function chooseMachine(
   let best: Candidate | null = null;
   let bestOwn = false;
   let bestAt = Infinity;
+
   for (const machine of candidates) {
     if (machine.paused || !hasFreeSlot(machine, held)) continue;
+
     if (!fits(machine, wanted) || !admits(machine, starters)) continue;
     const own = starter !== null && machine.ownerGithubId === starter;
     const at = picked.get(machine.id) ?? -Infinity;
+
     if ((own && !bestOwn) || (own === bestOwn && at < bestAt)) {
       best = machine;
       bestOwn = own;
       bestAt = at;
     }
   }
+
   return best;
 }
 
@@ -465,9 +502,12 @@ export function fullMachines(
   starters: JobStarters = { startedBy: null, triggeredBy: null },
 ): FullMachine[] | null {
   const fitting = readyMachines(candidates, wanted, starters);
+
   if (fitting.length === 0 || fitting.some((machine) => hasFreeSlot(machine, held))) return null;
+
   return fitting.map((machine) => {
     const { slots, used } = slotsInUse(machine, held.get(machine.id) ?? 0);
+
     return { machine: machine.name, running: Math.min(used, slots), slots };
   });
 }
@@ -481,7 +521,9 @@ export function pausedMatches(
   wanted: string[] | MachineWant = [],
 ): string[] {
   const matching = machines.filter((machine) => fits(machine, wanted));
+
   if (matching.length === 0 || !matching.every((machine) => machine.paused)) return [];
+
   return matching.map((machine) => machine.name);
 }
 
@@ -509,8 +551,10 @@ export function unavailableMachines(
   starters: JobStarters,
 ): { paused: string[] } | { notShared: NotSharedMachine[] } | null {
   const matching = machines.filter((machine) => fits(machine, wanted));
+
   if (matching.length === 0) return null;
   const admitted = matching.filter((machine) => admits(machine, starters));
+
   if (admitted.length === 0)
     return {
       notShared: matching.map((machine) => ({
@@ -519,6 +563,7 @@ export function unavailableMachines(
       })),
     };
   const paused = pausedMatches(admitted, wanted);
+
   return paused.length > 0 ? { paused } : null;
 }
 
@@ -531,6 +576,7 @@ export interface QueuedJob {
 /** Whether a queued job may take a route: same repo and run, and not claimed by another job. */
 export function canClaim(route: Pick<Route, "repositoryId" | "runId" | "jobId">, job: QueuedJob) {
   if (route.repositoryId !== job.repositoryId || route.runId !== job.runId) return false;
+
   return route.jobId === undefined || route.jobId === job.jobId;
 }
 
@@ -548,8 +594,11 @@ export interface Rerun extends QueuedJob {
  */
 export function mayReroute(route: Route | undefined, rerun: Rerun) {
   if (!route) return true;
+
   if (route.repositoryId !== rerun.repositoryId || route.runId !== rerun.runId) return false;
+
   if (route.routingLabel) return false;
+
   return (route.runAttempt ?? rerun.pickedAttempt) < rerun.runAttempt;
 }
 
@@ -590,11 +639,14 @@ export interface JobContext extends RelayInputs {
 export function relayShape(inputs: Map<string, unknown> | null | undefined): RelayShape {
   const text = (key: string) => {
     const value = scalar(inputs?.get(key));
+
     return typeof value === "string" ? value.trim().toLowerCase() : undefined;
   };
+
   const os = text("os");
   const arch = text("arch");
   const cpus = Number(scalar(inputs?.get("cpus")));
+
   return {
     ...(SHAPE_OSES.includes(os as ShapeOs) && { os: os as ShapeOs }),
     ...(SHAPE_ARCHES.includes(arch as ShapeArch) && { arch: arch as ShapeArch }),
@@ -607,9 +659,11 @@ export function relayShape(inputs: Map<string, unknown> | null | undefined): Rel
 // Missing `inputs` (a relay older than per-provider inputs) reads as no labels.
 export function jobContext(contextData: unknown): JobContext | null {
   const github = context(contextData, "github");
+
   if (!github) return null;
   const repo = scalar(github.get("repository"));
   const runId = Number(scalar(github.get("run_id")));
+
   if (typeof repo !== "string" || !repo.includes("/") || !Number.isSafeInteger(runId) || runId <= 0)
     return null;
   const inputs = context(contextData, "inputs");
@@ -619,6 +673,7 @@ export function jobContext(contextData: unknown): JobContext | null {
   const startedBy = actorOf(scalar(github.get("actor")), scalar(github.get("actor_id")));
   const triggeringLogin = scalar(github.get("triggering_actor"));
   const sha = scalar(github.get("sha"));
+
   const triggeredBy =
     typeof triggeringLogin === "string" && triggeringLogin
       ? {
@@ -626,6 +681,7 @@ export function jobContext(contextData: unknown): JobContext | null {
           id: startedBy && sameLogin(startedBy.login, triggeringLogin) ? startedBy.id : null,
         }
       : startedBy;
+
   return {
     repo,
     runId,
@@ -643,9 +699,11 @@ export function jobContext(contextData: unknown): JobContext | null {
 
 function onDefaultBranch(github: Map<string, unknown>): boolean {
   const ref = scalar(github.get("ref"));
+
   const branch = scalar(
     dictionary(dictionary(github.get("event"))?.get("repository"))?.get("default_branch"),
   );
+
   return (
     typeof ref === "string" &&
     typeof branch === "string" &&
@@ -659,6 +717,7 @@ function workflowPathOf(ref: unknown, repo: string): string | null {
   if (typeof ref !== "string") return null;
   const path = ref.split("@")[0];
   const prefix = `${repo}/`;
+
   return path.toLowerCase().startsWith(prefix.toLowerCase()) && path.length > prefix.length
     ? path.slice(prefix.length)
     : null;
@@ -667,6 +726,7 @@ function workflowPathOf(ref: unknown, repo: string): string | null {
 function actorOf(login: unknown, id: unknown): GithubActor | null {
   if (typeof login !== "string" || !login) return null;
   const n = Number(id);
+
   return {
     login,
     id: id !== undefined && id !== "" && Number.isSafeInteger(n) && n > 0 ? n : null,
@@ -684,6 +744,7 @@ export const sameLogin = (a: string, b: string) => a.toLowerCase() === b.toLower
 // input names a label that provider doesn't serve, so the job would sit queued). Shared with the
 // Activity page, which explains each.
 export type { SkipReason } from "@relayrunner/activity";
+
 import {
   accessText,
   heldText,
@@ -826,6 +887,7 @@ export function waitingDecision(
   label: string,
 ): RouteDecision {
   const at = decision.skipped.findIndex((step) => step.reason === "machine_full");
+
   return {
     runner: label,
     step: "machine",
@@ -867,6 +929,7 @@ export function retryOrder(
   if (!retry?.failedStep || retry.runner === "any") return order;
   const failed = order.steps.filter((step) => step.key === retry.failedStep);
   const rest = order.steps.filter((step) => step.key !== retry.failedStep);
+
   return { ...order, steps: retry.runner === "same" ? [...failed, ...rest] : [...rest, ...failed] };
 }
 
@@ -905,24 +968,33 @@ export async function decideRoute(
   let usage: Promise<AccountUsage | null> | undefined;
   // Read once per provider per pick, however many of its steps have a limit.
   const freeMinutes = new Map<FreeMinutesProvider, Promise<MinutesUsage | null>>();
+
   const minutesOf = (key: FreeMinutesProvider) => {
     if (!freeMinutes.has(key)) freeMinutes.set(key, providerMinutes(key));
+
     return freeMinutes.get(key)!;
   };
+
   const inOrder = new Set(order.steps.map((step) => step.key));
   const notInOrder = RUNNER_KEYS.filter((key) => !inOrder.has(key) && job[key].length > 0);
+
   for (const step of order.steps) {
     const { key } = step;
+
     if (step.skipped) skipped.push({ key, reason: "turned_off" });
     else if (key === "machine") {
       const { runners } = step;
+
       const skip = (skip: Omit<SkippedStep, "key">) =>
         skipped.push({ key, ...skip, ...(runners && { runners }) });
+
       if (job.machine.length === 0) skip({ reason: "not_configured" });
       else if (!job.private) skip({ reason: "public_repo" });
       else {
         const pick = await pickMachine(false, runners);
+
         if (typeof pick === "string") return { runner: pick, step: key, skipped, notInOrder };
+
         if (pick && "notShared" in pick && pick.notShared.length > 0)
           skip({ reason: "machine_not_shared", notShared: pick.notShared });
         else if (pick && "paused" in pick && pick.paused.length > 0)
@@ -942,28 +1014,33 @@ export async function decideRoute(
         const over = step.limit
           ? minutesCheck(await (usage ??= githubUsage()), step.limit.percent)
           : null;
+
         if (over) {
           const { reason, ...minutes } = over;
           skipped.push({ key, reason, minutes });
           continue;
         }
+
         if (step.spendLimit) {
           // What GitHub billed the job's account for Actions this month, as its billing reports
           // it. An account whose billing we can't read takes the job, as with the minutes limit.
           const account = await (usage ??= githubUsage());
           const limitUsd = step.spendLimit.usd;
+
           if (account?.readAt && account.netAmount >= limitUsd) {
             const spend = { account: account.accountLogin, spentUsd: account.netAmount, limitUsd };
             skipped.push({ key, reason: "spend_limit", spend });
             continue;
           }
         }
+
         return { runner: job.github[0], step: key, skipped, notInOrder };
       }
     } else {
       // A hosted provider has no API to ask whether it can take a job, so its step takes any job
       // that names one of its labels; another label would queue forever.
       const labels = job[key];
+
       if (labels.length === 0) skipped.push({ key, reason: "not_configured" });
       else if (!job.private && SKIPS_PUBLIC_REPOS.includes(key))
         skipped.push({ key, reason: "public_repo" });
@@ -978,68 +1055,87 @@ export async function decideRoute(
         // A provider that only missed the repo lately is checked against its limits too, so it
         // can still take the job when nothing else can (below).
         const cannot = await access(key);
+
         if (cannot && cannot.cause !== "missed") {
           skipped.push({ key, reason: "provider_no_access", access: cannot });
           continue;
         }
+
         if ("limit" in step && step.limit) {
           const over = minutesCheck(await minutesOf(step.key), step.limit.percent);
+
           if (over) {
             const { reason, ...minutes } = over;
             skipped.push({ key, reason, minutes });
             continue;
           }
         }
+
         if (step.spendLimit) {
           const { account, spentUsd } = await spend(key);
           const limitUsd = step.spendLimit.usd;
+
           if (spentUsd >= limitUsd) {
             skipped.push({ key, reason: "spend_limit", spend: { account, spentUsd, limitUsd } });
             continue;
           }
         }
+
         // A job Boat can't start sits "Paused by plan limit" until someone re-runs it.
         const ranOut = await starts(key);
+
         if (ranOut) {
           skipped.push({ key, reason: "start_limit", starts: ranOut });
           continue;
         }
+
         // A job Groundbox holds waits there until the account can pay for it again.
         const hold = await held(key);
+
         if (hold) {
           skipped.push({ key, reason: "provider_held", held: hold });
           continue;
         }
+
         if (cannot) {
           skipped.push({ key, reason: "provider_no_access", access: cannot });
           continue;
         }
+
         const unhealthy = await health(key, labels[0]);
+
         if (!unhealthy) return { runner: labels[0], step: key, skipped, notInOrder };
         skipped.push({ key, reason: "provider_unhealthy", unhealthy });
       }
     }
   }
+
   // Nothing fits: a step skipped only for how it's been going (slow pickups, jobs failing in setup
   // on a machine, a recent miss in this repo) still beats failing the relay. A provider's takeover
   // moves the job on if it misses again; a machine's job is its trial.
   let fallback = skipped.findIndex(
     (step) => step.reason === "provider_unhealthy" || step.reason === "machine_unhealthy",
   );
+
   if (fallback >= 0 && skipped[fallback].key === "machine") {
     const pick = await pickMachine(true, skipped[fallback].runners);
+
     if (typeof pick === "string")
       return { runner: pick, step: "machine", skipped: skipped.slice(0, fallback), notInOrder };
     fallback = skipped.findIndex((step) => step.reason === "provider_unhealthy");
   }
+
   if (fallback < 0)
     fallback = skipped.findIndex(
       (step) => step.reason === "provider_no_access" && step.access?.cause === "missed",
     );
+
   if (fallback >= 0) {
     const { key } = skipped[fallback];
+
     return { runner: job[key][0], step: key, skipped: skipped.slice(0, fallback), notInOrder };
   }
+
   return { runner: null, reason: noRunnerReason(job, skipped), skipped, notInOrder };
 }
 
@@ -1050,7 +1146,9 @@ const unsized = (labels: string[]) => labels.length === 1 && labels[0] === AUTO;
 // or none on the platform at all (then no size to name).
 function noSize(key: RunnerKey, job: RouteRequest): SkippedStep {
   const { platform } = job;
+
   if (!platform) return { key, reason: "no_size", vcpus: job.size };
+
   return {
     key,
     reason: "no_size",
@@ -1069,6 +1167,7 @@ export function noRunnerReason(job: RouteRequest, skipped: SkippedStep[]): strin
   if (RUNNER_KEYS.every((key) => job[key].length === 0))
     return `${NO_RUNNER}: the relay sets no provider, such as \`machine\` or \`github\`.`;
   const ranked = skipped.toSorted(bySkipRank);
+
   const parts = ranked.map(
     ({
       key,
@@ -1097,10 +1196,12 @@ export function noRunnerReason(job: RouteRequest, skipped: SkippedStep[]): strin
           const labels = job.machine.filter((label) => label.toLowerCase() !== "self-hosted");
           const wants = [...labels, ...(job.cpus ? [`${job.cpus}+ CPUs`] : [])];
           const kind = runners ? MACHINE_RUNNER_NOUNS[runners] : "self-hosted machine";
+
           return wants.length === 0
             ? `no ${kind} is online and idle`
             : `no ${kind} with ${wants.join(", ")} is online and idle`;
         }
+
         case "machine_paused":
           return paused.length === 1
             ? `the only machine that fits, ${paused[0]}, is paused`
@@ -1138,10 +1239,13 @@ export function noRunnerReason(job: RouteRequest, skipped: SkippedStep[]): strin
       }
     },
   );
+
   // Two steps for one provider (GitHub-hosted with a cap, then without) can skip for one reason.
   // Providers left out of the order aren't set up, so they only say so when nothing else does.
   const unique = [...new Set(parts)];
+
   if (unique.length === 0) unique.push("no step in your runner order can run this job");
+
   return `${NO_RUNNER}: ${unique.join("; ")}.`;
 }
 
@@ -1151,9 +1255,11 @@ const RANK: Record<MoveReason | "setup", number> = {
   unhealthy: 1,
   setup: 2,
 };
+
 // A step the relay doesn't set explains the least: it's only the reason when nothing else is.
 const skipRank = ({ reason }: { reason: SkipReason }) =>
   reason === "not_configured" ? RANK.setup + 1 : RANK[MOVE_REASONS[reason] ?? "setup"];
+
 const bySkipRank = (a: { reason: SkipReason }, b: { reason: SkipReason }) =>
   skipRank(a) - skipRank(b);
 
@@ -1169,6 +1275,7 @@ export function topSkip<T extends { reason: SkipReason }>(skipped: T[]): T | und
 export function noRunnerPage(skipped: SkippedStep[]): "usage" | "runners" | "router" {
   const first = topSkip(skipped);
   const move = first && MOVE_REASONS[first.reason];
+
   return move === "limit" ? "usage" : move === "machines" ? "runners" : "router";
 }
 
@@ -1178,6 +1285,7 @@ export const NO_RUNNER = "No runner available";
 export function noRunnerLead(reason: string) {
   const prefix = `${NO_RUNNER}: `;
   const text = reason.startsWith(prefix) ? reason.slice(prefix.length) : reason;
+
   return text.split("; ")[0].replace(/`/g, "").replace(/\.$/, "");
 }
 
@@ -1185,13 +1293,17 @@ export function noRunnerLead(reason: string) {
 export function notSharedText(machines: NotSharedMachine[]): string {
   if (machines.length === 1) {
     const [{ machine, owner }] = machines;
+
     return `${machine} only runs ${owner ? `${owner}'s` : "its owner's"} jobs`;
   }
+
   const names = machines.map((m) => m.machine);
+
   const list =
     names.length === 2
       ? names.join(" and ")
       : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+
   return `${list} only run their owners' jobs`;
 }
 
@@ -1199,9 +1311,12 @@ export function notSharedText(machines: NotSharedMachine[]): string {
 export function fullText(machines: FullMachine[]): string {
   if (machines.length === 1) {
     const [{ machine, running, slots }] = machines;
+
     return `${machine} is full (${running} of ${slots} running)`;
   }
+
   const each = machines.map((m) => `${m.machine} ${m.running} of ${m.slots}`).join(", ");
+
   return `every machine that fits is full (${each} running)`;
 }
 
@@ -1221,6 +1336,7 @@ export function minutesText(
   const free = key !== "github";
   const kind = free ? `free ${RUNNER_LABELS[key]} minutes` : "included minutes";
   const used = `${account || "This workspace"} has used ${count(usedMinutes)} of its ${count(quotaMinutes)} ${kind} (${Math.floor((usedMinutes / quotaMinutes) * 100)}%)`;
+
   return reason === "minutes_limit"
     ? `${used}, past the ${percent}% limit`
     : `${used}, and at ${count(burnRatePerHour ?? 0)} minutes an hour it could run out before ${free ? `${RUNNER_LABELS[key]}'s usage` : "GitHub's billing"} catches up`;

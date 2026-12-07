@@ -29,6 +29,7 @@ describe("sweepTargets", () => {
       },
     ]);
     let id = 930_000;
+
     const job = (installationId: number, repo: string, kind: "pick" | "job", ageMs: number) => ({
       id: ++id,
       installationId,
@@ -43,6 +44,7 @@ describe("sweepTargets", () => {
       status: "completed",
       githubCreatedAt: new Date(now - ageMs),
     });
+
     await db.insert(schema.workflowJob).values([
       // Two relays on one repo: swept once.
       job(9302, "atticoos/app", "pick", 60_000),
@@ -60,6 +62,7 @@ describe("sweepTargets", () => {
     const targets = (await sweepTargets(db, now)).filter((target) =>
       [9301, 9302, 9303].includes(target.installationId),
     );
+
     expect(targets).toHaveLength(3);
     expect(targets).toEqual(
       expect.arrayContaining([
@@ -76,10 +79,12 @@ describe("reportWaitingRelays", () => {
     const db = createDb(env.DB);
     const now = Date.UTC(2026, 10, 27, 18, 30);
     const MIN = 60_000;
+
     const relay = (installationId: number, waitedMin: number) => ({
       installationId,
       queuedAt: new Date(now - waitedMin * MIN),
     });
+
     // Used-up relays (a runner group that leaves the repo out) never count.
     const sweep = (at: number) =>
       reportWaitingRelays(
@@ -91,6 +96,7 @@ describe("reportWaitingRelays", () => {
         ],
         at,
       );
+
     await sweep(now);
     expect(await takeHealthAlerts(db, new Date(now))).toEqual([]);
     await sweep(now + 15 * MIN);

@@ -6,6 +6,7 @@ import { BAR_CURSOR, countAxis, TIP_CARD, useWidth } from "@/components/chart-pa
 import { ChartContainer, ChartTooltip } from "@/components/ui/chart";
 
 export type HistogramBar = { label: string; value: number; color: string; tip: ReactNode };
+
 /** A dashed line across the bars at `at`, counted in bars from the left edge (1.5 is mid second). */
 export type HistogramMarker = { at: number; label: string };
 
@@ -29,6 +30,7 @@ export function Histogram({
   // Each bar sits at the middle of its slot on a 0..bars.length axis, so markers can fall between.
   const data = bars.map((bar, i) => ({ ...bar, at: i + 0.5 }));
   const y = countAxis(Math.max(...bars.map((bar) => bar.value), 1));
+
   // Labels too close to each other drop the right one, so they never overlap.
   const placed = markers
     .toSorted((a, b) => a.at - b.at)

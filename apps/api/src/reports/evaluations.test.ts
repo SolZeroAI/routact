@@ -30,6 +30,7 @@ beforeEach(async () => {
   env = await testing.createTestEnv();
   db = createDb(env.DB);
   const now = Date.now();
+
   for (const statement of [
     "insert into github_installation (id, account_id, account_login, account_type, created_at, updated_at) values (8, 11, 'acme', 'Organization', ?1, ?1)",
     "insert into workspace (id, installation_id, name, slug, created_at) values ('w1', 8, 'W1', 'w1', ?1)",
@@ -95,14 +96,17 @@ test("other runs, and finished evaluations, walk the runner order", async () => 
 test("a dispatched run waits for its evaluation's run id", async () => {
   await evaluation({ runId: null, state: "dispatching" });
   let polls = 0;
+
   const sleep = vi.fn(async () => {
     polls += 1;
+
     if (polls === 2)
       await db
         .update(schema.evaluation)
         .set({ runId: 100, state: "running" })
         .where(eq(schema.evaluation.id, "e1"));
   });
+
   const pick = await evaluationRunner(db, 5, context(100, bot), { sleep, pollMs: 0 });
   expect(pick?.label).toBe("nscloud-ubuntu-24.04-amd64-4x16");
   expect(sleep).toHaveBeenCalledTimes(2);
@@ -148,12 +152,14 @@ test("an evaluation with a running Workflow hands it the finished attempt", asyn
   const fetch = vi.fn();
   vi.stubGlobal("fetch", fetch);
   const sendEvent = vi.fn(async () => {});
+
   const withWorkflow = {
     ...env,
     EVALUATIONS: {
       get: async () => ({ status: async () => ({ status: "waiting" }), sendEvent }),
     },
   } as unknown as Env;
+
   await advanceEvaluation(withWorkflow, db, completed(1));
   expect(sendEvent).toHaveBeenCalledWith({
     type: "attempt_finished",
@@ -167,12 +173,14 @@ test("an evaluation started before its Workflow existed moves on from the webhoo
   await evaluation();
   const fetch = vi.fn(async () => new Response(null, { status: 201 }));
   vi.stubGlobal("fetch", fetch);
+
   const withoutInstance = {
     ...env,
     EVALUATIONS: {
       get: async () => Promise.reject(new Error("instance.not_found")),
     },
   } as unknown as Env;
+
   await advanceEvaluation(withoutInstance, db, completed(1));
   expect(fetch).toHaveBeenCalledTimes(1);
   expect((await state())?.attempt).toBe(2);
@@ -196,6 +204,7 @@ test("the last attempt finishes it, and a failed one ends it", async () => {
 test("a failed attempt's error names the job and the step it failed at", async () => {
   await evaluation();
   vi.stubGlobal("fetch", vi.fn());
+
   const job = (id: number, name: string, conclusion: string, failedStep: string | null) =>
     db.insert(schema.jobTiming).values({
       id,
@@ -211,6 +220,7 @@ test("a failed attempt's error names the job and the step it failed at", async (
       failedStep,
       completedAt: new Date(id * 1000),
     });
+
   await job(1, "lint", "success", null);
   await job(2, "test", "failure", "2. Set up runner");
   await job(3, "build", "failure", null);
@@ -253,6 +263,7 @@ test("a failed attempt isn't compared, and its jobs say where they failed", asyn
 test("compares runs with the workflow's recent passing runs", async () => {
   const at = Date.now() - 60 * 60_000;
   await evaluation({ attempt: 2, createdAt: new Date(at) });
+
   const run = (id: number, event: string, minutesAgo: number) =>
     db.insert(schema.workflowRun).values({
       id,
@@ -271,7 +282,9 @@ test("compares runs with the workflow's recent passing runs", async () => {
       runStartedAt: new Date(at - minutesAgo * 60_000),
       githubUpdatedAt: new Date(at),
     });
+
   let jobId = 1;
+
   const job = (
     runId: number,
     runAttempt: number,
@@ -296,6 +309,7 @@ test("compares runs with the workflow's recent passing runs", async () => {
       startedAt: new Date(start + wait),
       completedAt: new Date(start + wait + run),
     });
+
   await run(1, "push", 120);
   await run(2, "push", 90);
   await run(3, "workflow_dispatch", 80); // Left out of the baseline.
@@ -343,6 +357,7 @@ test("a stopped evaluation compares the runs that finished, not the one it cance
   await evaluation({ attempt: 3, state: "cancelled", createdAt: new Date(at) });
   const ns = ["nscloud-ubuntu-24.04-amd64-4x16"];
   let id = 1;
+
   const job = (runAttempt: number, start: number, run: number, conclusion = "success") =>
     db.insert(schema.jobTiming).values({
       id: id++,
@@ -359,6 +374,7 @@ test("a stopped evaluation compares the runs that finished, not the one it cance
       startedAt: new Date(start),
       completedAt: new Date(start + run),
     });
+
   await job(1, at, 80_000);
   await job(2, at + 100_000, 40_000);
   await job(3, at + 200_000, 5_000, "cancelled");
@@ -390,6 +406,7 @@ test("recent evaluations: the last 30 days and any still going, with runs on the
   await evaluation({ id: "other", runId: 103, provider: "blacksmith", createdAt: new Date(now) });
   const ns = ["nscloud-ubuntu-24.04-amd64-4x16"];
   let id = 1;
+
   const job = (runId: number, start: number, labels = ns) =>
     db.insert(schema.jobTiming).values({
       id: id++,
@@ -406,6 +423,7 @@ test("recent evaluations: the last 30 days and any still going, with runs on the
       startedAt: new Date(start),
       completedAt: new Date(start + 60_000),
     });
+
   await job(100, now - 2 * day + 1000); // The evaluation's own run.
   await job(200, now - day); // Routed CI on Namespace since: counts.
   await job(201, now - day, ["ubuntu-latest"]); // On GitHub: doesn't.
@@ -425,11 +443,16 @@ test("median", () => {
 function github(dispatch: Response) {
   const fetch = vi.fn(async (url: string | URL | Request) => {
     const path = String(url);
+
     if (path.endsWith("/dispatches")) return dispatch;
+
     if (path.endsWith("/repos/acme/web")) return Response.json({ default_branch: "main" });
+
     return new Response(null, { status: 404 });
   });
+
   vi.stubGlobal("fetch", fetch);
+
   return fetch;
 }
 
@@ -484,6 +507,7 @@ test("a workflow without workflow_dispatch waits, and a push that runs it tries 
     state: "waiting",
     error: "no_dispatch",
   });
+
   // A pull request's run, or another branch's push, doesn't count.
   const push = (headBranch: string, event = "push") =>
     ({
@@ -492,6 +516,7 @@ test("a workflow without workflow_dispatch waits, and a push that runs it tries 
       repository: { id: 5, fullName: "acme/web" },
       run: { id: 9, runAttempt: 1, event, headBranch, workflowPath: ".github/workflows/ci.yml" },
     }) as unknown as Extract<WebhookMessage, { event: "workflow_run" }>;
+
   const fetch = github(Response.json({ workflow_run_id: 555 }));
   await resumeWaitingEvaluations(env, db, push("main", "pull_request"));
   await resumeWaitingEvaluations(env, db, push("feature"));
@@ -643,6 +668,7 @@ test("a relay job that loses the adoption to another of the run's jobs still get
               await env.DB.prepare(
                 "update evaluation set run_id = 888, state = 'running' where id = 'e1'",
               ).run();
+
               return [];
             },
           }),
@@ -658,6 +684,7 @@ test("a relay job that loses the adoption to another of the run's jobs still get
 
 test("a branch evaluation started after its push adopts the run GitHub lists", async () => {
   await repo();
+
   const fetch = vi.fn(async (url: string | URL | Request) =>
     String(url).includes("/actions/runs?")
       ? Response.json({
@@ -668,6 +695,7 @@ test("a branch evaluation started after its push adopts the run GitHub lists", a
         })
       : new Response(null, { status: 404 }),
   );
+
   vi.stubGlobal("fetch", fetch);
   const id = await startEvaluation(env, db, onBranch);
   expect(
@@ -708,6 +736,7 @@ test("a branch evaluation's own run doesn't make its workflow look routed", asyn
     headSha: sha,
     state: "done",
   });
+
   const run = (id: number, headBranch: string, event: string) =>
     db.insert(schema.workflowRun).values({
       id,
@@ -726,6 +755,7 @@ test("a branch evaluation's own run doesn't make its workflow look routed", asyn
       runStartedAt: new Date(now - 60_000),
       githubUpdatedAt: new Date(now),
     });
+
   await run(7, "relayrunner/benchmark-namespace", "push");
   await run(8, "fix-a", "pull_request");
   await db.insert(schema.jobTiming).values({
@@ -752,6 +782,7 @@ test("a workflow that runs only on pull requests compares with its pull request 
     ref: "relayrunner/benchmark-namespace",
     headSha: sha,
   });
+
   const run = (id: number, event: string, headBranch: string, minutesAgo: number) =>
     db.insert(schema.workflowRun).values({
       id,
@@ -770,11 +801,13 @@ test("a workflow that runs only on pull requests compares with its pull request 
       runStartedAt: new Date(at - minutesAgo * 60_000),
       githubUpdatedAt: new Date(at),
     });
+
   await run(1, "pull_request", "fix-a", 120);
   await run(2, "pull_request", "fix-b", 90);
   // An earlier branch evaluation's push run isn't a baseline run.
   await run(3, "push", "relayrunner/benchmark-namespace", 80);
   let jobId = 1;
+
   for (const [runId, ms] of [
     [1, 100_000],
     [2, 120_000],

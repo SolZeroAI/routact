@@ -84,6 +84,7 @@ describe("labelForSize", () => {
     (provider) => {
       for (const vcpus of [2, 4, 8]) {
         const label = labelForSize(provider, vcpus, 1);
+
         if (label) expect(runnerSize(provider, label)!.vcpus).toBeGreaterThanOrEqual(vcpus);
       }
     },
@@ -174,6 +175,7 @@ describe("labelForShape", () => {
     ] as const)
       for (const vcpus of [1, 2, 4, 8, 16, 32, 64]) {
         const label = labelForShape(provider, platform, vcpus, { runId: 1 });
+
         if (label) expect(isProviderLabel(provider, label), label).toBe(true);
       }
   });

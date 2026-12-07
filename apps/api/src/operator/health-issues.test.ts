@@ -14,6 +14,7 @@ const at = (hours: number) => new Date(Date.UTC(2026, 10, 20) + hours * HOUR);
 
 async function setup(key: string, kind: HealthIssueKind) {
   const db = createDb((await createTestEnv()).DB);
+
   return {
     db,
     fail: (hour: number, error: unknown = "boom") =>
@@ -51,10 +52,12 @@ test("a cron task alerts on its third failure, reminds twice over a week, and on
 
 test("a failure that clears before its threshold stays quiet and starts over", async () => {
   const { db, fail, pass } = await setup("task:signals:1", "task");
+
   for (const hour of [0, 0, 1]) await fail(hour);
   await pass(2);
   await fail(3);
   expect(await takeHealthAlerts(db, at(3))).toEqual([]);
+
   for (const hour of [3, 4, 4]) await fail(hour);
   expect(await takeHealthAlerts(db, at(4))).toMatchObject([{ failures: 4, since: at(3) }]);
 });
@@ -74,6 +77,7 @@ test("an integration is told at once, and from the start again if it breaks afte
 
 test("cron tasks each record their own outcome and the first failure still throws", async () => {
   const db = createDb((await createTestEnv()).DB);
+
   for (let run = 0; run < 3; run++)
     await expect(
       runCronTasks(db, { good: Promise.resolve(), bad: Promise.reject(new Error("nope")) }),

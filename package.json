@@ -2,50 +2,93 @@
   "name": "relayrunner-workspace",
   "private": true,
   "license": "Apache-2.0",
-  "packageManager": "pnpm@11.28.9",
+  "skills": [
+    "cloudflare/security-audit-skill@security-audit",
+    "mattzcarey/everystate@formal-verification"
+  ],
   "devDependencies": {
     "@changesets/cli": "^2.31.1",
+    "@oxlint/plugins": "1.95.0",
     "@types/node": "catalog:",
     "everystate": "0.4.3",
-    "husky": "^9.1.7",
     "knip": "^6.48.0",
-    "lint-staged": "^17.6.0",
-    "oxfmt": "^0.75.0",
-    "oxlint": "^1.91.0",
+    "lefthook": "^2.2.2",
+    "oxfmt": "0.80.0",
+    "oxlint": "1.95.0",
+    "oxlint-plugin-solzero": "0.1.0",
     "playwright": "1.63.0",
     "sharp": "0.35.5",
+    "tsrs": "7.1.0-beta.tsrs7",
     "typescript": "catalog:",
     "vitest": "^5.1.0"
   },
   "scripts": {
     "relayrunner": "cargo run --quiet --manifest-path apps/cli/Cargo.toml --",
-    "setup:worktree": "pnpm install --frozen-lockfile",
-    "typecheck": "tsc --noEmit && pnpm --recursive --parallel --filter \"./apps/*\" typecheck",
-    "lint": "oxlint --deny-warnings --import-plugin -D import/no-cycle apps packages tests",
+    "setup:worktree": "nub install --frozen-lockfile",
+    "typecheck": "tsrs --noEmit && nub run --filter \"./apps/*\" --parallel typecheck",
+    "lint": "oxlint --deny-warnings apps packages tests",
     "knip": "knip --include exports,files --no-progress",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "test": "vitest run",
-    "prepare": "husky",
-    "check": "pnpm lint && pnpm knip && pnpm format:check && pnpm typecheck && pnpm test",
+    "prepare": "lefthook install",
+    "check": "nub run lint && nub run knip && nub run format:check && nub run typecheck && nub run test",
     "test:watch": "vitest watch",
-    "deploy:webhooks": "pnpm --filter @relayrunner/webhooks run deploy",
-    "deploy:agents": "pnpm --filter @relayrunner/agents run deploy",
-    "deploy:api": "pnpm --filter @relayrunner/api run deploy",
-    "deploy:web": "pnpm --filter @relayrunner/web run deploy",
-    "deploy:site": "pnpm --filter @relayrunner/site run deploy",
-    "deploy:site:preview": "pnpm --filter @relayrunner/site run deploy:preview",
+    "deploy:webhooks": "nub run --filter @relayrunner/webhooks deploy",
+    "deploy:agents": "nub run --filter @relayrunner/agents deploy",
+    "deploy:api": "nub run --filter @relayrunner/api deploy",
+    "deploy:web": "nub run --filter @relayrunner/web deploy",
+    "deploy:site": "nub run --filter @relayrunner/site deploy",
+    "deploy:site:preview": "nub run --filter @relayrunner/site deploy:preview",
     "release:mac": "apps/mac/scripts/release-worktree.sh",
     "release:mac:dry-run": "apps/mac/scripts/release-worktree.sh --dry-run",
     "screenshots": "node scripts/screenshots.mjs",
     "changeset": "changeset",
     "changeset:lint": "node scripts/changeset-lint.mjs",
     "plugin-skills:sync": "node scripts/sync-plugin-skills.mjs",
-    "changeset:version": "changeset version && oxfmt apps/cli/package.json apps/cli/CHANGELOG.md apps/mac/package.json apps/mac/CHANGELOG.md --no-error-on-unmatched-pattern"
+    "changeset:version": "changeset version && oxfmt apps/cli/package.json apps/cli/CHANGELOG.md apps/mac/package.json apps/mac/CHANGELOG.md --no-error-on-unmatched-pattern",
+    "lint:fix": "oxlint --fix apps packages tests"
   },
   "type": "module",
-  "skills": [
-    "cloudflare/security-audit-skill@security-audit",
-    "mattzcarey/everystate@formal-verification"
-  ]
+  "devEngines": {
+    "packageManager": {
+      "name": "nub",
+      "version": "0.11.2",
+      "onFail": "warn"
+    },
+    "runtime": {
+      "name": "node",
+      "version": "24.15.0"
+    }
+  },
+  "workspaces": {
+    "packages": [
+      "apps/*",
+      "packages/*"
+    ],
+    "catalog": {
+      "typescript": "^7.0.2",
+      "vite": "^8.3.7",
+      "wrangler": "^4.157.0",
+      "@cloudflare/workers-types": "^5.20261104.1",
+      "@types/node": "^22.20.5",
+      "better-auth": "^1.7.16",
+      "@better-auth/mcp": "^1.7.16",
+      "@better-auth/oauth-provider": "^1.7.16",
+      "posthog-js": "^1.447.15",
+      "zod": "^4.6.7",
+      "@fontsource-variable/hanken-grotesk": "^5.3.0",
+      "@fontsource-variable/jetbrains-mono": "^5.3.0"
+    }
+  },
+  "allowScripts": {
+    "esbuild": true,
+    "workerd": true,
+    "core-js": false,
+    "lefthook": true
+  },
+  "packageManager": "nub@0.11.2",
+  "engines": {
+    "node": ">=24.15.0 <25"
+  }
 }

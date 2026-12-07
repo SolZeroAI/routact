@@ -65,6 +65,7 @@ export function RunLink({
     "aria-current"?: "true";
   }) {
   const onHistory = useLocation({ select: (location) => location.pathname === "/history" });
+
   return (
     <Link
       from="/history"
@@ -98,8 +99,10 @@ export function runJobsQuery(run: RunIds, status: RunStatus) {
 function waitOf(job: RunJob, now: number) {
   if (job.queuedAt === null) return null;
   const end = job.startedAt ?? (job.status === "queued" ? now : null);
+
   return end === null ? null : end - job.queuedAt;
 }
+
 const ranOf = (job: RunJob, now: number) =>
   job.startedAt === null ? null : (job.completedAt ?? now) - job.startedAt;
 
@@ -108,15 +111,19 @@ const ranOf = (job: RunJob, now: number) =>
 // when it's within its normal range.
 function RanCell({ job, now }: { job: RunJob; now: number }) {
   const ran = ranOf(job, now);
+
   const progress =
     ran !== null && job.status === "in_progress" ? progressOf(job.typical, ran) : null;
+
   const slowDone = job.status === "completed" && ran !== null && isSlow(job.typical, ran);
   const slow = progress?.state === "slow" || slowDone;
+
   const under = progress
     ? progressText(progress, elapsed)
     : slowDone && job.typical
       ? slowText(job.typical, elapsed)
       : null;
+
   return (
     <>
       {elapsed(ran)}
@@ -153,6 +160,7 @@ export function RunSheet({
   environments: Environments;
 }) {
   const navigate = useNavigate();
+
   const close = () =>
     void navigate({
       from: "/history",
@@ -168,6 +176,7 @@ export function RunSheet({
     // A run whose status moved keeps showing its last jobs while the new ones load.
     placeholderData: keepPreviousData,
   });
+
   const detail = jobsQuery.data ?? null;
   // A failed refresh keeps showing the last answer; the next tick retries.
   const failed = jobsQuery.isError && !detail;
@@ -178,21 +187,26 @@ export function RunSheet({
     intervalMs: REFRESH_MS,
     enabled: running && !authDisabled,
   });
+
   // Times of jobs still going run to now. Once the run has finished they stop where it did, so a
   // job GitHub never said finished (a lost webhook) doesn't keep counting.
   const ticking = useNow(
     running && Boolean(detail?.jobs.some((job) => job.status !== "completed")),
   );
+
   const ended = detail ? Math.max(0, ...detail.jobs.map((job) => job.completedAt ?? 0)) : 0;
   const now = running ? ticking : (run?.updatedAt ?? ended);
 
   // A runner's name from the page's environments first, then the detail's own.
   const own = useMemo(() => new Map(detail?.environments.map((env) => [env.key, env])), [detail]);
+
   const runnerOf = (key: string): RunnerRef =>
     environments.get(key) ?? own.get(key) ?? { key, label: key };
+
   const job = jobId === undefined ? undefined : detail?.jobs.find((each) => each.id === jobId);
 
   let body: ReactNode;
+
   if (failed) body = <Empty>Couldn't load this run. Try again in a moment.</Empty>;
   else if (!detail) body = <JobsPlaceholder rows={Math.max(run?.environments.length ?? 0, 2)} />;
   else if (!header) body = <Empty>Nothing is known about this run yet.</Empty>;
@@ -270,6 +284,7 @@ function RunView({
   const startedAt = run?.startedAt ?? (Number.isFinite(firstQueued) ? firstQueued : null);
   const wallMs = (running ? null : run?.wallMs) ?? (startedAt === null ? null : now - startedAt);
   const failedJobs = jobs.filter((job) => isFailure(job.conclusion)).length;
+
   // Until the slowest job still going should be done. Jobs GitHub hasn't queued yet aren't known.
   const left = running
     ? timeLeft(
@@ -279,11 +294,15 @@ function RunView({
     : null;
 
   let longest: { job: RunJob; wait: number } | null = null;
+
   for (const job of jobs) {
     const wait = waitOf(job, now);
+
     if (isLongWait(wait) && wait > (longest?.wait ?? 0)) longest = { job, wait };
   }
+
   let note: string | null = null;
+
   if (longest) {
     const { job, wait } = longest;
     const verb = job.status === "queued" ? "has waited" : "waited";
@@ -368,6 +387,7 @@ function RunView({
                 const wait = waitOf(job, now);
                 const queued = job.status === "queued";
                 const runner = job.environment ? runnerOf(job.environment) : null;
+
                 return (
                   <tr key={job.id} className="hover:bg-secondary/30">
                     <th scope="row" className="py-2 pr-4 pl-3 text-left font-normal">
@@ -450,6 +470,7 @@ function JobView({
 }) {
   const started = job.startedAt !== null;
   const done = job.status === "completed";
+
   // Read once the job has started, and again when it finishes, for its last steps. A finished
   // job's steps don't change, so they're kept.
   const stepsQuery = useQuery({
@@ -459,6 +480,7 @@ function JobView({
     staleTime: done ? Infinity : REFRESH_MS,
     placeholderData: keepPreviousData,
   });
+
   // Undefined while loading; null when GitHub has no steps for the job.
   const steps = stepsQuery.data;
   const failed = stepsQuery.isError && steps === undefined;
@@ -470,6 +492,7 @@ function JobView({
   const wait = waitOf(job, now);
   const logUrl = jobUrl({ ...header, runId: ids.runId, id: job.id });
   const workflow = header.workflow ?? "Unnamed workflow";
+
   const performance = {
     repo: ids.repositoryId,
     workflow: header.workflow ?? undefined,
@@ -523,11 +546,11 @@ function JobView({
           ],
           [
             "Waited",
-            <span className={cn(isLongWait(wait) && "font-semibold text-run")}>
+            <span key="waited" className={cn(isLongWait(wait) && "font-semibold text-run")}>
               {elapsed(wait)}
             </span>,
           ],
-          ["Ran", <RanCell job={job} now={now} />],
+          ["Ran", <RanCell key="ran" job={job} now={now} />],
         ]}
       />
 
@@ -572,6 +595,7 @@ function Steps({ steps, job, now }: { steps: JobStep[]; job: RunJob; now: number
   const start = job.startedAt ?? steps[0]?.startedAt ?? now;
   const end = Math.max(job.completedAt ?? now, start + 1);
   const span = end - start;
+
   return (
     <ol className="divide-y rounded-lg border text-sm tabular-nums">
       {steps.map((step) => {
@@ -580,6 +604,7 @@ function Steps({ steps, job, now }: { steps: JobStep[]; job: RunJob; now: number
         const ms = from === null || to === null ? null : to - from;
         const left = from === null ? 0 : Math.min(Math.max((from - start) / span, 0), 1);
         const width = ms === null ? 0 : Math.min(ms / span, 1 - left);
+
         return (
           <li
             key={step.number}
@@ -625,8 +650,11 @@ function EndedEarly({
   now: number;
 }) {
   const timedOut = jobs.filter((job) => job.conclusion === "timed_out");
+
   if (timedOut[0]) return <TimedOut job={timedOut[0]} others={timedOut.length - 1} now={now} />;
+
   if (!run?.supersededBy) return null;
+
   return (
     <p className={NOTE}>
       <CircleSlashIcon aria-hidden className="text-muted-foreground" />
@@ -646,6 +674,7 @@ function EndedEarly({
 /** A job that hit its `timeout-minutes`, and when: GitHub ends it as soon as time is up. */
 function TimedOut({ job, others = 0, now }: { job: RunJob; others?: number; now: number }) {
   const minutes = Math.round((ranOf(job, now) ?? 0) / 60_000);
+
   return (
     <p className={NOTE}>
       <TimerOffIcon aria-hidden className="text-destructive" />
@@ -669,6 +698,7 @@ function JobStatus({
 }) {
   // A job left unfinished in a run that has ended never said how it went.
   const stale = job.status !== "completed" && !running;
+
   return (
     <StatusIcon
       status={stale ? "completed" : job.status}

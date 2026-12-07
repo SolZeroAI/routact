@@ -36,17 +36,20 @@ export function deviceName(device: MachineDevice) {
 export function formatMemory(mb: number) {
   if (mb < 1024) return `${mb} MB`;
   const gb = mb / 1024;
+
   return `${gb >= 10 ? Math.round(gb) : Math.round(gb * 10) / 10} GB`;
 }
 
 /** "Lisbon, Portugal", "Portugal", or the city alone. */
 export function describePlace(country: string | null, city: string | null) {
   let countryName = country;
+
   if (country) {
     try {
       countryName = new Intl.DisplayNames(["en"], { type: "region" }).of(country) ?? country;
     } catch {}
   }
+
   return [city, countryName].filter(Boolean).join(", ") || null;
 }
 
@@ -74,7 +77,9 @@ type JobPlaceMachine = {
 function jobPlaceKind(machine: JobPlaceMachine): "vm" | "native" | "both" | null {
   if (machine.isolatedLabels) return "both";
   const runsOn = machine.device?.osVersion;
+
   if (!machine.os || !runsOn) return null;
+
   return machine.os === "linux" && runsOn.startsWith("macOS") ? "vm" : "native";
 }
 
@@ -88,8 +93,10 @@ export function describeJobPlace(machine: JobPlaceMachine) {
     case "vm": {
       const vm = machine.vm;
       const size = sizeText(vm && { vcpus: vm.cpus, memoryGb: vm.memoryGb });
+
       return size ? `Each in a Linux VM · ${size}` : "Each in a Linux VM";
     }
+
     default:
       return null;
   }
@@ -103,10 +110,15 @@ export function describeJobPlace(machine: JobPlaceMachine) {
  */
 export function describeCaches(machine: JobPlaceMachine) {
   const kind = jobPlaceKind(machine);
+
   if (kind === "native") return "On the machine";
   const cacheGb = machine.vm?.cacheGb;
+
   if (kind === null || cacheGb == null) return null;
+
   if (kind === "both") return cacheGb ? "Per repo · on the Mac" : "On the Mac";
+
   if (!cacheGb) return "None";
+
   return machine.vm?.dockerCacheGb ? "Per repo" : "Per repo, no Docker";
 }

@@ -17,6 +17,7 @@ const starterName = (starter: ActivityStarter | null | undefined) =>
 // Where the walk ended and why earlier steps passed, without the relay's raw label inputs.
 function route(walk: RouteWalk | null) {
   if (!walk) return undefined;
+
   return {
     step: walk.step,
     // Every skip's own fields pass through, with the bulky ones cut to what an agent reads.
@@ -40,8 +41,10 @@ export function compactActivityItem(item: ActivityItem) {
     time: item.occurredAt,
     ...(item.actor && { actor: item.actor.name }),
   };
+
   if (item.type === "job.routed" && item.job) {
     const { job } = item;
+
     return {
       ...base,
       repo: job.repository,
@@ -56,8 +59,10 @@ export function compactActivityItem(item: ActivityItem) {
       startedBy: starterName(item.job.starters.startedBy),
     };
   }
+
   if (item.type === "job.unroutable") {
     const { data } = item;
+
     return {
       ...base,
       repo: data.repository,
@@ -70,10 +75,13 @@ export function compactActivityItem(item: ActivityItem) {
       startedBy: starterName(item.starters?.startedBy),
     };
   }
+
   if (item.type === "check.completed") {
     const { check, repository, pullRequest, conclusion } = item.data;
+
     return { ...base, repo: repository, check, pullRequest, conclusion };
   }
+
   return { ...base, ...(item.machine && { machine: item.machine.name }), ...item.data };
 }
 
@@ -84,6 +92,7 @@ export function compactActivityItem(item: ActivityItem) {
 export function compactActivityPage(page: ActivityPage, limit: number, detail: boolean) {
   const items = page.items.slice(0, limit);
   const cut = items.length < page.items.length;
+
   return {
     items: detail ? items : items.map(compactActivityItem),
     nextBefore: cut ? activityCursor(items[items.length - 1]) : page.nextBefore,
@@ -120,14 +129,19 @@ export function compactJobTimes(
       jobs: row.jobs.map(sampledJob).filter((job) => Object.keys(job.byEnvironment).length > 0),
     }))
     .filter((row) => row.jobs.length > 0);
+
   const used = new Set<string>();
+
   const collect = (rows: JobRow[]) => {
     for (const row of rows) {
       for (const key of Object.keys(row.byEnvironment)) used.add(key);
+
       if (row.legs) collect(row.legs);
     }
   };
+
   for (const row of workflows) collect(row.jobs);
+
   return {
     ...report,
     environments: report.environments.filter((env) => env.stat.samples > 0 && used.has(env.key)),
@@ -205,6 +219,7 @@ const times = (stat: Stat) => ({
 /** Every provider in the window, and how the Router's routed runs went. */
 export function compactProviders(overview: ProvidersAnswer, outcomes: RouteOutcomesAnswer) {
   const { runs, first, movedOn, waited, failed, reasons } = outcomes;
+
   return {
     days: overview.days,
     providers: overview.providers.map(({ stat, runners, ...provider }) => ({
@@ -220,6 +235,7 @@ export function compactProviders(overview: ProvidersAnswer, outcomes: RouteOutco
 export function compactProvider(report: ProviderAnswer, trends: ProviderTrendsAnswer) {
   const byKey = new Map(trends.runners.map((runner) => [runner.key, runner.points]));
   const { stat, runners, prices: _, ...rest } = report;
+
   return {
     ...counts(rest),
     ...times(stat),
@@ -227,6 +243,7 @@ export function compactProvider(report: ProviderAnswer, trends: ProviderTrendsAn
     runners: runners.map(({ stat, ...runner }) => {
       // Only the busiest few runner types have charts.
       const points = byKey.get(runner.key);
+
       return {
         ...counts(runner),
         ...times(stat),

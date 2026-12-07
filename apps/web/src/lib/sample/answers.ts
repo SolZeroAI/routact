@@ -63,12 +63,15 @@ type Answer = (match: RegExpMatchArray, query: URLSearchParams) => unknown;
 // The window a report query asks for: `days` back from now, or `from` to `to`.
 function windowOf(query: URLSearchParams, now = Date.now()) {
   const days = Number(query.get("days"));
+
   if (days > 0) return { from: now - days * DAY_MS, to: now };
+
   return { from: Number(query.get("from")), to: Number(query.get("to")) || now };
 }
 
 const daysOf = (query: URLSearchParams) => {
   const { from, to } = windowOf(query);
+
   return Math.max(1, Math.round((to - from) / DAY_MS));
 };
 
@@ -86,6 +89,7 @@ const ANSWERS: [RegExp, Answer][] = [
     /^\/provider-account$/,
     () => {
       const provider = BASE_CATALOG.find((p) => p.id === "groundbox")!;
+
       return {
         provider: { ...provider, priceUrl: "https://groundbox.dev/.well-known/runner-prices.json" },
         check: { checkedAt: new Date(Date.now() - 3 * 3_600_000).toISOString(), error: null },
@@ -164,6 +168,7 @@ const ANSWERS: [RegExp, Answer][] = [
     /^\/providers\/([^/]+)\/trends$/,
     ([, provider], q) => {
       const days = daysOf(q);
+
       return sampleProviderTrends(sampleProviderReport(provider!, days).runners, days);
     },
   ],
@@ -202,6 +207,7 @@ const ANSWERS: [RegExp, Answer][] = [
       const repo = q.get("repo");
       const workflow = q.get("workflow");
       const sample = sampleRuns();
+
       const runs = sample.runs.filter(
         (run) =>
           run.updatedAt >= from &&
@@ -209,6 +215,7 @@ const ANSWERS: [RegExp, Answer][] = [
           (!repo || (run.repository === repo && run.workflow === workflow)) &&
           sampleMatches(run, q),
       );
+
       return { ...sample, runs };
     },
   ],
@@ -218,6 +225,7 @@ const ANSWERS: [RegExp, Answer][] = [
     /^\/runs\/jobs$/,
     (_, q) => {
       const sample = sampleJobs(daysOf(q));
+
       return { ...sample, jobs: sample.jobs.filter((job) => sampleMatches(job, q)) };
     },
   ],
@@ -226,6 +234,7 @@ const ANSWERS: [RegExp, Answer][] = [
     /^\/runs\/jobs\/(\d+)\/steps$/,
     ([, id]) => {
       const job = listedJobs.get(Number(id));
+
       return { steps: job ? sampleJobSteps(job) : null };
     },
   ],
@@ -234,7 +243,9 @@ const ANSWERS: [RegExp, Answer][] = [
     ([, runId]) => {
       const answer = sampleRunJobs({ runId: Number(runId) });
       listedJobs.clear();
+
       for (const job of answer.jobs) listedJobs.set(job.id, job);
+
       return answer;
     },
   ],
@@ -300,19 +311,25 @@ const CHANGES: [RegExp, (body: Record<string, unknown>) => unknown][] = [
 // `:first` (run 1 going), `:done` and `:stopped-<n>` (stopped after n runs) show the other states.
 function sampleEvaluationById(id: string) {
   const [, provider = "blacksmith", state] = id.split(":");
+
   if (state === "waiting") return sampleEvaluation(provider, 0, "waiting");
+
   if (state === "done") return sampleEvaluation(provider, EVALUATION_RUNS);
+
   if (state === "old")
     return {
       ...sampleEvaluation(provider, EVALUATION_RUNS),
       createdAt: Date.now() - 41 * 86_400_000,
       routedRuns: sampleParam() === "unused" ? 0 : 128,
     };
+
   if (state === "first") return sampleEvaluation(provider, 0);
+
   // `:mixed` has a job without a relay, which keeps its own runner.
   if (state === "mixed") {
     const report = sampleEvaluation(provider, EVALUATION_RUNS);
     const own = (job: { name: string }) => job.name === "e2e smoke";
+
     return {
       ...report,
       attempts: report.attempts.map((a) => ({
@@ -322,6 +339,7 @@ function sampleEvaluationById(id: string) {
       jobs: report.jobs.map((job) => (own(job) ? { ...job, onProvider: false } : job)),
     };
   }
+
   // `:failed-<n>` fails after n passing runs; `:refused-<n>` has the provider refuse the job.
   if (state?.startsWith("failed-") || state?.startsWith("refused-"))
     return sampleFailedEvaluation(
@@ -329,21 +347,26 @@ function sampleEvaluationById(id: string) {
       Number(state.split("-")[1]) || 0,
       state.startsWith("refused-"),
     );
+
   if (state?.startsWith("stopped-"))
     return sampleEvaluation(provider, Number(state.slice(8)) || 0, undefined, true);
+
   if (state === "starting") {
     const report = sampleEvaluation(provider, 0);
+
     return {
       ...report,
       attempts: report.attempts.map((a) => ({ ...a, status: "waiting" as const, jobs: [] })),
     };
   }
+
   return sampleEvaluation(provider, 2);
 }
 
 // `?sample=unhealthy` on the page shows one runner type the Router skips.
 function sampleHealth(): ProviderHealth {
   if (sampleParam() !== "unhealthy") return { enabled: true, unhealthy: [] };
+
   return {
     enabled: true,
     unhealthy: [
@@ -361,14 +384,19 @@ function filterOf(query: URLSearchParams): SignalFilter {
 /** The sample answer to an API call, as the gateway would send it. */
 export function sampleAnswer(path: string, init?: RequestInit): unknown {
   const url = new URL(path, "http://sample");
+
   if (init?.method && init.method !== "GET") {
     const change = CHANGES.find(([pattern]) => pattern.test(url.pathname));
+
     return change ? change[1](init.body ? JSON.parse(String(init.body)) : {}) : {};
   }
+
   for (const [pattern, answer] of ANSWERS) {
     const match = url.pathname.match(pattern);
+
     if (match) return structuredClone(answer(match, url.searchParams));
   }
+
   throw new Error(`The dev preview has no sample for GET ${url.pathname}`);
 }
 
@@ -380,6 +408,7 @@ const SAMPLE_INCIDENTS: Record<string, string> = {
 
 function sampleServiceStatus() {
   const state = localStorage.getItem("rr-status-preview");
+
   if (state === "github") {
     return {
       state: "operational",
@@ -387,9 +416,11 @@ function sampleServiceStatus() {
       upstream: [{ name: "GitHub Actions", state: "downtime" }],
     };
   }
+
   if (!state || !(state in SAMPLE_INCIDENTS)) {
     return { state: "operational", incident: null, upstream: [] };
   }
+
   return { state, incident: SAMPLE_INCIDENTS[state], upstream: [] };
 }
 
@@ -397,6 +428,7 @@ function sampleBoatReadiness(sample: string | null) {
   const connected = sample !== "boat-connect";
   const runsCi = connected && sample !== "boat-trial";
   const installed = runsCi && sample !== "boat-app";
+
   return {
     signIn: true,
     connected,

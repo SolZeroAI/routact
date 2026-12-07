@@ -39,6 +39,7 @@ export function RepoOrderScope({
   async function change(write: () => Promise<unknown>) {
     setBusy(true);
     setFailed(false);
+
     try {
       await write();
       await router.invalidate();

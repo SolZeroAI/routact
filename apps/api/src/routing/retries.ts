@@ -46,6 +46,7 @@ const table = schema.jobRetry;
 // A workspace retries at most this many runs a day, however its settings read, so a broken
 // provider can't turn every failure into a second bill.
 const DAILY_RETRY_CAP = 100;
+
 // A machine that went offline this soon after its job ended still counts as having dropped it:
 // GitHub can mark the job failed before the socket's close reaches us.
 const DISCONNECT_SLACK_MS = 2 * 60_000;
@@ -80,12 +81,15 @@ export interface FailedJob {
  */
 export function classifyFailure(job: FailedJob, disconnectedAt: Date[]): RetryKind | null {
   if (job.ranSteps === false) return "runner_start";
+
   if (job.machineId && job.startedAt) {
     const from = job.startedAt.getTime();
     const to = (job.completedAt?.getTime() ?? from) + DISCONNECT_SLACK_MS;
+
     if (disconnectedAt.some((at) => at.getTime() >= from && at.getTime() <= to))
       return "machine_lost";
   }
+
   return null;
 }
 
@@ -102,7 +106,9 @@ export function effectiveSettings(
   repo: Partial<RetrySettings> | false | null,
 ): RetrySettings {
   if (repo === false) return { ...workspace, enabled: false };
+
   if (!repo) return workspace;
+
   return { ...workspace, enabled: true, ...repo };
 }
 
@@ -113,8 +119,10 @@ export function effectiveSettings(
  */
 export async function retryFailedRun(env: Env, message: WorkflowRunMessage): Promise<void> {
   const { run, repository, installationId } = message;
+
   if (message.action !== "completed" || run.conclusion !== "failure" || !installationId) return;
   const db = createDb(env.DB);
+
   const [[workspace], routed] = await Promise.all([
     db
       .select({
@@ -127,18 +135,22 @@ export async function retryFailedRun(env: Env, message: WorkflowRunMessage): Pro
       .limit(1),
     routedRun(db, repository.id, run.id, run.runAttempt),
   ]);
+
   if (!workspace || !routed) return;
   const ids = { repo: repository.fullName, runId: run.id, runAttempt: run.runAttempt };
 
   // Retries can be on for the repo even when the workspace leaves them off, so read its file.
   const token = await appInstallationToken(env, installationId);
   const config = await loadRepoConfig(token, repository.fullName);
+
   const settings = effectiveSettings(
     readRetrySettings(workspace.retrySettings),
     config.kind === "config" ? config.retry : null,
   );
+
   // A re-run that reused an earlier attempt's relay: its jobs skipped the pick.
   const bypassed = routed.relay.runAttempt < run.runAttempt && workspace.skipUnhealthy !== false;
+
   if (!settings.enabled && !bypassed) return;
 
   const jobs = await failedRoutedJobs(
@@ -149,10 +161,13 @@ export async function retryFailedRun(env: Env, message: WorkflowRunMessage): Pro
     run.runAttempt,
     routed.label,
   );
+
   const annotations = annotationsOf(token, repository.fullName, jobs);
+
   const skipped = bypassed
     ? await rerunOffSkippedRunner(env, workspace.id, jobs, await annotations)
     : null;
+
   const found =
     skipped ??
     (settings.enabled
@@ -167,19 +182,23 @@ export async function retryFailedRun(env: Env, message: WorkflowRunMessage): Pro
           ids,
         )
       : null);
+
   if (!found) return;
   // A full disk fails the retry too if it goes back to the same machine, and so does a runner
   // the Router skips.
   const runner = skipped || found.kind === "disk_full" ? "other" : settings.runner;
   const max = settings.enabled ? settings.max : SKIPPED_RUNNER_MAX;
+
   if (!(await underCaps(db, workspace.id, repository.id, run.id, max))) {
     log.info("retry.cap_reached", "retry skipped: cap reached", ids);
+
     return;
   }
 
   // A retry's own attempt is credited to the App: keep the starter of the attempt it retried.
   const triggeredBy =
     (await retryOf(db, repository.id, run.id, run.runAttempt))?.triggeredBy ?? run.triggeredBy;
+
   const [record] = await db
     .insert(table)
     .values({
@@ -199,15 +218,18 @@ export async function retryFailedRun(env: Env, message: WorkflowRunMessage): Pro
     })
     .onConflictDoNothing()
     .returning({ id: table.id });
+
   // Another delivery of this webhook already handled the attempt.
   if (!record) return;
 
   let error: string | null;
+
   try {
     error = await rerunJob(token, repository.fullName, routed.relay.id);
   } catch (caught) {
     error = errorMessage(caught);
   }
+
   await db
     .update(table)
     .set({ status: error ? "failed" : "requested", error })
@@ -221,6 +243,7 @@ export async function retryFailedRun(env: Env, message: WorkflowRunMessage): Pro
     result: error ? "refused" : "requested",
     error: error ?? undefined,
   });
+
   if (error) return;
   await recordEvent(db, {
     workspaceId: workspace.id,
@@ -269,10 +292,13 @@ export async function routedRun(db: Db, repositoryId: number, runId: number, run
       .orderBy(desc(schema.routeDecision.runAttempt), schema.routeDecision.id)
       .limit(1),
   ]);
+
   // "Re-run failed jobs" reuses an earlier attempt's relay, so take the newest one at or before it.
   const newest = Math.max(...relays.map((job) => job.runAttempt));
   const latest = relays.filter((job) => job.runAttempt === newest);
+
   if (latest.length !== 1 || !decision?.runner) return null;
+
   return { relay: latest[0]!, step: decision.step, label: decision.runner };
 }
 
@@ -296,9 +322,11 @@ async function failedRoutedJobs(
       job.conclusion === "failure" &&
       (job.labels.includes(label) || routeIdFromLabels(job.labels) !== null),
   );
+
   if (failed.length === 0) return [];
   const labels = new Map(failed.map((job) => [job.id, routingLabelFromLabels(job.labels)]));
   const addedLabels = [...new Set([...labels.values()].filter((label) => label !== null))];
+
   const [machines, added] = await Promise.all([
     db
       .select({ id: schema.workflowJob.id, machineId: schema.workflowJob.machineId })
@@ -318,9 +346,12 @@ async function failedRoutedJobs(
           .where(inArray(schema.machine.routingLabel, addedLabels))
       : [],
   ]);
+
   const date = (at: string | null) => (at ? new Date(at) : null);
+
   return failed.map((job) => {
     const label = labels.get(job.id);
+
     return {
       id: job.id,
       name: job.name,
@@ -346,6 +377,7 @@ function annotationsOf(token: string, repo: string, jobs: FailedJob[]) {
           jobId: job.id,
           error,
         });
+
         return null;
       }),
     ),
@@ -363,11 +395,14 @@ async function rerunOffSkippedRunner(
 ): Promise<Found> {
   const added = jobs.filter((job) => job.added && job.machineId);
   const full = added.find((job) => diskFull(annotations[jobs.indexOf(job)] ?? []));
+
   if (full) return { job: full, kind: "disk_full" };
   const setup = added.filter((job) => job.ranSteps === false);
+
   if (setup.length === 0) return null;
   const unhealthy = await env.ROUTER.getByName(workspaceId).unhealthyMachines();
   const skipped = setup.find((job) => unhealthy[job.machineId!]);
+
   return skipped ? { job: skipped, kind: "runner_start" } : null;
 }
 
@@ -382,6 +417,7 @@ async function findRunnerFailure(
   // The disconnects of every machine the failed jobs ran on, from the first one's start.
   const machineIds = [...new Set(jobs.flatMap((job) => (job.machineId ? [job.machineId] : [])))];
   const starts = jobs.flatMap((job) => (job.machineId && job.startedAt ? [job.startedAt] : []));
+
   const [disconnects, annotations] = await Promise.all([
     starts.length > 0
       ? db
@@ -401,21 +437,30 @@ async function findRunnerFailure(
       : [],
     annotationsRead,
   ]);
+
   const full = annotations.findIndex((messages) => messages && diskFull(messages));
+
   if (full !== -1) return { job: jobs[full]!, kind: "disk_full" as const };
+
   for (const job of jobs) {
     const at = disconnects.flatMap((row) => (row.machineId === job.machineId ? [row.at] : []));
     const kind = classifyFailure(job, at);
+
     if (kind) return { job, kind };
   }
+
   // The first in order wins. A job ended because no machine could take it
   // (src/routing/stranded-jobs.ts) never started, like a runner that failed setup.
   const kinds = annotations.map((messages): RetryKind | null => {
     if (!messages) return null;
+
     if (strandedJob(messages)) return "runner_start";
+
     return lostRunner(messages) ? "runner_lost" : null;
   });
+
   const index = kinds.findIndex(Boolean);
+
   return index === -1 ? null : { job: jobs[index]!, kind: kinds[index]! };
 }
 
@@ -439,10 +484,13 @@ async function decideWithAi(
   ids: object,
 ): Promise<Found> {
   if (found && found.kind !== "runner_start") return found;
+
   if (!(await aiAccess(db, workspaceId, "retry_decision"))) return found;
+
   const asked = found
     ? [found.job]
     : jobs.filter((job) => job.ranSteps !== false).slice(0, AI_JOBS);
+
   for (const job of asked) {
     const cause = await failureCauseOf(env, workspaceId, {
       name: job.name,
@@ -450,6 +498,7 @@ async function decideWithAi(
       runnerFailed: job.ranSteps === false,
       ...(await failureDetails(token, repo, job.id)),
     });
+
     const retry = found ? cause?.rerun !== "fails" : cause?.rerun === "passes";
     log.info("retry.decision", "retry decision", {
       ...ids,
@@ -458,9 +507,12 @@ async function decideWithAi(
       cause,
       retry,
     });
+
     if (found) return retry ? found : null;
+
     if (retry) return { job, kind: "flaky" };
   }
+
   return null;
 }
 
@@ -487,17 +539,20 @@ async function underCaps(
         ),
       ),
   ]);
+
   return (perRun?.n ?? 0) < max && (perDay?.n ?? 0) < DAILY_RETRY_CAP;
 }
 
 // The machine's name, or the label the job failed on.
 async function failedOn(db: Db, machineId: string | null, label: string) {
   if (!machineId) return label;
+
   const [machine] = await db
     .select({ name: schema.machine.name })
     .from(schema.machine)
     .where(eq(schema.machine.id, machineId))
     .limit(1);
+
   return machine?.name ?? null;
 }
 
@@ -520,6 +575,7 @@ export async function retryOf(
   runAttempt: number,
 ): Promise<RetryPick | null> {
   if (runAttempt <= 1) return null;
+
   const [row] = await db
     .select()
     .from(table)
@@ -532,7 +588,9 @@ export async function retryOf(
       ),
     )
     .limit(1);
+
   if (!row) return null;
+
   return {
     runner: row.runner,
     failedStep: row.failedStep,

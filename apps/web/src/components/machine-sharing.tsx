@@ -21,6 +21,7 @@ export const SHARING_ICONS: Record<MachineSharing, LucideIcon> = {
 /** The card's short policy label, from the viewer's side: "Only your jobs" on your own machine. */
 export function sharingLabel(sharing: MachineSharing, mine: boolean) {
   if (sharing === "anyone") return "Any job";
+
   return mine ? "Only your jobs" : "Only their jobs";
 }
 
@@ -60,10 +61,12 @@ export function SharingDialog({
 
   function change(next: boolean) {
     if (pending) return;
+
     if (next) {
       setChoice(sharing);
       setError(null);
     }
+
     onOpenChange(next);
   }
 
@@ -71,6 +74,7 @@ export function SharingDialog({
     if (choice === sharing) return change(false);
     setPending(true);
     setError(null);
+
     try {
       await setMachineSharing(machineId, choice);
       await router.invalidate();
@@ -98,6 +102,7 @@ export function SharingDialog({
           {OPTIONS.map((option) => {
             const Icon = SHARING_ICONS[option.value];
             const on = choice === option.value;
+
             return (
               <button
                 key={option.value}

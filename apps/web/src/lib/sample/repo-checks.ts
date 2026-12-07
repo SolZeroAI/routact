@@ -9,6 +9,7 @@ export function sampleRepoChecks(): RepoChecksView {
     lint: null,
     failingTestsComment: true,
   };
+
   return {
     repositories: [
       {

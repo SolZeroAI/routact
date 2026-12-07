@@ -28,19 +28,23 @@ function commitDates() {
     if (git("rev-parse", "--is-shallow-repository").trim() === "true") {
       git("fetch", "--unshallow", "--quiet");
     }
+
     const dates = new Map();
     let date;
+
     for (const line of git("log", "--format=@%cI", "--name-only", "--relative", "--", "src").split(
       "\n",
     )) {
       if (line.startsWith("@")) date = line.slice(1);
       else if (line && !dates.has(line)) dates.set(line, date);
     }
+
     return dates;
   } catch (error) {
     console.warn(
       `[sitemap] No git history, so no <lastmod> dates: ${error.message.split("\n")[0]}`,
     );
+
     return undefined;
   }
 }
@@ -48,6 +52,7 @@ function commitDates() {
 function sourcesFor(path) {
   if (SOURCES[path]) return SOURCES[path];
   const doc = `src/content/docs${path}`;
+
   return [`${doc}.md`, `${doc}.mdx`, `src/pages${path}.astro`].filter((file) =>
     existsSync(new URL(file, SITE_DIR)),
   );
@@ -56,13 +61,16 @@ function sourcesFor(path) {
 /** Returns lastmod(url): the page's last change as an ISO date, or undefined if unknown. */
 export function lastModified() {
   const dates = commitDates();
+
   return (url) => {
     if (!dates) return undefined;
     const path = new URL(url).pathname.replace(/\/$/, "") || "/";
+
     const found = sourcesFor(path)
       .map((file) => dates.get(file))
       .filter(Boolean)
       .sort();
+
     return found.at(-1);
   };
 }

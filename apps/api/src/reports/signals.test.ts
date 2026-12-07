@@ -21,6 +21,7 @@ beforeAll(async () => {
 });
 
 const MINUTE = 60_000;
+
 // One moment for every helper, so runs line up to the millisecond.
 const NOW = Date.now();
 let workspaces = 0;
@@ -29,12 +30,14 @@ let ids = 900_000;
 async function connectedWorkspace({ isPrivate = true } = {}) {
   workspaces += 1;
   const { cookie: signedIn } = await testing.signIn(env);
+
   const { workspace, cookie } = await testing.createWorkspace(
     env,
     signedIn,
     `Signals ${workspaces}`,
     `signals-${workspaces}`,
   );
+
   const installationId = 9100 + workspaces;
   const repositoryId = installationId * 10;
   const db = createDb(env.DB);
@@ -52,6 +55,7 @@ async function connectedWorkspace({ isPrivate = true } = {}) {
     githubStateAt: new Date(),
   });
   await testing.useInstallation(env, workspace.id, installationId);
+
   return { cookie, installationId, repositoryId, workspaceId: workspace.id };
 }
 
@@ -106,6 +110,7 @@ async function runWithJob(
     startedAt: new Date(startedAt),
     completedAt: new Date(completedAt),
   });
+
   return ids;
 }
 
@@ -115,6 +120,7 @@ async function shortJobs(
   { seconds = 15, name = "lint" } = {},
 ) {
   const db = createDb(env.DB);
+
   for (let i = 0; i < count; i += 1) {
     ids += 1;
     const completedAt = NOW - (i + 1) * MINUTE;
@@ -238,6 +244,7 @@ function sum(rows: { count: number; runMs: number }[]) {
 async function report(cookie: string, query = "") {
   const res = await testing.call(env, `/signals?days=7${query}`, cookie);
   expect(res.status).toBe(200);
+
   return (await res.json()) as SignalsReport;
 }
 
@@ -259,16 +266,19 @@ describe("day ranges", () => {
       { from: Date.parse("2026-11-01T08:00:00Z"), to: now },
       Date.parse("2026-10-01T07:00:00Z"),
     );
+
     expect(utcDaysOf(month, now)).toEqual({
       start: Date.parse("2026-11-01"),
       end: Date.parse("2026-11-21"),
       priorStart: Date.parse("2026-10-01"),
     });
+
     // Last week in UTC+9 ends on Monday 00:00 local, Sunday 15:00 UTC.
     const lastWeek = withPrior({
       from: Date.parse("2026-11-08T15:00:00Z"),
       to: Date.parse("2026-11-15T15:00:00Z"),
     });
+
     expect(utcDaysOf(lastWeek, now)).toEqual({
       start: Date.parse("2026-11-09"),
       end: Date.parse("2026-11-16"),
@@ -497,23 +507,29 @@ describe("rollUpSignals", () => {
   test("counts branch runs that start ten or more jobs", async () => {
     const ctx = await connectedWorkspace();
     const wide = await runWithJob(ctx, { start: 60, minutes: 2 });
+
     for (let i = 1; i < 10; i += 1) {
       await job(ctx, { start: 60, minutes: 2, runId: wide, name: `test (${i})` });
     }
+
     // Nine jobs on a branch, and ten on the default branch: neither counts.
     const narrow = await runWithJob(ctx, { start: 40, minutes: 2 });
+
     for (let i = 1; i < 9; i += 1) {
       await job(ctx, { start: 40, minutes: 2, runId: narrow, name: `test (${i})` });
     }
+
     const main = await runWithJob(ctx, {
       start: 20,
       minutes: 2,
       headBranch: "main",
       event: "push",
     });
+
     for (let i = 1; i < 10; i += 1) {
       await job(ctx, { start: 20, minutes: 2, runId: main, name: `test (${i})` });
     }
+
     await rollUpSignals(createDb(env.DB), ctx.installationId);
     expect(sum(await dayRows(ctx.installationId, "wide-fanout"))).toEqual({
       count: 1,
@@ -523,12 +539,14 @@ describe("rollUpSignals", () => {
 
   test("splits every job by who started its run, workflow, branch and trigger", async () => {
     const ctx = await connectedWorkspace();
+
     const first = await runWithJob(ctx, {
       start: 60,
       minutes: 4,
       startedByLogin: "ana",
       event: "push",
     });
+
     await job(ctx, { start: 60, minutes: 6, runId: first, name: "build" });
     await runWithJob(ctx, { start: 40, minutes: 3, actorLogin: "sam", headBranch: "main" });
     // Jobs whose run we never saw share the empty subject.
@@ -538,13 +556,16 @@ describe("rollUpSignals", () => {
     // Summed per subject, since jobs from an hour ago fall on yesterday just after UTC midnight.
     const by = async (view: string) => {
       const totals: Record<string, { runs: number; minutes: number }> = {};
+
       for (const row of await dayRows(ctx.installationId, `by-${view}`)) {
         const total = (totals[row.subject] ??= { runs: 0, minutes: 0 });
         total.runs += row.count;
         total.minutes += row.runMs / MINUTE;
       }
+
       return totals;
     };
+
     expect(await by("person")).toEqual({
       ana: { runs: 1, minutes: 10 },
       sam: { runs: 1, minutes: 3 },
@@ -604,11 +625,13 @@ describe("enqueueSignalRollups", () => {
     await shortJobs(active, 1);
     const idle = await connectedWorkspace();
     const queued: InstallationTask[] = [];
+
     const queue = {
       sendBatch: async (messages: { body: InstallationTask }[]) => {
         queued.push(...messages.map((message) => message.body));
       },
     } as unknown as Queue<InstallationTask>;
+
     await enqueueSignalRollups({ ...env, INSTALLATION_TASKS: queue }, NOW);
     expect(queued).toContainEqual({ kind: "signals", installationId: active.installationId });
     expect(queued).not.toContainEqual({ kind: "signals", installationId: idle.installationId });
@@ -644,6 +667,7 @@ describe("GET /api/signals", () => {
     await rollUpSignals(createDb(env.DB), ctx.installationId);
 
     const { breakdown } = await report(ctx.cookie);
+
     if (!breakdown) throw new Error("no breakdown");
     expect(breakdown.person).toMatchObject({
       rows: [
@@ -813,17 +837,20 @@ describe("GET /api/signals/runs", () => {
   async function runs(cookie: string, query: string) {
     const res = await testing.call(env, `/signals/runs?days=7&in=acme/app&${query}`, cookie);
     expect(res.status).toBe(200);
+
     return (await res.json()) as SignalRunsReport;
   }
 
   test("lists the runs behind a run signal's row, newest first", async () => {
     const ctx = await connectedWorkspace();
+
     const older = await runWithJob(ctx, {
       start: 120,
       minutes: 60,
       startedByLogin: "ana",
       displayTitle: "Add search",
     });
+
     await runWithJob(ctx, { start: 100, minutes: 30 });
 
     const body = await runs(ctx.cookie, "signal=no-concurrency&subject=CI");

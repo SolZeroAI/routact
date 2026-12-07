@@ -52,7 +52,10 @@ export const SelfHostedIcon = ServerIcon;
  */
 export function deviceIcon(device: { kind: DeviceKind | null; model: string | null } | null): Icon {
   const model = device?.model ?? "";
+
   if (/^Mac (mini|Studio)/.test(model)) return MacMiniIcon;
+
   if (model.startsWith("Mac Pro")) return PcCaseIcon;
+
   return KIND_ICONS[device?.kind ?? "unknown"] ?? CpuIcon;
 }

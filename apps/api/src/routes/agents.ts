@@ -13,10 +13,12 @@ import { AppError } from "@relayrunner/errors";
 
 const WorkspaceIds = z.array(z.string().min(1)).min(1).max(100);
 const GrantBody = z.object({ workspaceIds: WorkspaceIds });
+
 const DeviceApproveBody = z.object({
   userCode: z.string().min(1).max(64),
   workspaceIds: WorkspaceIds,
 });
+
 const ChangesBody = z.object({ enabled: z.boolean() });
 
 // The signed-in user's connected agents (MCP clients, agent-auth.ts). POST /grants is the
@@ -26,8 +28,10 @@ const ChangesBody = z.object({ enabled: z.boolean() });
 export const agentRoutes = new Hono<AppEnv>()
   .post("/grants", requireUser, async (c) => {
     const session = c.var.session;
+
     if (!session) throw new AppError("UNAUTHENTICATED");
     const parsed = GrantBody.safeParse(await c.req.json().catch(() => null));
+
     if (!parsed.success) throw new AppError("INVALID_REQUEST");
     const db = createDb(c.env.DB);
     const workspaceIds = await memberOfAll(db, c.var.user!.id, parsed.data.workspaceIds);
@@ -36,6 +40,7 @@ export const agentRoutes = new Hono<AppEnv>()
       db.insert(schema.agentGrant).values({ id, userId: c.var.user!.id, sessionId: session.id }),
       grantWorkspaces(db, id, workspaceIds),
     ]);
+
     return c.json({ id }, 201);
   })
   // An agent signing in with the OAuth device grant (a CLI, auth.ts): /device shows its code and
@@ -44,20 +49,24 @@ export const agentRoutes = new Hono<AppEnv>()
   // Signing in again with the same client replaces its grant. Deny is POST /api/machines/deny.
   .post("/device/approve", requireUser, async (c) => {
     const parsed = DeviceApproveBody.safeParse(await c.req.json().catch(() => null));
+
     if (!parsed.success) throw new AppError("INVALID_REQUEST");
     const userId = c.var.user!.id;
     const userCode = normalizeUserCode(parsed.data.userCode);
     const db = createDb(c.env.DB);
+
     const [code, workspaceIds] = await Promise.all([
       claimDeviceCode(c, userCode, "agent"),
       memberOfAll(db, userId, parsed.data.workspaceIds),
     ]);
+
     const clientId = code.oauthClientId!;
 
     const mine = and(
       eq(schema.oauthConsent.clientId, clientId),
       eq(schema.oauthConsent.userId, userId),
     );
+
     const grantId = crypto.randomUUID();
     const now = new Date();
     await db.batch([
@@ -90,6 +99,7 @@ export const agentRoutes = new Hono<AppEnv>()
         updatedAt: now,
       }),
     ]);
+
     try {
       await approveDeviceCode(c, userCode);
     } catch (error) {
@@ -99,18 +109,22 @@ export const agentRoutes = new Hono<AppEnv>()
       ]);
       throw error;
     }
+
     return c.json({ ok: true });
   })
   .get("/grants/pending", requireUser, async (c) => {
     const db = createDb(c.env.DB);
     const grantId = await pendingGrant(db, c.var.session?.id, c.var.user!.id);
+
     if (!grantId) throw new AppError("NOT_FOUND");
+
     const workspaces = await db
       .select({ id: schema.workspace.id, name: schema.workspace.name })
       .from(schema.agentGrantWorkspace)
       .innerJoin(schema.workspace, eq(schema.workspace.id, schema.agentGrantWorkspace.workspaceId))
       .where(eq(schema.agentGrantWorkspace.grantId, grantId))
       .orderBy(schema.workspace.name);
+
     return c.json({ workspaces });
   })
   .get("/", requireUser, requireWorkspace, async (c) => {
@@ -133,6 +147,7 @@ export const agentRoutes = new Hono<AppEnv>()
       )
       .where(eq(schema.oauthConsent.userId, c.var.user!.id))
       .orderBy(desc(schema.oauthConsent.createdAt));
+
     return c.json({ mcpUrl: c.env.AGENTS_MCP_URL, agents: rows });
   })
   // Allow changes: whether the agent may change settings in this workspace (agent-auth.ts
@@ -140,8 +155,10 @@ export const agentRoutes = new Hono<AppEnv>()
   // change in the dashboard, and the routes check that. Takes effect on its next request.
   .put("/:id/changes", requireUser, requireWorkspace, async (c) => {
     const parsed = ChangesBody.safeParse(await c.req.json().catch(() => null));
+
     if (!parsed.success) throw new AppError("INVALID_REQUEST");
     const { enabled } = parsed.data;
+
     const [consent] = await c.var.db
       .select({ grantId: schema.oauthConsent.referenceId, client: schema.oauthClient.name })
       .from(schema.oauthConsent)
@@ -153,7 +170,9 @@ export const agentRoutes = new Hono<AppEnv>()
         ),
       )
       .limit(1);
+
     if (!consent?.grantId) throw new AppError("NOT_FOUND");
+
     const updated = await c.var.db
       .update(schema.agentGrantWorkspace)
       .set({ canWrite: enabled })
@@ -164,20 +183,24 @@ export const agentRoutes = new Hono<AppEnv>()
         ),
       )
       .returning({ canWrite: schema.agentGrantWorkspace.canWrite });
+
     if (updated.length === 0) throw new AppError("NOT_FOUND");
     await recordChange(c, c.var.workspace.id, {
       type: "settings.agent_writes",
       data: { client: consent.client || "An agent", enabled },
     });
+
     return c.json({ canWrite: enabled });
   })
   .delete("/:id", requireUser, requireWorkspace, async (c) => {
     const { db, workspace } = c.var;
     const userId = c.var.user!.id;
+
     const mine = and(
       eq(schema.oauthConsent.id, c.req.param("id")),
       eq(schema.oauthConsent.userId, userId),
     );
+
     const [consent] = await db
       .select({ clientId: schema.oauthConsent.clientId, grantId: schema.oauthConsent.referenceId })
       .from(schema.oauthConsent)
@@ -190,8 +213,10 @@ export const agentRoutes = new Hono<AppEnv>()
       )
       .where(mine)
       .limit(1);
+
     if (!consent?.grantId) throw new AppError("NOT_FOUND");
     const { grantId } = consent;
+
     const [[{ left }]] = await db.batch([
       db
         .select({ left: count() })
@@ -206,6 +231,7 @@ export const agentRoutes = new Hono<AppEnv>()
           ),
         ),
     ]);
+
     if (left <= 1) {
       await db.batch([
         revokeRefreshTokens(db, userId, consent.clientId, grantId),
@@ -213,12 +239,14 @@ export const agentRoutes = new Hono<AppEnv>()
         db.delete(schema.agentGrant).where(eq(schema.agentGrant.id, grantId)),
       ]);
     }
+
     return c.json({ ok: true });
   });
 
 /** The workspaces, without repeats, once the user is a member of every one of them. */
 async function memberOfAll(db: Db, userId: string, ids: string[]) {
   const workspaceIds = [...new Set(ids)];
+
   const memberships = await db
     .select({ id: schema.workspaceMember.workspaceId })
     .from(schema.workspaceMember)
@@ -228,7 +256,9 @@ async function memberOfAll(db: Db, userId: string, ids: string[]) {
         inArray(schema.workspaceMember.workspaceId, workspaceIds),
       ),
     );
+
   if (memberships.length !== workspaceIds.length) throw new AppError("NOT_FOUND");
+
   return workspaceIds;
 }
 
@@ -244,6 +274,7 @@ function grantWorkspaces(db: Db, grantId: string, workspaceIds: string[]) {
  */
 function revokeRefreshTokens(db: Db, userId: string, clientId: string, grantId?: string) {
   const { referenceId } = schema.oauthRefreshToken;
+
   return db
     .update(schema.oauthRefreshToken)
     .set({ revoked: new Date() })

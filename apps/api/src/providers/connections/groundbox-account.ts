@@ -41,23 +41,29 @@ export async function readGroundboxAccount(
 ): Promise<GroundboxReading> {
   const connections = schema.providerConnection;
   const key = and(eq(connections.workspaceId, workspaceId), eq(connections.provider, "groundbox"));
+
   const [connection] = await db
     .select({ token: connections.token, failure: connections.failure })
     .from(connections)
     .where(key)
     .limit(1);
+
   if (!connection) return { ok: false, reason: "not_connected" };
+
   // A refused key stays refused until someone pastes a new one, which clears the failure.
   if (connection.failure === "token_rejected") return { ok: false, reason: "token_rejected" };
+
   try {
     const token = await openToken(env, workspaceId, "groundbox", connection.token);
     const account = await groundboxAccount({ token, options: {}, fetch: fetcher });
+
     return { ok: true, account, readAt: now.getTime() };
   } catch (error) {
     log.warn("provider.groundbox_unreadable", "groundbox account unreadable", {
       workspaceId,
       error,
     });
+
     if (error instanceof ProviderAuthError) {
       // Settings › Providers then says the key stopped working.
       await db
@@ -68,8 +74,10 @@ export async function readGroundboxAccount(
           failedAt: now,
         })
         .where(key);
+
       return { ok: false, reason: "token_rejected" };
     }
+
     return { ok: false, reason: "read_failed" };
   }
 }
@@ -78,6 +86,7 @@ export async function readGroundboxAccount(
 export function groundboxMinutes(reading: GroundboxReading | null): MinutesUsage | null {
   if (!reading?.ok || !reading.account.freeMinutes) return null;
   const { team, freeMinutes } = reading.account;
+
   return {
     status: "ok",
     accountLogin: team ?? "",
@@ -92,14 +101,18 @@ export function groundboxMinutes(reading: GroundboxReading | null): MinutesUsage
 export function groundboxHeld(reading: GroundboxReading | null): ProviderHeld | null {
   if (!reading?.ok) return null;
   const { status, caps, plan, freeMinutes, balanceUsd } = reading.account;
+
   if (status === "suspended") return { reason: "account_suspended" };
+
   if (status === "held") return { reason: "account_held" };
+
   if (
     caps &&
     ((caps.dailyUsd !== null && caps.spentTodayUsd >= caps.dailyUsd) ||
       (caps.monthlyUsd !== null && caps.spentThisMonthUsd >= caps.monthlyUsd))
   )
     return { reason: "spend_cap" };
+
   // Free holds jobs once the free minutes and the credit are both gone.
   if (
     plan === "free" &&
@@ -109,6 +122,7 @@ export function groundboxHeld(reading: GroundboxReading | null): ProviderHeld | 
     balanceUsd <= 0
   )
     return { reason: "out_of_credit" };
+
   return null;
 }
 
@@ -146,8 +160,10 @@ export function groundboxMinutesView(
     plan: null,
     balanceUsd: null,
   };
+
   if (!reading.ok) return { ...base, status: "not_available", reason: reading.reason };
   const { account } = reading;
+
   const view = {
     ...base,
     accountLogin: account.team ?? "",
@@ -157,8 +173,11 @@ export function groundboxMinutesView(
     plan: account.plan,
     balanceUsd: account.balanceUsd,
   };
+
   const free = account.freeMinutes;
+
   if (!free) return { ...view, status: "not_available", reason: "no_free_minutes" };
+
   return {
     ...view,
     status: "ok",

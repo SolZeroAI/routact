@@ -39,14 +39,17 @@ const SECRET_PATTERNS: { pattern: RegExp; keep?: number }[] = [
 /** `text` with anything that looks like a credential replaced, and how many were. */
 export function redactSecrets(text: string) {
   let count = 0;
+
   for (const { pattern, keep } of SECRET_PATTERNS) {
     text = text.replace(pattern, (...match: string[]) => {
       // Already redacted by an earlier, more specific pattern (`token=ghp_…`).
       if (keep && match[0].slice(match[keep].length).startsWith(REDACTED)) return match[0];
       count++;
+
       return (keep ? match[keep] : "") + REDACTED;
     });
   }
+
   return { text, count };
 }
 
@@ -62,6 +65,7 @@ export function cleanText(value: string, max: number, singleLine = false) {
     ? text.replace(/\s+/g, " ")
     : text.replace(/[ \t]+$/gm, "").replace(/\n{3,}/g, "\n\n");
   text = text.trim();
+
   return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
 }
 
@@ -78,6 +82,7 @@ export function sanitizeFeedback(input: FeedbackInput) {
   const details = redactSecrets(cleanText(input.details ?? "", FEEDBACK_LIMITS.details));
   // Tool names are identifiers; anything else in one is dropped.
   const tool = input.tool?.replace(/[^\w.-]/g, "");
+
   return {
     category: input.category,
     // Redaction can lengthen a short match ("token abcd1234" → "token [redacted]"); re-trim.
@@ -98,6 +103,7 @@ export function sanitizeMessage(message: string, page?: string) {
   const summary = cleanText(details.split("\n", 1)[0], FEEDBACK_LIMITS.summary, true);
   // Only a dashboard path: anything else (a full URL, a query string) is dropped.
   const path = page && cleanText(page, FEEDBACK_LIMITS.page, true).split(/[?#]/, 1)[0];
+
   return {
     summary,
     details,

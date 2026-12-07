@@ -27,6 +27,7 @@ const REGIONS = new Set(["us", "eu"]);
 
 function endpoint(ctx: AdapterContext, method: string) {
   const region = REGIONS.has(ctx.options.region ?? "") ? ctx.options.region : "us";
+
   return `https://${region}.compute.namespaceapis.com/${SERVICE}/${method}`;
 }
 
@@ -54,6 +55,7 @@ export function namespaceDays(records: UsageRecord[]): DailyUsage[] {
     if (!record.year || !record.month || !record.day) return [];
     const day = new Date(Date.UTC(record.year, record.month - 1, record.day));
     const minutes = record.total?.instanceMinutes;
+
     return [
       { day, unit: "unit_minutes", quantity: num(minutes?.unit) ?? 0, costUsd: null },
       { day, unit: "wall_minutes", quantity: num(minutes?.wall) ?? 0, costUsd: null },
@@ -79,9 +81,11 @@ interface ReportEntry {
 export function namespaceJob(entry: ReportEntry): JobUsage | null {
   const job = entry.githubJob;
   const jobId = num(job?.jobId);
+
   if (!job || !jobId) return null;
   const instanceStarted = date(entry.startedAt);
   const instanceEnded = date(entry.destroyedAt);
+
   return {
     jobId: String(job.jobId),
     runId: job.runId ? String(job.runId) : null,
@@ -109,6 +113,7 @@ export async function connectStream<T>(
   // Called unbound: as `ctx.fetch(...)` the Workers runtime's fetch throws "Illegal invocation",
   // since its `this` would be the context object.
   const send = ctx.fetch;
+
   const response = await send(url, {
     method: "POST",
     headers: {
@@ -119,27 +124,33 @@ export async function connectStream<T>(
     body: envelope(0, new TextEncoder().encode(JSON.stringify(request))),
     signal: AbortSignal.timeout(60_000),
   });
+
   if (!response.ok) throw await responseError(response);
   const bytes = new Uint8Array(await response.arrayBuffer());
   const messages: T[] = [];
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   let offset = 0;
+
   while (offset + 5 <= bytes.byteLength) {
     const flags = bytes[offset]!;
     const length = view.getUint32(offset + 1);
     const json = new TextDecoder().decode(bytes.subarray(offset + 5, offset + 5 + length));
     offset += 5 + length;
     const message = JSON.parse(json) as unknown;
+
     if (flags & 0x02) {
       const error = (message as { error?: { code?: string; message?: string } }).error;
+
       if (!error) return messages;
       const text = `${error.code ?? "unknown"}: ${error.message ?? ""}`;
       throw error.code === "unauthenticated" || error.code === "permission_denied"
         ? new ProviderAuthError(text)
         : new ProviderApiError(text);
     }
+
     messages.push(message as T);
   }
+
   throw new ProviderApiError("Namespace's stream ended without an end message");
 }
 
@@ -148,6 +159,7 @@ export function envelope(flags: number, data: Uint8Array) {
   out[0] = flags;
   new DataView(out.buffer).setUint32(1, data.byteLength);
   out.set(data, 5);
+
   return out;
 }
 
@@ -155,6 +167,7 @@ export const namespace: BillingAdapter = {
   async verify(ctx) {
     const today = utcDay(new Date());
     await getUsage(ctx, today, today);
+
     // The token doesn't say which workspace it belongs to.
     return { accountName: null };
   },
@@ -167,10 +180,12 @@ export const namespace: BillingAdapter = {
         endTime: window.end.toISOString(),
       }),
     ]);
+
     // Instances that served no GitHub job (Buildkite, builders) have no githubJob and drop out.
     const jobs = reports.flatMap((report) =>
       (report.entries ?? []).flatMap((entry) => namespaceJob(entry) ?? []),
     );
+
     return { jobs, days: namespaceDays(perDay ?? []) };
   },
 };

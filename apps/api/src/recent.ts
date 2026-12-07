@@ -10,15 +10,20 @@ export class Recent<K, V> {
   get(key: K, maxAge: number, read: () => Promise<V>, keep?: (value: V) => boolean): Promise<V> {
     const now = Date.now();
     const cached = this.entries.get(key);
+
     if (cached && now - cached.at < maxAge) return cached.value;
     const value = read();
     this.entries.delete(key); // Re-added last, so the oldest is first to go.
     this.entries.set(key, { at: now, value });
+
     if (this.entries.size > this.maxSize) this.entries.delete(this.entries.keys().next().value!);
+
     const forget = () => {
       if (this.entries.get(key)?.value === value) this.entries.delete(key);
     };
+
     value.then((result) => keep && !keep(result) && forget(), forget);
+
     return value;
   }
 

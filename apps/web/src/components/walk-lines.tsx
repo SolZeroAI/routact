@@ -11,6 +11,7 @@ const LINE_STATES = {
 export function WalkLines({ walk, runner }: { walk: RouteWalk; runner: string | null }) {
   const lines = walkLines(walk, runner);
   const order = orderName(walk, false);
+
   return (
     <ul
       aria-label={`How RelayRunner walked ${order}`}

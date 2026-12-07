@@ -62,6 +62,7 @@ describe("testsFromLog", () => {
       "test router::passes ... ok",
       "  ✓ passes",
     ].join("\n");
+
     expect(testsFromLog(log)).toEqual([
       "test/a.spec.ts > suite > case one",
       "src/b.test.ts › Thing › does it",
@@ -81,6 +82,7 @@ describe("testsFromLog for go test", () => {
       "--- FAIL: TestQuiet (0.00s)",
       "FAIL",
     ];
+
     const verbose = [
       "=== RUN   TestSubtracts",
       "    math_test.go:13: want 1",
@@ -88,6 +90,7 @@ describe("testsFromLog for go test", () => {
       "=== RUN   TestSilent",
       "--- FAIL: TestSilent (0.00s)",
     ];
+
     expect(testsFromLog([...plain, ...verbose].join("\n"))).toEqual([
       "math_test.go > TestAdds",
       "TestQuiet",
@@ -104,11 +107,15 @@ describe("failedTests", () => {
       path: "test/a.spec.ts",
       title: "test/a.spec.ts > x",
     };
+
     let logReads = 0;
+
     const readLog = (text: string | null) => async () => {
       logReads += 1;
+
       return text;
     };
+
     expect(
       await failedTests([annotation, annotation], readLog("--- FAIL: TestOther (0s)")),
     ).toEqual(["test/a.spec.ts > x"]);
@@ -125,6 +132,7 @@ const test1 = {
   job: "Unit",
   url: "https://github.com/acme/app/actions/runs/1/job/10",
 };
+
 const test2 = {
   name: "a > two",
   job: "Unit",
@@ -134,10 +142,12 @@ const test2 = {
 describe("fixedTests", () => {
   test("counts tests that stopped failing as fixed, until they fail again", () => {
     expect(fixedTests(null, [test1, test2])).toEqual([]);
+
     const second = {
       failing: [test2],
       fixed: fixedTests({ failing: [test1, test2], fixed: [] }, [test2]),
     };
+
     expect(second.fixed).toEqual(["a > one"]);
     expect(fixedTests(second, [test1])).toEqual(["a > two"]);
   });
@@ -161,6 +171,7 @@ describe("failingTestsComment", () => {
       workflow({ failing: [test1] }),
       workflow({ workflow: "2", headSha: "bbbbbbb2222", runId: 2, failing: [test2] }),
     ])!;
+
     expect(body.startsWith(COMMENT_MARKER)).toBe(true);
     expect(body).toContain("**2 failing tests** as of bbbbbbb");
     expect(body).toContain(`| \`a > one\` | [Unit](${test1.url}) (aaaaaaa) |`);

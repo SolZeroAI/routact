@@ -57,15 +57,18 @@ export function RunnerLink({
   children?: ReactNode;
 }) {
   const provider = providerOf(runner);
+
   const content = (
     <>
       {mark && <RunnerMark runner={runner} className={markClassName} />}
       {children ?? runner.label}
     </>
   );
+
   // Closed while a runner's panel is open, so the card doesn't sit over the panel a click opens.
   const panelOpen = useSearch({ strict: false, select: (search) => Boolean(search.runner) });
   const [open, setOpen] = useState(false);
+
   return (
     <HoverCard open={open && !panelOpen} onOpenChange={setOpen}>
       <HoverCardTrigger asChild>
@@ -99,7 +102,9 @@ function Lead({ children }: { children: ReactNode }) {
 /** Label-value rows, skipping the ones with nothing to say. */
 function Specs({ rows }: { rows: [string, ReactNode][] }) {
   const shown = rows.filter(([, value]) => value != null && value !== "" && value !== false);
+
   if (!shown.length) return null;
+
   return (
     <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-xs [&:not(:first-child)]:mt-3 [&:not(:first-child)]:border-t [&:not(:first-child)]:pt-3">
       {shown.map(([label, value]) => (
@@ -120,6 +125,7 @@ function Footer({ children }: { children: ReactNode }) {
 function MachineCardBody({ id, specsShown }: { id: string; specsShown: boolean }) {
   // Straight from the cache when another card already read it, so it opens without a skeleton.
   const machine = useWorkspaceMachine(id);
+
   if (machine === undefined)
     return (
       <div aria-label="Loading" className="grid gap-2">
@@ -128,6 +134,7 @@ function MachineCardBody({ id, specsShown }: { id: string; specsShown: boolean }
         ))}
       </div>
     );
+
   if (machine === null || machine.revokedAt)
     return (
       <Lead>
@@ -138,6 +145,7 @@ function MachineCardBody({ id, specsShown }: { id: string; specsShown: boolean }
   const view = machineView(machine);
   const device = machine.device;
   const model = device ? [deviceName(device), device.chip].filter(Boolean).join(" · ") : null;
+
   return (
     <>
       <Lead>
@@ -158,7 +166,7 @@ function MachineCardBody({ id, specsShown }: { id: string; specsShown: boolean }
           [clientLabel(machine), machine.cli && <CliVersion machine={machine} />],
           [
             view.isGithub ? "Registered in" : "Owner",
-            <MachineOwner machine={machine} view={view} />,
+            <MachineOwner key="owner" machine={machine} view={view} />,
           ],
         ]}
       />
@@ -203,6 +211,7 @@ function CloudBody({
   const size = runner.size ?? runnerSize(provider, label);
   const price = listPrice(provider, label);
   const detail = runner.detail && runner.detail !== name ? runner.detail : null;
+
   return (
     <>
       <Specs
@@ -232,5 +241,6 @@ function CloudBody({
 function listPrice(provider: string, label: string) {
   if (provider === "github")
     return isRate("github", label) ? githubRate(BASE_BOOK, label as never) : null;
+
   return isProviderId(provider) ? listRate(BASE_BOOK, provider, label) : null;
 }

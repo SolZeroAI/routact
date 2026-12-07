@@ -12,6 +12,7 @@ const { activityEvent, routeDecision, workflowJob } = schema;
 /** Drops Activity rows past retention. Returns how many rows went. */
 export async function purgeOldActivity(db: Db, now = Date.now()): Promise<number> {
   const cutoff = new Date(now - JOB_TIMING_RETENTION_DAYS * DAY_MS);
+
   // A job's own events go with it (activity_event.job_id cascades). Naming both kinds lets
   // workflow_job_kind_created_idx answer the date range.
   const jobs = await purgeBefore(
@@ -21,6 +22,7 @@ export async function purgeOldActivity(db: Db, now = Date.now()): Promise<number
     cutoff,
     inArray(workflowJob.kind, ["pick", "job"]),
   );
+
   // activity_event ids grow with time, so the oldest event still kept bounds the rest by id.
   // Finding it reads only the rows about to go.
   const [firstKept] = await db
@@ -29,6 +31,7 @@ export async function purgeOldActivity(db: Db, now = Date.now()): Promise<number
     .where(sql`${activityEvent.occurredAt} >= ${cutoff.getTime()}`)
     .orderBy(activityEvent.id)
     .limit(1);
+
   const events = firstKept
     ? await purgeBefore(
         db,
@@ -40,6 +43,7 @@ export async function purgeOldActivity(db: Db, now = Date.now()): Promise<number
           group by ${activityEvent.workspaceId})`,
       )
     : 0;
+
   const decisions = await purgeBefore(
     db,
     routeDecision,
@@ -48,6 +52,7 @@ export async function purgeOldActivity(db: Db, now = Date.now()): Promise<number
     sql`${routeDecision.id} not in (select min(${routeDecision.id}) from ${routeDecision}
       where ${routeDecision.step} = 'machine' group by ${routeDecision.workspaceId})`,
   );
+
   return jobs + events + decisions;
 }
 

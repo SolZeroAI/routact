@@ -18,10 +18,12 @@ const draw = (card: HTMLElement, scope: string) =>
 function useScope(repo?: string) {
   const { current } = useRouteContext({ from: "/_authed/_workspace" });
   const search: { repo?: unknown } = useSearch({ strict: false });
+
   // A repo filter names the repo (owner/name); some pages key it by id instead.
   const named =
     repo ??
     (typeof search.repo === "string" && search.repo.includes("/") ? search.repo : undefined);
+
   return [current.workspace.name, named].filter(Boolean).join(" · ");
 }
 
@@ -40,12 +42,16 @@ export function ShareChart({ name, repo }: { name: string; repo?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const scope = useScope(repo);
   const page = usePage();
+
   const shared = (action: "copy" | "download") =>
     track("chart_image_copied", { action, page: page() });
+
   const image = () => {
     const card = ref.current?.closest<HTMLElement>(CHART_CARDS);
+
     return card ? draw(card, scope) : Promise.reject(new Error("No chart card"));
   };
+
   return (
     <div ref={ref} {...SHARE_HIDE} className="flex shrink-0 items-center">
       <TooltipProvider>
@@ -55,6 +61,7 @@ export function ShareChart({ name, repo }: { name: string; repo?: string }) {
           run={async () => {
             shared("copy");
             const png = image();
+
             try {
               // Safari only allows the write inside the click, so it gets the image as a promise.
               await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
@@ -86,19 +93,25 @@ export function ImageButton({
   run: () => Promise<void>;
 }) {
   const [state, setState] = useState<"idle" | "drawing" | "done">("idle");
+
   async function click() {
     if (state === "drawing") return;
     setState("drawing");
+
     try {
       await run();
     } catch {
       setState("idle");
+
       return;
     }
+
     setState("done");
     setTimeout(() => setState("idle"), 1500);
   }
+
   const label = LABELS[kind][state];
+
   return (
     <Tooltip>
       <TooltipTrigger asChild>

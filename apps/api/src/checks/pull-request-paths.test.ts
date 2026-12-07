@@ -11,12 +11,14 @@ vi.mock("../github/github-app.ts", async (original) => ({
   ...(await original<typeof import("../github/github-app.ts")>()),
   appInstallationToken: async () => "ghs_test",
 }));
+
 vi.mock("../github/repos-api.ts", async (original) => ({
   ...(await original<typeof import("../github/repos-api.ts")>()),
   pullRequestFiles: vi.fn(),
 }));
 
 const files = vi.mocked(pullRequestFiles);
+
 const listing = (...names: string[]) =>
   names.map((filename) => ({ filename })) as Awaited<ReturnType<typeof pullRequestFiles>>;
 
@@ -36,6 +38,7 @@ async function installation() {
   await createDb(env.DB)
     .insert(schema.githubInstallation)
     .values({ id, accountId: id, accountLogin: `paths-${id}`, accountType: "Organization" });
+
   return id;
 }
 
@@ -87,6 +90,7 @@ describe("isDocs", () => {
   test("covers prose files, docs folders and licenses", () => {
     for (const file of ["README.md", "docs/a.png", "apps/site/doc/x.ts", "LICENSE", "notes.txt"])
       expect(isDocs(file)).toBe(true);
+
     for (const file of ["src/index.ts", "package.json", ".github/workflows/ci.yml"])
       expect(isDocs(file)).toBe(false);
   });
@@ -133,7 +137,9 @@ describe("syncPullRequestPaths", () => {
     await prRun(id, 3, "c", 1);
     files.mockImplementation(async (_token, _repo, number) => {
       if (number === 3) throw new GitHubAccessError("gone", 404);
+
       if (number === 2) throw new GitHubRateLimitError("slow down");
+
       return listing("src/a.ts");
     });
     // One at a time would stop before #1; in parallel it may not, so only check what's stored.

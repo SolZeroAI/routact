@@ -38,7 +38,9 @@ export async function checklaneMinutes(
     accountSpend(db, installationId, "checklane", now),
     loadPriceBook(db),
   ]);
+
   const perMinute = listRate(book, "checklane", FREE_MINUTE_LABEL, now);
+
   return {
     status: "ok",
     reason: null,

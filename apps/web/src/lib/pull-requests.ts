@@ -39,6 +39,7 @@ export function getPullRequests(
     sort: sortSearchParam(sort),
     offset: offset ? String(offset) : undefined,
   });
+
   return api<PullRequestReport>(`/usage/pull-requests?${query}`);
 }
 
@@ -49,7 +50,9 @@ export const stateOf = (pr: PullRequestMinutes) =>
 /** Where `value` falls across the bars, in bars from the left edge (2.5 is mid third bar). */
 export function bucketPosition(buckets: MinuteBucket[], value: number) {
   const i = buckets.findIndex((b) => b.to === null || value < b.to);
+
   if (i < 0) return buckets.length;
   const { from, to } = buckets[i]!;
+
   return i + (to === null ? 0.5 : (value - from) / (to - from));
 }

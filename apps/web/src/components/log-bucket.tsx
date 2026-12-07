@@ -28,9 +28,13 @@ type PresetId = (typeof BUCKET_PRESETS)[number]["id"];
 const presetFor = (bucket: LogBucket): PresetId => {
   if (!bucket.configured) return BUCKET_PRESETS[0].id;
   const host = URL.parse(bucket.endpoint)?.hostname ?? "";
+
   if (host.endsWith(".amazonaws.com")) return "s3";
+
   if (host.endsWith(".r2.cloudflarestorage.com")) return "r2";
+
   if (host === "storage.googleapis.com") return "gcs";
+
   return "other";
 };
 
@@ -68,6 +72,7 @@ export function LogBucketSection({
 
 function BucketStatus({ bucket }: { bucket: LogBucket }) {
   if (!bucket.configured) return null;
+
   return (
     <ExportStatus
       status={bucket}
@@ -109,6 +114,7 @@ function BucketForm({
   async function run(action: () => Promise<void>) {
     setPending(true);
     setNotice(null);
+
     try {
       await action();
     } catch (caught) {
@@ -131,6 +137,7 @@ function BucketForm({
         ...(secret.trim() && { secretAccessKey: secret.trim() }),
         logs,
       });
+
       onChange(saved);
       setPrefix(saved.prefix);
       setAccessKeyId("");

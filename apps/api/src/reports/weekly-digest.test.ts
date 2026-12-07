@@ -22,6 +22,7 @@ beforeAll(async () => {
 });
 
 type Row = Awaited<ReturnType<typeof breakdown>>["rows"][number];
+
 const workflow = (key: string, counts: Partial<Row>): Row => ({
   key,
   repository: "acme/web",
@@ -88,6 +89,7 @@ describe("digestChanges", () => {
       ],
       unroutable: 14,
     });
+
     expect(changes.map((c) => `${c.lead} ${c.detail}`)).toEqual([
       "GitHub minutes run out Dec 9. acme used 2,410 of 3,000, and they reset Jan 1.",
       "e2e fails more often. 31 failed jobs on acme/web, up from 9.",
@@ -117,6 +119,7 @@ describe("digestChanges", () => {
 });
 
 let ids = 0;
+
 // A Monday far from now, so these jobs mix with no other test's.
 const WEEK = Date.UTC(2031, 0, 6);
 
@@ -156,10 +159,12 @@ describe("weekly digest email", () => {
     await job(workspace.installationId, at(2), { minutes: 10 });
     await job(workspace.installationId, at(2), { minutes: 10, failed: true });
     await job(workspace.installationId, at(-3), { minutes: 20, machine: true });
+
     // Two jobs passed Blacksmith at its minutes limit, one at its runway, and one GitHub at its
     // spend limit; one outside the week doesn't count.
     const decision = (at: number, skipped: { key: string; reason: string }[]) => {
       ids += 1;
+
       return {
         workspaceId: workspace.id,
         repositoryId: 6_000,
@@ -173,6 +178,7 @@ describe("weekly digest email", () => {
         createdAt: new Date(at),
       };
     };
+
     await createDb(env.DB)
       .insert(schema.routeDecision)
       .values([
@@ -190,6 +196,7 @@ describe("weekly digest email", () => {
       from: WEEK,
       to: WEEK + 7 * DAY_MS,
     });
+
     expect(digest).toMatchObject({
       period: "Jan 6 – 12",
       minutes: 50,
@@ -223,6 +230,7 @@ describe("weekly digest email", () => {
       failure: "missing_permission",
       error: "refused",
     });
+
     const collect = () =>
       collectWeeklyDigest(db, workspace.id, "Acme", { from: WEEK, to: WEEK + 7 * DAY_MS });
 
@@ -260,14 +268,17 @@ describe("weekly digest email", () => {
     await job(workspace.installationId, WEEK + DAY_MS, { minutes: 12 });
 
     type Sent = { to: string; subject: string; html: string; headers: Record<string, string> };
+
     const send = vi.fn(async (_message: Sent) => ({
       messageId: "m",
     }));
+
     const mailEnv = {
       ...env,
       DASHBOARD_URL: "https://app.example",
       EMAIL: { send },
     } as unknown as Env;
+
     await sendWeeklyDigest(mailEnv, workspace.id, WEEK);
 
     expect(send.mock.calls.map(([message]) => message.to)).toEqual([owner.user.email]);
@@ -327,6 +338,7 @@ describe("unsubscribe tokens", () => {
       ),
       new TextEncoder().encode("unsubscribe:user.1:weekly-digest"),
     );
+
     const token = `${base64url(new TextEncoder().encode("user.1"))}.weekly-digest.${base64url(new Uint8Array(signature))}`;
     expect(await readUnsubscribeToken("secret", token)).toEqual({
       userId: "user.1",
@@ -343,6 +355,7 @@ describe("unsubscribe tokens", () => {
       undefined,
       "GET",
     );
+
     expect(response.status).toBe(404);
     expect(await response.text()).toContain("This link doesn't work");
   });

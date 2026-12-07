@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "if [ -f .git ] && [ -f package.json ] && [ \"$(git rev-parse --git-dir)\" != \"$(git rev-parse --git-common-dir)\" ]; then pnpm run setup:worktree; fi",
+            "command": "if [ -f .git ] && [ -f package.json ] && [ \"$(git rev-parse --git-dir)\" != \"$(git rev-parse --git-common-dir)\" ]; then nub run setup:worktree; fi",
             "timeout": 300
           }
         ]

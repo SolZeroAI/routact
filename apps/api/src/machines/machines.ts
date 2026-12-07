@@ -14,6 +14,7 @@ import { type RunnerRelease, runnerUpdate } from "./runner-releases.ts";
 import type { MachineSharing } from "@relayrunner/activity";
 import { isolatedLabels, machineLabels } from "../routing/routing.ts";
 import { log } from "../log.ts";
+import { sha256Hex } from "../hash.ts";
 import { enqueueOperatorPing } from "../operator/ping-queue.ts";
 
 // Machine tokens: what `relayrunner connect` holds after enrolling, and sends on the MachineLink
@@ -23,13 +24,11 @@ export const MACHINE_TOKEN_PREFIX = "rrm_";
 
 export function generateMachineToken() {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
+
   return MACHINE_TOKEN_PREFIX + base64Url(bytes);
 }
 
-export async function sha256Hex(value: string) {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
-  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
-}
+export { sha256Hex };
 
 /**
  * The enrolled, unrevoked machine a token belongs to, or null. MachineLink (#66) calls this on the
@@ -40,6 +39,7 @@ export async function sha256Hex(value: string) {
 export async function verifyMachineToken(db: Db, token: string | null | undefined) {
   if (!token?.startsWith(MACHINE_TOKEN_PREFIX)) return null;
   const hash = await sha256Hex(token);
+
   const [machine] = await db
     .select()
     .from(schema.machine)
@@ -50,16 +50,21 @@ export async function verifyMachineToken(db: Db, token: string | null | undefine
       ),
     )
     .limit(1);
+
   if (!machine) return null;
+
   if (machine.pendingTokenHash !== hash) return machine;
+
   // A newer rotation may have replaced this pending token since the read: then it's no good.
   if (await promotePendingToken(db, machine.id, hash))
     return { ...machine, tokenHash: hash, pendingTokenHash: null };
+
   const [now] = await db
     .select()
     .from(schema.machine)
     .where(and(eq(schema.machine.id, machine.id), isNull(schema.machine.revokedAt)))
     .limit(1);
+
   return now?.tokenHash === hash ? now : null;
 }
 
@@ -70,6 +75,7 @@ export async function verifyMachineToken(db: Db, token: string | null | undefine
 export async function issuePendingToken(db: Db, machineId: string) {
   const token = generateMachineToken();
   const hash = await sha256Hex(token);
+
   const [updated] = await db
     .update(schema.machine)
     .set({ pendingTokenHash: hash })
@@ -81,6 +87,7 @@ export async function issuePendingToken(db: Db, machineId: string) {
       ),
     )
     .returning({ id: schema.machine.id });
+
   return updated ? { token, hash } : null;
 }
 
@@ -101,6 +108,7 @@ export async function promotePendingToken(db: Db, machineId: string, pendingHash
       ),
     )
     .returning({ id: schema.machine.id });
+
   return promoted.length > 0;
 }
 
@@ -160,6 +168,7 @@ export async function userWorkspaces(db: Db, userId: string) {
     .innerJoin(schema.workspace, eq(schema.workspace.id, schema.workspaceMember.workspaceId))
     .where(eq(schema.workspaceMember.userId, userId))
     .orderBy(schema.workspaceMember.createdAt, schema.workspace.id);
+
   return rows.map(({ role, ...workspace }) => ({ ...workspace, joined: role !== "owner" }));
 }
 
@@ -172,6 +181,7 @@ async function connectedMachineWorkspaces(
   machine: Pick<Machine, "id" | "userId">,
 ): Promise<Awaited<ReturnType<typeof userWorkspaces>>> {
   if (!machine.userId) return [];
+
   const [mine, rows] = await Promise.all([
     userWorkspaces(db, machine.userId),
     db
@@ -179,7 +189,9 @@ async function connectedMachineWorkspaces(
       .from(schema.machineWorkspace)
       .where(eq(schema.machineWorkspace.machineId, machine.id)),
   ]);
+
   const listed = new Set(rows.map((row) => row.workspaceId));
+
   return mine.filter((workspace) => listed.has(workspace.id));
 }
 
@@ -191,6 +203,7 @@ async function connectedMachineWorkspaces(
  */
 export async function presentMachineWorkspaces(db: Db, machine: Pick<Machine, "id" | "userId">) {
   const listed = await connectedMachineWorkspaces(db, machine);
+
   const counts = listed.length
     ? await db
         .select({ workspaceId: schema.workspaceMember.workspaceId, members: count() })
@@ -203,14 +216,17 @@ export async function presentMachineWorkspaces(db: Db, machine: Pick<Machine, "i
         )
         .groupBy(schema.workspaceMember.workspaceId)
     : [];
+
   const workspaces = listed.map(({ joined: _joined, ...workspace }) => ({
     ...workspace,
     memberCount: counts.find((row) => row.workspaceId === workspace.id)?.members ?? 0,
   }));
+
   const workspace = workspaces.reduce<(typeof workspaces)[number] | null>(
     (best, next) => (!best || next.memberCount > best.memberCount ? next : best),
     null,
   );
+
   return { workspace, workspaces };
 }
 
@@ -223,6 +239,7 @@ export async function machineWorkspaceIds(
   machine: Pick<Machine, "id" | "workspaceId" | "userId">,
 ): Promise<string[]> {
   if (machine.workspaceId) return [machine.workspaceId];
+
   return (await connectedMachineWorkspaces(db, machine)).map((workspace) => workspace.id);
 }
 
@@ -240,6 +257,7 @@ export async function addMachinesToWorkspace(
   }: { userId: string; workspaceId: string; machineIds: string[] },
 ) {
   if (machineIds.length === 0) return [];
+
   const owned = await db
     .select({ id: schema.machine.id, name: schema.machine.name })
     .from(schema.machine)
@@ -251,12 +269,15 @@ export async function addMachinesToWorkspace(
         isNull(schema.machine.revokedAt),
       ),
     );
+
   if (owned.length === 0) return [];
+
   const inserted = await db
     .insert(schema.machineWorkspace)
     .values(owned.map((machine) => ({ machineId: machine.id, workspaceId })))
     .onConflictDoNothing()
     .returning({ machineId: schema.machineWorkspace.machineId });
+
   for (const { machineId } of inserted) {
     const machine = owned.find((m) => m.id === machineId)!;
     await recordEvent(db, {
@@ -267,6 +288,7 @@ export async function addMachinesToWorkspace(
       actorUserId: userId,
     });
   }
+
   return inserted.map((row) => row.machineId);
 }
 
@@ -288,6 +310,7 @@ export async function addHomelessMachines(db: Db, userId: string, workspaceId: s
         isNull(schema.machineWorkspace.machineId),
       ),
     );
+
   return addMachinesToWorkspace(db, {
     userId,
     workspaceId,
@@ -332,6 +355,7 @@ export async function removeMachineFromWorkspace(
       ),
     )
     .returning({ machineId: schema.machineWorkspace.machineId });
+
   if (deleted.length === 0) return false;
   await recordEvent(db, {
     workspaceId,
@@ -340,6 +364,7 @@ export async function removeMachineFromWorkspace(
     machineId: machine.id,
     actorUserId,
   });
+
   return true;
 }
 
@@ -371,9 +396,12 @@ export async function otherMachines(db: Db, userId: string, workspaceId: string)
       .innerJoin(schema.machine, eq(schema.machine.id, schema.machineWorkspace.machineId))
       .where(eq(schema.machine.userId, userId)),
   ]);
+
   return machines.flatMap((machine) => {
     const ids = rows.filter((row) => row.machineId === machine.id).map((row) => row.workspaceId);
+
     if (ids.includes(workspaceId)) return [];
+
     return [
       {
         machine,
@@ -542,6 +570,7 @@ export async function recordMacAppFirstUse(
   now: Date,
 ) {
   if (!macAppVersion || !machine.userId || machine.macAppVersion) return;
+
   const saved = await db
     .insert(schema.macAppFirstUse)
     .values({ userId: machine.userId, machineId: machine.id, macAppVersion, firstUsedAt: now })
@@ -552,8 +581,10 @@ export async function recordMacAppFirstUse(
         machineId: machine.id,
         error,
       });
+
       return [];
     });
+
   if (saved.length > 0) await enqueueOperatorPing({ kind: "mac_app", userId: machine.userId });
 }
 
@@ -588,6 +619,7 @@ export async function revokeMachines(env: Env, db: Db, where: SQL, actorUserId: 
     .set({ revokedAt: new Date(), tokenHash: null, pendingTokenHash: null, enrollmentHash: null })
     .where(and(where, isNull(schema.machine.revokedAt)))
     .returning();
+
   for (const machine of machines) {
     await recordMachineEvents(db, machine, {
       type: "machine.revoked",
@@ -599,8 +631,10 @@ export async function revokeMachines(env: Env, db: Db, where: SQL, actorUserId: 
       actorUserId,
     });
   }
+
   // The tokens can't open a new socket any more; close the ones that are open.
   await Promise.all(machines.map((machine) => env.MACHINE_LINK.getByName(machine.id).revoke()));
+
   return machines;
 }
 
@@ -635,14 +669,17 @@ export async function setMachinePaused(
       ),
     )
     .returning();
+
   if (!machine) {
     const [current] = await db
       .select()
       .from(schema.machine)
       .where(and(eq(schema.machine.id, machineId), isNull(schema.machine.revokedAt)))
       .limit(1);
+
     return current ? { machine: current, changed: false } : null;
   }
+
   await recordMachineEvents(db, machine, {
     type: paused ? "machine.paused" : "machine.resumed",
     data: {
@@ -653,6 +690,7 @@ export async function setMachinePaused(
     machineId: machine.id,
     actorUserId: actor.userId,
   });
+
   return { machine, changed: true };
 }
 
@@ -672,30 +710,37 @@ export async function setMachineSharing(
     .from(schema.machine)
     .where(and(eq(schema.machine.id, machineId), isNull(schema.machine.revokedAt)))
     .limit(1);
+
   if (!current) return null;
+
   if (current.sharing === sharing) return { machine: current, changed: false };
+
   const [machine] = await db
     .update(schema.machine)
     .set({ sharing })
     .where(eq(schema.machine.id, machineId))
     .returning();
+
   await recordMachineEvents(db, machine, {
     type: "machine.sharing_changed",
     data: { machineName: machine.name, sharing, ...via },
     machineId: machine.id,
     actorUserId: ownerId,
   });
+
   return { machine, changed: true };
 }
 
 /** The name of the user who paused a machine, or null (not paused, or paused by its CLI). */
 export async function pausedByName(db: Db, machine: Machine) {
   if (!machine.pausedAt || !machine.pausedBy) return null;
+
   const [user] = await db
     .select({ name: schema.user.name })
     .from(schema.user)
     .where(eq(schema.user.id, machine.pausedBy))
     .limit(1);
+
   return user?.name ?? null;
 }
 
@@ -705,12 +750,15 @@ export async function pausedByName(db: Db, machine: Machine) {
  */
 export async function addedMachineScope(db: Db, machine: Machine): Promise<RunnerScope | null> {
   if (!machine.installationId) return null;
+
   const [installation] = await db
     .select({ org: schema.githubInstallation.accountLogin })
     .from(schema.githubInstallation)
     .where(eq(schema.githubInstallation.id, machine.installationId))
     .limit(1);
+
   if (!installation) return null;
+
   const [repo] =
     machine.githubRepositoryId === null
       ? []
@@ -724,6 +772,7 @@ export async function addedMachineScope(db: Db, machine: Machine): Promise<Runne
             ),
           )
           .limit(1);
+
   return addedRunnerScope(machine, installation.org, repo?.fullName);
 }
 
@@ -731,8 +780,10 @@ export async function addedMachineScope(db: Db, machine: Machine): Promise<Runne
 // Best effort: the machine row is already revoked, so routing never picks it again either way.
 export async function removeRoutingLabel(env: Env, db: Db, machine: Machine) {
   if (!machine.installationId || !machine.githubRunnerId || !machine.routingLabel) return;
+
   try {
     const scope = await addedMachineScope(db, machine);
+
     if (!scope) return;
     const token = await appInstallationToken(env, machine.installationId);
     await removeRunnerLabel(token, scope, machine.githubRunnerId, machine.routingLabel);

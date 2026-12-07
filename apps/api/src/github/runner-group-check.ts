@@ -29,6 +29,7 @@ export async function runnerGroupCheck(
 ): Promise<RunnerGroupCheck | null> {
   if (installation.type !== "Organization") return null;
   const repo = schema.githubRepository;
+
   const [access, repos] = await Promise.all([
     appInstallationToken(env, installation.id).then((token) =>
       fetchOneGroupAccess(token, installation.login, DEFAULT_RUNNER_GROUP_ID),
@@ -38,11 +39,13 @@ export async function runnerGroupCheck(
       .from(repo)
       .where(and(eq(repo.installationId, installation.id), isNull(repo.removedAt))),
   ]);
+
   return {
     groupName: access.groupName,
     settingsUrl: `https://github.com/organizations/${encodeURIComponent(installation.login)}/settings/actions/runner-groups/${DEFAULT_RUNNER_GROUP_ID}`,
     blocked: repos.flatMap((row) => {
       const block = groupBlocksRepo(access, row);
+
       return block ? [{ repositoryId: row.id, block }] : [];
     }),
   };

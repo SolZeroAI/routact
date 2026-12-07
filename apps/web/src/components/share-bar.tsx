@@ -25,19 +25,25 @@ export function ShareBar({
 }) {
   const [hover, setHover] = useState<string | null>(null);
   const total = parts.reduce((sum, part) => sum + part.value, 0);
+
   if (!total) return null;
   const lit = hover ?? active;
+
   const point = (key: string | null) => {
     setHover(key);
     onActive?.(key);
   };
+
   // Where each part starts, as a share of the bar, for placing its card.
   let start = 0;
+
   const placed = parts.map((part) => {
     const at = { ...part, start: start / total, share: part.value / total };
     start += part.value;
+
     return at;
   });
+
   const shown = placed.find((part) => part.key === hover);
 
   return (

@@ -8,9 +8,11 @@ export function renderHealthAlertEmail(ctx: { failing: number; lines: string[] }
   const title = ctx.failing
     ? `${ctx.failing === 1 ? "1 thing keeps" : `${ctx.failing} things keep`} failing`
     : "Failing work is working again";
+
   const intro = ctx.failing
     ? "Background work or a workspace integration keeps failing. Check the API Worker's logs for the full errors."
     : "Background work that kept failing is working again.";
+
   return renderEmailCard({
     subject: `[health] ${title}`,
     preheader: intro,

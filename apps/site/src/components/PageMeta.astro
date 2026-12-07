@@ -27,6 +27,7 @@ const {
   image: imagePath = "/og-image.png",
   imageAlt = "RelayRunner: one router for every CI runner. A runner order sends the next job to your machines, then GitHub-hosted, then Blacksmith.",
 } = Astro.props;
+
 const site = Astro.site!.origin;
 const url = `${site}${path}`;
 const image = `${site}${imagePath}`;

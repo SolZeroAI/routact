@@ -41,6 +41,7 @@ export function PageTabs<V extends string>({ tabs, value }: { tabs: readonly Tab
     >
       {tabs.map((tab, index) => {
         const active = tab.value === value;
+
         return (
           <Link
             key={tab.value}

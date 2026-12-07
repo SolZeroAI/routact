@@ -109,9 +109,11 @@ export function unavailableText(account: AccountUsage): string | null {
 export function paceText(usage: AccountUsage) {
   const projection = usage.projection;
   const quota = usage.quotaMinutes;
+
   if (!projection || quota === null) return null;
   const { projectedMinutes: projected, runsOutAt } = projection;
   const reset = utcShortDate(projection.resetsAt);
+
   switch (projection.outlook) {
     case "runs_out":
       return `At this pace, included minutes run out around ${shortDate(Date.parse(runsOutAt!))}. GitHub bills jobs after that, until the ${reset} reset.`;

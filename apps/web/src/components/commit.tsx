@@ -75,6 +75,7 @@ const AVATAR = "size-4 shrink-0 rounded-full text-[8px]";
 /** A coding agent's small mark, dashed when only a branch name suggests it. */
 function AgentAvatar({ id, likely, z }: { id: AgentId; likely: boolean; z?: number }) {
   const mark = AGENT_MARK[id];
+
   return (
     <span
       aria-hidden
@@ -125,11 +126,13 @@ export function Byline({
 }) {
   const agents = agentIds(agent ?? null);
   const person = login && !(agents.length && isAgentLogin(login)) ? login : null;
+
   if (!agents.length)
     return person ? <GithubUser login={person} nameClassName={nameClassName} /> : null;
   const likely = agent?.likely ?? false;
   const role = likely ? "Likely, from its branch name" : person ? "Co-author" : "Author";
   const name = person ?? agentName(agents[0]!);
+
   return (
     <TooltipProvider>
       <Tooltip>
@@ -183,12 +186,14 @@ export function CommitBy({
   className?: string;
 }) {
   if (!actor && !agent && !sha) return null;
+
   const commit = sha && (
     <>
       <GitCommitHorizontalIcon aria-hidden className="size-3.5 shrink-0" />
       <span className="font-mono">{shortSha(sha)}</span>
     </>
   );
+
   return (
     <span className={cn("inline-flex min-w-0 items-center gap-x-2.5", className)}>
       <Byline login={actor} agent={agent} />

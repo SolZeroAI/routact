@@ -16,10 +16,13 @@ function flakyD1(failures: number, error = OVERLOADED) {
       const bound = bind(...values);
       const all = bound.all.bind(bound);
       bound.all = (() => (left-- > 0 ? Promise.reject(error) : all())) as typeof bound.all;
+
       return bound;
     };
+
     return statement;
   };
+
   return d1;
 }
 
@@ -29,11 +32,14 @@ describe("retryOverloadedReads", () => {
   async function read(d1: D1Database) {
     vi.useFakeTimers();
     const result = retryOverloadedReads(d1).prepare("select ? as n").bind(1).all();
+
     const settled = result.then(
       (value) => ({ value }),
       (error: unknown) => ({ error }),
     );
+
     await vi.runAllTimersAsync();
+
     return settled;
   }
 

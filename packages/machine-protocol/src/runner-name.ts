@@ -12,5 +12,6 @@ export function machineRunnerName(machineName: string, routeId: string, runAttem
       .replace(/[^A-Za-z0-9._-]+/g, "-")
       .replace(/^-+|-+$/g, "")
       .slice(0, 40) || "machine";
+
   return `${base}${runAttempt && runAttempt > 1 ? `-${runAttempt}` : ""}-${routeId}`;
 }

@@ -47,12 +47,15 @@ describe("router flow layout", () => {
       link("acme/app", "machines", "blacksmith", 20),
       link("acme/docs", "direct", "github", 20),
     ]);
+
     expect(total).toBe(100);
+
     for (const column of ["repository", "route", "provider"] as const)
       expect(nodes.filter((n) => n.column === column).reduce((sum, n) => sum + n.value, 0)).toBe(
         100,
       );
     expect(ribbons.map((r) => r.paths.length)).toEqual([2, 2, 2]);
+
     // Nodes fit the height.
     for (const node of nodes) expect(node.y + node.height).toBeLessThanOrEqual(300.001);
   });
@@ -64,7 +67,9 @@ describe("router flow layout", () => {
       link("a", "direct", "github", 10, 0, 2),
       link("b", "first", "blacksmith", 5, 0, 4),
     ];
+
     expect(sizeOrder(links)).toEqual(["2", "4", UNKNOWN_SIZE]);
+
     const sizes = flowLayout({
       links,
       measure: "jobs",
@@ -74,6 +79,7 @@ describe("router flow layout", () => {
       nodeWidth: 8,
       gap: 10,
     }).nodes.filter((n) => n.column === "size");
+
     expect(sizes.map((n) => [n.key, n.value])).toEqual([
       ["2", 10],
       ["4", 25],
@@ -85,6 +91,7 @@ describe("router flow layout", () => {
     const links = ["a", "b", "c", "d", "e", "f", "g"].map((repo, i) =>
       link(repo, "first", "machine", 100 - i),
     );
+
     const repos = layout(links).nodes.filter((n) => n.column === "repository");
     expect(repos.map((n) => n.key)).toEqual(["a", "b", "c", "d", "e", OTHER_REPOS]);
     expect(repos.at(-1)!.value).toBe(95 + 94);
@@ -95,6 +102,7 @@ describe("router flow layout", () => {
       [link("a", "first", "machine", 50, 0), link("a", "limit", "github", 5, 0.8)],
       "cost",
     );
+
     expect(total).toBe(0.8);
     expect(nodes.map((n) => n.key)).toEqual(["a", "limit", "github"]);
   });

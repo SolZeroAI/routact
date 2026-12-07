@@ -21,12 +21,16 @@ export const Route = createFileRoute("/agree")({
   }),
   beforeLoad: async ({ search, location }) => {
     const next = search.redirect ?? "/runners";
+
     if (authDisabled) throw redirect({ to: next });
     const session = await getSession();
+
     if (!session) throw redirect({ to: "/login", search: { redirect: location.href } });
     const documents = legalToAgree(session.user);
+
     if (documents.length === 0) throw redirect({ to: next });
     const updated = Boolean(session.user.termsVersion || session.user.privacyVersion);
+
     return { next, documents, updated };
   },
   component: AgreePage,
@@ -42,6 +46,7 @@ function AgreePage() {
   async function agree() {
     setError(null);
     setPending(true);
+
     try {
       await agreeToLegal();
       router.history.push(next);

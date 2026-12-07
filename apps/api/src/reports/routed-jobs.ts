@@ -69,18 +69,22 @@ export async function routedTotals(
 ): Promise<RoutedTotals> {
   const filtered = hasRunFilters(filters);
   const cutoff = utcDay(now - RAW_RETENTION_DAYS * DAY_MS);
+
   const [recent, older] = await Promise.all([
     recentSums(db, workspaceId, window, filters, Math.min(window.prior.from, cutoff)),
     filtered ? null : daySums(db, workspaceId, window),
   ]);
+
   const add = (key: "all" | "current" | "prior"): RoutedSums => ({
     jobs: recent[key].jobs + (older?.[key].jobs ?? 0),
     minutes: recent[key].minutes + (older?.[key].minutes ?? 0),
   });
+
   const all = add("all");
   // Single jobs reach back to the rollup's cutoff, and routed_job_day's days before that.
   const earliest = older?.since ?? cutoff;
   const since = older?.since ?? recent.since;
+
   return {
     ...add("current"),
     prior: window.prior.from >= earliest ? add("prior") : null,
@@ -105,6 +109,7 @@ interface SumsRow {
 function sumsSelect(at: SQLWrapper, jobs: SQLWrapper, minutes: SQLWrapper, window: ReportWindow) {
   const within = (value: SQLWrapper, { from, to }: Window) =>
     sql`sum(case when ${at} >= ${from} and ${at} < ${to} then ${value} else 0 end)`;
+
   return sql`select min(${at}) as since, sum(${jobs}) as jobs, sum(${minutes}) as minutes,
     ${within(jobs, window)} as current_jobs, ${within(minutes, window)} as current_minutes,
     ${within(jobs, window.prior)} as prior_jobs, ${within(minutes, window.prior)} as prior_minutes`;
@@ -115,6 +120,7 @@ const sumsOf = (row: SumsRow | undefined) => {
     jobs: Number(jobs ?? 0),
     minutes: Number(minutes ?? 0),
   });
+
   return {
     since: row?.since ? Number(row.since) : null,
     all: sums(row?.jobs, row?.minutes),
@@ -135,6 +141,7 @@ async function recentSums(
     ${sumsSelect(job.completedAt, sql`1`, BILLED_MINUTES, window)} from ${job}
     where ${windowWhere(workspaceId, new Date(since))} and ${jobFilterSql(filters)}
       and ${jobRoutingPick} is not null`);
+
   return sumsOf(row);
 }
 
@@ -144,6 +151,7 @@ async function daySums(db: Db, workspaceId: string, window: ReportWindow) {
     const [row] = await db.all<SumsRow>(sql`
       ${sumsSelect(day.day, day.jobs, day.billedMinutes, window)} from ${day}
       where ${inWorkspace(workspaceId, day.installationId)}`);
+
     return sumsOf(row);
   } catch (error) {
     if (isMissingTable(error)) return null;

@@ -153,17 +153,20 @@ describe("stats", () => {
       runMs: i < 30 ? 20_000 : 10_000,
       waitMs: 1_000,
     }));
+
     const stat = statOf({ runs: 64, successes: 60, samples });
     expect(stat).toMatchObject({ runs: 64, successes: 60, samples: SAMPLE_CAP, waitMs: 1_000 });
     // The cap drops the 10 oldest 10s runs: 30 at 20s, 20 at 10s.
     expect(stat.medianMs).toBe(20_000);
     // No window before, no trend.
     expect(stat.trend).toBeNull();
+
     const before = (runMs: number, count: number) => ({
       runs: count,
       successes: count,
       samples: Array.from({ length: count }, (_, i) => ({ completedAt: i, runMs, waitMs: null })),
     });
+
     expect(statOf({ runs: 64, successes: 60, samples }, before(10_000, 8)).trend).toBe(1);
     expect(statOf({ runs: 64, successes: 60, samples }, before(25_000, 8)).trend).toBe(-0.2);
     // Under FEW_RUNS before: too few to compare.
@@ -186,6 +189,7 @@ describe("stats", () => {
       // Never ran on the Mac.
       { base: median(100) },
     ];
+
     // Two shared jobs aren't enough to compare.
     expect(versusBaseline(jobs, "mac", "base")).toBeNull();
     jobs.push({ base: median(100), mac: median(100) });
@@ -200,6 +204,7 @@ describe("stats", () => {
       // A job that happens to be 20× slower on the Mac.
       { base: median(100), mac: median(2000) },
     ];
+
     expect(versusBaseline(jobs, "mac", "base")).toEqual({ ratio: 0.5, sharedJobs: 3 });
   });
 });
@@ -217,12 +222,14 @@ const HOUR = 3_600_000;
 async function connectedWorkspace() {
   workspaces += 1;
   const { cookie: signedIn } = await testing.signIn(env);
+
   const { workspace, cookie } = await testing.createWorkspace(
     env,
     signedIn,
     `Times ${workspaces}`,
     `times-${workspaces}`,
   );
+
   const installationId = 7000 + workspaces;
   await createDb(env.DB)
     .insert(schema.githubInstallation)
@@ -233,6 +240,7 @@ async function connectedWorkspace() {
       accountType: "Organization",
     });
   await testing.useInstallation(env, workspace.id, installationId);
+
   return { cookie, installationId, workspaceId: workspace.id, repositoryId: installationId * 10 };
 }
 
@@ -246,6 +254,7 @@ function timing(
 ): Timing {
   jobIds += 1;
   const completed = Date.now() - hoursAgo * HOUR;
+
   return {
     id: jobIds,
     installationId,
@@ -268,6 +277,7 @@ function timing(
 
 async function insert(rows: Timing[]) {
   const db = createDb(env.DB);
+
   // D1 caps bound parameters per statement.
   for (let i = 0; i < rows.length; i += 5)
     await db.insert(schema.jobTiming).values(rows.slice(i, i + 5));
@@ -275,7 +285,9 @@ async function insert(rows: Timing[]) {
 
 async function report(cookie: string, query = "") {
   const res = await testing.call(env, `/job-times${query}`, cookie);
+
   if (res.status !== 200) throw new Error(await res.text());
+
   return (await res.json()) as JobTimesReport;
 }
 
@@ -283,6 +295,7 @@ describe("job times report", () => {
   test("times each job per environment and folds matrix legs", async () => {
     const { cookie, installationId, workspaceId } = await connectedWorkspace();
     const db = createDb(env.DB);
+
     const [machine] = await db
       .insert(schema.machine)
       .values({
@@ -293,7 +306,9 @@ describe("job times report", () => {
         chip: "Apple M3 Max",
       })
       .returning();
+
     const rows: Timing[] = [];
+
     for (let i = 0; i < 6; i += 1) {
       // Linux runs: lint 40s, test legs 180s and 200s, all in one run.
       const runId = 100 + i;
@@ -320,6 +335,7 @@ describe("job times report", () => {
         }),
       );
     }
+
     // A failure: counted as a run, not in the times. A skipped job: not counted at all.
     rows.push(timing(installationId, 5, { conclusion: "failure" }));
     rows.push(timing(installationId, 0, { conclusion: "skipped" }));
@@ -376,9 +392,11 @@ describe("job times report", () => {
 
   test("counts jobs no runner picked up against where they were sent", async () => {
     const { cookie, installationId } = await connectedWorkspace();
+
     const missed = (minutes: number, job: Partial<Timing> = {}) => {
       const row = timing(installationId, 0);
       const completed = row.completedAt!.getTime();
+
       return {
         ...row,
         conclusion: "cancelled",
@@ -388,6 +406,7 @@ describe("job times report", () => {
         ...job,
       };
     };
+
     await insert([
       timing(installationId, 30),
       timing(installationId, 30),
@@ -408,10 +427,12 @@ describe("job times report", () => {
 
   test("trends against the window before, only while it's still kept", async () => {
     const { cookie, installationId } = await connectedWorkspace();
+
     const runs = (seconds: number, fromHours: number, name = "build") =>
       Array.from({ length: 6 }, (_, i) =>
         timing(installationId, seconds, { name, hoursAgo: fromHours + i }),
       );
+
     await insert([
       ...runs(20, 1),
       // The 7 days before: half as long.
@@ -423,8 +444,10 @@ describe("job times report", () => {
     const week = await report(cookie, "?days=7");
     expect(week.trend).toBe(true);
     const jobs = week.workflows.flatMap((row) => row.jobs);
+
     const trend = (name: string) =>
       jobs.find((job) => job.name === name)?.byEnvironment["github:linux-2-core"]?.trend;
+
     expect(trend("build")).toBe(1);
     expect(trend("lint")).toBeNull();
     // 45 days back plus 45 before is past what job_timing keeps.
@@ -441,6 +464,7 @@ describe("job times report", () => {
     const mine = await connectedWorkspace();
     const other = await connectedWorkspace();
     const rows: Timing[] = [];
+
     for (let i = 0; i < 30; i += 1) {
       rows.push(timing(mine.installationId, 30, { name: `job ${i % 3}` }));
       // Older than the window, and another workspace's: never read.
@@ -448,12 +472,15 @@ describe("job times report", () => {
       rows.push(timing(other.installationId, 30));
       rows.push(timing(other.installationId, 30));
     }
+
     await insert(rows);
     const db = createDb(env.DB);
     const since = new Date(Date.now() - 14 * 24 * HOUR);
+
     const read = async () => {
       return (await db.run(windowQuery(mine.workspaceId, since))).meta.rows_read;
     };
+
     const before = await read();
     // 2 to 3 per row in the window (the index range plus the GROUP BY sorter).
     expect(before).toBeLessThan(4 * 30);
@@ -474,25 +501,31 @@ describe("job times report", () => {
       timing(installationId, 30, { name: "testing", hoursAgo: 1 }),
       timing(installationId, 40, { name: "test (c)", conclusion: "failure", hoursAgo: 4 }),
     ]);
+
     const res = await testing.call(
       env,
       `/job-times/runs?repositoryId=${repositoryId}&workflow=CI&name=test&matrix=true`,
       cookie,
     );
+
     expect(res.status).toBe(200);
+
     const { runs } = (await res.json()) as {
       runs: { conclusion: string; startedAt: number; completedAt: number; environment: string }[];
     };
+
     expect(runs.map((run) => (run.completedAt - run.startedAt) / 1000)).toEqual([20, 10, 40]);
     expect(runs[2].conclusion).toBe("failure");
     expect(new Set(runs.map((run) => run.environment))).toEqual(new Set(["github:linux-2-core"]));
     // Another workspace can't read them.
     const { cookie: stranger } = await connectedWorkspace();
+
     const theirs = await testing.call(
       env,
       `/job-times/runs?repositoryId=${repositoryId}&workflow=CI&name=test&matrix=true`,
       stranger,
     );
+
     expect(((await theirs.json()) as { runs: unknown[] }).runs).toHaveLength(0);
   });
 
@@ -519,6 +552,7 @@ describe("job times report", () => {
         githubRepositoryId: repositoryId + 1,
       },
     ]);
+
     const record = async (runnerName: string, runnerGroupName: string) => {
       jobIds += 1;
       const now = Date.now();
@@ -548,8 +582,10 @@ describe("job times report", () => {
         },
       });
       const row = await db.query.jobTiming.findFirst({ where: (t, { eq }) => eq(t.id, jobIds) });
+
       return row?.machineId ?? null;
     };
+
     expect(await record("mighty-m1", "Default")).toBe(`gh-${installationId}`);
     expect(await record("elsewhere", "Default")).toBeNull();
     expect(await record("someone-else", "Default")).toBeNull();
@@ -594,17 +630,20 @@ describe("job times report", () => {
     const { installationId } = await connectedWorkspace();
     const db = createDb(env.DB);
     const repositoryId = installationId * 10;
+
     const mine = timing(installationId, 30, {
       labels: ["self-hosted"],
       runnerName: "mighty-m1",
       runnerGroupName: "Default",
     });
+
     const otherRepo = timing(installationId, 30, {
       labels: ["self-hosted"],
       runnerName: "mighty-m1",
       runnerGroupName: "Default",
       repositoryId: repositoryId + 1,
     });
+
     const hosted = timing(installationId, 30, { runnerName: "mighty-m1" });
     await insert([mine, otherRepo, hosted]);
     await claimRunnerJobs(db, {
@@ -613,9 +652,11 @@ describe("job times report", () => {
       name: "mighty-m1",
       githubRepositoryId: repositoryId,
     });
+
     const rows = await db.query.jobTiming.findMany({
       where: (t, { inArray }) => inArray(t.id, [mine.id!, otherRepo.id!, hosted.id!]),
     });
+
     const byId = new Map(rows.map((row) => [row.id, row.machineId]));
     expect(byId.get(mine.id!)).toBe("m-claim");
     expect(byId.get(otherRepo.id!)).toBeNull();
@@ -683,11 +724,14 @@ describe("typical job times", () => {
   test("times each job on its environment, leaving out thin ones", async () => {
     const { installationId, workspaceId } = await connectedWorkspace();
     const db = createDb(env.DB);
+
     const [machine] = await db
       .insert(schema.machine)
       .values({ id: `typical-mac-${installationId}`, workspaceId, name: "studio" })
       .returning();
+
     const rows: Timing[] = [];
+
     for (let i = 0; i < 6; i += 1) {
       rows.push(timing(installationId, 40 + i, { hoursAgo: i + 1 }));
       rows.push(
@@ -699,6 +743,7 @@ describe("typical job times", () => {
         }),
       );
     }
+
     // Under FEW_RUNS on Linux: no typical time.
     for (let i = 0; i < 3; i += 1) rows.push(timing(installationId, 90, { name: "build" }));
     // Failures and old runs don't count.

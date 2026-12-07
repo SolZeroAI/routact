@@ -86,6 +86,7 @@ export type SignalId = keyof typeof SIGNALS;
  * rows overlap.
  */
 export const BREAKDOWNS = ["person", "workflow", "branch", "trigger", "path"] as const;
+
 export type BreakdownBy = (typeof BREAKDOWNS)[number] | "repository";
 
 /**
@@ -111,6 +112,7 @@ const dayCount = ({ start, end }: DayRange) => Math.round((end - start) / DAY_MS
 export function lastUtcDays(days: number, now = Date.now()): DayRange {
   const end = utcDay(now) + DAY_MS;
   const start = end - days * DAY_MS;
+
   return { start, end, priorStart: start - days * DAY_MS };
 }
 
@@ -123,38 +125,50 @@ export function utcDaysOf(window: ReportWindow, now = Date.now()): DayRange {
   const today = utcDay(now);
   const end = window.to > today ? today + DAY_MS : nearest(window.to);
   const start = Math.min(nearest(window.from), end - DAY_MS);
+
   return { start, end, priorStart: Math.min(nearest(window.prior.from), start - DAY_MS) };
 }
 
 /** A range cut to the last `days` days, for reads from single jobs, its prior start moved as much. */
 function atMost(range: DayRange, days: number, now: number): DayRange {
   const first = utcDay(now) - (days - 1) * DAY_MS;
+
   if (range.start >= first) return range;
   const start = Math.min(first, range.end - DAY_MS);
+
   return { ...range, start, priorStart: range.priorStart + start - range.start };
 }
 
 // signal_day rows that hold every counted job, for the page's totals and the threshold.
 const TOTAL = "total";
+
 // How long after UTC midnight each run still works out yesterday, for late webhooks.
 const LATE_MS = 3 * 60 * 60_000;
+
 // Only installations that finished a job this recently get a run.
 const ACTIVE_MS = 2 * 60 * 60_000;
+
 // A job waited for a runner once it was queued this long before one took it: the same minute the
 // History page marks as a long wait (LONG_WAIT_MS in the web app).
 const QUEUE_WAIT_MS = 60_000;
+
 // A run waited on its slowest job once that job ran this long after every other job finished.
 const SLOWEST_JOB_MS = 60_000;
+
 // A run fans out once it starts this many jobs.
 const FANOUT_JOBS = 10;
+
 // A signal shows once it covers this many minutes and this share of all the range's job minutes.
 const MIN_MINUTES = 30;
 const MIN_SHARE = 0.01;
+
 // Rows each signal lists, and the least time a row needs to be listed.
 const MAX_ROWS = 5;
 const MIN_ROW_MINUTES = 1;
+
 // Breakdown values kept per day, repo and view; the rest share one row with an empty subject.
 const MAX_DAY_VALUES = 25;
+
 // Rows each Breakdown view lists before the rest are summed into one.
 const MAX_BREAKDOWN_ROWS = 10;
 
@@ -170,6 +184,7 @@ type Privacy = Map<number, boolean>;
 /** Queues a signal rollup for each installation a workspace uses that finished a job lately. */
 export async function enqueueSignalRollups(env: Env, now = Date.now()) {
   const db = createDb(env.DB);
+
   const installations = await db
     .select({ id: installation.id })
     .from(installation)
@@ -190,6 +205,7 @@ export async function enqueueSignalRollups(env: Env, now = Date.now()) {
         ),
       ),
     );
+
   await enqueueInstallationTasks(
     env,
     installations.map(({ id }) => ({ kind: "signals", installationId: id })),
@@ -212,9 +228,11 @@ export async function rollUpSignals(db: Db, installationId: number, now = Date.n
       .then(([row]) => row),
     pricing(db, installationId, now),
   ]);
+
   // The first run goes back LIVE_DAYS, in whole days.
   const since = seen ? utcDay(now - LATE_MS) : utcDay(now) - (LIVE_DAYS - 1) * DAY_MS;
   const rows = new Rows();
+
   const [stored] = await Promise.all([
     seen
       ? db
@@ -224,6 +242,7 @@ export async function rollUpSignals(db: Db, installationId: number, now = Date.n
       : [],
     addAll({ db, book, rows, privacy, installationId, since, filter: {} }),
   ]);
+
   const { changed, gone } = changedRows<InsertRow>(stored, rows.values(), rowId, [
     "repositoryFullName",
     "workflowPath",
@@ -232,13 +251,17 @@ export async function rollUpSignals(db: Db, installationId: number, now = Date.n
     "runMs",
     "cost",
   ]);
+
   // Sent straight to D1: Drizzle's batch can't carry a raw statement.
   const d1 = db.$client;
+
   const statements = [
     ...jsonStatements(d1, DELETE_SQL, gone, [installationId]),
     ...jsonStatements(d1, UPSERT_SQL, changed, [installationId]),
   ];
+
   if (statements.length) await d1.batch(statements);
+
   return changed.length;
 }
 
@@ -295,6 +318,7 @@ async function pricing(db: Db, installationId: number, now: number) {
       .from(schema.githubRepository)
       .where(eq(schema.githubRepository.installationId, installationId)),
   ]);
+
   return { book, privacy: new Map(repos.map((repo) => [repo.id, repo.private])) as Privacy };
 }
 
@@ -303,19 +327,26 @@ async function pricing(db: Db, installationId: number, now: number) {
 function matching(filter: SignalFilter, alias: string) {
   const run = sql.raw(alias);
   const parts = [];
+
   if (filter.repository) parts.push(sql`${run}.repository_full_name = ${filter.repository}`);
+
   if (filter.workflow) parts.push(sql`${run}.workflow_name = ${filter.workflow}`);
+
   if (filter.person)
     parts.push(sql`coalesce(${run}.started_by_login, ${run}.actor_login) = ${filter.person}`);
+
   if (filter.branch) parts.push(sql`${run}.head_branch = ${filter.branch}`);
+
   // Re-runs count as their own trigger, as in the Breakdown.
   if (filter.trigger === "rerun") parts.push(sql`${run}.run_attempt > 1`);
   else if (filter.trigger)
     parts.push(sql`${run}.run_attempt = 1 and ${run}.event = ${filter.trigger}`);
+
   if (filter.path)
     parts.push(sql`exists (select 1 from pull_request_paths f, json_each(f.areas) a
       where f.repository_id = ${run}.repository_id
         and f.pull_request_number = ${run}.pull_request_number and a.value = ${filter.path})`);
+
   return parts.length ? sql`(${sql.join(parts, sql` and `)})` : sql`1`;
 }
 
@@ -339,16 +370,20 @@ async function addJobs(scope: Scope) {
   const { db, rows, installationId, since, perJob } = scope;
   const isShort = sql`(${DURATION_MS} < ${SHORT_JOB_SECONDS * 1000})`;
   const waited = sql`(${WAIT_MS} >= ${QUEUE_WAIT_MS} and not ${PICK})`;
+
   // A run counts once, on its first counted job (job_timing_run_idx), even across midnight.
   const first = sql`(${timing.id} = (select min(k.id) from job_timing k
     where k.run_id = ${timing.runId} and k.run_attempt = ${timing.runAttempt}
       and k.started_at is not null and k.runner_name is not null
       and coalesce(k.conclusion, '') != 'skipped'))`;
+
   // Who started the run, and what: re-runs count as their own trigger.
   const person = sql<string | null>`coalesce(${run.startedByLogin}, ${run.actorLogin})`;
+
   const trigger = sql<
     string | null
   >`case when ${run.runAttempt} > 1 then 'rerun' else ${run.event} end`;
+
   const found = await db
     .select({
       // Whole UTC days: a bound number divides as a real, so cast it back.
@@ -422,25 +457,31 @@ async function addJobs(scope: Scope) {
       paths.areas,
       ...(perJob ? [timing.id] : []),
     );
+
   const breakdown = new DayBreakdown();
   const waits = new DayWaits();
+
   for (const row of found) {
     const at = Number(row.day);
     const perMinute = rate(scope, row.labels, row.runnerGroupName, row.repositoryId, at);
     const where = { day: at, repositoryId: row.repositoryId, repository: row.repository };
     const cost = row.billed * perMinute;
+
     const ref = perJob
       ? { runId: row.runId, runAttempt: row.runAttempt, jobId: row.jobId }
       : undefined;
+
     if (!ref) {
       rows.add({ ...where, signal: TOTAL, subject: "" }, row.jobs, row.runMs, cost);
       breakdown.add(where, row, { runs: Number(row.runs), runMs: Number(row.runMs), cost });
+
       if (row.waitedJobs) waits.add(where, row);
     } else if (row.waitedJobs) {
       // One job's wait: its own row, with no runner to name across jobs.
       const key = { ...where, signal: "queue-waits", subject: runnerSubject(row.labels) };
       rows.add(key, row.waitedJobs, row.waitedMs, 0, ref);
     }
+
     if (row.runnerFailedJobs) {
       rows.add(
         { ...where, signal: "runner-failures", subject: runnerSubject(row.labels) },
@@ -450,6 +491,7 @@ async function addJobs(scope: Scope) {
         ref,
       );
     }
+
     if (!perMinute || !row.shortJobs) continue;
     const unusedMs = row.shortBilled * 60_000 - row.shortRunMs;
     rows.add(
@@ -465,6 +507,7 @@ async function addJobs(scope: Scope) {
       ref,
     );
   }
+
   breakdown.addTo(rows);
   waits.addTo(rows);
 }
@@ -496,6 +539,7 @@ class DayWaits {
   ) {
     const subject = runnerSubject(row.labels);
     const id = `${where.day}:${where.repositoryId}:${subject}`;
+
     const group = this.#groups.get(id) ?? {
       key: { ...where, signal: "queue-waits", subject },
       labels: row.labels,
@@ -504,6 +548,7 @@ class DayWaits {
       jobs: 0,
       ms: 0,
     };
+
     group.machines.add(row.machineId);
     group.jobs += Number(row.waitedJobs);
     group.ms += Number(row.waitedMs);
@@ -539,15 +584,19 @@ class DayBreakdown {
   ) {
     for (const by of BREAKDOWNS) {
       const perRepo = by === "workflow" || by === "path";
+
       const key = perRepo
         ? { ...where, signal: `by-${by}` }
         : { day: where.day, repositoryId: 0, repository: "", signal: `by-${by}` };
+
       const id = `${key.day}:${key.signal}:${key.repositoryId}`;
       const group = this.#groups.get(id) ?? { key, values: new Map<string, Value>() };
       this.#groups.set(id, group);
+
       for (const subject of subjectsOf(by, job)) {
         const value = group.values.get(subject) ?? { path: null, runs: 0, runMs: 0, cost: 0 };
         group.values.set(subject, value);
+
         if (by === "workflow") value.path ??= job.workflowPath;
         value.runs += sums.runs;
         value.runMs += sums.runMs;
@@ -584,7 +633,9 @@ function subjectsOf(
   >,
 ) {
   if (by !== "path") return [job[by] ?? ""];
+
   if (!job.areas) return [];
+
   return job.areas.length ? job.areas : [""];
 }
 
@@ -622,6 +673,7 @@ type RunJobRow = {
 // newer run started: what a concurrency group with cancel-in-progress would have saved.
 async function addSupersededRuns(scope: Scope) {
   const { db, installationId, since, filter } = scope;
+
   const found = await db.all<RunJobRow>(sql`
     with older as (
       select o.*, (
@@ -640,6 +692,7 @@ async function addSupersededRuns(scope: Scope) {
     join job_timing j on j.run_id = o.id and j.run_attempt = o.run_attempt
     where o.newer_at is not null and j.completed_at > o.newer_at and j.completed_at >= ${since}
       and ${COUNTED_JOB}`);
+
   addRunJobs(scope, "no-concurrency", found, false);
 }
 
@@ -647,6 +700,7 @@ async function addSupersededRuns(scope: Scope) {
 // extra one, so its jobs are the time and cost; the count is commits.
 async function addSameCommitRuns(scope: Scope) {
   const { db, installationId, since, filter } = scope;
+
   const found = await db.all<RunJobRow>(sql`
     select ${RUN_JOB_COLUMNS}, max(0, j.completed_at - j.started_at) as runMs
     from workflow_run o
@@ -659,6 +713,7 @@ async function addSameCommitRuns(scope: Scope) {
         where q.repository_id = o.repository_id and q.head_sha = o.head_sha
           and q.event = 'pull_request' and ${SAME_WORKFLOW("o", "q")}
       )`);
+
   addRunJobs(scope, "same-commit", found, true);
 }
 
@@ -678,6 +733,7 @@ const FIRST_RUNS = ({
 // since building docs is their job.
 async function addDocsRuns(scope: Scope) {
   const { db, since } = scope;
+
   const found = await db.all<RunJobRow>(sql`
     select ${RUN_JOB_COLUMNS}, max(0, j.completed_at - j.started_at) as runMs
     from workflow_run o
@@ -688,6 +744,7 @@ async function addDocsRuns(scope: Scope) {
       and coalesce(p.docs_only,
         lower(o.display_title) like 'docs:%' or lower(o.display_title) like 'docs(%')
       and lower(coalesce(o.workflow_name, '')) not like '%doc%'`);
+
   addRunJobs(scope, "docs-changes", found, true);
 }
 
@@ -695,6 +752,7 @@ async function addDocsRuns(scope: Scope) {
 // matrix. All their jobs count, since a smaller matrix before merge is what would save time.
 async function addWideRuns(scope: Scope) {
   const { db, since } = scope;
+
   const found = await db.all<RunJobRow>(sql`
     with wide as materialized (
       select o.id, o.run_attempt from workflow_run o
@@ -708,6 +766,7 @@ async function addWideRuns(scope: Scope) {
     join workflow_run o on o.id = w.id and o.run_attempt = w.run_attempt
     join job_timing j on j.run_id = o.id and j.run_attempt = o.run_attempt
     where j.completed_at >= ${since} and ${COUNTED_JOB}`);
+
   addRunJobs(scope, "wide-fanout", found, true);
 }
 
@@ -715,6 +774,7 @@ async function addWideRuns(scope: Scope) {
 // whole time was billed, rounded up per job; otherwise only part of it is the signal's.
 function addRunJobs(scope: Scope, signal: SignalId, found: RunJobRow[], billed: boolean) {
   const counted = new Set<string>();
+
   for (const job of found) {
     const at = utcDay(job.completedAt);
     const labels = JSON.parse(job.labels) as string[];
@@ -746,6 +806,7 @@ const ROUTED_SUBJECT = "Routed jobs";
 
 function runnerSubject(labels: string[]) {
   const written = labels.filter((label) => routeIdFromLabels([label]) === null);
+
   return written.length ? written.join(", ") : ROUTED_SUBJECT;
 }
 
@@ -765,10 +826,13 @@ async function nameAddedRunners(db: Db, workspaceId: string, report: SignalsRepo
   const routed = report.signals.flatMap((signal) =>
     signal.rows.flatMap((row) => {
       const label = row.labels && routingLabelFromLabels(row.labels);
+
       return label ? [{ row, label }] : [];
     }),
   );
+
   if (routed.length === 0) return report;
+
   const machines = await db
     .select({ name: schema.machine.name, routingLabel: schema.machine.routingLabel })
     .from(schema.machine)
@@ -778,14 +842,18 @@ async function nameAddedRunners(db: Db, workspaceId: string, report: SignalsRepo
         inArray(schema.machine.routingLabel, [...new Set(routed.map(({ label }) => label))]),
       ),
     );
+
   const names = new Map(machines.map((machine) => [machine.routingLabel, machine.name]));
+
   for (const { row, label } of routed) {
     const name = names.get(label);
+
     if (!name) continue;
     row.runnerName = name;
     const own = row.labels!.filter((each) => each.toLowerCase() !== label);
     row.labels = own.length ? own : null;
   }
+
   return report;
 }
 
@@ -839,6 +907,7 @@ type SlowestJobRow = JobRow & { completedAt: number; aloneMs: number };
 // out; so are picks, which finish first.
 async function addSlowestJobs(scope: Scope) {
   const { db, installationId, since, filter } = scope;
+
   const found = await db.all<SlowestJobRow>(sql`
     with ranked as (
       select ${timing.repositoryId} as repositoryId, ${timing.repositoryFullName} as repository,
@@ -860,6 +929,7 @@ async function addSlowestJobs(scope: Scope) {
     left join workflow_run r on r.id = k.runId and r.run_attempt = k.runAttempt
     where k.rank = 1 and k.startedAt < k.nextAt and k.completedAt - k.nextAt >= ${SLOWEST_JOB_MS}
       and ${matching(filter, "r")}`);
+
   for (const job of found)
     addJob(scope, "slowest-job", utcDay(job.completedAt), job, job.aloneMs, 0);
 }
@@ -872,6 +942,7 @@ async function addSlowestJobs(scope: Scope) {
 // those runs' jobs are read (job_timing_run_idx).
 async function addFlakyJobs(scope: Scope) {
   const { db, installationId, since, filter } = scope;
+
   const found = await db.all<
     JobRow & { labels: string; runnerGroupName: string | null; passedAt: number; runMs: number }
   >(sql`
@@ -887,6 +958,7 @@ async function addFlakyJobs(scope: Scope) {
       and j.conclusion in ('failure', 'timed_out') and coalesce(j.ran_steps, 1) = 1
     where o.installation_id = ${installationId} and o.github_updated_at >= ${since}
       and o.run_attempt > 1 and ${COUNTED_JOB} and ${matching(filter, "o")}`);
+
   for (const job of found) {
     const at = utcDay(job.passedAt);
     const labels = JSON.parse(job.labels) as string[];
@@ -936,6 +1008,7 @@ class Rows implements Sink {
     if (key.day >= this.#until) return;
     const day = this.#wholeRange ? 0 : key.day;
     const id = rowId({ ...key, day });
+
     const row = this.#rows.get(id) ?? {
       day: key.day,
       signal: key.signal,
@@ -948,6 +1021,7 @@ class Rows implements Sink {
       runMs: 0,
       cost: 0,
     };
+
     row.count += Number(count);
     row.runMs += Math.round(Number(runMs));
     row.cost += cost;
@@ -1051,29 +1125,37 @@ export async function signalsReport(
 ): Promise<SignalsReport> {
   const filtered = isFiltered(filter);
   range ??= lastUtcDays(30, now);
+
   if (filtered) range = atMost(range, LIVE_DAYS, now);
   const days = dayCount(range);
   const { installationId } = workspace;
+
   if (installationId === null)
     return { ...summarize([], days, breakdown), ...(filtered && { trend: null }) };
+
   if (!filtered) {
     const found = await dayRows(db, installationId, range, breakdown);
+
     return nameAddedRunners(db, workspace.id, summarize(found, days, breakdown));
   }
+
   const rows = new Rows({ wholeRange: true, until: range.end });
   const since = range.start;
+
   const [, trend] = await Promise.all([
     pricing(db, installationId, now).then((prices) =>
       addAll({ db, ...prices, rows, installationId, since, filter }),
     ),
     filterTrend(db, installationId, filter, range),
   ]);
+
   const found = rows.values().map((row) => ({
     ...row,
     repository: row.repositoryFullName,
     workflowPath: row.workflowPath ?? null,
     runnerKey: row.runnerKey ?? null,
   }));
+
   return {
     ...(await nameAddedRunners(db, workspace.id, summarize(found, days, breakdown))),
     trend,
@@ -1130,22 +1212,28 @@ function summarize(found: FoundRow[], days: number, breakdown: boolean): Signals
   const totals = { jobs: 0, minutes: 0, cost: 0 };
   const bySignal = new Map<SignalId, Signal>();
   const breakdowns = new Breakdowns();
+
   for (const row of found) {
     const minutes = Number(row.runMs) / 60_000;
     const cost = Number(row.cost);
+
     if (row.signal === TOTAL) {
       totals.jobs += Number(row.count);
       totals.minutes += minutes;
       totals.cost += cost;
       continue;
     }
+
     const by = BREAKDOWNS.find((view) => row.signal === `by-${view}`);
+
     if (by) {
       if (breakdown) breakdowns.add(by, row, { runs: Number(row.count), minutes, cost });
       continue;
     }
+
     if (!(row.signal in SIGNALS)) continue;
     const id = row.signal as SignalId;
+
     const signal = bySignal.get(id) ?? {
       id,
       area: SIGNALS[id],
@@ -1154,6 +1242,7 @@ function summarize(found: FoundRow[], days: number, breakdown: boolean): Signals
       cost: 0,
       rows: [],
     };
+
     signal.count += Number(row.count);
     signal.minutes += minutes;
     signal.cost += cost;
@@ -1172,6 +1261,7 @@ function summarize(found: FoundRow[], days: number, breakdown: boolean): Signals
   }
 
   const floor = Math.max(MIN_MINUTES, totals.minutes * MIN_SHARE);
+
   const signals = [...bySignal.values()]
     .filter((signal) => signal.minutes >= floor)
     .map((signal) => ({
@@ -1183,6 +1273,7 @@ function summarize(found: FoundRow[], days: number, breakdown: boolean): Signals
         .map(rounded),
     }))
     .sort((a, b) => b.minutes - a.minutes);
+
   return {
     days,
     totals: rounded(totals),
@@ -1197,17 +1288,21 @@ function summarize(found: FoundRow[], days: number, breakdown: boolean): Signals
 function trendRows(filter: SignalFilter) {
   const { repository, workflow, path, ...rest } = filter;
   const others = Object.entries(rest).filter(([, value]) => value);
+
   if (repository || workflow || path) {
     if (others.length || (workflow && path)) return null;
     const subject = path ?? workflow;
+
     return and(
       eq(day.signal, path ? "by-path" : "by-workflow"),
       repository ? eq(day.repositoryFullName, repository) : undefined,
       subject ? eq(day.subject, subject) : undefined,
     );
   }
+
   if (others.length !== 1) return null;
   const [by, value] = others[0]!;
+
   return and(eq(day.signal, `by-${by}`), eq(day.subject, value!));
 }
 
@@ -1221,9 +1316,11 @@ async function filterTrend(
   range: DayRange,
 ): Promise<SignalTrend | null> {
   const rows = trendRows(filter);
+
   if (!rows) return null;
   const { start, end, priorStart: before } = range;
   const days = dayCount(range);
+
   const [found, [rolledUpBefore]] = await Promise.all([
     db
       .select({ day: day.day, runMs: sql<number>`sum(${day.runMs})` })
@@ -1244,14 +1341,18 @@ async function filterTrend(
       .where(and(eq(day.installationId, installationId), lt(day.day, new Date(start))))
       .limit(1),
   ]);
+
   const minutes = Array<number>(days).fill(0);
   const previous = Array<number>(days).fill(0);
+
   for (const row of found) {
     const at = row.day.getTime();
     const series = at < start ? previous : minutes;
     const index = Math.round((at < start ? at - before : at - start) / DAY_MS);
+
     if (index >= 0 && index < days) series[index] = Math.round(Number(row.runMs) / 60_000);
   }
+
   return { minutes, previous: rolledUpBefore ? previous : null };
 }
 
@@ -1313,6 +1414,7 @@ export async function signalRuns(
 ): Promise<SignalRunsReport> {
   range = atMost(range, LIVE_DAYS, now);
   const days = dayCount(range);
+
   if (installationId === null) return { days, runs: [], total: 0 };
   const hits = new RunHits(row, range.end);
   await FINDERS[row.signal]({
@@ -1327,6 +1429,7 @@ export async function signalRuns(
   });
   const all = hits.runs();
   const listed = all.slice(0, MAX_RUNS);
+
   const found = listed.length
     ? await db
         .select()
@@ -1341,9 +1444,12 @@ export async function signalRuns(
           ),
         )
     : [];
+
   const byAttempt = new Map(found.map((each) => [`${each.id}:${each.runAttempt}`, each]));
+
   const runs = listed.map((hit): SignalRun => {
     const seen = byAttempt.get(`${hit.runId}:${hit.runAttempt}`);
+
     return {
       repositoryId: hit.repositoryId,
       repository: row.repository,
@@ -1362,6 +1468,7 @@ export async function signalRuns(
       cost: cents(hit.cost),
     };
   });
+
   return { days, runs, total: all.length };
 }
 
@@ -1380,6 +1487,7 @@ class RunHits implements Sink {
 
   add(key: RowKey, _count: number, runMs: number, cost: number, ref?: RunRef) {
     const { signal, repository, subject } = this.#row;
+
     if (
       !ref ||
       key.day >= this.#until ||
@@ -1389,12 +1497,14 @@ class RunHits implements Sink {
     )
       return;
     const id = `${ref.runId}:${ref.runAttempt}`;
+
     const hit = this.#runs.get(id) ?? {
       ...ref,
       repositoryId: key.repositoryId,
       runMs: 0,
       cost: 0,
     };
+
     hit.jobId ??= ref.jobId;
     hit.runMs += Number(runMs);
     hit.cost += cost;
@@ -1410,6 +1520,7 @@ class RunHits implements Sink {
 }
 
 type BreakdownSums = { runs: number; minutes: number; cost: number };
+
 type BreakdownName = Pick<BreakdownRow, "name" | "repository" | "workflowPath">;
 
 // The Breakdown's views summed from signal_day rows over the range. Logins, branches and triggers
@@ -1426,12 +1537,16 @@ class Breakdowns {
     sums: BreakdownSums,
   ) {
     const name = row.subject;
+
     if (by !== "workflow" && by !== "path") {
       this.#sum(by, name, { name, repository: null, workflowPath: null }, sums);
+
       return;
     }
+
     const { repository, workflowPath } = row;
     this.#sum(by, `${repository}:${name}`, { name, repository, workflowPath }, sums);
+
     if (by === "path") return;
     this.#sum(
       "repository",
@@ -1456,6 +1571,7 @@ class Breakdowns {
       const rows = [...view.values()].sort((a, b) => b.minutes - a.minutes);
       const named = rows.filter((row) => row.name !== "");
       const rest = [...named.slice(MAX_BREAKDOWN_ROWS), ...rows.filter((row) => row.name === "")];
+
       const other = rest.reduce(
         (sum, row) => ({
           runs: sum.runs + row.runs,
@@ -1464,12 +1580,15 @@ class Breakdowns {
         }),
         { runs: 0, minutes: 0, cost: 0 },
       );
+
       const breakdown: Breakdown = {
         rows: named.slice(0, MAX_BREAKDOWN_ROWS).map(rounded),
         other: rest.length ? rounded(other) : null,
       };
+
       return [by, breakdown] as const;
     });
+
     return Object.fromEntries(entries) as Record<BreakdownBy, Breakdown>;
   }
 }

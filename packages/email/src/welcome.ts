@@ -7,6 +7,7 @@ export function renderWelcomeEmail(ctx: { name?: string; dashboardUrl: string })
   const dashboardUrl = ctx.dashboardUrl.replace(/\/$/, "");
   const name = ctx.name?.trim();
   const hello = name ? `Hi ${name},` : "Hi,";
+
   return renderEmailCard({
     subject: "Welcome to RelayRunner",
     preheader: "Connect your machine with relayrunner connect, then route a job to it.",

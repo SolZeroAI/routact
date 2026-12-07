@@ -10,6 +10,7 @@ import type { ContentfulStatusCode } from "hono/utils/http-status";
 export function respondError(c: Context, error: unknown) {
   const appError =
     error instanceof AppError ? error : new AppError("INTERNAL_ERROR", { cause: error });
+
   if (appError.status >= 500) {
     log.error("http.request_failed", "request failed", {
       code: appError.code,
@@ -18,7 +19,9 @@ export function respondError(c: Context, error: unknown) {
       error: appError.cause ?? appError,
     });
   }
+
   if (appError.retryAfter !== undefined) c.header("retry-after", String(appError.retryAfter));
+
   return c.json(appError.toJSON(), appError.status as ContentfulStatusCode);
 }
 
@@ -26,6 +29,7 @@ export function respondError(c: Context, error: unknown) {
 // answer there).
 export function errorMessage(error: unknown): string {
   if (!(error instanceof Error)) return String(error);
+
   return error.cause instanceof Error
     ? `${error.message} (${errorMessage(error.cause)})`
     : error.message;

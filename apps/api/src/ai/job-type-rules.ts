@@ -34,15 +34,21 @@ const RULES: [JobType, RegExp][] = [
 export function nameType(job: string): JobType | null {
   // GitHub names matrix legs it can't expand "${{ matrix.os }}"; those say nothing.
   if (job.includes("${{")) return null;
+
   // A reusable workflow's job reads "caller / job": the caller's name says less.
   const name = job
     .split(" / ")
     .at(-1)!
     .toLowerCase()
     .replace(/[_\-./:()[\]—–·|+&,]+/g, " ");
+
   const found = new Set(RULES.filter(([, rule]) => rule.test(name)).map(([type]) => type));
+
   if (found.has("deploy")) found.delete("build");
+
   if (found.has("e2e")) found.delete("test");
+
   if (found.size > 1) found.delete("other");
+
   return found.size === 1 ? [...found][0]! : null;
 }

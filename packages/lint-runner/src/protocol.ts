@@ -14,6 +14,7 @@ export const LINT_TOOLS = [
   "shellcheck",
   "typos",
 ] as const;
+
 export type LintTool = (typeof LINT_TOOLS)[number];
 
 export type ProblemLevel = "error" | "warning" | "notice";

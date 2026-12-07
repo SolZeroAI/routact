@@ -85,10 +85,12 @@ const RESULT: Record<Result, { label: string; adjective: string; color: string; 
   failed: { label: "Failed", adjective: "failed", color: "var(--rr-del)", z: 2 },
   cancelled: { label: "Cancelled", adjective: "cancelled", color: "var(--rr-mute)", z: 0 },
 };
+
 /** Legend order, and bottom to top in a stacked bar. */
 const RESULTS: Result[] = ["success", "failed", "cancelled"];
 
 type Metric = "duration" | "cpu" | "memory";
+
 /** What the dots can show: how long each took, or the CPU or memory it used (p95). */
 const METRIC: Record<
   Metric,
@@ -124,6 +126,7 @@ const METRIC: Record<
       `${formatMemory(usage!.memoryP95Mb)} of ${formatMemory(usage!.memoryMb)}`,
   },
 };
+
 const METRICS: Metric[] = ["duration", "cpu", "memory"];
 
 const HEIGHT = 168;
@@ -187,13 +190,16 @@ export const DurationChart = memo(function DurationChart({
   const groups = useMemo(() => groupsByCount(all.map((point) => point.group)), [all]);
   const shown = group !== undefined && groups.includes(group) ? group : groups[0];
   const inGroup = useMemo(() => all.filter((point) => point.group === shown), [all, shown]);
+
   const points = useMemo(
     () => (result ? inGroup.filter((point) => point.result === result) : inGroup),
     [inGroup, result],
   );
+
   const sampled = useMemo(() => points.filter((point) => point.usage), [points]);
   // CPU and memory only when some of what's shown reported them.
   const metric = sampled.length > 0 ? picked : "duration";
+
   const firstAt = useMemo(
     () =>
       points.reduce<number | undefined>(
@@ -202,22 +208,29 @@ export const DurationChart = memo(function DurationChart({
       ),
     [points],
   );
+
   // A range of a day or less has nothing to put a day per bar on.
   const span = resolveRange(range);
   const spansDays = span.to - span.from > DAY_MS;
+
   const [ref, frame, bucketMs] = useFrame(range, {
     firstAt,
     bucketMs: bars && daily && spansDays ? DAY_MS : undefined,
   });
+
   const counts = useMemo(() => {
     const totals: Record<Result, number> = { success: 0, failed: 0, cancelled: 0 };
+
     for (const point of inGroup) totals[point.result]++;
+
     return totals;
   }, [inGroup]);
+
   // The typical time is of the successes, since a failure can end early, or of the result picked.
   const typicalResult = result ?? "success";
   const typical = useMemo(() => typicalOf(timesOf(points, typicalResult)), [points, typicalResult]);
   const priorPoints = prior?.points;
+
   const change = useMemo(
     () =>
       capped || !priorPoints
@@ -225,6 +238,7 @@ export const DurationChart = memo(function DurationChart({
         : typicalChange(typical, typicalOf(timesOf(priorPoints, typicalResult, shown))),
     [capped, priorPoints, typical, shown, typicalResult],
   );
+
   // Only the bar view needs them.
   const tallies = useMemo(
     () =>
@@ -244,6 +258,7 @@ export const DurationChart = memo(function DurationChart({
     setBars(next);
     saveFlag(BARS_FLAG, next);
   }
+
   const per = perBar(bucketMs);
   const name = groups.length > 1 ? `${shown} ${noun}s` : `${noun}s`;
 
@@ -388,11 +403,15 @@ export const CountChart = memo(function CountChart({
   bucketMs?: number;
 }) {
   const [ref, frame, bucketMs] = useFrame(range, { bucketMs: wanted });
+
   const counts = useMemo(() => {
     const totals: Record<Result, number> = { success: 0, failed: 0, cancelled: 0 };
+
     for (const tally of tallies) for (const result of RESULTS) totals[result] += tally[result];
+
     return totals;
   }, [tallies]);
+
   const total = counts.success + counts.failed + counts.cancelled;
   const per = perBar(bucketMs);
 
@@ -444,6 +463,7 @@ function ResultLegend({
       {RESULTS.map((result) => {
         const off = active ? active !== result : trend && result === "cancelled";
         const label = RESULT[result].label;
+
         const entry = (
           <>
             {trend && result === "success" ? <TrendMark /> : <ResultMark result={result} />}
@@ -453,6 +473,7 @@ function ResultLegend({
             </span>
           </>
         );
+
         return (
           <li
             key={result}
@@ -511,6 +532,7 @@ function TimeStats({
   if (!typical) return <p className="text-xs text-muted-foreground">No {noun}s in this range</p>;
   const few = !hovered && typical.count < MIN_TYPICAL;
   let note: string;
+
   if (hovered) note = aroundText(hovered.at);
   else if (few) note = `From ${plural(typical.count, noun)}`;
   else if (capped) note = `${plural(typical.count, noun)}, ${capped}`;
@@ -520,6 +542,7 @@ function TimeStats({
         ? `About the same as ${phrase}`
         : `${spanText(Math.abs(change))} ${change < 0 ? "faster" : "slower"} than ${phrase}`;
   else note = plural(typical.count, noun);
+
   return (
     <ChartStats
       stats={hovered ?? typical}
@@ -550,6 +573,7 @@ function useFrame(
   const end = floorTo(span.to - 1, bucketMs) + bucketMs;
   const start = floorTo(from, bucketMs);
   const frame = useMemo(() => ({ start, end, width }), [start, end, width]);
+
   return [ref, frame, bucketMs] as const;
 }
 
@@ -592,12 +616,16 @@ function ResultMark({ result }: { result: Result }) {
 function Mark({ result, x, y, big }: { result: Result; x: number; y: number; big?: boolean }) {
   const { color } = RESULT[result];
   const r = big ? 5 : 3.5;
+
   if (result === "failed") {
     const d = r * 1.25;
+
     return <path d={`M${x} ${y - d}L${x + d} ${y}L${x} ${y + d}L${x - d} ${y}Z`} fill={color} />;
   }
+
   if (result === "cancelled")
     return <circle cx={x} cy={y} r={r - 0.75} fill="none" stroke={color} strokeWidth={1.5} />;
+
   return <circle cx={x} cy={y} r={r} fill={color} fillOpacity={big ? 1 : 0.8} />;
 }
 
@@ -608,10 +636,12 @@ type Frame = { start: number; end: number; width: number };
 // dot doesn't touch the top. A fixed scale such as CPU (0 to 100%) passes `exact`.
 function yScale(max: number, step: number, exact = false) {
   const top = Math.max(step, Math.ceil((exact ? max : max * 1.1) / step) * step);
+
   return { top, ticks: Array.from({ length: Math.round(top / step) + 1 }, (_, i) => i * step) };
 }
 
 const BAND = { fill: "var(--rr-go)", fillOpacity: 0.2 };
+
 const LINE = {
   stroke: "var(--rr-go)",
   strokeWidth: 1.75,
@@ -652,6 +682,7 @@ const Trend = memo(function Trend({
   onHover: (hovered: Hovered | undefined) => void;
 }) {
   const { value, scale, tickText, tipText } = METRIC[metric];
+
   const shown = useMemo(
     () =>
       points
@@ -659,13 +690,16 @@ const Trend = memo(function Trend({
         .sort((a, b) => a.at - b.at),
     [points, showCancelled],
   );
+
   const { rows, successes } = useMemo(() => {
     const list = shown.flatMap((point, index) => (point.result === "success" ? [index] : []));
     const stats = rollingSpreads(list.map((index) => value(shown[index]!)));
     const spread = new Map(list.map((index, at) => [index, stats[at]!]));
     let next = 0;
+
     const rows = shown.map((point, index): TrendRow => {
       while (next < list.length - 1 && list[next]! < index) next++;
+
       return {
         x: index + 0.5,
         point,
@@ -674,16 +708,22 @@ const Trend = memo(function Trend({
         near: list.length > 0 ? stats[next] : undefined,
       };
     });
+
     return { rows, successes: list.length };
   }, [shown, value]);
+
   // The top fits the band and the marks; a lone slow success doesn't squash the rest.
   const { top, ticks } = useMemo(() => {
     let max = 0;
+
     for (const row of rows) max = Math.max(max, row.spread ? row.spread.p90 : row.value);
+
     return scale(max);
   }, [rows, scale]);
+
   const plotWidth = Math.max(width - Y_WIDTH - MARGIN.right, 1);
   const slot = plotWidth / Math.max(shown.length, 1);
+
   const axis = useMemo(
     () =>
       orderAxis(
@@ -692,9 +732,11 @@ const Trend = memo(function Trend({
       ),
     [shown, plotWidth],
   );
+
   const marks = useMemo(() => {
     const dot = successes === 1 ? 3.5 : slot < 4 ? 1.5 : slot < 12 ? 2.25 : 3;
     const opacity = successes === 1 ? 0.8 : 0.45;
+
     return {
       successes: rows.filter((row) => row.point.result === "success"),
       // Failures last, so they sit on top where dots crowd.
@@ -730,7 +772,9 @@ const Trend = memo(function Trend({
           isAnimationActive={false}
           content={({ active, label: at }) => {
             const row = active ? rowAt(rows, at) : undefined;
+
             if (!row) return null;
+
             return (
               <div className={TIP_CARD}>
                 <TipHead mark={<ResultMark result={row.point.result} />} title={row.point.name} />
@@ -801,6 +845,7 @@ const Trend = memo(function Trend({
 /** The spread of the successes around a run, or nearest it when it didn't succeed. */
 function hoverSpread(row: TrendRow): Hovered | undefined {
   const spread = row.spread ?? row.near;
+
   return spread && { ...spread, at: row.point.at };
 }
 
@@ -812,8 +857,10 @@ function TrendColumn({ rows, slot }: { rows: TrendRow[]; slot: number }) {
   const row = rowAt(rows, useActiveTooltipLabel());
   const plot = usePlotArea();
   const x = useXAxisScale();
+
   if (!row || !plot || !x) return null;
   const width = Math.max(slot, 8);
+
   return (
     <ZIndexLayer zIndex={50}>
       <rect
@@ -834,9 +881,11 @@ function TrendHover({ rows }: { rows: TrendRow[] }) {
   const row = rowAt(rows, useActiveTooltipLabel());
   const x = useXAxisScale();
   const y = useYAxisScale();
+
   if (!row || !x || !y) return null;
   const hx = Number(x(row.x));
   const hy = Number(y(row.value));
+
   return (
     <ZIndexLayer zIndex={1200}>
       <g pointerEvents="none">
@@ -890,14 +939,19 @@ function ResultBars({
 }) {
   const buckets = useMemo(() => {
     const list: StackedBucket[] = [];
+
     for (let at = frame.start; at < frame.end; at += bucketMs)
       list.push({ start: at, values: Object.fromEntries(RESULTS.map((result) => [result, 0])) });
+
     for (const tally of tallies) {
       const { values } = list[bucketIndex(tally.at, frame.start, frame.end, bucketMs)]!;
+
       for (const result of RESULTS) values[result]! += tally[result];
     }
+
     return list;
   }, [tallies, bucketMs, frame.start, frame.end]);
+
   return (
     <StackedBars
       buckets={buckets}
@@ -918,14 +972,18 @@ const floorTo = (at: number, stepMs: number) =>
 /** "30s", "5m", "90m": the axis needs no seconds once it counts minutes, and never counts hours. */
 function axisTime(ms: number) {
   if (ms === 0) return "0";
+
   if (ms < 60_000) return `${ms / 1000}s`;
+
   return ms % 60_000 ? elapsed(ms) : `${ms / 60_000}m`;
 }
 
 // 256 MB, 512 MB, 1 GB, 2 GB, 4 GB, ... with about three steps to the top.
 function memoryStep(max: number) {
   let step = 256;
+
   while (step * 3 < max) step *= 2;
+
   return step;
 }
 

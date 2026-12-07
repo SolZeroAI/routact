@@ -41,14 +41,17 @@ export class StrandedJob extends DurableObject<Env> {
     if (await this.ctx.storage.get("started")) return false;
     await this.ctx.storage.put({ started: true, work });
     await this.ctx.storage.setAlarm(Date.now());
+
     return true;
   }
 
   async alarm() {
     const work = await this.ctx.storage.get<StrandedWork>("work");
+
     if (!work) return;
     await this.ctx.storage.delete("work");
     let result: string;
+
     try {
       result = await traced(
         "stranded.end",
@@ -63,6 +66,7 @@ export class StrandedJob extends DurableObject<Env> {
       result = "error";
       log.error("stranded.not_ended", "stranded job not ended", { ...work, error });
     }
+
     log.info("stranded.ended", "stranded job", { ...work, result });
   }
 }
@@ -70,7 +74,9 @@ export class StrandedJob extends DurableObject<Env> {
 async function endJob(env: Env, work: StrandedWork) {
   const db = createDb(env.DB);
   const token = await appInstallationToken(env, work.installationId);
+
   if (!(await jobStillQueued(db, async () => token, work.repo, work.jobId))) return "not_queued";
+
   const [{ jit, scope }, version] = await Promise.all([
     mintRepoFirst(
       token,
@@ -83,19 +89,24 @@ async function endJob(env: Env, work: StrandedWork) {
     ),
     latestRunnerVersion({ db }),
   ]);
+
   // GitHub removes a JIT runner once its job is done; until then, this one is ours to remove.
   let registered = true;
   const client = new RunnerClient(decodeJitConfig(jit.encodedJitConfig), version);
+
   try {
     await client.openSession();
     const request = await waitForJob(client, WAIT_FOR_JOB_MS);
+
     if (!request) return "no_job";
     const job = await client.claim(request);
     registered = false;
     await client.complete(job, "failed", { error: STRANDED_MESSAGES[work.reason] });
+
     return "ended";
   } finally {
     await client.closeSession().catch((error) => logCleanup("close session", work, error));
+
     // A runner left registered could take a job nobody answers, so try twice.
     if (registered) {
       const remove = () => deleteRunner(token, scope, jit.runnerId);

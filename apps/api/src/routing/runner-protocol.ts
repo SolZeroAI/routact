@@ -82,19 +82,25 @@ export type Conclusion = "succeeded" | "failed";
 
 const decodeText = (bytes: ArrayBuffer | Uint8Array) =>
   new TextDecoder().decode(bytes).replace(/^﻿/, "");
+
 const base64Bytes = (value: string) =>
   Uint8Array.from(atob(value), (character) => character.charCodeAt(0));
+
 const toBase64Url = (value: string) =>
   value.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+
 const bytesToBase64Url = (bytes: ArrayBuffer | Uint8Array) =>
   toBase64Url(btoa(String.fromCharCode(...new Uint8Array(bytes))));
+
 const jsonToBase64Url = (value: unknown) =>
   bytesToBase64Url(new TextEncoder().encode(JSON.stringify(value)));
+
 const join = (base: string, path: string) => `${base.replace(/\/+$/, "")}/${path}`;
 
 export function decodeJitConfig(encoded: string): JitConfig {
   const files = JSON.parse(decodeText(base64Bytes(encoded))) as Record<string, string>;
   const read = <T>(name: string) => JSON.parse(decodeText(base64Bytes(files[name]))) as T;
+
   return {
     runner: read<JitConfig["runner"]>(".runner"),
     credentials: read<JitConfig["credentials"]>(".credentials"),
@@ -141,6 +147,7 @@ export class RunnerClient {
     if (this.accessToken && this.accessTokenExpires > Date.now() + 60_000) return this.accessToken;
     const { ClientId: clientId, AuthorizationUrl: authorizationUrl } = this.jit.credentials.Data;
     const issuedAt = Math.floor(Date.now() / 1000) - 30;
+
     const unsigned = `${jsonToBase64Url({ alg: "PS256", typ: "JWT" })}.${jsonToBase64Url({
       sub: clientId,
       iss: clientId,
@@ -150,11 +157,13 @@ export class RunnerClient {
       iat: issuedAt,
       exp: issuedAt + 300,
     })}`;
+
     const signature = await crypto.subtle.sign(
       { name: "RSA-PSS", saltLength: 32 },
       await signingKey(this.jit.rsa),
       new TextEncoder().encode(unsigned),
     );
+
     const response = await fetch(authorizationUrl, {
       method: "POST",
       headers: {
@@ -168,13 +177,17 @@ export class RunnerClient {
         grant_type: "client_credentials",
       }),
     });
+
     if (!response.ok) throw new Error(`Token request failed with status ${response.status}.`);
+
     const { access_token: token, expires_in: expiresIn = 300 } = (await response.json()) as {
       access_token: string;
       expires_in?: number;
     };
+
     this.accessToken = token;
     this.accessTokenExpires = Date.now() + expiresIn * 1000;
+
     return token;
   }
 
@@ -184,6 +197,7 @@ export class RunnerClient {
     options: { body?: unknown; token?: string; signal?: AbortSignal } = {},
   ) {
     const { body, token = await this.token(), signal } = options;
+
     const response = await fetch(url, {
       method,
       signal,
@@ -195,16 +209,20 @@ export class RunnerClient {
       },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
+
     const text = await response.text();
+
     if (!response.ok)
       throw new Error(
         `${method} ${new URL(url).pathname} failed with status ${response.status}: ${text.slice(0, 300)}`,
       );
+
     return (text ? JSON.parse(text.replace(/^﻿/, "")) : null) as T;
   }
 
   private query() {
     if (!this.sessionId) throw new Error("Open a session first.");
+
     return new URLSearchParams({
       sessionId: this.sessionId,
       status: "Online",
@@ -216,6 +234,7 @@ export class RunnerClient {
 
   async openSession() {
     const { AgentId: id, AgentName: name } = this.jit.runner;
+
     const session = await this.request<{ sessionId: string }>(
       "POST",
       join(this.jit.runner.ServerUrlV2, "session"),
@@ -232,6 +251,7 @@ export class RunnerClient {
         },
       },
     );
+
     this.sessionId = session.sessionId;
   }
 
@@ -239,6 +259,7 @@ export class RunnerClient {
   async poll(signal?: AbortSignal) {
     const query = this.query();
     query.set("disableUpdate", "true");
+
     const message = await this.request<{
       messageType: string;
       body: string;
@@ -246,7 +267,9 @@ export class RunnerClient {
     } | null>("GET", join(this.jit.runner.ServerUrlV2, `message?${query}`), {
       signal,
     });
+
     if (!message) return null;
+
     if (message.messageType !== "RunnerJobRequest") {
       // Anything else (e.g. a broker migration) is dropped. Log its type, never its body, so a new
       // message from GitHub doesn't leave the runner idle with no trace.
@@ -254,9 +277,12 @@ export class RunnerClient {
         messageType: message.messageType,
         runner: this.jit.runner.AgentName,
       });
+
       return null;
     }
+
     if (message.iv) throw new Error("Encrypted job messages are not supported.");
+
     return JSON.parse(message.body) as JobRequest;
   }
 
@@ -266,6 +292,7 @@ export class RunnerClient {
         body: { runnerRequestId: request.runner_request_id },
       });
     }
+
     const message = await this.request<JobMessage>(
       "POST",
       join(request.run_service_url, "acquirejob"),
@@ -277,10 +304,13 @@ export class RunnerClient {
         },
       },
     );
+
     const connection = message.resources.endpoints.find(
       (endpoint) => endpoint.name === "SystemVssConnection",
     );
+
     if (!connection) throw new Error("The job message has no system connection.");
+
     return {
       message,
       token: connection.authorization.parameters.AccessToken,
@@ -310,6 +340,7 @@ export class RunnerClient {
     } = {},
   ) {
     const url = join(job.serviceUrl, "completejob");
+
     const body = {
       planId: job.message.plan.planId,
       jobId: job.message.jobId,
@@ -319,6 +350,7 @@ export class RunnerClient {
       ),
       billingOwnerId: job.message.billingOwnerId,
     };
+
     const send = (annotations: JobAnnotation[]) =>
       this.request("POST", url, {
         token: job.token,
@@ -327,10 +359,13 @@ export class RunnerClient {
           annotations: annotations.length ? annotations : undefined,
         },
       });
+
     // Each attempt sends less: everything, then only the error, then nothing.
     const reason = error ? [failureAnnotation(error)] : [];
     let done = send([...reason, ...annotations]);
+
     if (annotations.length) done = done.catch(() => send(reason));
+
     if (reason.length) done = done.catch(() => send([]));
     await done;
   }
@@ -351,26 +386,33 @@ const POLL_TIMEOUT_MS = 60_000;
 /** Long-polls until GitHub offers the runner a job, or `waitMs` passes (null). */
 export async function waitForJob(client: RunnerClient, waitMs: number) {
   const deadline = Date.now() + waitMs;
+
   while (Date.now() < deadline) {
     try {
       const request = await client.poll(AbortSignal.timeout(POLL_TIMEOUT_MS));
+
       if (request) return request;
     } catch (error) {
       if (!(error instanceof Error && error.name === "TimeoutError")) throw error;
     }
   }
+
   return null;
 }
 
 const RELEASES_LATEST_URL = "https://github.com/actions/runner/releases/latest";
+
 /** How long a looked-up version is used before asking GitHub again. */
 export const RUNNER_VERSION_TTL_MS = 60 * 60 * 1000;
+
 /** How long the location's cache keeps a version to fall back on when GitHub fails. */
 const RUNNER_VERSION_KEEP_S = 7 * 24 * 60 * 60;
+
 /** A slower lookup gives up and falls back, so a stalled github.com can't hold up a pick. */
 const RUNNER_VERSION_TIMEOUT_MS = 5_000;
 
 type KnownVersion = { version: string; fetchedAt: number };
+
 // This isolate's copy, kept past its TTL as the last known version.
 let known: KnownVersion | undefined;
 
@@ -383,9 +425,11 @@ export function resetRunnerVersionCache() {
 async function readLocationCache(cache: Cache | undefined) {
   try {
     const response = await cache?.match(RELEASES_LATEST_URL);
+
     if (!response) return undefined;
     const version = (await response.text()).trim();
     const fetchedAt = Number(response.headers.get("x-fetched-at") ?? Number.NaN);
+
     return version && Number.isFinite(fetchedAt) ? { version, fetchedAt } : undefined;
   } catch {
     return undefined;
@@ -398,12 +442,15 @@ async function fetchLatestRunnerVersion() {
     headers: { "user-agent": userAgent },
     signal: AbortSignal.timeout(RUNNER_VERSION_TIMEOUT_MS),
   });
+
   const version = response.headers.get("location")?.match(/\/tag\/v([\d.]+)$/)?.[1];
+
   if (!version)
     throw new GitHubError(
       response.status,
       `Could not find the latest runner version. Status ${response.status}.`,
     );
+
   return version;
 }
 
@@ -423,8 +470,11 @@ export async function latestRunnerVersion({
   if (known && now - known.fetchedAt < RUNNER_VERSION_TTL_MS) return known.version;
   const cache = edgeCache();
   const cached = await readLocationCache(cache);
+
   if (cached && (!known || cached.fetchedAt > known.fetchedAt)) known = cached;
+
   if (known && now - known.fetchedAt < RUNNER_VERSION_TTL_MS) return known.version;
+
   try {
     const version = await fetchLatestRunnerVersion();
     known = { version, fetchedAt: now };
@@ -439,18 +489,23 @@ export async function latestRunnerVersion({
         }),
       )
       .catch(() => {});
+
     return version;
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
+
     if (known) {
       log.warn("runner.version_lookup_failed", "using the last known runner version", {
         version: known.version,
         ageMinutes: Math.round((now - known.fetchedAt) / 60_000),
         error: message,
       });
+
       return known.version;
     }
+
     const saved = db ? await newestSavedRelease(db) : undefined;
+
     if (!saved) throw error;
     // Kept like a looked-up version, so the picks after this one don't wait on github.com either.
     known = { version: saved, fetchedAt: now };
@@ -459,6 +514,7 @@ export async function latestRunnerVersion({
       source: "d1",
       error: message,
     });
+
     return saved;
   }
 }
@@ -471,6 +527,7 @@ async function newestSavedRelease(db: Db) {
       .from(schema.runnerRelease)
       .orderBy(desc(schema.runnerRelease.publishedAt))
       .limit(1);
+
     return row?.version;
   } catch {
     return undefined;

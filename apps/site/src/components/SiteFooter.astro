@@ -13,11 +13,14 @@ const { home = false } = Astro.props;
 const path = Astro.url.pathname;
 const GITHUB = "https://github.com/relayrunner/relayrunner";
 const X = "https://x.com/relayrunnerCI";
+
 // Launch badges under the footer columns, from Product Hunt's and Twelve Tools' own embeds.
 const PRODUCT_HUNT =
   "https://www.producthunt.com/products/relayrunner?embed=true&utm_source=badge-featured&utm_medium=badge&utm_campaign=badge-relayrunner";
+
 const PRODUCT_HUNT_BADGE =
   "https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1323229&theme=";
+
 const TWELVE_TOOLS = "https://twelve.tools";
 
 const columns = [
@@ -147,8 +150,11 @@ const columns = [
     downtime: "Outage",
     maintenance: "Maintenance",
   };
+
   type Upstream = { name: string; state: string };
+
   const link = document.querySelector<HTMLElement>(".footer-status");
+
   // RelayRunner's own trouble comes first. While it's operational, an upstream service with trouble
   // (a third-party row on the status page, such as GitHub Actions) shows as degraded, by name.
   const show = (state: string, upstream?: Upstream) => {
@@ -159,8 +165,10 @@ const columns = [
       ? `${outside.name} is ${outside.state === "downtime" ? "down" : "degraded"}`
       : LABELS[state];
   };
+
   // `?status=degraded` (or downtime, maintenance, github) previews a state in `astro dev`.
   const preview = import.meta.env.DEV && new URLSearchParams(location.search).get("status");
+
   if (preview === "github") show("operational", { name: "GitHub Actions", state: "downtime" });
   else if (preview) show(preview);
   else

@@ -15,6 +15,7 @@ import { brandFill, HOME_HIGHLIGHTS, STRENGTHS_AS_OF } from "../lib/strengths";
 import "../style.css";
 
 const site = Astro.site!.origin;
+
 // The telemetry mock: one run's trace, each span placed on the run's timeline in percent.
 const TRACE = [
   { name: "RUN ci", time: "3m 02s", from: 0, to: 100, depth: 0 },
@@ -23,9 +24,11 @@ const TRACE = [
   { name: "Install", time: "38s", from: 8, to: 29, depth: 2 },
   { name: "Run tests", time: "1m 58s", from: 29, to: 95, depth: 2 },
 ];
+
 // What's new: the latest platform updates from the changelog, each with its type's icon (Lucide).
 const updates = latestUpdates(6);
 const DAY = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+
 const UPDATE_ICONS: Record<UpdateType, string> = {
   Feature:
     '<path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/>',
@@ -38,6 +41,7 @@ const UPDATE_ICONS: Record<UpdateType, string> = {
   Reliability:
     '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
 };
+
 // Providers bento: your machines, the two runners whose minutes come with a plan, a few runner
 // clouds filled in their brand color with what each is good for (HOME_HIGHLIGHTS; main.ts rotates
 // them through five slots), then every other logo.
@@ -55,12 +59,14 @@ const PLAN_CARDS = [
     line: "Your Blacksmith plan minutes, used alongside the rest.",
   },
 ] as const;
+
 const MORE_LOGOS = [
   "/providers/self-hosted.svg",
   ...INTEGRATION_IDS.filter((id) => !PLAN_CARDS.some((plan) => plan.id === id)).map(
     (id) => `/providers/${id}.svg`,
   ),
 ];
+
 // Structured data for search engines and agents: the project and what it is. Keywords use terms
 // that appear on the page.
 const structuredData = {

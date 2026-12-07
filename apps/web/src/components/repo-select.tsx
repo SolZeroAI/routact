@@ -21,6 +21,7 @@ export function RepoSelect({
   onChange: (repository: string) => void;
 }) {
   if (repositories.length < 2) return null;
+
   return (
     <Select value={value} onValueChange={onChange}>
       <SelectTrigger size="sm" aria-label="Repo">

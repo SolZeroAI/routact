@@ -88,12 +88,15 @@ export type ConfigResult =
 /** Parses a relayrunner.yml. An empty file is valid and turns everything off. */
 export function parseRepoConfig(path: string, text: string): ConfigResult {
   let data: unknown;
+
   try {
     data = parse(text);
   } catch (error) {
     return { kind: "invalid", path, error: error instanceof Error ? error.message : String(error) };
   }
+
   const result = schema.safeParse(data ?? null);
+
   if (!result.success)
     return {
       kind: "invalid",
@@ -106,6 +109,7 @@ export function parseRepoConfig(path: string, text: string): ConfigResult {
   const prDescription = result.data?.checks?.["pr-description"];
   const lint = result.data?.checks?.lint;
   const retry = result.data?.retry;
+
   return {
     kind: "config",
     path,
@@ -132,6 +136,7 @@ export async function loadRepoConfig(token: string, repo: string): Promise<Confi
   // Both at once: most repos have neither file, and every pull request event reads them.
   const texts = await Promise.all(CONFIG_PATHS.map((path) => repoFile(token, repo, path)));
   const found = texts.findIndex((text) => text !== null);
+
   return found === -1
     ? { kind: "none" }
     : parseRepoConfig(CONFIG_PATHS[found], texts[found] as string);

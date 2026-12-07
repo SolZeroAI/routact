@@ -44,6 +44,7 @@ describe("list prices", () => {
       // The same rate and day as a base row: replaces it.
       { provider: "github", rate: "macos", usd: 0.05, from: "2026-11-11" },
     ]);
+
     const dec = Date.parse("2026-12-02");
     expect(listRate(book, "depot", "depot-ubuntu-24.04", dec)).toBeCloseTo(0.008, 6);
     expect(listRate(book, "depot", "depot-ubuntu-24.04", Date.parse("2026-11-30"))).toBeCloseTo(

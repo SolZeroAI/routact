@@ -16,6 +16,7 @@ import { sampleParam } from "./param.ts";
 /** acme/site has its own order: `?repo=acme/site` shows it, another repo the workspace's. */
 export function sampleRunnerOrder(repo: string | null): RunnerOrderResponse | RepoRunnerOrder {
   const workspace = sampleWorkspaceOrder();
+
   if (repo === "acme/site")
     return {
       order: { steps: [{ key: "machine", runners: "shared" }, { key: "github" }] },
@@ -25,14 +26,18 @@ export function sampleRunnerOrder(repo: string | null): RunnerOrderResponse | Re
       repositoryId: 2,
       canEdit: true,
     };
+
   if (repo)
     return { ...workspace, scope: "workspace", repository: repo, repositoryId: 1, canEdit: true };
+
   return { ...workspace, ownOrders: [{ repositoryId: 2, repository: "acme/site" }] };
 }
 
 function sampleWorkspaceOrder(): RunnerOrderResponse {
   const sample = sampleParam();
+
   if (sample === "default") return { order: DEFAULT_RUNNER_ORDER, isDefault: true };
+
   if (sample === "site")
     return {
       order: {
@@ -47,13 +52,16 @@ function sampleWorkspaceOrder(): RunnerOrderResponse {
       },
       isDefault: false,
     };
+
   if (sample === "boat" || sample === "no-boat")
     return {
       order: { steps: [{ key: "machine" }, { key: "boat" }, { key: "github" }] },
       isDefault: false,
     };
+
   if (sample === "enterprise" || sample === "personal")
     return { order: { steps: [{ key: "machine" }, { key: "github" }] }, isDefault: false };
+
   return {
     order: {
       steps: [
@@ -76,6 +84,7 @@ function sampleWorkspaceOrder(): RunnerOrderResponse {
 
 export function sampleRouterFreeMinutes(provider: FreeMinutesProvider): FreeMinutes {
   const sample = sampleParam();
+
   if (provider === "groundbox" && sample === "sponsored-groundbox")
     return {
       ...sampleFreeMinutes("groundbox", true),
@@ -84,6 +93,7 @@ export function sampleRouterFreeMinutes(provider: FreeMinutesProvider): FreeMinu
       plan: "sponsored",
       balanceUsd: 50,
     };
+
   return sampleFreeMinutes(provider, sample !== `no-${provider}`);
 }
 
@@ -91,7 +101,9 @@ export function sampleRouterFreeMinutes(provider: FreeMinutesProvider): FreeMinu
 export function sampleRouterConnections() {
   const { connections } = sampleConnections();
   const signIn = ["boat" as const, "groundbox" as const];
+
   if (sampleParam() !== "boat") return { connections, signIn };
+
   return {
     connections: connections.map((c) => (c.provider === "boat" ? { ...c, connected: true } : c)),
     signIn,

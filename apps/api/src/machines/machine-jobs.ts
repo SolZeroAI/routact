@@ -36,6 +36,7 @@ export const MAX_MACHINE_JOBS = 100;
 // `completed` webhook, so it isn't shown as running. The purge keeps such rows for a week.
 const ACTIVE_MS = 24 * 3_600_000;
 const MAX_ACTIVE = 20;
+
 // Repos and workflows offered as filters, most jobs first, kept a few minutes per machine since
 // each read covers its whole week.
 const MAX_FACETS = 50;
@@ -44,6 +45,7 @@ const FACETS_MS = 5 * 60_000;
 // The results a machine can filter by, split as History and Admin › Jobs split them: anything
 // that ended neither succeeded nor failed counts as canceled.
 export const JOB_RESULTS = ["succeeded", "failed", "canceled"] as const;
+
 export type JobResult = (typeof JOB_RESULTS)[number];
 
 function resultIs(result: JobResult) {
@@ -98,10 +100,12 @@ const columns = {
 };
 
 const selectJobs = (db: Db) => db.select(columns).from(table);
+
 type Row = Awaited<ReturnType<typeof selectJobs>>[number];
 
 function present(row: Row): MachineJob {
   const time = (date: Date | null) => date?.getTime() ?? null;
+
   return {
     id: row.id,
     name: row.name,
@@ -138,10 +142,12 @@ export async function machineJobs(
   workflows?: string[];
 }> {
   const mine = eq(table.machineId, machineId);
+
   const picked = [
     filter.repo === undefined ? undefined : eq(table.repositoryFullName, filter.repo),
     filter.workflow === undefined ? undefined : eq(table.workflowName, filter.workflow),
   ];
+
   const finished = selectJobs(db)
     .where(
       and(
@@ -155,7 +161,9 @@ export async function machineJobs(
     )
     .orderBy(desc(table.completedAt))
     .limit(limit + 1);
+
   if (before !== undefined) return page(await finished, limit);
+
   const [rows, active, choices] = await Promise.all([
     finished,
     filter.result === undefined
@@ -174,6 +182,7 @@ export async function machineJobs(
       : Promise.resolve([]),
     facets.get(machineId, FACETS_MS, () => machineFacets(db, mine)),
   ]);
+
   return { ...page(rows, limit), active: active.map(present), ...choices };
 }
 
@@ -186,8 +195,10 @@ async function machineFacets(db: Db, mine: SQL) {
     .where(and(mine, isNotNull(table.completedAt)))
     .groupBy(table.repositoryFullName, table.workflowName)
     .orderBy(desc(count()));
+
   const most = (values: (string | null)[]) =>
     [...new Set(values.filter((value) => value !== null))].slice(0, MAX_FACETS);
+
   return {
     repos: most(rows.map((row) => row.repo)),
     workflows: most(rows.map((row) => row.workflow)),
@@ -196,6 +207,7 @@ async function machineFacets(db: Db, mine: SQL) {
 
 function page(rows: Row[], limit: number) {
   const jobs = rows.slice(0, limit).map(present);
+
   return { jobs, next: rows.length > limit ? (jobs.at(-1)?.completedAt ?? null) : null };
 }
 
@@ -204,6 +216,7 @@ export async function machineJob(db: Db, machineId: string, jobId: number) {
   const [row] = await selectJobs(db)
     .where(and(eq(table.id, jobId), eq(table.machineId, machineId)))
     .limit(1);
+
   return row && { job: present(row), installationId: row.installationId };
 }
 
@@ -215,9 +228,11 @@ export async function machineJobSteps(
 ): Promise<JobStep[] | null> {
   const read = async () =>
     workflowJobSteps(await appInstallationToken(env, installationId), job.repo, job.id);
+
   // A finished job's steps don't change, so the Jobs window going back to one doesn't ask GitHub
   // again. A running job's do.
   if (job.completedAt === null) return read();
+
   return finishedSteps.get(job.id, STEPS_MS, read, (steps) => steps !== null);
 }
 
@@ -254,5 +269,6 @@ export async function machineWorkspaceFor(
       ),
     )
     .limit(1);
+
   return row?.id ?? null;
 }

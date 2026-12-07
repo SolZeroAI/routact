@@ -38,6 +38,7 @@ const INIT_COMMAND = "npx relayrunner init";
 const AUTO_DOCS = `${DOCS_URL}/reference/relay-inputs#auto-sizes`;
 
 type Setting = Pick<PlannedSize, "size" | "first">;
+
 const NO_SETTING: Setting = { size: null, first: null };
 
 /** Where the sheet opens: a repo picked from the Jobs list starts at its jobs. */
@@ -75,6 +76,7 @@ export function SetupCard({
   className?: string;
 }) {
   const { routed, active, left, quiet } = progress;
+
   return (
     <section aria-label="Set up a repo" className={cn("grid gap-1.5", className)}>
       <h2 className={RAIL_HEADING}>Repos</h2>
@@ -157,6 +159,7 @@ function RouteRepoSteps({
   // What happened to each repo's picked sizes, once copied.
   const [saved, setSaved] = useState(new Map<number, string>());
   const repo = repos.find((r) => r.id === repoId) ?? null;
+
   if (!repo) return null;
   // A repo with no recent runs has no jobs to pick; init finds them.
   const hasJobs = repo.workflows.length > 0;
@@ -177,12 +180,14 @@ function RouteRepoSteps({
   const blockOf = new Map(groupCheck?.blocked.map((b) => [b.repositoryId, b.block]));
   const block = blockOf.get(repo.id);
   const groupBlock = block && groupCheck ? { block, check: groupCheck } : null;
+
   // The sizes the copy saves: picked jobs the Router will size, set to something other than default.
   const planned: PlannedSize[] = auto
     ? repo.workflows.flatMap((w) =>
         w.jobs.flatMap((job) => {
           const key = jobKey(w.workflow, job.name);
           const setting = repoSizes.get(key);
+
           return picked.has(key) && setting && (setting.size !== null || setting.first !== null)
             ? [{ workflow: w.workflow, job: job.name, ...setting }]
             : [];
@@ -192,21 +197,26 @@ function RouteRepoSteps({
 
   const toggle = (key: string) => {
     const nextPicks = new Set(picked);
+
     if (!nextPicks.delete(key)) nextPicks.add(key);
     setPicks(new Map(picks).set(repo.id, nextPicks));
   };
+
   const setSetting = (key: string, change: Partial<Setting>) => {
     const next = new Map(repoSizes);
     next.set(key, { ...(repoSizes.get(key) ?? NO_SETTING), ...change });
     setSizes(new Map(sizes).set(repo.id, next));
   };
+
   const copied = async () => {
     const id = repo.id;
     setWatched((map) =>
       new Map(map).set(id, hasJobs ? [...new Set(jobs.map((job) => job.workflow))] : null),
     );
     context.onCopied();
+
     if (planned.length === 0) return;
+
     const message = await context.onPlanSizes(id, planned).then(
       (kept) =>
         kept.length === planned.length
@@ -214,6 +224,7 @@ function RouteRepoSteps({
           : `Saved ${kept.length} of ${plural(planned.length, "setting")}. Set the rest under Jobs once the repo routes.`,
       () => "Couldn't save these. Set them under Jobs once the repo routes.",
     );
+
     setSaved((map) => new Map(map).set(id, message));
   };
 
@@ -313,6 +324,7 @@ function RouteRepoSteps({
                 </div>
                 {w.jobs.map((job) => {
                   const key = jobKey(w.workflow, job.name);
+
                   return (
                     <div key={key} className="flex items-center gap-3 border-t py-2 text-[13px]">
                       <label className="flex min-w-0 flex-1 cursor-pointer items-start gap-3">
@@ -458,6 +470,7 @@ function RouteStep({
   onClose: () => void;
 }) {
   const prompt = routePrompt(repo.name, jobs, auto);
+
   return (
     <>
       <p className="text-sm font-medium">
@@ -551,6 +564,7 @@ function Step({
 }) {
   const current = status === 0;
   const passed = status > 0;
+
   const header = (
     <>
       {passed ? (
@@ -568,6 +582,7 @@ function Step({
       )}
     </>
   );
+
   return (
     <section
       aria-label={title}
@@ -602,6 +617,7 @@ function RepoOption({
   onPick: (id: number) => void;
 }) {
   const runs = repoRuns(repo);
+
   return (
     <button
       type="button"
@@ -648,6 +664,7 @@ function QuietRepos({
   onPick: (id: number) => void;
 }) {
   const [open, setOpen] = useState(repos.some((r) => r.id === repo.id));
+
   if (!open)
     return (
       <button
@@ -658,6 +675,7 @@ function QuietRepos({
         Show {plural(repos.length, "repo")} with no recent runs
       </button>
     );
+
   return repos.map((r) => (
     <RepoOption key={r.id} repo={r} checked={r.id === repo.id} onPick={onPick} />
   ));
@@ -687,10 +705,12 @@ function CopyText({
   onCopy?: () => void;
 }) {
   const { copied, copy: copyText } = useCopy(text);
+
   const copy = async () => {
     await copyText();
     onCopy?.();
   };
+
   if (link)
     return (
       <button
@@ -701,6 +721,7 @@ function CopyText({
         {copied ? "Copied" : label}
       </button>
     );
+
   return (
     <Button size="sm" variant={primary ? "default" : "outline"} onClick={() => void copy()}>
       <CopyIcon aria-hidden />
@@ -712,6 +733,7 @@ function CopyText({
 /** Why the org's Default runner group will keep the repo's relay jobs queued, and where to fix it. */
 function GroupNote({ block, check }: { block: RunnerGroupBlock; check: RunnerGroupCheck }) {
   const group = `Your org's ${check.groupName} runner group`;
+
   return (
     <Note icon={<TriangleAlertIcon aria-hidden className="size-4 text-run" />}>
       {block === "not_selected"

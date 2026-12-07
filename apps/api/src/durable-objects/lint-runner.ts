@@ -32,8 +32,10 @@ import { log } from "../log.ts";
 // ½ vCPU, 4 GiB, like the container runners: the smallest size the durable_object scheduling
 // policy offers that fits Node and the linters.
 const INSTANCE = "standard-1";
+
 // How long the container's server gets to come up.
 const BOOT_TIMEOUT_MS = 60_000;
+
 // Longer than the container gives all its tools together, so the container answers first.
 const LINT_TIMEOUT_MS = 12 * 60_000;
 
@@ -51,6 +53,7 @@ export class LintRunner extends DurableObject<Env> {
 
   async alarm() {
     const work = await this.ctx.storage.get<LintWork>("work");
+
     if (!work) return;
     // One attempt: a failed run reports itself on the check runs instead of retrying.
     await this.ctx.storage.delete("work");
@@ -58,8 +61,10 @@ export class LintRunner extends DurableObject<Env> {
     // Read alongside the config and the lint, since only the finished check runs need it.
     const changed = this.changed(work, token);
     const config = await loadRepoConfig(token, work.repo);
+
     // An invalid file fails the main App's PR title check with the reason; nothing to add here.
     if (config.kind !== "config" || !config.lint) return;
+
     const results = await this.run(
       work,
       { checks: token },
@@ -67,6 +72,7 @@ export class LintRunner extends DurableObject<Env> {
       config.lint.paths,
       changed,
     );
+
     // For the Usage and Activity savings: a lint run that reported stands in for one Actions job.
     // A native `checks/lint` job is counted by its PickRunner instead, once per job. A failure here
     // only loses the count.
@@ -104,10 +110,13 @@ export class LintRunner extends DurableObject<Env> {
         result: { ok: false, reason: "RelayRunner doesn't run lint containers for this org yet." },
       };
     const startedAt = Date.now();
+
     const installationId = await checksAppInstallationId(this.env, target.repo).catch((error) => {
       if (!jobToken) throw error;
+
       return null;
     });
+
     if (!installationId && !jobToken)
       return {
         result: {
@@ -117,6 +126,7 @@ export class LintRunner extends DurableObject<Env> {
       };
     const checks = installationId ? await checksAppToken(this.env, installationId) : undefined;
     const timing: LintTiming = {};
+
     const results = await this.run(
       { installationId: installationId ?? undefined, ...target },
       { checks, job: jobToken },
@@ -125,6 +135,7 @@ export class LintRunner extends DurableObject<Env> {
       Promise.resolve(null),
       timing,
     );
+
     // The caller logs this with the job: this object's own log lines don't reliably show for a
     // run that another object called.
     const log = {
@@ -133,6 +144,7 @@ export class LintRunner extends DurableObject<Env> {
       durationMs: Date.now() - startedAt,
       ...(Array.isArray(results) ? resultsLog(results) : {}),
     };
+
     return {
       result: lintJobResult(results, checks ? "checks" : "job"),
       log,
@@ -145,11 +157,14 @@ export class LintRunner extends DurableObject<Env> {
   // them every problem reads as plain, which loses only the hint.
   private async changed(work: LintWork, token: string): Promise<ChangedLines | null> {
     if (!work.pullRequest) return null;
+
     try {
       const files = await pullRequestFiles(token, work.repo, work.pullRequest);
+
       return files && changedLines(files);
     } catch (error) {
       logStep("error", work, { error: `changed lines not read: ${errorMessage(error)}` });
+
       return null;
     }
   }
@@ -168,8 +183,11 @@ export class LintRunner extends DurableObject<Env> {
     const token = tokens.checks;
     // The job's own token first. A job without `contents: read` falls back to the Checks App.
     const codeTokens: CodeToken[] = [];
+
     if (tokens.job) codeTokens.push({ from: "job", token: tokens.job });
+
     if (token) codeTokens.push({ from: "checks", token });
+
     const checkRuns = new Map(
       token
         ? await Promise.all(
@@ -183,6 +201,7 @@ export class LintRunner extends DurableObject<Env> {
           )
         : [],
     );
+
     const finish = (output: (tool: LintTool) => CheckRunOutput) =>
       Promise.all(
         [...checkRuns].map(([tool, id]) =>
@@ -194,7 +213,9 @@ export class LintRunner extends DurableObject<Env> {
           ),
         ),
       );
+
     let results: LintResult[];
+
     try {
       results = await this.lint(work, codeTokens, tools, paths, timing);
     } catch (error) {
@@ -203,18 +224,22 @@ export class LintRunner extends DurableObject<Env> {
         tokens.job && error instanceof GitHubAccessError
           ? ". Give the job `permissions: contents: read`."
           : "";
+
       const reason = errorMessage(error) + hint;
       logStep("error", work, { error: reason, durationMs: Date.now() - startedAt, ...timing });
       await finish(() => lintUnavailableOutput(reason));
+
       return { error: reason };
     } finally {
       // A run that failed before the container started has nothing to stop.
       if (this.ctx.container?.running) await this.ctx.container.destroy().catch(() => undefined);
     }
+
     const byTool = new Map(results.map((result) => [result.tool, result]));
     const context = { repo: work.repo, headSha: work.headSha, changed: await changed };
     await finish((tool) => {
       const result = byTool.get(tool);
+
       return result
         ? lintCheckOutput(result, context)
         : lintUnavailableOutput("the container skipped it");
@@ -224,6 +249,7 @@ export class LintRunner extends DurableObject<Env> {
       ...timing,
       ...resultsLog(results),
     });
+
     return results;
   }
 
@@ -237,25 +263,32 @@ export class LintRunner extends DurableObject<Env> {
     timing: LintTiming,
   ): Promise<LintResult[]> {
     const container = this.ctx.container;
+
     if (!container) throw new Error("no container is configured");
     const startedAt = Date.now();
     const tarball = await readCommit(work, tokens, timing);
     timing.readMs = Date.now() - startedAt;
+
     if (!container.running)
       container.start({ image: container.images.lint, instance: INSTANCE, enableInternet: false });
     const port = container.getTcpPort(LINT_PORT);
     await waitForHealth(port);
     timing.bootMs = Date.now() - startedAt - timing.readMs;
     const query = new URLSearchParams({ tools: tools.join(",") });
+
     for (const path of paths) query.append("path", path);
+
     const response = await port.fetch(`http://lint/lint?${query}`, {
       method: "POST",
       body: tarball,
       signal: AbortSignal.timeout(LINT_TIMEOUT_MS),
     });
+
     const body = (await response.json()) as { results?: LintResult[]; error?: string };
+
     if (!response.ok || !body.results)
       throw new Error(body.error ?? `the container answered ${response.status}`);
+
     return body.results;
   }
 }
@@ -274,22 +307,26 @@ async function readCommit(work: LintTarget, tokens: CodeToken[], timing: LintTim
     try {
       const tarball = await repoTarball(token, work.repo, work.headSha);
       timing.codeRead = from;
+
       return tarball;
     } catch (error) {
       if (!(error instanceof GitHubAccessError) || index === tokens.length - 1) throw error;
     }
   }
+
   throw new Error("no token to read the commit with");
 }
 
 async function waitForHealth(port: Fetcher) {
   const deadline = Date.now() + BOOT_TIMEOUT_MS;
+
   for (;;) {
     try {
       if ((await port.fetch("http://lint/health")).ok) return;
     } catch {
       // Not listening yet.
     }
+
     if (Date.now() > deadline) throw new Error("the lint container didn't start");
     await new Promise((resolve) => setTimeout(resolve, 500));
   }

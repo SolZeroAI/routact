@@ -25,10 +25,12 @@ async function workspaceWithMachine(n = 0) {
     accountType: "Organization",
   });
   await testing.useInstallation(env, workspace.id, installationId);
+
   const [machine] = await db
     .insert(schema.machine)
     .values({ id: `run-job-mac-${n}`, workspaceId: workspace.id, name: "mini" })
     .returning();
+
   return { db, installationId, workspaceId: workspace.id, machineId: machine.id };
 }
 
@@ -39,6 +41,7 @@ function row(
   const { seconds = 300, hoursAgo = 1, ...rest } = job;
   jobIds += 1;
   const completed = Date.now() - hoursAgo * HOUR;
+
   return {
     id: jobIds,
     installationId,
@@ -62,10 +65,13 @@ function row(
 describe("runJob", () => {
   test("names the job and gives its usual time on the machine", async () => {
     const { db, installationId, workspaceId, machineId } = await workspaceWithMachine();
+
     const past = [240, 300, 300, 310, 330, 360].map((seconds, i) =>
       row(installationId, { seconds, hoursAgo: i + 1, machineId }),
     );
+
     for (const each of past) await db.insert(schema.jobTiming).values(each);
+
     // Just queued: no runner, start or finish yet.
     const queued = row(installationId, {
       runAttempt: 2,
@@ -74,6 +80,7 @@ describe("runJob", () => {
       startedAt: null,
       completedAt: null,
     });
+
     await db.insert(schema.jobTiming).values(queued);
 
     expect(await runJob(db, workspaceId, { jobId: queued.id, machineId })).toEqual({
@@ -95,9 +102,11 @@ describe("runJob", () => {
 
   test("saves to the cache only for default-branch pushes, schedules and manual runs", async () => {
     const { db, installationId, workspaceId, machineId } = await workspaceWithMachine(1);
+
     const saves = async (run: { event: string; headBranch: string | null } | null) => {
       const job = row(installationId, { conclusion: null, completedAt: null });
       await db.insert(schema.jobTiming).values(job);
+
       if (run) {
         await db.insert(schema.workflowRun).values({
           id: job.runId,
@@ -112,8 +121,10 @@ describe("runJob", () => {
           ...run,
         });
       }
+
       return (await runJob(db, workspaceId, { jobId: job.id, machineId }))?.savesCache;
     };
+
     expect(await saves({ event: "push", headBranch: "main" })).toBe(true);
     expect(await saves({ event: "schedule", headBranch: "main" })).toBe(true);
     expect(await saves({ event: "workflow_dispatch", headBranch: "main" })).toBe(true);

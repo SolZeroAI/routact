@@ -28,7 +28,9 @@ export interface PriceSource {
 
 const dollars = (text: string) => {
   const match = /\$\s*(\d+(?:\.\d+)?)/.exec(text);
+
   if (!match) throw new Error(`no price in "${text.slice(0, 80)}"`);
+
   return Number(match[1]);
 };
 
@@ -36,12 +38,15 @@ const dollars = (text: string) => {
 function tableRow(body: string, matches: (cell: string) => boolean): string[] {
   for (const line of body.split("\n")) {
     if (!line.trim().startsWith("|")) continue;
+
     const cells = line
       .split("|")
       .slice(1, -1)
       .map((cell) => cell.trim());
+
     if (cells.some(matches)) return cells;
   }
+
   throw new Error("row not found");
 }
 
@@ -52,6 +57,7 @@ const runnerIs = (label: string) => (cell: string) => /`([^`]+)`/.exec(cell)?.[1
 
 export function found(rate: string, usd: number, from?: string): FoundPrice {
   if (!(usd > 0 && usd < 1)) throw new Error(`${rate}: unlikely price ${usd}`);
+
   return from ? { rate, usd, from } : { rate, usd };
 }
 
@@ -64,9 +70,12 @@ export const PRICE_SOURCES: PriceSource[] = [
     parse(html) {
       const price = (id: string) => {
         const match = new RegExp(`id="${id}"[^>]*>\\s*([^<]+)`).exec(html);
+
         if (!match) throw new Error(`#${id} not found`);
+
         return dollars(match[1]!);
       };
+
       return [
         found("linux", price("base-price") / 2),
         found("arm", price("arm-price") / 2),
@@ -83,8 +92,10 @@ export const PRICE_SOURCES: PriceSource[] = [
     parse(md) {
       const perVcpu = (rate: string, label: string) => {
         const cells = tableRow(md, runnerIs(label));
+
         return found(rate, priceCell(cells) / Number(cells[1]));
       };
+
       return [
         perVcpu("linux", "depot-ubuntu-24.04"),
         perVcpu("arm", "depot-ubuntu-24.04-arm"),
@@ -103,13 +114,17 @@ export const PRICE_SOURCES: PriceSource[] = [
       const { runners } = JSON.parse(json) as {
         runners: { runner_type: string; per_minute_usd: number; platform: string; vcpu: number }[];
       };
+
       const smallest = (rate: string, platform: string) => {
         const runner = runners
           .filter((r) => r.platform === platform && !r.runner_type.includes("xfast") && r.vcpu > 0)
           .sort((a, b) => a.vcpu - b.vcpu)[0];
+
         if (!runner) throw new Error(`no ${platform} runner`);
+
         return found(rate, runner.per_minute_usd / runner.vcpu);
       };
+
       return [
         smallest("linux", "linux-x64"),
         smallest("arm", "linux-arm64"),
@@ -126,19 +141,25 @@ export const PRICE_SOURCES: PriceSource[] = [
     parse(yml) {
       const families: Record<string, string> = { "standard-2": "standard", "premium-2": "premium" };
       const prices: FoundPrice[] = [];
+
       for (const line of yml.split("\n")) {
         if (!line.includes("GitHubRunnerMinutes")) continue;
+
         const fields = Object.fromEntries(
           [...line.matchAll(/(\w+): ([^,}\s]+)/g)].map((match) => [match[1], match[2]]),
         );
+
         if (fields.location !== "global" || fields.byoc === "true") continue;
         const rate = families[fields.resource_family ?? ""];
         const from = fields.active_from?.slice(0, 10);
+
         if (!rate || !from) continue;
         prices.push(found(rate, Number(fields.unit_price) / 2, from));
       }
+
       if (!prices.some((p) => p.rate === "standard") || !prices.some((p) => p.rate === "premium"))
         throw new Error("standard-2 or premium-2 not found");
+
       return prices;
     },
   },
@@ -154,6 +175,7 @@ export const PRICE_SOURCES: PriceSource[] = [
         large: "boat-large",
         xlarge: "boat-xlarge",
       };
+
       return Object.entries(sizes).map(([size, rate]) =>
         found(rate, dollars(tableRow(md, runnerIs(size))[1]!) / 60),
       );
@@ -168,9 +190,11 @@ export const PRICE_SOURCES: PriceSource[] = [
     parse(md) {
       const sku = (rate: string, name: string) =>
         found(rate, priceCell(tableRow(md, (cell) => cell === `\`${name}\``)));
+
       const larger = GITHUB_LARGER.filter((runner) => md.includes(`\`${runner.sku}\``)).map(
         (runner) => sku(runner.rate, runner.sku),
       );
+
       return [
         sku("linux-1-core", "actions_linux_slim"),
         sku("linux-2-core", "actions_linux"),

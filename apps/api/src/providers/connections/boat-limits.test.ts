@@ -32,10 +32,13 @@ describe("StartBudget", () => {
   test("reuses a reading, spends it as jobs go to Boat, and reads again once it's old", async () => {
     const budget = new StartBudget(10_000);
     let reads = 0;
+
     const read = async () => {
       reads++;
+
       return starts(5, 2, 100);
     };
+
     expect(await budget.check(read, 0)).toBeNull();
     budget.took();
     expect(await budget.check(read, 1_000)).toBeNull();

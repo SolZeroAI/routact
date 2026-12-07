@@ -68,6 +68,7 @@ const GITHUB_LARGER_LABELS: Partial<Record<string, string>> = {
   "macos-xl": "macos-latest-xlarge",
   "macos-l": "macos-latest-large",
 };
+
 const GITHUB_NOTES: Partial<Record<string, string>> = {
   "macos-xl": "M2 Pro",
   "macos-l": "Intel",
@@ -313,6 +314,7 @@ export const CATALOG_PROVIDERS = Object.keys(CATALOG) as ProviderId[];
 /** A provider's runners by system, priced at `at` (now by default). Empty when it has none listed. */
 export function runnerCatalog(book: PriceBook, provider: string, at = Date.now()): CatalogRow[] {
   const rows = CATALOG[provider as ProviderId] ?? [];
+
   return rows.map(({ platform, variant, runners }) => ({
     platform,
     variant: variant ?? null,

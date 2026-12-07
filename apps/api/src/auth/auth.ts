@@ -35,6 +35,7 @@ export function previewOrigins(env: Pick<Env, "PREVIEW_ORIGINS">) {
 // host of ours there runs reviewed production code or sits behind Access (docs/cloudflare-access.md).
 export function sharedCookieDomain(env: Pick<Env, "SESSION_COOKIE_DOMAIN">, host?: string) {
   const domain = env.SESSION_COOKIE_DOMAIN?.trim();
+
   return domain && host?.endsWith(`.${domain}`) ? domain : undefined;
 }
 
@@ -70,6 +71,7 @@ export function createAuth(
 ) {
   const background = (promise: Promise<unknown>) => (waitUntil ? waitUntil(promise) : promise);
   const cookieDomain = sharedCookieDomain(env, host);
+
   const auth = betterAuth({
     // Always the production dashboard origin, so GitHub only ever sees one OAuth callback URL.
     baseURL: env.BETTER_AUTH_URL,
@@ -137,6 +139,7 @@ export function createAuth(
       before: createAuthMiddleware(async (ctx) => {
         if (ctx.path !== "/organization/list") return;
         const session = await getSessionFromCtx(ctx).catch(() => null);
+
         if (!session) return;
         await background(
           syncMembershipsFromGitHub(auth, createDb(env.DB), session.user.id).catch((error) =>
@@ -151,6 +154,7 @@ export function createAuth(
         // Every sign-in (GitHub's callback, the install hand-off, the CLI's device code) reads the
         // user's workspaces fresh from GitHub (src/github/memberships.ts).
         const signedIn = ctx.context.newSession;
+
         if (signedIn) {
           await syncMembershipsFromGitHub(auth, createDb(env.DB), signedIn.user.id, {
             force: true,
@@ -161,10 +165,12 @@ export function createAuth(
             }),
           );
         }
+
         if (ctx.path === "/device/code") {
           // Remember where the CLI asked from, for the approval page (src/machines/device-origin.ts).
           const deviceCode = (ctx.context.returned as { device_code?: unknown } | null)
             ?.device_code;
+
           if (typeof deviceCode !== "string") return;
           const origin = requestOrigin(ctx.request);
           await createDb(env.DB)
@@ -224,10 +230,12 @@ export function createAuth(
       installSignIn({ setupURL: new URL("/api/github/setup", env.BETTER_AUTH_URL).toString() }),
     ],
   });
+
   return auth;
 }
 
 export type Auth = ReturnType<typeof createAuth>;
+
 export type Session = Auth["$Infer"]["Session"];
 
 // Workspaces are Better Auth organizations, stored under gateway names (workspace,
@@ -273,6 +281,7 @@ export function logAuth(
   ...args: unknown[]
 ) {
   const error = args.find((arg) => arg instanceof Error);
+
   const write =
     level !== "error"
       ? log[level]
@@ -281,5 +290,6 @@ export function logAuth(
         : FEATURE_OFF.test(message)
           ? log.info
           : log.error;
+
   write("auth.log", message, error ? { error } : {});
 }

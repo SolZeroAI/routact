@@ -5,6 +5,7 @@ const span = vi.hoisted(() => ({
   recordException: vi.fn(),
   setStatus: vi.fn(),
 }));
+
 vi.mock("cloudflare:workers", () => ({
   tracing: {
     enterSpan: (_name: string, callback: (s: typeof span) => unknown) => callback(span),
@@ -21,6 +22,7 @@ describe("traced", () => {
       { "github.job_id": 42, "github.action": null },
       async () => "done",
     );
+
     expect(result).toBe("done");
     expect(span.setAttributes).toHaveBeenCalledWith({
       "github.job_id": 42,

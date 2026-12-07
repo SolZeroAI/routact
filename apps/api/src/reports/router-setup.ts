@@ -69,6 +69,7 @@ export async function routerSetup(
   now = Date.now(),
 ): Promise<RouterSetup> {
   const since = now - DEFAULT_DAYS * DAY_MS;
+
   const [workflows, labels, jobs, repos, installation] = await Promise.all([
     db.all<{
       repository_id: number;
@@ -134,6 +135,7 @@ export async function routerSetup(
 
   const workflowKey = (row: { repository_id: number; workflow: string }) =>
     `${row.repository_id}:${row.workflow}`;
+
   const jobsByWorkflow = Map.groupBy(jobs, workflowKey);
 
   return {
@@ -159,6 +161,7 @@ export async function routerSetup(
       .flatMap((row) => {
         const [label] = JSON.parse(row.labels) as string[];
         const key = hostedProviderOf(label);
+
         return key ? [{ key, label, jobs: Number(row.jobs) }] : [];
       })
       .sort((a, b) => b.jobs - a.jobs || a.label.localeCompare(b.label)),
@@ -172,10 +175,12 @@ function setupJobs(
 ): SetupJob[] {
   // A matrix's legs (`test (18)`, `test (20)`) are one job in the workflow file.
   const merged = new Map<string, Omit<SetupJob, "minutes"> & { ms: number | null }>();
+
   for (const row of rows) {
     const name = matrixName(row.name) ?? row.name;
     const ms = row.ms === null ? null : Number(row.ms);
     const seen = merged.get(name);
+
     if (!seen) {
       const labels = JSON.parse(row.label) as string[];
       merged.set(name, {
@@ -187,11 +192,14 @@ function setupJobs(
       });
       continue;
     }
+
     // Legs run side by side, so the job's runs are its busiest leg's, its time the slowest leg's.
     seen.legs += 1;
     seen.runs = Math.max(seen.runs, Number(row.runs));
+
     if (ms !== null) seen.ms = Math.max(seen.ms ?? 0, ms);
   }
+
   return [...merged.values()]
     .map(({ ms, ...job }) => ({
       ...job,

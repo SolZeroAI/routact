@@ -47,6 +47,7 @@ export async function releasesToken(
     )
     .orderBy(schema.githubInstallation.id)
     .limit(1);
+
   return installation ? appInstallationToken(env, installation.id) : undefined;
 }
 
@@ -59,15 +60,21 @@ export async function syncRunnerReleases(db: Db, token?: string, fetcher: typeof
       ...(token ? { authorization: `Bearer ${token}` } : {}),
     },
   });
+
   if (!response.ok)
     throw new Error(`Could not list actions/runner releases. Status ${response.status}.`);
+
   const rows = Releases.parse(await response.json()).flatMap((release) => {
     const version = release.tag_name.match(/^v(\d+\.\d+\.\d+)$/)?.[1];
+
     if (!version || release.draft || release.prerelease || !release.published_at) return [];
+
     return [{ version, publishedAt: new Date(release.published_at) }];
   });
+
   if (rows.length) await db.insert(schema.runnerRelease).values(rows).onConflictDoNothing();
   forgetRunnerReleases();
+
   return rows.length;
 }
 
@@ -89,11 +96,15 @@ export const { load: loadRunnerReleases, forget: forgetRunnerReleases } = cached
 export function runnerUpdate(version: string, releases: RunnerRelease[]) {
   let update: RunnerRelease | null = null;
   let first: RunnerRelease | null = null;
+
   for (const release of releases) {
     if (!isNewerVersion(release.version, version)) continue;
+
     if (!update || isNewerVersion(release.version, update.version)) update = release;
+
     if (!first || release.publishedAt < first.publishedAt) first = release;
   }
+
   return {
     update: update?.version ?? null,
     updateBy: first ? new Date(first.publishedAt.getTime() + UPDATE_WINDOW_MS) : null,

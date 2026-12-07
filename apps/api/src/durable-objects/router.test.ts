@@ -9,15 +9,18 @@ const github = vi.hoisted(() => ({
   listRunners: vi.fn(),
   orgAppSlugs: vi.fn(),
 }));
+
 vi.mock("../github/github-app.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../github/github-app.ts")>()),
   appInstallationToken: async () => "ghs_test",
   orgAppSlugs: github.orgAppSlugs,
 }));
+
 vi.mock("../github/repos-api.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../github/repos-api.ts")>()),
   userCanReadRepo: github.userCanReadRepo,
 }));
+
 vi.mock("../github/runners-api.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../github/runners-api.ts")>()),
   listRunners: github.listRunners,
@@ -30,6 +33,7 @@ function memoryState() {
   const data = new Map<string, unknown>();
   let alarm: number | null = null;
   const clone = <T>(value: T): T => structuredClone(value);
+
   const storage = {
     get: async (key: string) => clone(data.get(key)),
     put: async (key: string | Record<string, unknown>, value?: unknown) => {
@@ -53,6 +57,7 @@ function memoryState() {
     },
     deleteAll: async () => data.clear(),
   };
+
   return {
     data,
     alarm: () => alarm,
@@ -61,6 +66,7 @@ function memoryState() {
 }
 
 const owner = { id: 500, login: "leonel" };
+
 const job = (runId: number) => ({
   workspaceId: "w1",
   installationId: 7,
@@ -72,6 +78,7 @@ const job = (runId: number) => ({
   startedBy: owner,
   triggeredBy: owner,
 });
+
 const queued = (runId: number, jobId: number) => ({ jobId, repositoryId: 1, runId });
 
 describe("Router: jobs wait for a full machine", () => {
@@ -81,9 +88,11 @@ describe("Router: jobs wait for a full machine", () => {
   // ci-runner: one slot, in use until a test frees it.
   let running: number;
   const run = vi.fn(async (_work: { route: Record<string, unknown> }) => "sent");
+
   const setWaiting = vi.fn(
     async (_workspaceId: string, _jobs: { repo: string; since: number }[]) => {},
   );
+
   const spilled = vi.fn(async (_at: number) => {});
   // How many jobs the machine was told wait on it, in order.
   const counts = () => setWaiting.mock.calls.map(([workspace, jobs]) => [workspace, jobs.length]);
@@ -96,6 +105,7 @@ describe("Router: jobs wait for a full machine", () => {
     spilled.mockClear();
     const testEnv = await createTestEnv();
     const now = Date.now();
+
     for (const sql of [
       "insert into github_installation (id, account_id, account_login, account_type, created_at, updated_at) values (7, 10, 'leonel', 'User', ?1, ?1)",
       "insert into workspace (id, installation_id, name, slug, created_at) values ('w1', 7, 'W', 'w', ?1)",
@@ -182,6 +192,7 @@ describe("Router: jobs wait for a full machine", () => {
       ...job(1),
       ...relayInputs({ machine: ["self-hosted"], github: ["ubuntu-latest"] }),
     });
+
     expect(decision).toMatchObject({ step: "github", runner: "ubuntu-latest" });
     expect(spilled).toHaveBeenCalledOnce();
     running = 0;
@@ -194,10 +205,12 @@ describe("Router: jobs wait for a full machine", () => {
 
   test("each routing decision logs one routing.decision line with what charts group by", async () => {
     const info = vi.spyOn(console, "info").mockImplementation(() => {});
+
     const decisions = () =>
       info.mock.calls
         .map(([line]) => JSON.parse(String(line)))
         .filter((line) => line.event === "routing.decision");
+
     await router.route({
       ...job(1),
       ...relayInputs({ machine: ["self-hosted"], github: ["ubuntu-latest"] }),
@@ -307,12 +320,14 @@ describe("Router: jobs wait for a full machine", () => {
 
   test("a re-run of failed jobs on its old label waits for a full machine too", async () => {
     const now = Date.now();
+
     for (const sql of [
       "insert into github_repository (id, installation_id, full_name, private, github_state_at, created_at, updated_at) values (1, 7, 'leonel/cabal', 1, ?1, ?1, ?1)",
       "insert into route_decision (workspace_id, repository_id, run_id, run_attempt, step, runner, skipped, not_in_order, machine, github, hosted, started_by_id, started_by_login, triggered_by_id, triggered_by_login, created_at) values ('w1', 1, 5, 1, 'machine', 'rr-0123456789ab', '[]', '[]', '[\"self-hosted\"]', '[]', '{}', 500, 'leonel', 500, 'leonel', ?1)",
       "insert into workflow_run (id, run_attempt, installation_id, repository_id, repository_full_name, event, started_by_id, started_by_login, triggered_by_id, triggered_by_login, head_sha, status, github_updated_at, created_at, updated_at) values (5, 2, 7, 1, 'leonel/cabal', 'push', 500, 'leonel', 500, 'leonel', 'abc', 'in_progress', ?1, ?1, ?1)",
     ])
       await env.DB.prepare(sql).bind(now).run();
+
     const rerun = {
       ...queued(5, 77),
       runAttempt: 2,
@@ -320,6 +335,7 @@ describe("Router: jobs wait for a full machine", () => {
       installationId: 7,
       repo: "leonel/cabal",
     };
+
     expect(await router.reroute("0123456789ab", rerun)).toBe("waiting");
     // A redelivered `queued` webhook finds it in line.
     expect(await router.claim("0123456789ab", queued(5, 77))).toBe("waiting");
@@ -336,6 +352,7 @@ describe("Router: jobs wait for a full machine", () => {
 
   test("a job waiting for a busy machine keeps waiting", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
+
     try {
       const routeId = (await router.route(job(1))).runner!.slice(3);
       await router.claim(routeId, queued(1, 42));
@@ -355,6 +372,7 @@ describe("Router: jobs wait for a full machine", () => {
 
   test("holds a job waiting for a full machine, and a live route its job claimed", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
+
     try {
       // Waiting for the full machine: still the Router's, before and after its queued webhook.
       const waiting = (await router.route(job(1))).runner!.slice(3);
@@ -395,6 +413,7 @@ describe("Router: GitHub's API limit", () => {
   // Started by someone other than the machine's owner, so a machine shared with anyone needs to
   // know its owner can read the repo.
   const someoneElse = { id: 501, login: "atticus" };
+
   const othersJob = (machine: string[]) => ({
     ...job(1),
     ...relayInputs({ machine }),
@@ -408,6 +427,7 @@ describe("Router: GitHub's API limit", () => {
     github.userCanReadRepo.mockReset();
     const testEnv = await createTestEnv();
     const now = Date.now();
+
     for (const sql of [
       "insert into github_installation (id, account_id, account_login, account_type, created_at, updated_at) values (7, 10, 'leonel', 'User', ?1, ?1)",
       "insert into workspace (id, installation_id, name, slug, created_at) values ('w1', 7, 'W', 'w', ?1)",
@@ -416,6 +436,7 @@ describe("Router: GitHub's API limit", () => {
       "insert into machine (id, workspace_id, user_id, name, os, arch, token_hash, source, sharing, created_at, updated_at) values ('m1', 'w1', 'u1', 'ci-runner', 'linux', 'x64', 'hash', 'connect', 'anyone', ?1, ?1)",
     ])
       await testEnv.DB.prepare(sql).bind(now).run();
+
     const env = {
       ...testEnv,
       MACHINE_LINK: {
@@ -431,6 +452,7 @@ describe("Router: GitHub's API limit", () => {
         }),
       },
     } as unknown as Env;
+
     router = new Router(memoryState().ctx as never, env);
   });
 
@@ -471,6 +493,7 @@ describe("Router: runners added from a repo", () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
     const env = await createTestEnv();
     const now = Date.now();
+
     for (const sql of [
       "insert into github_installation (id, account_id, account_login, account_type, created_at, updated_at) values (7, 10, 'leonel', 'User', ?1, ?1)",
       "insert into workspace (id, installation_id, name, slug, created_at) values ('w1', 7, 'W', 'w', ?1)",
@@ -535,6 +558,7 @@ describe("Router: runners added from a repo", () => {
       ]);
       expect(await router.unhealthyMachines()).toMatchObject({ gh1: { cause: "disk_full" } });
       vi.useFakeTimers({ now: Date.now() + 11 * 60_000, toFake: ["Date"] });
+
       try {
         expect((await router.route(withGithub(4))).runner).toBe("rr-runner-0a1b2c3d");
       } finally {
@@ -568,6 +592,7 @@ describe("Router: runners added from a repo", () => {
           .prepare("select kind, error, cleared_at from health_issue where key = ?1")
           .bind("machine:w1:gh1")
           .first();
+
       await router.machineJobEnded("gh1", { passed: false, diskFull: true });
       expect(await issue()).toEqual({
         kind: "machine",
@@ -585,9 +610,11 @@ describe("Router: a machine that goes offline after the pick", () => {
   let state: ReturnType<typeof memoryState>;
   let router: InstanceType<typeof Router>;
   let online: boolean;
+
   const run = vi.fn(async (_work: { route: Record<string, unknown> }) =>
     online ? "sent" : "offline",
   );
+
   const dropHold = vi.fn();
   const endJob = vi.fn();
 
@@ -600,6 +627,7 @@ describe("Router: a machine that goes offline after the pick", () => {
     endJob.mockClear();
     const testEnv = await createTestEnv();
     const now = Date.now();
+
     for (const sql of [
       "insert into github_installation (id, account_id, account_login, account_type, created_at, updated_at) values (7, 10, 'leonel', 'User', ?1, ?1)",
       "insert into workspace (id, installation_id, name, slug, created_at) values ('w1', 7, 'W', 'w', ?1)",
@@ -688,6 +716,7 @@ describe("Router: a machine that goes offline after the pick", () => {
   test("a job whose runner keeps failing ends after three tries", async () => {
     const routeId = (await router.route(job(1))).runner!.slice(3);
     await router.claim(routeId, queued(1, 42));
+
     for (let i = 0; i < 3; i++) await router.requeueSent(routeId, 42, "m1");
     expect(run).toHaveBeenCalledTimes(2);
     expect(endJob).toHaveBeenCalledWith({
@@ -702,6 +731,7 @@ describe("Router: a machine that goes offline after the pick", () => {
 
   test("a job with no machine online ends after 5 minutes", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
+
     try {
       const routeId = (await router.route(job(1))).runner!.slice(3);
       await router.claim(routeId, queued(1, 42));
@@ -727,20 +757,25 @@ describe("Router: a machine that goes offline after the pick", () => {
   // re-ran it) has come yet; the run's starter re-ran it.
   async function twoPicks(secondMachine = "self-hosted", recorded = true, startedBy = owner) {
     const now = Date.now();
+
     const decision = (pickJobId: string, runner: string, machine: string) =>
       `insert into route_decision (workspace_id, repository_id, run_id, run_attempt, pick_job_id, step, runner, skipped, not_in_order, machine, github, hosted, started_by_id, started_by_login, triggered_by_id, triggered_by_login, created_at) values ('w1', 1, 5, 1, '${pickJobId}', 'machine', '${runner}', '[]', '[]', '["${machine}"]', '[]', '{}', ?2, ?3, ?2, ?3, ?1)`;
+
     await env.DB.prepare(
       "insert into github_repository (id, installation_id, full_name, private, github_state_at, created_at, updated_at) values (1, 7, 'leonel/cabal', 1, ?1, ?1, ?1)",
     )
       .bind(now)
       .run();
+
     for (const sql of [
       decision("relay-a", "rr-aaaaaaaaaaaa", "self-hosted"),
       decision("relay-b", "rr-bbbbbbbbbbbb", secondMachine),
     ])
       await env.DB.prepare(sql).bind(now, startedBy.id, startedBy.login).run();
+
     if (recorded) await rerunBy(startedBy, startedBy);
   }
+
   // The re-run attempt's workflow_run: `startedBy` started the run, `by` re-ran it.
   async function rerunBy(by: { id: number; login: string }, startedBy = owner) {
     await env.DB.prepare(
@@ -749,7 +784,9 @@ describe("Router: a machine that goes offline after the pick", () => {
       .bind(Date.now(), by.id, by.login, startedBy.id, startedBy.login)
       .run();
   }
+
   const teammate = { id: 600, login: "sofia" };
+
   const rerun = {
     ...queued(5, 77),
     runAttempt: 2,
@@ -757,6 +794,7 @@ describe("Router: a machine that goes offline after the pick", () => {
     installationId: 7,
     repo: "leonel/cabal",
   };
+
   const routedAgain = {
     id: "bbbbbbbbbbbb",
     machineId: "m1",
@@ -778,6 +816,7 @@ describe("Router: a machine that goes offline after the pick", () => {
 
   test("a re-run whose machine is offline waits for it, then ends after 5 minutes", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
+
     try {
       await twoPicks();
       online = false;
@@ -870,6 +909,7 @@ describe("Router: a machine that goes offline after the pick", () => {
 
   test("a machine back in time takes the job", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
+
     try {
       const routeId = (await router.route(job(1))).runner!.slice(3);
       await router.claim(routeId, queued(1, 42));
@@ -889,6 +929,7 @@ describe("Router: a machine that goes offline after the pick", () => {
 
 describe("Router: hosted providers that can't see the repo", () => {
   let router: InstanceType<typeof Router>;
+
   const groundboxJob = {
     ...job(1),
     ...relayInputs({ groundbox: ["groundbox-2vcpu"], github: ["ubuntu-latest"] }),
@@ -900,6 +941,7 @@ describe("Router: hosted providers that can't see the repo", () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
     env = await createTestEnv();
     const now = Date.now();
+
     for (const sql of [
       "insert into github_installation (id, account_id, account_login, account_type, created_at, updated_at) values (7, 10, 'acme', 'Organization', ?1, ?1)",
       `insert into workspace (id, installation_id, name, slug, runner_order, created_at) values ('w1', 7, 'W', 'w', '{"steps":[{"key":"groundbox"},{"key":"github"}]}', ?1)`,

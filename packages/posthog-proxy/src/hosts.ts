@@ -8,5 +8,6 @@ export const ANALYTICS_DOMAINS = ["relayrunner.dev", "relayrunner.app"];
 /** Whether a page on `host` should send analytics, given whether it's a production build. */
 export function analyticsEnabled(host: string, prod: boolean): boolean {
   if (!prod) return false;
+
   return ANALYTICS_DOMAINS.some((domain) => host === domain || host.endsWith(`.${domain}`));
 }

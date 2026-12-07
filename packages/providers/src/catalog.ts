@@ -18,6 +18,7 @@ import {
  * Off: not recognised at all, so its jobs count as Other; only for providers operators add.
  */
 export const PROVIDER_STATUSES = ["live", "hidden", "off"] as const;
+
 export type ProviderStatus = (typeof PROVIDER_STATUSES)[number];
 
 /** Providers whose status can't change: GitHub is the fallback and Other catches the rest. */
@@ -86,6 +87,7 @@ const optional = (value: string | null) => value || undefined;
  */
 export function providerCatalog(rows: ProviderRow[]): CatalogProvider[] {
   const saved = new Map(rows.map((row) => [row.id, row]));
+
   const entry = (row: ProviderRow, base?: CatalogProvider): CatalogProvider => ({
     id: row.id,
     name: row.name,
@@ -111,16 +113,21 @@ export function providerCatalog(rows: ProviderRow[]): CatalogProvider[] {
     updatedBy: row.updatedBy,
     updatedAt: row.updatedAt,
   });
+
   const merged = (base: CatalogProvider) => {
     const row = saved.get(base.id);
+
     return row ? entry(row, base) : base;
   };
+
   const added = rows
     .filter((row) => !isProviderId(row.id))
     .map((row) => entry(row))
     .sort((a, b) => a.name.localeCompare(b.name));
+
   // Other is last in the code list, and stays last.
   const base = BASE_CATALOG.map(merged);
+
   return [...base.slice(0, -1), ...added, ...base.slice(-1)];
 }
 
@@ -136,13 +143,16 @@ export function catalogProviderOf(
   for (const provider of catalog) {
     if (provider.status === "off") continue;
     const label = labels.find((l) => matchesPrefix(provider.prefixes, l));
+
     if (label) return { id: provider.id, name: provider.name, label };
   }
+
   return null;
 }
 
 // Ids that mean something else in environment keys and routes.
 const RESERVED = new Set(["machine", "container", "self-hosted", "relayrunner", "catalog", "new"]);
+
 // Labels that already mean a runner of GitHub's, a person's own, or RelayRunner's.
 const TAKEN_STARTS = ["ubuntu", "windows", "macos", "xcode", "self-hosted", "relayrunner"];
 
@@ -159,6 +169,7 @@ export function providerIdProblem(
   id: string,
 ): ProviderProblem | null {
   if (!/^[a-z0-9][a-z0-9-]{1,39}$/.test(id) || RESERVED.has(id)) return "PROVIDER_ID_INVALID";
+
   return catalog.some((p) => p.id === id) ? "PROVIDER_EXISTS" : null;
 }
 
@@ -172,16 +183,22 @@ export function prefixProblem(
   prefixes: readonly string[],
 ): ProviderProblem | null {
   if (prefixes.length === 0) return "PROVIDER_PREFIXES_INVALID";
+
   for (const prefix of prefixes) {
     if (!/^[a-z0-9][a-z0-9._=/-]{2,}$/.test(prefix)) return "PROVIDER_PREFIXES_INVALID";
     // Either one starting the other means some label would match both.
     const bare = prefix.replace(/-$/, "");
+
     const clash = (other: string) => {
       const theirs = other.replace(/-$/, "");
+
       return theirs.startsWith(bare) || bare.startsWith(theirs);
     };
+
     if (TAKEN_STARTS.some(clash)) return "PROVIDER_PREFIX_TAKEN";
+
     if (catalog.some((p) => p.id !== id && p.prefixes.some(clash))) return "PROVIDER_PREFIX_TAKEN";
   }
+
   return null;
 }

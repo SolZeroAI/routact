@@ -32,6 +32,7 @@ export function groupByBranch<Item extends Groupable>(items: Item[]): BranchGrou
   items.forEach((item, index) => {
     const key = item.branch === null ? `solo:${index}` : `${item.repositoryId}:${item.branch}`;
     let group = groups.get(key);
+
     if (!group) {
       group = {
         key,
@@ -43,19 +44,24 @@ export function groupByBranch<Item extends Groupable>(items: Item[]): BranchGrou
       };
       groups.set(key, group);
     }
+
     // Only a PR run names the pull request.
     if (!group.pullRequest && item.pullRequest !== null) {
       group.pullRequest = { number: item.pullRequest, title: item.title };
     }
+
     if (item.branch !== null && item.branch === item.defaultBranch) group.isDefault = true;
     group.items.push(item);
   });
+
   // A group's commits newest first, each commit's items together, so back-to-back pushes read apart.
   for (const group of groups.values()) {
     const order = new Map<string | null, number>();
+
     for (const item of group.items) if (!order.has(item.sha)) order.set(item.sha, order.size);
     group.items.sort((a, b) => order.get(a.sha)! - order.get(b.sha)!);
   }
+
   return [...groups.values()];
 }
 
@@ -67,6 +73,8 @@ export const isDefaultBranch = (group: BranchGroup<unknown>) =>
 export function pinDefaultBranch<Group extends BranchGroup<unknown>>(groups: Group[]): Group[] {
   const pinned: Group[] = [];
   const rest: Group[] = [];
+
   for (const group of groups) (isDefaultBranch(group) ? pinned : rest).push(group);
+
   return [...pinned, ...rest];
 }

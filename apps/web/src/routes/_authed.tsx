@@ -11,11 +11,14 @@ export const Route = createFileRoute("/_authed")({
   beforeLoad: async ({ location }) => {
     if (authDisabled) return { user: null, session: null };
     const session = await agreedSession(location.href);
+
     if (!session) {
       throw redirect({ to: "/login", search: { redirect: location.href } });
     }
+
     identifyUser(session.user);
     setTimeZone(session.user.timeZone);
+
     return { user: session.user, session };
   },
   // The first page load shows nothing until the guards are done, rather than a page skeleton

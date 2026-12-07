@@ -10,11 +10,13 @@ import {
 } from "@/lib/time-range";
 import { startOfDay, startOfHours, startOfWeek } from "@/lib/time-zone";
 import { money } from "@/lib/usage";
+
 /** How a provider page shows its machine prices (components/machine-prices.tsx). */
 export const PRICE_VIEWS = [
   { value: "grid", label: "Grid" },
   { value: "chart", label: "Chart" },
 ] as const;
+
 export type PriceView = (typeof PRICE_VIEWS)[number]["value"];
 
 export type ProviderCounts = {
@@ -81,6 +83,7 @@ export type ProvidersOverview = {
 export const PROVIDER_RANGES: RangeOptions = {
   presets: ["24h", "7d", "14d", "30d", "week", "lastweek", "month", "lastmonth"],
 };
+
 export const PROVIDER_DEFAULT_RANGE: TimeRange = "month";
 
 export function getProviderReport(provider: string, range: TimeRange) {
@@ -102,10 +105,12 @@ export const barStart = (per: ChartPer, ms: number) =>
 export function getProvidersOverview(range: TimeRange, { chart }: { chart?: ChartPer } = {}) {
   if (!chart) return api<ProvidersOverview>(`/providers?${rangeQuery(range)}`);
   const { from } = resolveRange(range);
+
   const query = reportQuery(range, {
     origin: String(barStart(chart, from)),
     ...(chart !== "day" && { per: chart }),
   });
+
   return api<ProvidersOverview>(`/providers?${query}`);
 }
 
@@ -124,5 +129,6 @@ export function reportCatalog({ provider, prices }: ProviderReport) {
   const rows = prices.flatMap(({ rate, history }) =>
     history.map(({ usd, from }) => ({ provider, rate, usd, from })),
   );
+
   return runnerCatalog(priceBook(rows), provider);
 }

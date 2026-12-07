@@ -14,6 +14,7 @@ export const FAILURE_CAUSES = {
   config: "The workflow or its setup is wrong: bad YAML, missing secret, permission or tool",
   unclear: "There isn't enough to tell, or it could be several of these",
 } as const satisfies Record<FailureCauseKind | "unclear", string>;
+
 // "unclear" is how the model says it isn't sure; it's never given as a cause.
 export type { FailureCause, FailureCauseKind };
 
@@ -27,8 +28,11 @@ const PASSES_ON_RERUN: ReadonlySet<FailureCauseKind> = new Set(["flaky", "infra"
 function rerunVerdict(kind: FailureCauseKind, confidence: number, passesOnRerun: number) {
   if (confidence < SURE) return null;
   const transient = PASSES_ON_RERUN.has(kind);
+
   if (transient && passesOnRerun >= SURE) return "passes";
+
   if (!transient && passesOnRerun <= 1 - SURE) return "fails";
+
   return null;
 }
 
@@ -91,9 +95,12 @@ export async function failureCauseOf(
 ): Promise<FailureCause | null> {
   if (!failure.log?.length && !failure.annotations.length && !failure.runnerFailed) return null;
   const result = await classify(env, failureCause, workspaceId, failure);
+
   if (!result.ok) return null;
   const { cause, rerun } = result.answers;
+
   if (cause.choice === "unclear" || cause.confidence < SHOWN) return null;
+
   return {
     kind: cause.choice,
     confidence: cause.confidence,

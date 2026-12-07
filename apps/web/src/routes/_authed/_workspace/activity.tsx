@@ -45,7 +45,9 @@ export const Route = createFileRoute("/_authed/_workspace/activity")({
       TYPES.map((option) => option.value),
       search.type,
     );
+
     const applies = appliesTo(type);
+
     return {
       type,
       days: oneOf(
@@ -85,6 +87,7 @@ function ActivityRoute() {
 
   const update = (patch: ActivitySearch) =>
     void navigate({ search: (prev) => ({ ...prev, ...patch }), resetScroll: false });
+
   const narrowed = Boolean(search.days || search.repo || search.result || search.machine);
 
   return (
@@ -153,6 +156,7 @@ function Log({
   async function loadOlder() {
     if (cursor === null) return;
     setLoadingOlder(true);
+
     try {
       const page = await getActivity({ ...toQuery(search), before: cursor });
       setOlder((items) => [...items, ...page.items]);

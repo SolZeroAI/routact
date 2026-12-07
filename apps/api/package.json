@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "node scripts/deploy.ts",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json && tsc --noEmit -p scripts",
+    "typecheck": "tsrs --noEmit && tsrs --noEmit -p tsconfig.test.json && tsrs --noEmit -p scripts",
     "db:generate": "drizzle-kit generate",
     "flags:pull": "wrangler flagship flags pull 95c8465d-fccc-4ab0-aca0-228994c84e52",
     "db:migrate:local": "wrangler d1 execute relayrunner --local --file scripts/rename-legacy-migrations.sql && wrangler d1 migrations apply relayrunner --local",

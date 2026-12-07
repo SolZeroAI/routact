@@ -38,12 +38,14 @@ import { workflowFile, about } from "@/features/evaluations/shared";
 /** Where the baseline's runs ran, for the note under the comparison. */
 function baselineWhere(report: EvaluationReport) {
   if (report.baseline.from === "pull_request") return "from pull requests";
+
   // A branch evaluation's own branch isn't where its baseline ran.
   return report.headSha ? "on the default branch" : `on ${report.ref}`;
 }
 
 export function RunMeta({ report }: { report: EvaluationReport }) {
   const url = runUrl(report);
+
   return (
     <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-muted-foreground">
       <span className="flex items-center gap-1.5">
@@ -82,6 +84,7 @@ const total = (split: Split) => split.waitMs + split.runMs;
 function change(from: number | null, to: number | null) {
   if (!from || to === null) return null;
   const pct = Math.round(((to - from) / from) * 100);
+
   return {
     pct,
     text: pct === 0 ? "Same" : pct < 0 ? `${-pct}% faster` : `${pct}% slower`,
@@ -91,27 +94,33 @@ function change(from: number | null, to: number | null) {
 /** Dollars to the cent, or a tenth of a cent under a dime, so small runs don't all read $0.01. */
 function usd(value: number | null) {
   if (value === null) return "—";
+
   return `$${value.toFixed(value > 0 && value < 0.1 ? 3 : 2)}`;
 }
 
 /** "16% more than", "Same as" or "16% less than" today, or null when either cost is unknown. */
 function costChange(from: number | null, to: number | null) {
   if (from === null || to === null) return null;
+
   if (from === 0) return to === 0 ? "Same as" : null;
   const pct = Math.round(((to - from) / from) * 100);
+
   return pct === 0 ? "Same as" : pct < 0 ? `${-pct}% less than` : `${pct}% more than`;
 }
 
 /** A job's cost against today's, as "41% cheaper", or null when either has no price. */
 function priceChange(from: number | null, to: number | null) {
   if (from === null || to === null || from === 0) return null;
+
   return { pct: Math.round(((to - from) / from) * 100) };
 }
 
 /** A change on one line, green when it's an improvement. */
 function Delta({ pct, better, worse }: { pct: number | null; better: string; worse: string }) {
   if (pct === null) return <span className="text-muted-foreground">—</span>;
+
   if (pct === 0) return <span className="text-muted-foreground">Same</span>;
+
   return (
     <span className={pct < 0 ? "text-go" : "text-muted-foreground"}>
       {Math.abs(pct)}% {pct < 0 ? better : worse}
@@ -121,8 +130,10 @@ function Delta({ pct, better, worse }: { pct: number | null; better: string; wor
 
 function costDetail(name: string, runUsd: number | null, todayUsd: number | null) {
   if (runUsd === null) return `No list price for ${name}`;
+
   if (todayUsd === null) return "Today's runners have no list price";
   const vs = costChange(todayUsd, runUsd);
+
   return vs ? `${vs} ${usd(todayUsd)} today` : `Today ${usd(todayUsd)}`;
 }
 
@@ -145,10 +156,12 @@ export function Results({
   const { name } = providerInfo(report.provider);
   const active = ACTIVE_STATES.includes(report.state);
   const stopped = report.state === "failed" || report.state === "cancelled";
+
   // Runs that passed: a failed run stopped partway, so it isn't compared.
   const finished = report.attempts.filter(
     (a) => a.status === "done" && a.conclusion === "success",
   ).length;
+
   // The run going now, or the one GitHub is about to start.
   const current = active ? report.attempts.find((a) => a.status !== "done") : undefined;
   const { bar } = providerStyle(report.provider);
@@ -168,6 +181,7 @@ export function Results({
   const hasWarm = report.warm.ms !== null;
   const showWarm = hasWarm || active;
   const warmRuns = ran > 2 ? `runs 2–${ran}` : "run 2";
+
   const maxJob = Math.max(
     1,
     ...report.jobs.flatMap((j) =>
@@ -176,6 +190,7 @@ export function Results({
       ),
     ),
   );
+
   return (
     <div className="grid gap-6">
       {/* The signed-in page shows the run's details in its header (EvaluateHeader). */}
@@ -324,6 +339,7 @@ export function Results({
                 const delta = change(job.baseline && total(job.baseline), ours && total(ours));
                 const oursUsd = hasWarm ? job.usd.warm : job.usd.cold;
                 const costDelta = job.onProvider ? priceChange(job.usd.baseline, oursUsd) : null;
+
                 return (
                   <tr key={job.name} className="border-b last:border-0">
                     <td className="px-4 py-3 font-medium whitespace-nowrap">
@@ -426,8 +442,10 @@ const RUNNER_SETUP = /^\d+\. Set up runner$/;
 /** The banner's first sentence for a failed evaluation. */
 function failedHeadline(report: EvaluationReport) {
   const attempt = failedAttempt(report);
+
   if (!attempt) return `Stopped: ${report.error ?? "a run failed."}`;
   const jobs = attempt.jobs.filter(isFailedJob);
+
   const what =
     jobs.length === 1
       ? `${jobs[0]!.name} failed`
@@ -436,6 +454,7 @@ function failedHeadline(report: EvaluationReport) {
         : attempt.conclusion === "cancelled"
           ? "it was cancelled"
           : "it failed";
+
   return `Run ${attempt.attempt} stopped the evaluation: ${what}.`;
 }
 
@@ -448,14 +467,18 @@ function failedHeadline(report: EvaluationReport) {
 function FailedJobs({ report, preview }: { report: EvaluationReport; preview?: boolean }) {
   const attempt = failedAttempt(report);
   const jobs = attempt?.jobs.filter(isFailedJob) ?? [];
+
   if (!report.runId || jobs.length === 0) return null;
   const { name } = providerInfo(report.provider);
+
   return (
     <div className="grid gap-3">
       {jobs.map((job) => {
         const url = jobUrl(report, job.id);
+
         const refused =
           job.onProvider && job.failedStep !== null && RUNNER_SETUP.test(job.failedStep);
+
         return (
           <div key={job.id} className="grid gap-3 rounded-xl border bg-card px-4 py-3">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -500,10 +523,12 @@ function FailedJobs({ report, preview }: { report: EvaluationReport; preview?: b
  */
 function Dated({ report }: { report: EvaluationReport }) {
   const age = Date.now() - report.createdAt;
+
   if (age < RECENT_DAYS * 86_400_000) return null;
   const { name } = providerInfo(report.provider);
   const weeks = Math.floor(age / (7 * 86_400_000));
   const routed = report.routedRuns ?? 0;
+
   return (
     <div className="flex flex-wrap items-center gap-3 rounded-xl border bg-card px-4 py-3 text-sm">
       <ClockIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
@@ -550,10 +575,12 @@ function Progress({
   const perRun = report.warm.ms ?? report.cold.ms ?? report.baseline.medianMs;
   const left = perRun !== null ? perRun * (report.runs - finished) : null;
   const [busy, setBusy] = useState(false);
+
   const act = (call: () => Promise<unknown>) => () => {
     setBusy(true);
     void call().then(onChange, onChange);
   };
+
   return (
     <div className="grid gap-3 rounded-xl border bg-card px-4 py-3 text-sm">
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
@@ -611,6 +638,7 @@ function Progress({
 /** The run going now: its jobs as they queue, run and finish. */
 function LiveRun({ report, attempt }: { report: EvaluationReport; attempt: Attempt }) {
   const url = report.runId ? runUrl(report, attempt.attempt) : null;
+
   return (
     <div className="rounded-xl border bg-card">
       <div className="flex flex-wrap items-baseline justify-between gap-2 px-4 pt-3 pb-2">
@@ -684,6 +712,7 @@ function SplitCell({
   pending?: string;
 }) {
   if (!split) return <span className="text-muted-foreground">{pending ?? "—"}</span>;
+
   return (
     <div className="grid min-w-40 gap-1.5">
       <span className="flex items-baseline justify-between gap-2 tabular-nums">
@@ -718,21 +747,25 @@ const WOBBLE = [1, 0.93, 1.06, 0.95, 1.07];
 function silhouettes(report: EvaluationReport) {
   const heights: number[] = [];
   let previous: number | null = null;
+
   for (const a of report.attempts) {
     if (a.ms !== null) {
       previous = a.ms;
       heights.push(a.ms);
       continue;
     }
+
     const guess: number =
       previous === null
         ? (report.baseline.medianMs ?? 300_000) * 0.92
         : a.attempt === 2
           ? previous * 0.85
           : previous * WOBBLE[a.attempt % WOBBLE.length]!;
+
     heights.push(guess);
     previous = guess;
   }
+
   return heights;
 }
 
@@ -742,8 +775,10 @@ function RunsChart({ report, current }: { report: EvaluationReport; current: num
   const { bar } = providerStyle(report.provider);
   const baseline = report.baseline.medianMs;
   const heights = current !== null ? silhouettes(report) : [];
+
   const max =
     Math.max(baseline ?? 0, ...report.attempts.map((a) => a.ms ?? 0), ...heights, 1) * 1.15;
+
   return (
     <div className="rounded-xl border bg-card p-4">
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">

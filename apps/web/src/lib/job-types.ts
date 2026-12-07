@@ -10,6 +10,7 @@ import {
 import { DAY_MS, JOB_TYPE_LABELS, type JobType } from "./job-times.ts";
 import { zoneOffset } from "./time-zone.ts";
 import { reportQuery, type TimeRange } from "./time-range.ts";
+
 /** One job's run time over the window (GET /api/job-times/types). */
 export type JobTypeTime = {
   repository: string;
@@ -44,6 +45,7 @@ export type JobTypeTimes = {
 
 export function getJobTypeTimes(range: TimeRange) {
   const query = reportQuery(range, { utcOffset: String(zoneOffset(Date.now())) });
+
   return api<JobTypeTimes>(`/job-times/types?${query}`);
 }
 
@@ -93,15 +95,18 @@ export type TypeSummary = {
 /** Adds the report's jobs up by type, for one repo or all of them. */
 export function summarize(report: JobTypeTimes, repository = "all"): TypeSummary {
   const totals = new Map<TypeKey, TypeTotal>();
+
   const days = Array.from({ length: report.days }, (_, i) => ({
     start: report.start + i * DAY_MS,
     ms: {} as Partial<Record<TypeKey, number>>,
     total: 0,
   }));
+
   for (const job of report.jobs) {
     if (repository !== "all" && job.repository !== repository) continue;
     const key = job.type ?? "none";
     let total = totals.get(key);
+
     if (!total) {
       total = {
         key,
@@ -114,23 +119,30 @@ export function summarize(report: JobTypeTimes, repository = "all"): TypeSummary
       };
       totals.set(key, total);
     }
+
     total.ms += job.ms;
     total.runs += job.runs;
     total.stepped += job.stepped;
     addParts(total.inside, job.parts, job.cached);
+
     if (total.priorMs !== null) total.priorMs += job.priorMs ?? 0;
+
     if (job.runs > 0) total.jobs.push(job);
     job.byDay.forEach((ms, i) => {
       const day = days[i];
+
       if (!ms || !day) return;
       day.ms[key] = (day.ms[key] ?? 0) + ms;
       day.total += ms;
     });
   }
+
   const types = TYPE_ORDER.flatMap((key) => {
     const total = totals.get(key);
+
     return total && total.ms > 0 ? [total] : [];
   });
+
   return {
     ms: types.reduce((sum, type) => sum + type.ms, 0),
     runs: types.reduce((sum, type) => sum + type.runs, 0),
@@ -144,5 +156,6 @@ export function summarize(report: JobTypeTimes, repository = "all"): TypeSummary
 /** The change from the window before as a whole percent, or null when there's nothing to compare. */
 export function change(total: TypeTotal) {
   if (total.priorMs === null || total.priorMs < 60_000) return null;
+
   return Math.round(((total.ms - total.priorMs) / total.priorMs) * 100);
 }

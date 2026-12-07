@@ -52,6 +52,7 @@ describe("provider catalog", () => {
       { ...row, id: "depot", status: "off", featured: false },
       { ...row, id: "github", status: "hidden" },
     ]);
+
     expect(catalogProviderOf(catalog, ["acme-2cpu"])).toBeNull();
     const byId = (id: string) => catalog.find((p) => p.id === id);
     expect(byId("depot")).toMatchObject({ status: "hidden", featured: false });

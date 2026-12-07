@@ -240,6 +240,7 @@ export const isRate = (provider: string, rate: string) => rateUnit(provider, rat
 export function rateUnit(provider: string, rate: string): "vcpu" | "runner" | null {
   if (!Object.hasOwn(RATES, provider)) return rate === ADDED_RATE ? "runner" : null;
   const rates: Record<string, "vcpu" | "runner"> = RATES[provider as PricedProvider];
+
   return Object.hasOwn(rates, rate) ? rates[rate]! : null;
 }
 
@@ -445,6 +446,7 @@ export interface PriceBook {
  */
 export function priceBook(rows: PriceRow[]): PriceBook {
   const byRate = new Map<string, Map<string, PriceRow>>();
+
   for (const row of rows) {
     if (!isRate(row.provider, row.rate)) continue;
     const key = `${row.provider}:${row.rate}`;
@@ -452,21 +454,27 @@ export function priceBook(rows: PriceRow[]): PriceBook {
     days.set(row.from, row);
     byRate.set(key, days);
   }
+
   const histories = new Map(
     [...byRate].map(([key, days]) => [
       key,
       [...days.values()].sort((a, b) => a.from.localeCompare(b.from)),
     ]),
   );
+
   const changes = new Set<number>();
+
   for (const history of histories.values())
     for (const row of history.slice(1)) changes.add(dayMs(row.from));
   const history = (provider: string, rate: string) => histories.get(`${provider}:${rate}`) ?? [];
+
   return {
     usd(provider, rate, at) {
       let usd: number | null = null;
+
       for (const [i, row] of history(provider, rate).entries())
         if (i === 0 || dayMs(row.from) <= at) usd = row.usd;
+
       return usd;
     },
     history,
@@ -500,6 +508,7 @@ export interface RatePrices {
 /** A provider's rates and their price history, or none for a provider without list prices. */
 export function ratePrices(book: PriceBook, provider: string): RatePrices[] {
   if (!Object.hasOwn(RATES, provider)) return [];
+
   return Object.entries(RATES[provider as PricedProvider]).map(([rate, per]) => ({
     rate,
     per,
@@ -526,7 +535,9 @@ export const githubRate = (book: PriceBook, runner: GitHubRunner, at = Date.now(
 /** The platform a lowercase runner label names: macos, windows, arm or (otherwise) linux. */
 export const platformOf = (label: string) => {
   if (label.includes("macos")) return "macos";
+
   if (label.includes("windows")) return "windows";
+
   return label.includes("arm") ? "arm" : "linux";
 };
 
@@ -537,12 +548,17 @@ export const platformOf = (label: string) => {
  */
 export function runnerPlatform(provider: string, label: string): RunnerPlatform | null {
   const lower = label.toLowerCase();
+
   if (provider === "github" && !Object.hasOwn(RATES.github, lower)) return null;
+
   if (provider === "namespace" && lower.startsWith("namespace-profile-")) return null;
+
   if (provider === "ubicloud") return lower.includes("gpu") ? null : platformOf(lower);
+
   // FlameWill runs Linux Arm only, and its labels don't say so.
   if (provider === "flamewill") return "arm";
   const platform = platformOf(lower);
+
   return platform === "windows" && lower.includes("arm") ? "windows-arm" : platform;
 }
 
@@ -558,6 +574,7 @@ export const hasListPrices = (provider: string) =>
 // The size a label asks for, or the service's smallest when it doesn't say.
 const vcpusIn = (label: string, pattern: RegExp, fallback: number) => {
   const match = pattern.exec(label);
+
   return match ? Number(match[1]) : fallback;
 };
 
@@ -611,6 +628,7 @@ function avreaRunner(label: string): { rate: string; size: RunnerSize } {
   const vcpus = match ? Number(match[1]) : 2;
   const memoryGb = match?.[2] ? Number(match[2]) : vcpus * (platform === "macos" ? 3 : 4);
   const half = (platform === "linux" || platform === "arm") && memoryGb < vcpus * 4;
+
   return { rate: half ? `${platform}-half-memory` : platform, size: { vcpus, memoryGb } };
 }
 
@@ -627,8 +645,10 @@ const LUXOR_MACOS: Partial<Record<string, RunnerSize>> = {
 // its vCPUs and memory; luxor-macos-26-small names a macOS size.
 function luxorSize(label: string): RunnerSize | null {
   const linux = /-(\d+)c-(\d+)g$/.exec(label);
+
   if (linux) return { vcpus: Number(linux[1]), memoryGb: Number(linux[2]) };
   const macos = /^luxor-macos-[\d.]+-([a-z]+)$/.exec(label);
+
   return macos ? (LUXOR_MACOS[macos[1]!] ?? null) : null;
 }
 
@@ -638,6 +658,7 @@ function luxorSize(label: string): RunnerSize | null {
 function flamewillSize(label: string): RunnerSize | null {
   const memoryGb = Number(/^flamewill-\d+vcpu-(\d+)gb/.exec(label)?.[1]);
   const vcpus = memoryGb / 4;
+
   return [2, 4, 8, 16].includes(vcpus) ? { vcpus, memoryGb } : null;
 }
 
@@ -655,23 +676,33 @@ const GROUNDBOX_MACOS: RunnerSize = { vcpus: 12, memoryGb: 12 };
 // which picks a size per job, so the label doesn't say.
 function groundboxRate(label: string): { rate: string; vcpus: number } | null {
   if (label === "groundbox-macos") return { rate: "macos", vcpus: GROUNDBOX_MACOS.vcpus };
+
   if (label === "groundbox-flex") return { rate: "groundbox-flex-4vcpu", vcpus: 4 };
+
   if (label === "groundbox-windows") return { rate: "groundbox-windows-4vcpu", vcpus: 4 };
+
   if (label === "groundbox-arm") return { rate: "groundbox-4vcpu-arm", vcpus: 4 };
   const arm = /^groundbox-(\d+)vcpu(?:-ubuntu-2404)?-arm$/.exec(label);
+
   if (arm) {
     const vcpus = Number(arm[1]);
+
     return GROUNDBOX_VCPUS.includes(vcpus) ? { rate: `groundbox-${vcpus}vcpu-arm`, vcpus } : null;
   }
+
   const windows = /^groundbox-windows-(\d+)vcpu$/.exec(label);
+
   if (windows) {
     const vcpus = Number(windows[1]);
+
     return GROUNDBOX_VCPUS.includes(vcpus)
       ? { rate: `groundbox-windows-${vcpus}vcpu`, vcpus }
       : null;
   }
+
   const match = /^groundbox-(flex-)?(\d+)vcpu(?:-ubuntu-2404)?$/.exec(label);
   const vcpus = Number(match?.[2]);
+
   return match && GROUNDBOX_VCPUS.includes(vcpus)
     ? { rate: `groundbox-${match[1] ?? ""}${vcpus}vcpu`, vcpus }
     : null;
@@ -681,6 +712,7 @@ function groundboxRate(label: string): { rate: string; vcpus: number } | null {
 const namedRunner = (label: string) => {
   if (label === "celesto") return "celesto-micro";
   const [provider, size] = label.split("-");
+
   return `${provider}-${size}`;
 };
 
@@ -713,11 +745,14 @@ export function labelRate(
     case "boat": {
       const size = label.split("/")[0]!;
       const vcpus = BOAT_VCPUS[size];
+
       return vcpus ? { rate: size, vcpus } : null;
     }
+
     // starsling-ubuntu-24.04-8; no suffix is 4 vCPU. GPU runners aren't priced here.
     case "starsling":
       if (label.includes("gpu")) return null;
+
       return { rate: "linux", vcpus: vcpusIn(label, /-\d+\.\d+-(\d+)$/, 4) };
     // monkci-ubuntu-24.04-4; monkci-ubuntu-latest is the largest, 32 vCPU.
     case "monkci":
@@ -726,6 +761,7 @@ export function labelRate(
     case "runloft":
       // macOS is one size, 6 vCPU, priced per runner.
       if (label.includes("macos")) return { rate: "macos", vcpus: 6 };
+
       return { rate: platformOf(label), vcpus: vcpusIn(label, /-(\d+)cpu$/, 2) };
     // berrybox-4vcpu-ubuntu-2404, berrybox-memory-2vcpu-ubuntu-2404, berrybox-ubuntu-latest (2)
     case "berrybox":
@@ -740,8 +776,10 @@ export function labelRate(
     case "homemade": {
       const rate = namedRunner(label);
       const size = NAMED_RUNNERS[rate];
+
       return size ? { rate, vcpus: size.vcpus } : null;
     }
+
     // groundbox-4vcpu[-ubuntu-2404], groundbox-flex[-8vcpu], groundbox-windows[-8vcpu],
     // groundbox-macos; the auto size isn't priced here.
     case "groundbox":
@@ -753,24 +791,31 @@ export function labelRate(
     // avrea-ubuntu-24.04[-arm]-4-vcpu[-8gb], avrea-windows-2025-4-vcpu, avrea-macos-26-8-vcpu
     case "avrea": {
       const { rate, size } = avreaRunner(label);
+
       return { rate, vcpus: size.vcpus };
     }
+
     // luxor-ubuntu-medium-4c-8g, luxor-macos-26-small
     case "luxor": {
       const size = luxorSize(label);
+
       return size ? { rate: platformOf(label), vcpus: size.vcpus } : null;
     }
+
     // flamewill-4vcpu-16gb-ubuntu-2404
     case "flamewill": {
       const size = flamewillSize(label);
+
       return size ? { rate: `flamewill-${size.vcpus}vcpu`, vcpus: size.vcpus } : null;
     }
+
     // ubicloud, ubicloud-standard-4, ubicloud-standard-2-arm, ubicloud-premium-8-ubuntu-2404.
     // New accounts get premium x64 runners by default, even for -standard- labels, so x64 is
     // priced at premium. Arm has no premium runners.
     // https://www.ubicloud.com/docs/about/pricing
     case "ubicloud":
       if (label.includes("gpu")) return null;
+
       return {
         rate: label.includes("premium") || !label.includes("arm") ? "premium" : "standard",
         vcpus: vcpusIn(label, /-(?:standard|premium)-(\d+)/, 2),
@@ -793,9 +838,12 @@ export function listRate(
   at = Date.now(),
 ): number | null {
   const sized = labelRate(provider, label);
+
   if (!sized) return null;
   const usd = book.usd(provider, sized.rate, at);
+
   if (usd === null) return null;
+
   return isRunnerRate(provider, sized.rate) ? usd : usd * sized.vcpus;
 }
 
@@ -842,13 +890,17 @@ export function runnerSize(provider: string, label: string): RunnerSize | null {
     // nscloud-ubuntu-22.04-amd64-4x16: 4 vCPU, 16 GB. Profiles don't say.
     case "namespace": {
       const match = /-(\d+)x(\d+)$/.exec(label);
+
       return match ? { vcpus: Number(match[1]), memoryGb: Number(match[2]) } : null;
     }
+
     // boat-small is 2 vCPU · 4 GB; each size up doubles both.
     case "boat": {
       const vcpus = BOAT_VCPUS[label.split("/")[0]!];
+
       return vcpus ? { vcpus, memoryGb: vcpus * 2 } : null;
     }
+
     // Named sizes, with their memory.
     case "latchkey":
     case "celesto":
@@ -867,21 +919,28 @@ export function runnerSize(provider: string, label: string): RunnerSize | null {
     case "groundbox": {
       if (label === "groundbox-macos") return GROUNDBOX_MACOS;
       const vcpus = groundboxRate(label)?.vcpus;
+
       return vcpus ? { vcpus, memoryGb: vcpus * 4 } : null;
     }
+
     // checklane-8vcpu is 8 vCPU · 32 GB: 4 GB a vCPU. https://checklane.sh/docs/runners
     case "checklane": {
       const vcpus = labelRate("checklane", label)!.vcpus;
+
       return { vcpus, memoryGb: vcpus * 4 };
     }
+
     // The runner= part of its labels, such as 2cpu-linux-x64.
     case "runs-on": {
       const vcpus = count(/^(\d+)cpu-/.exec(label));
+
       return vcpus ? { vcpus } : null;
     }
+
     default: {
       // The sized services, else a size in the label (other runners, providers added in the admin).
       const sized = labelRate(provider as ProviderId, label);
+
       return sized ? { vcpus: sized.vcpus } : named(label);
     }
   }
@@ -889,6 +948,7 @@ export function runnerSize(provider: string, label: string): RunnerSize | null {
 
 function named(label: string): RunnerSize | null {
   const vcpus = count(NAMED_SIZE.exec(label));
+
   return vcpus ? { vcpus } : null;
 }
 
@@ -896,5 +956,6 @@ function named(label: string): RunnerSize | null {
 export function sizeText(size: RunnerSize | null | undefined): string | null {
   if (!size) return null;
   const vcpus = `${size.vcpus} vCPU`;
+
   return size.memoryGb ? `${vcpus} · ${size.memoryGb} GB` : vcpus;
 }

@@ -722,6 +722,7 @@ export const WAIT_BUCKETS = {
   under15m: 900_000,
   over15m: Infinity,
 } as const;
+
 const waitBuckets = {
   under10s: integer("under_10s").notNull().default(0),
   under30s: integer("under_30s").notNull().default(0),
@@ -1908,6 +1909,7 @@ export const logBucket = sqliteTable("log_bucket", {
   ...exportStatus(),
   ...timestamps,
 });
+
 // AI model calls (src/ai): the switch for every workspace at once, and the defaults each workspace
 // starts from. One row, id "global"; with no row, AI is off. Operators change it in Admin › AI.
 export const aiSetting = sqliteTable("ai_setting", {

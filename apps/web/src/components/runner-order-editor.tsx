@@ -137,10 +137,12 @@ export function RunnerOrderEditor({
   const steps = items.map((item) => item.step);
   const [status, setStatus] = useState<SaveStatus>({ kind: "idle" });
   const dirty = JSON.stringify(steps) !== JSON.stringify(saved.steps);
+
   const preview = previewRoute(steps, machines, accounts, freeMinutes, {
     spend,
     installedApps,
   });
+
   const limits = limitAvailability(accounts);
 
   function change(next: StepItem[]) {
@@ -154,6 +156,7 @@ export function RunnerOrderEditor({
       coordinateGetter: sortableKeyboardCoordinates,
     }),
   );
+
   function onDragEnd({ active, over }: DragEndEvent) {
     if (!over || active.id === over.id) return;
     const from = items.findIndex((item) => item.id === active.id);
@@ -163,6 +166,7 @@ export function RunnerOrderEditor({
 
   async function save() {
     setStatus({ kind: "saving" });
+
     try {
       const result = await saveRunnerOrder(workspaceId, { steps }, repo);
       setSaved({ steps: result.order.steps, isDefault: result.isDefault });
@@ -174,6 +178,7 @@ export function RunnerOrderEditor({
         error instanceof AppError && error.code === "RUNNER_ORDER_INVALID"
           ? error.message
           : "Couldn't save the order. Try again.";
+
       setStatus({ kind: "error", message });
     }
   }
@@ -181,16 +186,21 @@ export function RunnerOrderEditor({
   const missingRunners = MACHINE_RUNNERS.filter(
     (kind) => !steps.some((step) => stepMachineRunners(step).includes(kind)),
   );
+
   // The one kind of machine the order doesn't take yet, which "Add runner" adds as its own step.
   const only = missingRunners.length === 1 ? missingRunners[0] : undefined;
   const onCount = steps.filter((step) => !step.skipped).length;
+
   function addStep(key: RunnerKey) {
     // A provider already in the order comes back capped, ready to be the next tier.
     const again = steps.some((step) => step.key === key);
+
     const step: RunnerStep =
       again && hasMinutesLimit(key) ? { key, limit: { percent: DEFAULT_LIMIT_PERCENT } } : { key };
+
     add(step);
   }
+
   const add = (step: RunnerStep) => change([...items, ...withIds([step])]);
 
   return (
@@ -343,11 +353,13 @@ export function RunnerOrderEditor({
 type StepItem = { id: string; step: RunnerStep };
 
 let nextStepId = 0;
+
 const withIds = (steps: RunnerStep[]): StepItem[] =>
   steps.map((step) => ({ id: `step-${nextStepId++}`, step }));
 
 /** What the Self-hosted step covers: runners added from GitHub and machines connected with the CLI. */
 const SELF_HOSTED_NOTE = "Your personal runners and shared runners";
+
 /** What a Self-hosted step narrowed to one kind covers. */
 const MACHINE_NOTES: Record<MachineRunners, string> = {
   personal: "Mac app and CLI machines, for their owner's jobs",
@@ -389,21 +401,29 @@ type LimitAvailability = { allowed: true } | { allowed: false; blocked: string; 
 
 function limitAvailability(accounts: AccountUsage[]): LimitAvailability {
   if (accounts.some(hasQuota)) return { allowed: true };
+
   const blocked = (text: string, fixable = true) => ({
     allowed: false as const,
     blocked: text,
     fixable,
   });
+
   if (accounts.length === 0) return blocked("Connect a GitHub account first.");
   const reasons = new Set(accounts.map((account) => account.reason));
+
   if (reasons.has("missing_permission"))
     return blocked("Install RelayRunner Spend to share your org's billing.");
+
   if (reasons.has("sign_in_needed"))
     return blocked("Sign in again to share your account's minutes.");
+
   if (reasons.has("enterprise")) return blocked("Needs RelayRunner on your enterprise.");
+
   if (reasons.has("enterprise_permission"))
     return blocked("Your enterprise needs to accept RelayRunner's billing permission.");
+
   if (reasons.has("not_read_yet")) return blocked("Waiting for the first minutes reading.", false);
+
   return blocked("Your GitHub plan's minutes aren't known.");
 }
 
@@ -484,13 +504,17 @@ function StepRow({
     transition,
     isDragging,
   } = useSortable({ id, disabled: !editable });
+
   const label = machineStepLabel(step);
   const free = isFreeMinutesProvider(step.key) ? (freeMinutes[step.key] ?? null) : null;
   const skip = verdict?.skip ?? null;
   const limited = "limit" in step && !!step.limit;
+
   const warning =
     limited && isFreeMinutesProvider(step.key) ? freeMinutesWarning(step.key, free) : null;
+
   const account = githubAccount(accounts);
+
   const unapplied =
     limited &&
     step.key === "github" &&
@@ -499,6 +523,7 @@ function StepRow({
     account.reason !== "not_read_yet"
       ? `The cap isn't applied right now. ${unavailableText(account)}`
       : null;
+
   const notes = [
     step.key === "machine" && step.runners ? MACHINE_NOTES[step.runners] : null,
     unreachable,
@@ -649,6 +674,7 @@ function MachineRunnersItems({
   onChange: (step: RunnerStep) => void;
 }) {
   const { runners: _, ...rest } = step;
+
   return (
     <>
       <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
@@ -678,19 +704,24 @@ const BOTH_RUNNERS = "both";
 /** The step turned back on, with no `skipped` key left in the saved order. */
 function withoutSkipped(step: RunnerStep): RunnerStep {
   const { skipped: _, ...rest } = step;
+
   return rest;
 }
 
 /** Whether a step is a hosted provider the org hasn't installed. False when we can't tell. */
 function appMissing(key: RunnerKey, installed: HostedProviderId[] | null) {
   if (!installed || key === "machine" || key === "github") return false;
+
   return !installed.includes(key);
 }
 
 const n = (x: number) => Math.round(x).toLocaleString("en-US");
+
 const usd = (x: number) =>
   x.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2 });
+
 const MONO = "font-mono text-[11px] whitespace-nowrap text-muted-foreground tabular-nums";
+
 /** A bar turns amber once usage reaches this share of what bounds it. */
 const WARN_AT = 0.8;
 
@@ -708,6 +739,7 @@ function Track({
   tone?: "usage" | "go";
 }) {
   const share = of > 0 ? used / of : 1;
+
   return (
     <div
       role="img"
@@ -740,6 +772,7 @@ function MinutesBar({
   direct?: DirectMinutes | null;
 }) {
   const text = `${n(used)} / ${n(quota)} min`;
+
   return (
     <>
       <Track used={used} of={quota} label={`${n(used)} of ${n(quota)} included minutes used`} />
@@ -764,6 +797,7 @@ function DollarBar({ spent, cap }: { spent: number; cap: number }) {
 /** Spend nothing bounds, as a number: a bar would have no end to fill toward. */
 function Spent({ spent, included }: { spent: number | null; included?: number | null }) {
   if (spent === null) return <span className={MONO}>—</span>;
+
   return (
     <span className={MONO}>
       {usd(spent)} spent
@@ -791,27 +825,37 @@ function UsageCell({
 }) {
   if (step.key === "machine") return <Slots machines={machines} runners={step.runners} />;
   const cap = capOf(step);
+
   if (step.key === "github") {
     if (!account) return <span className={MONO}>—</span>;
     const quota = hasQuota(account) ? account.quotaMinutes! : null;
     const billed = account.netAmount;
+
     if (cap.kind === "usd") return <DollarBar spent={billed} cap={cap.usd} />;
+
     if (quota !== null && (cap.kind === "zero" || cap.kind === "percent" || billed === 0))
       return <MinutesBar used={account.usedMinutes} quota={quota} />;
+
     return <Spent spent={billed} included={quota} />;
   }
+
   const spent = spend ? (spend[step.key] ?? 0) : null;
+
   if (isFreeMinutesProvider(step.key)) {
     const reason = free?.reason;
+
     if (cap.kind === "usd")
       return spent === null ? <Spent spent={null} /> : <DollarBar spent={spent} cap={cap.usd} />;
+
     if (counted(free)) {
       if (cap.kind !== "none" || free.usedMinutes < free.quotaMinutes)
         return (
           <MinutesBar used={free.usedMinutes} quota={free.quotaMinutes} direct={free.direct} />
         );
+
       return <Spent spent={spent} included={free.quotaMinutes} />;
     }
+
     if (reason === "not_connected")
       return (
         <Link
@@ -821,9 +865,12 @@ function UsageCell({
           Connect to count minutes
         </Link>
       );
+
     return <Spent spent={spent} />;
   }
+
   if (cap.kind === "usd" && spent !== null) return <DollarBar spent={spent} cap={cap.usd} />;
+
   return <Spent spent={hasSpendLimit(step.key) ? spent : null} />;
 }
 
@@ -833,6 +880,7 @@ function UsageCell({
  */
 function Slots({ machines, runners }: { machines: Machine[] | null; runners?: MachineRunners }) {
   if (!machines) return <span className={MONO}>—</span>;
+
   const ready = machines.filter(
     (machine) =>
       !machine.revokedAt &&
@@ -840,10 +888,12 @@ function Slots({ machines, runners }: { machines: Machine[] | null; runners?: Ma
       machine.status?.online &&
       (!runners || machineRunnersOf(machine) === runners),
   );
+
   if (ready.length === 0) return <span className={MONO}>None online</span>;
   const each = ready.map((machine) => ({ machine, ...capacity(machine.status) }));
   const total = each.reduce((sum, m) => sum + m.slots, 0);
   const busy = each.reduce((sum, m) => sum + Math.min(m.running, m.slots), 0);
+
   return (
     <>
       <div
@@ -890,20 +940,27 @@ type Cap =
 
 function capOf(step: RunnerStep): Cap {
   if (step.key === "machine") return { kind: "free" };
+
   if ("limit" in step && step.limit)
     return step.limit.percent >= 100
       ? { kind: "zero" }
       : { kind: "percent", percent: step.limit.percent };
+
   if ("spendLimit" in step && step.spendLimit) return { kind: "usd", usd: step.spendLimit.usd };
+
   return { kind: "none" };
 }
 
 /** The step with `cap` in place of its own, keeping whether it's turned off. */
 function withCap(step: HostedStep | Extract<RunnerStep, { key: "github" }>, cap: Cap): RunnerStep {
   const base = { key: step.key, ...(step.skipped ? { skipped: true as const } : {}) };
+
   if (cap.kind === "zero") return { ...base, limit: { percent: 100 } } as RunnerStep;
+
   if (cap.kind === "percent") return { ...base, limit: { percent: cap.percent } } as RunnerStep;
+
   if (cap.kind === "usd") return { ...base, spendLimit: { usd: cap.usd } } as RunnerStep;
+
   return base as RunnerStep;
 }
 
@@ -912,9 +969,13 @@ type HostedStep = Exclude<RunnerStep, { key: "machine" | "github" }>;
 /** A cap as its cell reads: "$0", "$10", "80% of min", or "Free" for Self-hosted. */
 function capLabel(cap: Cap) {
   if (cap.kind === "free") return "Free";
+
   if (cap.kind === "zero") return "$0";
+
   if (cap.kind === "percent") return `${cap.percent}% of min`;
+
   if (cap.kind === "usd") return `$${cap.usd.toLocaleString("en-US")}`;
+
   return "Unlimited";
 }
 
@@ -935,9 +996,12 @@ function CapCell({
 }) {
   const cap = capOf(step);
   const text = <span className="px-1.5 text-[13px] text-muted-foreground">{capLabel(cap)}</span>;
+
   if (step.key === "machine") return text;
   const options = capOptions(step, account, limits, free);
+
   if (!editable || (!options.zero.allowed && !options.usd)) return text;
+
   return (
     <Popover>
       <PopoverTrigger asChild>
@@ -973,6 +1037,7 @@ type CapOptions = {
   /** "included" for GitHub's plan minutes, "free" for a provider's free tier. */
   noun: "included" | "free" | null;
 };
+
 type SetUp = "/settings/github" | "/settings/providers";
 
 function capOptions(
@@ -995,10 +1060,12 @@ function capOptions(
       included: account && hasQuota(account) ? account.quotaMinutes! : null,
       noun: "included",
     };
+
   if (isFreeMinutesProvider(step.key)) {
     const label = RUNNER_LABELS[step.key];
     const none = noFreeMinutes(free);
     const connected = free && free.reason !== "not_connected";
+
     return {
       zero: none
         ? { allowed: false, blocked: null, setUp: null }
@@ -1019,6 +1086,7 @@ function capOptions(
       noun: none ? null : "free",
     };
   }
+
   return {
     zero: { allowed: false, blocked: null, setUp: null },
     usd: hasSpendLimit(step.key),
@@ -1043,16 +1111,21 @@ function CapMenu({
   onPick: (cap: Cap) => void;
 }) {
   const label = RUNNER_LABELS[step.key];
+
   const [text, setText] = useState(
     cap.kind === "usd" ? String(cap.usd) : cap.kind === "zero" ? "0" : "",
   );
+
   function typed(raw: string) {
     setText(raw);
     const value = Number.parseInt(raw, 10);
+
     if (Number.isNaN(value)) return;
+
     if (value === 0 && options.zero.allowed) onPick({ kind: "zero" });
     else if (value >= 1 && options.usd) onPick({ kind: "usd", usd: Math.min(100_000, value) });
   }
+
   const chip = (
     on: boolean,
     children: ReactNode,
@@ -1077,6 +1150,7 @@ function CapMenu({
       {children}
     </button>
   );
+
   return (
     <div className="grid gap-3 text-[13px]">
       <div className="grid gap-0.5">
@@ -1204,7 +1278,9 @@ function freeMinutesWarning(
 ): { text: string; setUp: string | null } | null {
   const label = RUNNER_LABELS[provider];
   const takesAll = `so ${label} takes every job until then.`;
+
   if (!free) return { text: `${label}'s free minutes couldn't be read.`, setUp: null };
+
   switch (free.reason) {
     case null:
       return null;
@@ -1238,6 +1314,7 @@ function freeMinutesWarning(
         free.balanceUsd != null && free.balanceUsd > 0
           ? ` bills from its ${usd(free.balanceUsd)} of credit, so there are no free minutes to track.`
           : " has no free minutes to track.";
+
       return {
         text: `${planName(provider, free)}${credit} Set a monthly spend cap to cap ${label}'s usage here.`,
         setUp: null,
@@ -1249,5 +1326,6 @@ function freeMinutesWarning(
 /** "Groundbox's sponsored plan", or "Groundbox's plan" when the plan wasn't given. */
 function planName(provider: FreeMinutesProvider, free: FreeMinutes | null) {
   const plan = free?.plan?.trim();
+
   return `${RUNNER_LABELS[provider]}'s ${plan ? `${plan} ` : ""}plan`;
 }

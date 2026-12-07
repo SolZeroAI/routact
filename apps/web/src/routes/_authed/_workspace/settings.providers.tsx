@@ -52,6 +52,7 @@ export const Route = createFileRoute("/_authed/_workspace/settings/providers")({
       // Only for the Blacksmith and Groundbox cards' free-minutes lines, so the page loads without.
       getAllFreeMinutes().catch((): FreeMinutesByProvider => ({})),
     ]);
+
     return { connections, signIn: signIn ?? [], freeMinutes };
   },
   component: ProviderSettingsPage,
@@ -94,10 +95,13 @@ function ProviderSettingsPage() {
 function signInOutcome(outcome: string | undefined, name: string) {
   if (outcome === "connected")
     return { ok: true, text: "Connected. The first sync starts in a moment." };
+
   if (outcome === "cancelled")
     return { ok: false, text: `The connection was cancelled in ${name}. Nothing changed.` };
+
   if (outcome === "failed")
     return { ok: false, text: `${name} couldn't be connected. Try again, or use an API key.` };
+
   return null;
 }
 
@@ -123,9 +127,11 @@ function ProviderCard({
   const outcome: Record<string, string | undefined> = useSearch({ strict: false });
   const { provider, connected } = connection;
   const { name } = providerInfo(provider);
+
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(() =>
     signInOutcome(outcome[first.provider], name),
   );
+
   // With a sign-in, pasting a key is the second way in, opened on request (or after a failed trip).
   const [keyOpen, setKeyOpen] = useState(() => outcome[first.provider] === "failed");
   const billing = BILLING_PROVIDERS[provider];
@@ -133,6 +139,7 @@ function ProviderCard({
   async function run(action: () => Promise<void>) {
     setPending(true);
     setNotice(null);
+
     try {
       await action();
     } catch (caught) {
@@ -141,6 +148,7 @@ function ProviderCard({
         caught instanceof AppError
           ? scopeError(String((caught.details as { reason?: unknown })?.reason ?? ""))
           : null;
+
       setNotice({
         ok: false,
         text: reason ? `${name} refused the ${billing.token}: ${reason}.` : errorText(caught),
@@ -300,6 +308,7 @@ function ProviderCard({
 
 function ConnectionStatus({ connection, name }: { connection: ProviderConnection; name: string }) {
   const { accountName, tokenHint, lastSyncedAt, failure, error, recent } = connection;
+
   const facts = [
     accountName,
     // A key the provider's own sign-in made has no characters to show, only how it was made.
@@ -307,6 +316,7 @@ function ConnectionStatus({ connection, name }: { connection: ProviderConnection
       (tokenHint.endsWith("sign-in") ? `Connected with ${tokenHint}` : `Token ending ${tokenHint}`),
     lastSyncedAt ? `Synced ${timeAgo(lastSyncedAt)}` : "Waiting for the first sync",
   ].filter(Boolean);
+
   return (
     <div className="grid gap-1">
       <p className="text-muted-foreground">{facts.join(" · ")}</p>
@@ -373,6 +383,7 @@ function TokenForm({
 
   function submit(event: FormEvent) {
     event.preventDefault();
+
     if (token.trim()) onSubmit(token.trim(), options);
   }
 
@@ -451,11 +462,13 @@ function ConnectCommand({
   organization: string | null;
 }) {
   const [copied, setCopied] = useState(false);
+
   const copy = () =>
     void navigator.clipboard?.writeText(command).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     });
+
   return (
     <div className="grid gap-2">
       <p>
@@ -502,18 +515,23 @@ function FreeMinutes({
   minutes: FreeMinutesCount | null;
 }) {
   const label = RUNNER_LABELS[provider];
+
   const router = (text: string) => (
     <Link to="/router" className="text-go hover:text-go-hover">
       {text}
     </Link>
   );
+
   if (!connected) return null;
+
   const held = minutes?.held ? (
     <p className="text-destructive">
       {heldText(label, { reason: minutes.held })}, so the Router passes its jobs on.
     </p>
   ) : null;
+
   if (!counted(minutes)) return held;
+
   return (
     <>
       <FreeMinutesMeter provider={provider} minutes={minutes} />
@@ -546,6 +564,7 @@ function Scopes({ scopes }: { scopes: NonNullable<BillingProviderInfo["scopes"]>
 /** A provider's "missing scope" reason, which says how to fix the token; other refusals don't. */
 function scopeError(error: string | null): string | null {
   const match = error?.match(/"message":"([^"]*scope[^"]*)"/i);
+
   return match ? match[1]!.charAt(0).toLowerCase() + match[1]!.slice(1) : null;
 }
 

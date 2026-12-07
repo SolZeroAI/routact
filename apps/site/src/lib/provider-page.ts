@@ -20,6 +20,7 @@ export const BENCH_AS_OF = "November 30, 2026";
 export const BENCH_URL = bench.source;
 
 type Metric = "apt_install" | "cache_restore" | "redis_build" | "docker_cold" | "seq_write";
+
 type BenchRunner = (typeof bench.runners)[number];
 
 const runnerOf = (provider: string, platform: "x64" | "macos"): BenchRunner | undefined =>
@@ -65,6 +66,7 @@ function benchRow(
   const higher = unit !== "s";
   const better = higher ? provider > github : provider < github;
   const ratio = higher ? provider / github : github / provider;
+
   return {
     label,
     tag,
@@ -84,22 +86,28 @@ export function benchRows(id: IntegrationId): {
   throughput: BenchRow[];
 } {
   const empty = { time: [], throughput: [] };
+
   if (id === "github") return empty;
   const ours = runnerOf(id, "x64");
   const github = runnerOf("github", "x64")!;
   const time: BenchRow[] = [];
+
   if (ours) {
     const tag = `linux x64 · ${ours.vcpus} vCPU`;
+
     for (const { key, label } of TIME_ROWS) {
       const a = value(ours, key);
       const b = value(github, key);
+
       if (a !== null && b !== null) time.push(benchRow(label, tag, a, b, "s"));
     }
   }
+
   const mac = runnerOf(id, "macos");
   const githubMac = runnerOf("github", "macos")!;
   const macA = value(mac, "redis_build");
   const macB = value(githubMac, "redis_build");
+
   if (mac && macA !== null && macB !== null) {
     const larger = mac.vcpus > githubMac.vcpus;
     time.push(
@@ -113,6 +121,7 @@ export function benchRows(id: IntegrationId): {
       ),
     );
   }
+
   time.sort(
     (a, b) =>
       Number(b.better) - Number(a.better) || (b.better ? b.ratio - a.ratio : a.ratio - b.ratio),
@@ -120,11 +129,13 @@ export function benchRows(id: IntegrationId): {
   const throughput: BenchRow[] = [];
   const writeA = value(ours, "seq_write");
   const writeB = value(github, "seq_write");
+
   if (ours && WRITE_ROWS.has(id) && writeA !== null && writeB !== null) {
     throughput.push(
       benchRow("Sequential write", `linux x64 · ${ours.vcpus} vCPU`, writeA, writeB, "MB/s"),
     );
   }
+
   return { time, throughput };
 }
 
@@ -145,6 +156,7 @@ export function statCards(id: IntegrationId): StatCard[] {
   const github = runnerOf("github", "x64")!;
   const cost = value(ours, "redis_cost");
   const githubCost = value(github, "redis_cost")!;
+
   if (cost !== null && cost < githubCost) {
     cards.push({
       stat: times(githubCost / cost),
@@ -152,10 +164,12 @@ export function statCards(id: IntegrationId): StatCard[] {
       line: `${usd(cost)} vs ${usd(githubCost)} for one Redis compile`,
     });
   }
+
   const mac = runnerOf(id, "macos");
   const githubMac = runnerOf("github", "macos")!;
   const macTime = value(mac, "redis_build");
   const macGithub = value(githubMac, "redis_build")!;
+
   if (mac && macTime !== null && macTime < macGithub) {
     cards.push({
       stat: times(macGithub / macTime),
@@ -164,6 +178,7 @@ export function statCards(id: IntegrationId): StatCard[] {
     });
     const macCost = value(mac, "redis_cost");
     const macGithubCost = value(githubMac, "redis_cost")!;
+
     if (macCost !== null && macCost < macGithubCost) {
       cards.push({
         stat: times(macGithubCost / macCost),
@@ -172,8 +187,10 @@ export function statCards(id: IntegrationId): StatCard[] {
       });
     }
   }
+
   const windows = cellOf(id, "windows", 2);
   const githubWindows = cellOf("github", "windows", 2);
+
   if (windows && githubWindows && windows.usd < githubWindows.usd) {
     cards.push({
       stat: minuteText(windows.usd),
@@ -181,8 +198,10 @@ export function statCards(id: IntegrationId): StatCard[] {
       line: `vs GitHub’s ${minuteText(githubWindows.usd)}, 2 vCPU`,
     });
   }
+
   const four = cellOf(id, "linux", 4);
   const githubFour = 0.012;
+
   if (four && four.usd < githubFour) {
     cards.push({
       stat: minuteText(four.usd),
@@ -190,6 +209,7 @@ export function statCards(id: IntegrationId): StatCard[] {
       line: `vs GitHub’s ${minuteText(githubFour)}`,
     });
   }
+
   return cards.slice(0, 3);
 }
 
@@ -215,15 +235,20 @@ export function priceCard(id: IntegrationId) {
   const row = rowOf(id);
   const order: TablePlatform[] = ["linux", "arm", "windows", "macos"];
   let cheapest: { cell: RunnerCell; platform: TablePlatform } | undefined;
+
   for (const platform of order) {
     for (const size of platform === "macos" ? ([2] as const) : TABLE_SIZES) {
       const cell = row?.cells[cellKey(platform, size)];
+
       if (cell && (!cheapest || cell.usd < cheapest.cell.usd)) cheapest = { cell, platform };
     }
+
     if (cheapest) break;
   }
+
   const entry = entryPlan(id);
   const perMinute = providerPlans(id)?.perMinute;
+
   return {
     price: cheapest ? minuteText(cheapest.cell.usd) : perMinute ? minuteText(perMinute) : null,
     // "2 vCPU Linux x64 · Pay as you go": the label and allowance are in the sections below.
@@ -249,14 +274,20 @@ export interface MachineRow {
 /** Every runner the price list has for the provider, by platform and size. */
 export function machineRows(id: IntegrationId): MachineRow[] {
   const row = rowOf(id);
+
   if (!row) return [];
   const rows: MachineRow[] = [];
+
   for (const platform of ["linux", "arm", "windows"] as const) {
     const cells = TABLE_SIZES.map((size) => row.cells[cellKey(platform, size)] ?? null);
+
     if (cells.some(Boolean)) rows.push({ platform: PLATFORM_WORDS[platform], cells });
   }
+
   const mac = row.cells[cellKey("macos", 2)];
+
   if (mac) rows.push({ platform: PLATFORM_WORDS.macos, cells: mac });
+
   return rows;
 }
 
@@ -284,14 +315,18 @@ export function planCards(id: IntegrationId): {
   note?: string;
 } {
   const plans = providerPlans(id);
+
   if (!plans || plans.plans.length < 2 || id === "github") return { cards: [] };
   const entry = plans.plans.find((plan) => !plan.trial) ?? plans.plans[0]!;
   const tagEntry = (entry.feeUsd ?? 0) > 0 || plans.plans[0] !== entry;
+
   const cards = plans.plans.map((plan) => {
     const { fee, per } = feeOf(plan);
+
     const bullets = plan.limits
       ? [plans.limitsLabel ? `${plans.limitsLabel}: ${plan.limits}` : plan.limits]
       : [];
+
     return {
       // "$20 plan" says no more than its price does.
       name: plan.name.startsWith("$") ? undefined : plan.name,
@@ -302,19 +337,23 @@ export function planCards(id: IntegrationId): {
       tag: plan === entry && tagEntry ? "Minimum for CI" : plan.trial ? "Trial" : undefined,
     };
   });
+
   return { cards, note: plans.note };
 }
 
 /** What the YAML diff asks the relay for, and which of the provider's runners that gets. */
 export function shapeExample(id: IntegrationId) {
   const linux = cellOf(id, "linux", 4) ?? cellOf(id, "linux", 2);
+
   if (linux)
     return {
       inputs: ["os: linux", `cpus: ${linux.vcpus}`],
       label: linux.label,
     };
   const arm = cellOf(id, "arm", 4) ?? cellOf(id, "arm", 2);
+
   if (arm) return { inputs: ["arch: arm64", `cpus: ${arm.vcpus}`], label: arm.label };
+
   return { inputs: ["os: linux", "cpus: 4"], label: null };
 }
 

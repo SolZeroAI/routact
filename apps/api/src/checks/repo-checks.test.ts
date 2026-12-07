@@ -12,6 +12,7 @@ describe("repoChecksOf", () => {
       ".github/relayrunner.yml",
       "checks:\n  pr-title: true\n  pr-description:\n    min-length: 50\n",
     );
+
     expect(repoChecksOf("acme/app", config)).toEqual({
       repository: "acme/app",
       path: ".github/relayrunner.yml",

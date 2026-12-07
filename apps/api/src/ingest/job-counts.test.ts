@@ -30,6 +30,7 @@ beforeAll(async () => {
 async function workspace(operator = false) {
   const { cookie } = operator ? await testing.signInOperator(env) : await testing.signIn(env);
   const slug = `counts-${crypto.randomUUID().slice(0, 8)}`;
+
   return (await testing.createWorkspace(env, cookie, slug, slug)).workspace;
 }
 
@@ -70,6 +71,7 @@ async function deliver(installationId: number, job: Job = {}) {
       completedAt: status === "completed" ? new Date(completedAt).toISOString() : null,
     },
   });
+
   return id;
 }
 
@@ -114,10 +116,12 @@ describe("job counts", () => {
       })),
     );
     const at = (hoursAgo: number) => Date.UTC(2026, 10, 13, 12) - hoursAgo * HOUR_MS;
+
     async function count(installationId: number, conclusion: string, hoursAgo: number, times = 1) {
       for (let i = 0; i < times; i += 1)
         await jobCountUpsert(db, installationId, conclusion, new Date(at(hoursAgo) + 60_000));
     }
+
     await count(1, "success", 0, 3);
     await count(1, "failure", 4);
     await count(2, "success", 4, 5);
@@ -151,6 +155,7 @@ describe("job counts", () => {
     await before.DB.prepare(
       "insert into github_installation (id, account_id, account_login, account_type, created_at, updated_at) values (1, 1, 'org', 'Organization', 0, 0)",
     ).run();
+
     const rows: [string | null, string, number | null][] = [
       ["success", '["ubuntu-latest"]', hour + 1],
       ["failure", '["ubuntu-latest"]', hour + 2],
@@ -159,6 +164,7 @@ describe("job counts", () => {
       ["success", '["relayrunner"]', hour],
       [null, '["ubuntu-latest"]', null],
     ];
+
     for (const [index, [conclusion, labels, completedAt]] of rows.entries())
       await before.DB.prepare(
         "insert into job_timing (id, installation_id, repository_id, repository_full_name, run_id, run_attempt, name, labels, conclusion, completed_at, created_at, updated_at) values (?, 1, 1, 'org/app', 1, 1, 'test', ?, ?, ?, 0, 0)",
@@ -167,10 +173,12 @@ describe("job counts", () => {
         .run();
     await testing.applyMigration(before, MIGRATION);
     const read = async (query: string) => (await before.DB.prepare(query).all()).results;
+
     const hours = [
       { hour, success: 1, failed: 1, cancelled: 0 },
       { hour: hour + HOUR_MS, success: 0, failed: 0, cancelled: 1 },
     ];
+
     expect(
       await read("select hour, success, failed, cancelled from job_count order by hour"),
     ).toEqual(hours);
@@ -184,6 +192,7 @@ describe("job counts", () => {
 describe("/api/admin/jobs", () => {
   async function get(query: string, cookie: string) {
     const headers = new Headers({ cookie, "Cf-Access-Jwt-Assertion": await accessJwt() });
+
     return app.request(`/api/admin/jobs${query}`, { headers }, env);
   }
 
@@ -199,6 +208,7 @@ describe("/api/admin/jobs", () => {
       internalWorkspaces: number;
       installations: { installationId: number; name: string; internal: boolean }[];
     };
+
     const shown = (await (await get("?days=1", op.cookie)).json()) as Body;
     expect(shown.days).toBe(1);
     expect(shown.internalWorkspaces).toBeGreaterThan(0);

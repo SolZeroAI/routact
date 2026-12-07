@@ -6,6 +6,7 @@ const APP = "RelayRunner";
 export function usePageTitle(title: string | null | undefined) {
   useEffect(() => {
     document.title = title ? `${title} · ${APP}` : APP;
+
     return () => {
       document.title = APP;
     };

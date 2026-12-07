@@ -22,10 +22,14 @@ export async function machineOutcome(
   annotations: () => Promise<string[]>,
 ): Promise<MachineOutcome | null> {
   const { conclusion, ranSteps } = message.job;
+
   if (conclusion === "success") return { passed: true };
+
   if (conclusion !== "failure" && conclusion !== "timed_out") return null;
+
   if (conclusion === "failure") {
     let messages: string[] = [];
+
     try {
       messages = await annotations();
     } catch (error) {
@@ -34,9 +38,12 @@ export async function machineOutcome(
         error,
       });
     }
+
     if (diskFull(messages)) return { passed: false, diskFull: true };
   }
+
   if (ranSteps === false) return { passed: false, diskFull: false };
+
   return ranSteps === true ? { passed: true } : null;
 }
 
@@ -54,11 +61,15 @@ export async function noteMachineJob(
 ): Promise<void> {
   if (message.action !== "completed" || !workspaceId || !message.installationId) return;
   const { installationId, job } = message;
+
   if (!job.runnerName) return;
+
   try {
     const machineId =
       routedMachineId ?? (await addedRunnerId(db, installationId, job.runnerId, job.labels));
+
     if (!machineId) return;
+
     const outcome = await machineOutcome(message, async () =>
       jobAnnotations(
         await appInstallationToken(env, installationId),
@@ -66,6 +77,7 @@ export async function noteMachineJob(
         job.id,
       ),
     );
+
     if (outcome) await env.ROUTER.getByName(workspaceId).machineJobEnded(machineId, outcome);
   } catch (error) {
     log.warn("machine.health_not_recorded", "machine job outcome not recorded", {
@@ -85,6 +97,7 @@ async function addedRunnerId(
 ) {
   if (!runnerId || !labels.some((label) => label.toLowerCase() === "self-hosted")) return null;
   const table = schema.machine;
+
   const [machine] = await db
     .select({ id: table.id })
     .from(table)
@@ -97,5 +110,6 @@ async function addedRunnerId(
       ),
     )
     .limit(1);
+
   return machine?.id ?? null;
 }

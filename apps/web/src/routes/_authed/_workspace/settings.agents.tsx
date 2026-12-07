@@ -26,6 +26,7 @@ export const Route = createFileRoute("/_authed/_workspace/settings/agents")({
 
 function AgentSettingsPage() {
   const { mcpUrl, agents } = Route.useLoaderData();
+
   return (
     <section>
       <PageHeader className="max-w-3xl" title="Agents">
@@ -131,6 +132,7 @@ function Step({ children }: { children: ReactNode }) {
 
 function ConnectGuide({ mcpUrl }: { mcpUrl: string }) {
   const [picked, setPicked] = useState(CLIENTS[0]!);
+
   return (
     <Card className="py-4">
       <CardHeader className="px-4">
@@ -200,6 +202,7 @@ function AgentCard({ agent }: { agent: ConnectedAgent }) {
   async function disconnect() {
     setError(null);
     setPending(true);
+
     try {
       await disconnectAgent(agent.id);
       await router.invalidate();
@@ -242,6 +245,7 @@ function AllowChanges({ agent }: { agent: ConnectedAgent }) {
     setEnabled(next);
     setPending(true);
     setError(null);
+
     try {
       await setAgentChanges(agent.id, next);
     } catch (caught) {

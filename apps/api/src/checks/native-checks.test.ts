@@ -23,6 +23,7 @@ const checkStep = (path: string, inputs?: unknown) => ({
   },
   ...(inputs === undefined ? {} : { inputs }),
 });
+
 const runStep = {
   type: "action",
   reference: { type: "script" },
@@ -35,6 +36,7 @@ const dict = (entries: Record<string, unknown>) => ({
   t: 2,
   d: Object.entries(entries).map(([k, v]) => ({ k, v })),
 });
+
 // A fake container: lint passes unless a test says otherwise.
 const fakeDeps = () => ({ lint: vi.fn(async () => ({ ok: true }) as const) });
 const deps = fakeDeps();
@@ -91,6 +93,7 @@ describe("nativeJob", () => {
         map: [{ Key: "types", Value: { type: 3, expr: "vars.TYPES" } }],
       }),
     ]);
+
     expect(job?.kind).toBe("unsupported");
   });
 });
@@ -192,6 +195,7 @@ describe("nativeVerdict", () => {
 
 describe("lint", () => {
   const sha = "0123abc";
+
   const dispatch = {
     github: dict({
       repository: "relayrunner/relayrunner-ci-tests",
@@ -200,6 +204,7 @@ describe("lint", () => {
       event: dict({}),
     }),
   };
+
   const lint = (inputs: Record<string, string>): CheckStep => ({ check: "lint", inputs });
 
   test("lints the job's commit with its tools and paths", async () => {
@@ -218,6 +223,7 @@ describe("lint", () => {
     const deps = {
       lint: vi.fn(async () => ({ ok: false, reason: "Lint failed: typos (1 error)." }) as const),
     };
+
     expect(await runChecks([lint({ tools: "typos" })], dispatch, deps)).toEqual({
       ok: false,
       reason: "Lint failed: typos (1 error).",
@@ -255,6 +261,7 @@ describe("jobCommit", () => {
     const github = (event: unknown) => ({
       github: dict({ repository: "o/r", sha: "merge", event }),
     });
+
     expect(
       jobCommit(github(dict({ pull_request: dict({ head: dict({ sha: "head" }) }) }))),
     ).toEqual({ repo: "o/r", headSha: "head" });

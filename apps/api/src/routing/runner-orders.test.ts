@@ -8,10 +8,12 @@ import * as testing from "../testing.ts";
 
 // Who can push to which repo on GitHub, by repo full name and GitHub user id.
 const pushers = new Map<string, Set<number>>();
+
 vi.mock("../github/github-app.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../github/github-app.ts")>()),
   appInstallationToken: async () => "ghs_test",
 }));
+
 vi.mock("../github/repos-api.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../github/repos-api.ts")>()),
   userCanWriteRepo: async (_token: string, repo: string, userId: number) =>
@@ -19,22 +21,26 @@ vi.mock("../github/repos-api.ts", async (importOriginal) => ({
 }));
 
 let env: Env;
+
 beforeAll(async () => {
   env = await testing.createTestEnv();
 });
 
 async function workspace(runnerOrder: string | null = null) {
   const { cookie } = await testing.signIn(env);
+
   const { workspace } = await testing.createWorkspace(
     env,
     cookie,
     "Acme",
     `acme-${crypto.randomUUID().slice(0, 8)}`,
   );
+
   await createDb(env.DB)
     .update(schema.workspace)
     .set({ runnerOrder })
     .where(eq(schema.workspace.id, workspace.id));
+
   return workspace.id;
 }
 
@@ -99,11 +105,13 @@ describe("presentRunnerOrder", () => {
   test("a saved order's version changes with the order", async () => {
     const order = JSON.parse(saved);
     const a = await presentRunnerOrder({ order, scope: "workspace", stored: saved });
+
     const b = await presentRunnerOrder({
       order,
       scope: "workspace",
       stored: JSON.stringify({ steps: [{ key: "github" }] }),
     });
+
     expect(a).toMatchObject({ isDefault: false });
     expect(a.version).toMatch(/^[0-9a-f]{16}$/);
     expect(a.version).not.toBe(b.version);
@@ -119,17 +127,21 @@ describe("a repo's own order through the API", () => {
 
   async function setup() {
     const { cookie } = await testing.signIn(env);
+
     const { workspace, cookie: owner } = await testing.createWorkspace(
       env,
       cookie,
       "Repos",
       `repos-${crypto.randomUUID().slice(0, 8)}`,
     );
+
     const suffix = crypto.randomUUID().slice(0, 8);
+
     const repos = [
       { id: Math.floor(Math.random() * 1e9), fullName: `acme/api-${suffix}` },
       { id: Math.floor(Math.random() * 1e9), fullName: `acme/web-${suffix}` },
     ];
+
     await createDb(env.DB)
       .insert(schema.githubRepository)
       .values(
@@ -140,8 +152,10 @@ describe("a repo's own order through the API", () => {
           githubStateAt: new Date(),
         })),
       );
+
     const order = (repo?: string) =>
       `/workspaces/${workspace.id}/runner-order${repo ? `?repo=${encodeURIComponent(repo)}` : ""}`;
+
     return { workspace, owner, repos, order };
   }
 
@@ -162,6 +176,7 @@ describe("a repo's own order through the API", () => {
     const inherited = (await (await send(order(api.fullName), owner, "GET")).json()) as {
       version: string;
     };
+
     expect(inherited).toMatchObject({
       order: DEFAULT_RUNNER_ORDER,
       scope: "workspace",
@@ -174,6 +189,7 @@ describe("a repo's own order through the API", () => {
       ...DEFAULT_RUNNER_ORDER,
       version: inherited.version,
     });
+
     expect(copied.status).toBe(200);
     expect(await copied.json()).toMatchObject({ scope: "repository", repository: api.fullName });
 
@@ -234,9 +250,11 @@ describe("a repo's own order through the API", () => {
     const member = await testing.joinWorkspace(env, workspace.id, "member");
     pushers.set(api.fullName, new Set([member.githubId]));
     const steps = [{ key: "github" }];
+
     const read = async (repo: string) =>
       ((await (await send(order(repo), member.cookie, "GET")).json()) as { canEdit: boolean })
         .canEdit;
+
     expect(await read(api.fullName)).toBe(true);
     expect(await read(web.fullName)).toBe(false);
 

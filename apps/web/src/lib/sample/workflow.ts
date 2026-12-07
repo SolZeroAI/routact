@@ -12,6 +12,7 @@ const CONTAINER = "container";
 // Each runner's usual seconds per job, its price per minute and its usual seconds
 // waiting for a runner.
 const JOBS = ["test", "typecheck", "lint", "build"] as const;
+
 const PLAN: Record<
   string,
   { seconds: number[]; rate: number; wait: number; skip?: (typeof JOBS)[number] }
@@ -57,6 +58,7 @@ function median(values: number[]) {
   if (values.length === 0) return null;
   const sorted = values.toSorted((a, b) => a - b);
   const mid = Math.floor(sorted.length / 2);
+
   return sorted.length % 2 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2;
 }
 
@@ -75,6 +77,7 @@ export function sampleWorkflowReport(
   let runId = 9000;
   const midnight = new Date(now);
   midnight.setHours(0, 0, 0, 0);
+
   const run = (env: string, at: number, { evaluation = false, cold = false } = {}) => {
     if (at > now) return;
     const plan = PLAN[env]!;
@@ -87,10 +90,12 @@ export function sampleWorkflowReport(
     const attempt = next() < 0.04 ? 2 : 1;
     // GitHub-hosted runners queue longer at the busiest hours.
     const busy = env === LINUX && hour >= 10 && hour <= 16 ? 2.2 : 1;
+
     const jobs = JOBS.filter((name) => name !== plan.skip).map((name) => {
       const noise = Math.exp(gauss() * 0.09) * (next() < 0.015 ? 1.8 + next() : 1);
       const ms = Math.round(plan.seconds[JOBS.indexOf(name)]! * 1000 * noise * drift * miss);
       const waitMs = Math.round(plan.wait * 1000 * busy * Math.exp(gauss() * 0.6));
+
       return {
         name,
         environment: env,
@@ -101,6 +106,7 @@ export function sampleWorkflowReport(
         endMs: waitMs + ms,
       };
     });
+
     // A container run sends its build to GitHub, so the run is mixed.
     if (plan.skip) {
       const ms = Math.round(125_000 * Math.exp(gauss() * 0.09) * drift);
@@ -115,6 +121,7 @@ export function sampleWorkflowReport(
         endMs: waitMs + ms,
       });
     }
+
     const slowest = Math.max(...jobs.map((job) => job.endMs));
     runs.push({
       runId: (runId += 1),
@@ -127,20 +134,26 @@ export function sampleWorkflowReport(
       jobs,
     });
   };
+
   // Which runner takes a push: Blacksmith only took routed runs in the last six days, and the
   // laptop only takes runs while someone is at it.
   const pick = (daysAgo: number, hour: number, weekend: boolean) => {
     const atDesk = !weekend && hour >= 9 && hour < 19;
+
     const weights = [
       [LINUX, daysAgo < 6 ? 0.4 : 0.6],
       [MAC, atDesk ? 0.25 : 0],
       [BLACKSMITH, daysAgo < 6 ? 0.3 : 0],
       [CONTAINER, 0.15],
     ] as const;
+
     let roll = next() * weights.reduce((sum, [, weight]) => sum + weight, 0);
+
     for (const [env, weight] of weights) if ((roll -= weight) < 0) return env;
+
     return LINUX;
   };
+
   for (let day = days - 1; day >= 0; day--) {
     const start = midnight.getTime() - day * DAY_MS;
     const weekend = [0, 6].includes(new Date(start).getDay());
@@ -148,17 +161,21 @@ export function sampleWorkflowReport(
     run(LINUX, start + 3 * 3_600_000 + next() * 300_000);
     // Pushes cluster in working hours, around late morning and mid afternoon, in small bursts.
     const pushes = Math.round((weekend ? 4 : 34) * (0.7 + next() * 0.6));
+
     for (let i = 0; i < pushes; i++) {
       const center = next() < 0.5 ? 11 : 15;
       const hour = Math.min(23.5, Math.max(6, center + gauss() * 2.2));
       const at = start + hour * 3_600_000;
       const burst = next() < 0.2 ? 2 + Math.floor(next() * 3) : 1;
+
       for (let b = 0; b < burst; b++)
         run(pick(day, Math.floor(hour), weekend), at + b * (2 + next() * 8) * 60_000);
     }
   }
+
   // An evaluation on Blacksmith before it took routed runs: five back to back, the first cold.
   const evaluatedAt = midnight.getTime() - Math.min(days - 1, 9) * DAY_MS + 14 * 3_600_000;
+
   for (let i = 0; i < 5; i++)
     run(BLACKSMITH, evaluatedAt + i * 4 * 60_000, { evaluation: true, cold: i === 0 });
   runs.sort((a, b) => a.at - b.at);
@@ -169,7 +186,9 @@ export function sampleWorkflowReport(
     .toReversed()
     .filter((point) => {
       budget -= point.jobs.length;
+
       if (budget < 0) truncated = true;
+
       return budget >= 0;
     })
     .toReversed();
@@ -178,10 +197,12 @@ export function sampleWorkflowReport(
     const touched = runs.filter((point) => point.jobs.some((job) => job.environment === env.key));
     const whole = runs.filter((point) => point.environment === env.key);
     const jobs: WorkflowRunner["jobs"] = {};
+
     for (const name of JOBS) {
       const list = runs.flatMap((point) =>
         point.jobs.filter((job) => job.name === name && job.environment === env.key),
       );
+
       if (list.length)
         jobs[name] = {
           runs: list.length,
@@ -189,6 +210,7 @@ export function sampleWorkflowReport(
           usd: median(list.flatMap((job) => job.usd ?? [])),
         };
     }
+
     return {
       ...env,
       runs: touched.filter((point) => !point.evaluation).length,

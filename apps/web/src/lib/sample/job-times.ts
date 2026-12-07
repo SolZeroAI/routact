@@ -30,6 +30,7 @@ export function sampleJobTimes(days: number): JobTimesReport {
   const container = "container";
   const macos = "github:macos";
   const blacksmith = "blacksmith:blacksmith-4vcpu-ubuntu-2404";
+
   return {
     days,
     trend: hasTrend(days),

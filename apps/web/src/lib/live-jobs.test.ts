@@ -52,8 +52,10 @@ describe("waitReason", () => {
 
   test("names the state of the machine a routed job waits for", () => {
     const routed = job({ environment: "machine:m" });
+
     const reason = (rest: Partial<Machine>) =>
       waitReason(routed, undefined, [machine({ id: "m", name: "studio", ...rest })]).text;
+
     expect(reason({ status: offline })).toBe("studio is offline");
     expect(reason({ paused: { at: "", by: null } })).toBe("studio is paused");
     expect(reason({ status: busy })).toBe("studio is busy");
@@ -87,6 +89,7 @@ describe("waitReason", () => {
       text: "No runner with self-hosted, gpu",
       problem: true,
     });
+
     // A macOS machine that also runs Linux jobs in a VM takes them by its VM's labels.
     const mac = machine({
       id: "m",
@@ -94,6 +97,7 @@ describe("waitReason", () => {
       labels: ["self-hosted", "macOS"],
       isolatedLabels: ["self-hosted", "Linux"],
     });
+
     expect(waitReason(job({}), undefined, [mac]).problem).toBe(false);
   });
 

@@ -74,6 +74,7 @@ const ERROR_LENGTH = 500;
  */
 export async function recordOutcomes(db: Db, outcomes: Outcome[], now = new Date()) {
   const succeeded = outcomes.filter((outcome) => outcome.error === undefined);
+
   const statements = [
     ...outcomes
       .filter((outcome) => outcome.error !== undefined)
@@ -95,6 +96,7 @@ export async function recordOutcomes(db: Db, outcomes: Outcome[], now = new Date
         ]
       : []),
   ];
+
   await inOneBatch(db, statements).catch((error) =>
     log.error("operator.health_issues_not_recorded", "health issues not recorded", { error }),
   );
@@ -121,19 +123,25 @@ export async function recordSweep(
         .where(and(inArray(issue.kind, kinds), isNull(issue.clearedAt)))
     ).map((row) => [row.key, row]),
   );
+
   const reported = new Set(outcomes.map((outcome) => outcome.key));
+
   const changes = outcomes.filter((outcome) => {
     const row = open.get(outcome.key);
+
     if (outcome.error === undefined) return Boolean(row);
+
     return !(
       row &&
       row.failures >= HEALTH_ISSUE_KINDS[outcome.kind].threshold &&
       row.error === errorMessage(outcome.error).slice(0, ERROR_LENGTH)
     );
   });
+
   const unchecked = [...open.values()]
     .filter((row) => !reported.has(row.key) && !checked.has(row.key))
     .map((row) => ({ key: row.key, kind: row.kind as HealthIssueKind }));
+
   await recordOutcomes(db, [...changes, ...unchecked], now);
 }
 
@@ -142,9 +150,11 @@ export async function recordSweep(
 function failureUpsert(db: Db, outcome: Outcome, now: Date) {
   const error = errorMessage(outcome.error).slice(0, ERROR_LENGTH);
   const cleared = sql`${issue.clearedAt} is not null`;
+
   const restart = isWorkspaceKind(outcome.kind)
     ? sql`${cleared} and (${issue.alertedAt} is null or ${issue.alertedAt} < ${now.getTime() - COMEBACK_MS})`
     : cleared;
+
   return db
     .insert(issue)
     .values({ key: outcome.key, kind: outcome.kind, error, failures: 1, firstFailedAt: now })
@@ -177,6 +187,7 @@ export async function runCronTasks(db: Db, tasks: Record<string, Promise<unknown
     })),
   );
   const failed = results.find((result) => result.status === "rejected");
+
   if (failed) throw failed.reason;
 }
 
@@ -204,12 +215,15 @@ export async function takeHealthAlerts(db: Db, now = new Date()): Promise<Health
     .select()
     .from(issue)
     .where(or(isNotNull(issue.clearedAt), lt(issue.alerts, REMINDER_GAPS_MS.length + 1)));
+
   const alerts: HealthAlert[] = [];
   const cleared: string[] = [];
   const told: string[] = [];
+
   for (const row of rows) {
     const kind = row.kind as HealthIssueKind;
     const rules = HEALTH_ISSUE_KINDS[kind];
+
     const alert = {
       key: row.key,
       kind,
@@ -218,6 +232,7 @@ export async function takeHealthAlerts(db: Db, now = new Date()): Promise<Health
       since: row.firstFailedAt,
       error: row.error,
     };
+
     if (row.clearedAt) {
       // A workspace problem is kept for a week after its last alert, in case it comes back, and
       // nobody is told it cleared: the dashboard shows it's fine.
@@ -226,6 +241,7 @@ export async function takeHealthAlerts(db: Db, now = new Date()): Promise<Health
           cleared.push(row.key);
         continue;
       }
+
       if (row.alertedAt) alerts.push({ ...alert, state: "cleared" });
       cleared.push(row.key);
     } else if (rules && row.failures >= rules.threshold && due(row, now)) {
@@ -233,6 +249,7 @@ export async function takeHealthAlerts(db: Db, now = new Date()): Promise<Health
       told.push(row.key);
     }
   }
+
   await inOneBatch(db, [
     ...(cleared.length
       ? [db.delete(issue).where(and(inArray(issue.key, cleared), isNotNull(issue.clearedAt)))]
@@ -246,6 +263,7 @@ export async function takeHealthAlerts(db: Db, now = new Date()): Promise<Health
         ]
       : []),
   ]);
+
   return alerts;
 }
 
@@ -253,12 +271,14 @@ export async function takeHealthAlerts(db: Db, now = new Date()): Promise<Health
 function due(row: { alerts: number; alertedAt: Date | null }, now: Date) {
   if (!row.alertedAt || row.alerts === 0) return true;
   const gap = REMINDER_GAPS_MS[row.alerts - 1];
+
   return gap !== undefined && now.getTime() - row.alertedAt.getTime() >= gap;
 }
 
 // Drizzle's batch takes a non-empty tuple.
 async function inOneBatch(db: Db, statements: Parameters<Db["batch"]>[0][number][]) {
   const [first, ...rest] = statements;
+
   if (first) await db.batch([first, ...rest]);
 }
 
@@ -266,15 +286,20 @@ async function inOneBatch(db: Db, statements: Parameters<Db["batch"]>[0][number]
 export function alertLine(alert: HealthAlert) {
   if (alert.state === "cleared") return `${alert.key} is working again.`;
   const reminder = alert.reminder ? "Still broken: " : "";
+
   if (alert.kind === "relays")
     return `${reminder}Relay jobs aren't being claimed (since ${alert.since.toISOString()}): ${alert.error}`;
+
   if (alert.kind === "integration")
     return `${reminder}${alert.key}: ${alert.error}. The workspace's owners and admins were emailed.`;
+
   if (alert.kind === "machine")
     return `${reminder}${alert.key} is skipped because ${alert.error}. The workspace's owners and admins were emailed.`;
+
   if (alert.kind === "lost")
     return `${reminder}${alert.key} ran out of tries and won't run again: ${alert.error}`;
   const failures = alert.failures === 1 ? "1 time" : `${alert.failures} times in a row`;
+
   return `${reminder}${alert.key} failed ${failures} since ${alert.since.toISOString()}: ${alert.error}`;
 }
 
@@ -286,16 +311,20 @@ export async function sendHealthAlerts(env: Env, now = new Date(), fetcher: type
   const alerts = await takeHealthAlerts(createDb(env.DB), now);
   // A workspace's own problems go only to its owners and admins.
   const ours = alerts.filter((alert) => !isWorkspaceKind(alert.kind));
+
   if (!ours.length) return alerts;
   log.error("operator.health_alerts", "health alerts", { alerts: ours });
   const lines = ours.map(alertLine);
+
   if (env.OPERATOR_SLACK_WEBHOOK_URL) {
     const text = lines.map((line) => esc(line)).join("\n");
     await postToWebhook(env.OPERATOR_SLACK_WEBHOOK_URL, text, fetcher).catch((error) =>
       log.error("operator.health_alert_not_posted", "health alert not posted", { error }),
     );
   }
+
   const failing = ours.filter((alert) => alert.state === "failing").length;
   await emailOperators(env, { template: "health-alert", context: { failing, lines } });
+
   return alerts;
 }

@@ -31,6 +31,7 @@ async function workspace(name: string) {
   ids += 1;
   const { cookie: signedIn, user, githubId } = await testing.signIn(env);
   const { workspace } = await testing.createWorkspace(env, signedIn, name, `pings-${ids}`);
+
   return { workspace, user, githubId };
 }
 
@@ -145,6 +146,7 @@ async function ciRun(installationId: number, seenAt: Date, relayed: boolean, bra
     githubUpdatedAt: seenAt,
     createdAt: seenAt,
   });
+
   if (!relayed) return;
   await db.insert(schema.workflowJob).values({
     id: runId * 10,
@@ -184,11 +186,13 @@ async function startEvaluation(workspaceId: string, startedById: string, created
       startedById,
       createdAt,
     });
+
   return id;
 }
 
 function window() {
   const until = new Date(Date.now() + 1_000);
+
   return { since: new Date(until.getTime() - PING_WINDOW_MS), until };
 }
 
@@ -199,6 +203,7 @@ function about(pings: string[], name: string) {
 /** A queued ping's text, leaving out `ignored` test accounts. */
 function render(message: OperatorPingMessage, ignored: number[] = [], now = Date.now()) {
   const db = createDb(env.DB);
+
   return renderOperatorPing(db, message, now, () => loadExclusions(db, ignored));
 }
 
@@ -206,6 +211,7 @@ function render(message: OperatorPingMessage, ignored: number[] = [], now = Date
 function batchOf(...bodies: OperatorPingMessage[]) {
   const acked: OperatorPingMessage[] = [];
   const retried: OperatorPingMessage[] = [];
+
   const messages = bodies.map((body) => ({
     id: crypto.randomUUID(),
     timestamp: new Date(),
@@ -214,12 +220,14 @@ function batchOf(...bodies: OperatorPingMessage[]) {
     ack: () => acked.push(body),
     retry: () => retried.push(body),
   }));
+
   const batch = {
     queue: "relayrunner-operator-pings",
     messages,
     ackAll: () => acked.push(...bodies),
     retryAll: () => retried.push(...bodies),
   } as unknown as MessageBatch<OperatorPingMessage>;
+
   return { batch, acked, retried };
 }
 
@@ -290,8 +298,10 @@ describe("operator pings", () => {
       .set({ runId: evalRun, repositoryId: 6_000 + evalRun })
       .where(eq(schema.evaluation.id, evaluation));
     await machineRun(ws.id, new Date(now - 4_000), "ubicloud", evalRun);
+
     const cloudRun = (provider: string) =>
       ({ kind: "first_cloud_run", workspaceId: ws.id, provider }) as const;
+
     expect(await render(cloudRun("ubicloud"))).toBeNull();
 
     await machineRun(ws.id, new Date(now - 3_000), "blacksmith");
@@ -340,10 +350,12 @@ describe("operator pings", () => {
   test("a failed post retries, and the retry still posts", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     const { user } = await workspace("Retry Co");
+
     const fetcher = vi
       .fn()
       .mockResolvedValueOnce(new Response("no", { status: 500 }))
       .mockResolvedValue(new Response("ok"));
+
     const env2 = { ...env, OPERATOR_SLACK_WEBHOOK_URL: "https://hooks.slack.com/x" };
     const message: OperatorPingMessage = { kind: "signup", userId: user.id };
     const failed = batchOf(message, { kind: "text", text: "after" });
@@ -383,10 +395,12 @@ describe("operator pings", () => {
   test("pings once when a workspace that adopted the relay takes it out", async () => {
     const { workspace: ws } = await workspace("Dropped Co");
     const db = createDb(env.DB);
+
     const [row] = await db
       .select({ installationId: schema.workspace.installationId })
       .from(schema.workspace)
       .where(eq(schema.workspace.id, ws.id));
+
     const installationId = row!.installationId;
     const now = Date.now();
     const hoursAgo = (hours: number) => new Date(now - hours * 3_600_000);
@@ -409,10 +423,12 @@ describe("operator pings", () => {
     // A gated relay skipped on a PR branch, or a branch that never had it: only main counts.
     const { workspace: ws } = await workspace("Branch Co");
     const db = createDb(env.DB);
+
     const [row] = await db
       .select({ installationId: schema.workspace.installationId })
       .from(schema.workspace)
       .where(eq(schema.workspace.id, ws.id));
+
     const installationId = row!.installationId;
     const now = Date.now();
     await ciRun(installationId, new Date(now - 5 * 3_600_000), true);
@@ -426,10 +442,12 @@ describe("operator pings", () => {
   test("writes an uninstall's ping before the workspace is forgotten", async () => {
     const { workspace: ws } = await workspace("Gone Co");
     const db = createDb(env.DB);
+
     const [row] = await db
       .select({ installationId: schema.workspace.installationId })
       .from(schema.workspace)
       .where(eq(schema.workspace.id, ws.id));
+
     const at = Date.now() + 3 * 24 * 3_600_000;
     expect(await uninstallPingText(env, db, row!.installationId, at)).toMatch(
       /^:wastebasket: App uninstalled from the .+ after 3 days$/,
@@ -561,28 +579,34 @@ describe("operator pings", () => {
     const sent = await sendOperatorPings({ ...env, OPERATOR_SLACK_WEBHOOK_URL: url }, at, fetcher);
     expect(sent).toBeGreaterThan(0);
     expect(fetcher).toHaveBeenCalledTimes(sent);
+
     const bodies = fetcher.mock.calls.map(
       (call) => JSON.parse((call as unknown as [string, RequestInit])[1].body as string).text,
     );
+
     expect(bodies.some((text: string) => text.includes("*Posted*"))).toBe(true);
     expect((fetcher.mock.calls[0] as unknown as [string])[0]).toBe(url);
   });
 
   test("a failed post is logged and the rest still go out", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
+
     const fetcher = vi
       .fn()
       .mockResolvedValueOnce(new Response("no", { status: 500 }))
       .mockResolvedValue(new Response("ok"));
+
     const { workspace: a } = await workspace("Fail A");
     const { workspace: b } = await workspace("Fail B");
     await unroutable(a.id, new Date(), "x");
     await unroutable(b.id, new Date(), "y");
     const at = new Date(Date.now() + 1_000);
     const env2 = { ...env, OPERATOR_SLACK_WEBHOOK_URL: "https://hooks.slack.com/x" };
+
     const total = (
       await collectOperatorPings(createDb(env.DB), new Date(at.getTime() - PING_WINDOW_MS), at)
     ).length;
+
     const sent = await sendOperatorPings(env2, at, fetcher as unknown as typeof fetch);
     expect(sent).toBe(total - 1);
     expect(error).toHaveBeenCalledWith(expect.stringContaining("operator ping not sent"));

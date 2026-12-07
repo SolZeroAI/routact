@@ -26,6 +26,7 @@ import type {
 /** A made-up commit sha for sample data, the same for the same number. */
 export const sampleSha = (n: number) =>
   `${((n * 2_654_435_761) >>> 0).toString(16).padStart(8, "0")}${"0".repeat(32)}`;
+
 /** Made-up GitHub accounts for sample data. */
 export const sampleActor = (n: number) => (n % 3 === 0 ? "hubot" : "octocat");
 
@@ -51,6 +52,7 @@ export function sampleJobFailure(jobId?: number): JobFailure {
       ],
       cause: { kind: "config", confidence: 0.9, passesOnRerun: 0.05, rerun: "fails" },
     };
+
   return {
     failedStep: "6. Run pnpm check",
     runnerFailed: false,
@@ -103,6 +105,7 @@ const sampleBranch = (n: number) => SAMPLE_PRS[n % SAMPLE_PRS.length]!;
 /** Sample run `n`'s commit, who started it, and its branch and pull request. */
 export function sampleRunInfo(n: number) {
   const { agents, ...branch } = sampleBranch(n);
+
   return {
     sha: sampleSha(n),
     actor: sampleActor(n),
@@ -138,6 +141,7 @@ function sampleRun(run: Partial<Run> & Pick<Run, "runId">): Run {
     ...run,
     agent: run.agent ?? runAgent(null, run.branch ?? "main"),
   };
+
   // Jobs run side by side, so a run's CI time is usually a few times its wall time.
   return { ...sample, jobMs: run.jobMs ?? Math.round((sample.wallMs ?? 0) * 2.5) };
 }
@@ -313,6 +317,7 @@ const SAMPLE_TYPICAL: Record<string, TypicalTime> = {
 /** Example jobs for a sample run: one from sampleRuns, or one the sample job list names. */
 export function sampleRunJobs(run: Pick<Run, "runId">): RunJobs {
   const listed = sampleRuns().runs.find((each) => each.runId === run.runId);
+
   const header: RunHeader = {
     repository: "acme/app",
     workflow: "CI",
@@ -328,8 +333,10 @@ export function sampleRunJobs(run: Pick<Run, "runId">): RunJobs {
     ...listed,
     agent: listed?.agent ?? null,
   };
+
   if (!listed) {
     const jobs = sampleJobs(14).jobs.filter((job) => job.runId === run.runId);
+
     return {
       run: jobs[0]
         ? { ...header, repository: jobs[0].repository, workflow: jobs[0].workflow }
@@ -339,7 +346,9 @@ export function sampleRunJobs(run: Pick<Run, "runId">): RunJobs {
       walk: null,
     };
   }
+
   const start = listed.startedAt ?? now;
+
   const job = (
     id: number,
     name: string,
@@ -358,6 +367,7 @@ export function sampleRunJobs(run: Pick<Run, "runId">): RunJobs {
     completedAt: start + (waitS + runS) * 1000,
     typical: SAMPLE_TYPICAL[name] ?? null,
   });
+
   if (run.runId === 6)
     return {
       run: header,
@@ -380,6 +390,7 @@ export function sampleRunJobs(run: Pick<Run, "runId">): RunJobs {
         },
       ],
     };
+
   return {
     run: header,
     walk: null,
@@ -405,17 +416,20 @@ export function sampleRunJobs(run: Pick<Run, "runId">): RunJobs {
 /** Example job list for `VITE_AUTH_DISABLED=true` dev builds. */
 export function sampleJobs(days: number): JobsReport {
   const names = ["Lint", "Typecheck", "Test", "Build"];
+
   const environments = [
     "container",
     "machine:sample",
     "github:linux-2-core",
     "github:linux-2-core",
   ];
+
   const jobs = Array.from({ length: 36 }, (_, index): HistoryJob => {
     const completedAt = now - index * 37 * MIN;
     const runMs = (20 + ((index * 53) % 170)) * 1000;
     const startedAt = completedAt - runMs;
     const runId = 500 - Math.floor(index / 4);
+
     return {
       id: 1000 - index,
       runId,
@@ -445,6 +459,7 @@ export function sampleJobs(days: number): JobsReport {
       }),
     };
   });
+
   return { days, environments: SAMPLE_ENVIRONMENTS, jobs, truncated: false };
 }
 
@@ -460,15 +475,18 @@ export function sampleJobSteps(job: Pick<RunJob, "startedAt" | "completedAt" | "
     "Post Run actions/checkout@v6",
     "Complete job",
   ];
+
   const shares = [0.04, 0.06, 0.05, 0.1, 0.25, 0.48, 0.01, 0.01];
   const start = job.startedAt ?? now;
   const end = job.completedAt ?? now;
   let at = start;
+
   return names.map((name, index): JobStep => {
     const from = at;
     at = index === names.length - 1 ? end : from + (end - start) * shares[index]!;
     const failed = job.conclusion === "failure" && name === "Run pnpm check";
     const live = job.completedAt === null && index === names.length - 1;
+
     return {
       number: index + 1,
       name,

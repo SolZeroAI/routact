@@ -66,6 +66,7 @@ export async function findIntegrationProblems(db: Db): Promise<IntegrationProble
     unreadGitHubMinutes(db),
     unreadPriceFiles(db),
   ]);
+
   return [
     ...suspended.map(({ workspaceId, ...installation }) => ({
       key: `integration:app-suspended:${workspaceId}`,
@@ -119,6 +120,7 @@ export async function findIntegrationProblems(db: Db): Promise<IntegrationProble
 async function unreadPriceFiles(db: Db) {
   const check = schema.priceCheck;
   const link = schema.providerWorkspace;
+
   try {
     const rows = await db
       .select({ workspaceId: link.workspaceId, provider: link.provider, error: check.error })
@@ -126,6 +128,7 @@ async function unreadPriceFiles(db: Db) {
       .innerJoin(check, eq(check.provider, link.provider))
       .innerJoin(schema.provider, eq(schema.provider.id, link.provider))
       .where(and(isNotNull(check.error), isNotNull(schema.provider.priceUrl)));
+
     // The query keeps only rows with an error.
     return rows.map((row) => ({ ...row, error: row.error! }));
   } catch (error) {
@@ -143,6 +146,7 @@ async function unreadGitHubMinutes(
   db: Db,
 ): Promise<(UnreadGitHubMinutes & { workspaceId: string })[]> {
   const billing = schema.actionsBilling;
+
   const rows = await db
     .select({
       workspaceId: w.id,
@@ -159,13 +163,16 @@ async function unreadGitHubMinutes(
       ),
     )
     .innerJoin(schema.githubInstallation, eq(schema.githubInstallation.id, w.installationId));
+
   const unread = rows.flatMap(({ reason, ...row }) =>
     isUnreadReason(reason) ? [{ ...row, reason }] : [],
   );
+
   const limited = await workspacesLimitingGitHubMinutes(
     db,
     unread.map((row) => row.workspaceId),
   );
+
   return unread.filter((row) => limited.has(row.workspaceId));
 }
 
@@ -178,6 +185,7 @@ export async function checkIntegrations(env: Env, db: Db, now = new Date()) {
       .from(schema.healthIssue)
       .where(and(eq(schema.healthIssue.kind, "integration"), isNull(schema.healthIssue.clearedAt))),
   ]);
+
   const known = new Set(open.map((row) => row.key));
   const current = new Set(problems.map((problem) => problem.key));
   const started = problems.filter((problem) => !known.has(problem.key));
@@ -192,6 +200,7 @@ export async function checkIntegrations(env: Env, db: Db, now = new Date()) {
     ],
     now,
   );
+
   return problems.length;
 }
 
@@ -205,7 +214,9 @@ export async function integrationAlerts(db: Db, alerts: HealthAlert[]): Promise<
       .filter((alert) => alert.kind === "integration" && alert.state === "failing")
       .map((alert) => [alert.key, alert.reminder]),
   );
+
   if (!due.size) return [];
+
   return (await findIntegrationProblems(db))
     .filter((problem) => due.has(problem.key))
     .map(({ key, workspaceId, summary: _summary, ...problem }) => ({

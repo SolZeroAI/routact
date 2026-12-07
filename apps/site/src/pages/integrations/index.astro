@@ -260,6 +260,7 @@ const first = cellKey("linux", 2);
 
   const controls = document.querySelector<HTMLElement>("[data-runner-table-controls]");
   const tbody = document.querySelector<HTMLTableElement>("[data-runner-table]")?.tBodies[0];
+
   if (controls && tbody) {
     controls.hidden = false;
     const rows = [...tbody.querySelectorAll<HTMLTableRowElement>("tr[data-row]")];
@@ -278,13 +279,16 @@ const first = cellKey("linux", 2);
       press("data-platform", state.platform);
       press("data-size", mac ? "" : state.size);
       press("data-sort", state.sort);
+
       for (const button of controls.querySelectorAll<HTMLButtonElement>("[data-size]")) {
         button.disabled = mac;
       }
+
       const shown = rows.flatMap((row) => {
         const cell = (JSON.parse(row.dataset.cells!) as Record<string, Cell>)[key];
         // A provider with no runner for this platform and size leaves the table.
         row.hidden = !cell;
+
         if (!cell) return [];
         // macOS runners come in one size each, which differs by provider, so the label says it.
         row.querySelector<HTMLElement>("[data-label]")!.textContent = mac
@@ -292,8 +296,10 @@ const first = cellKey("linux", 2);
           : cell.label;
         row.querySelector<HTMLElement>("[data-min]")!.textContent = cell.min;
         row.querySelector<HTMLElement>("[data-hour]")!.textContent = cell.hour;
+
         return [{ row, usd: cell.usd }];
       });
+
       if (state.sort === "price") shown.sort((a, b) => a.usd - b.usd);
       const order = shown.map((each) => each.row);
       tbody.append(...order, ...unpriced);
@@ -301,9 +307,13 @@ const first = cellKey("linux", 2);
 
     controls.addEventListener("click", (event) => {
       const button = (event.target as Element).closest<HTMLButtonElement>("button");
+
       if (!button || button.disabled) return;
+
       if (button.dataset.platform) state.platform = button.dataset.platform;
+
       if (button.dataset.size) state.size = button.dataset.size;
+
       if (button.dataset.sort) state.sort = button.dataset.sort;
       render();
     });
@@ -325,38 +335,50 @@ const first = cellKey("linux", 2);
   const section = document.querySelector<HTMLElement>("[data-strengths]");
   const nav = section?.querySelector<HTMLElement>("[data-needs]");
   const grid = section?.querySelector<HTMLElement>("[data-strength-cards]");
+
   if (section && nav && grid) {
     const faces = JSON.parse(section.dataset.strengths!) as Record<string, Face[]>;
+
     const cards = new Map(
       [...grid.querySelectorAll<HTMLElement>("[data-card]")].map((card) => [card.dataset.card!, card]),
     );
+
     nav.hidden = false;
 
     let current = "all";
+
     const show = (need: string) => {
       current = need;
+
       for (const button of nav.querySelectorAll<HTMLButtonElement>("[data-need]")) {
         button.setAttribute("aria-pressed", String(button.dataset.need === need));
       }
+
       for (const card of cards.values()) card.hidden = true;
+
       const order = (faces[need] ?? []).flatMap((face) => {
         const card = cards.get(face.id);
+
         if (!card) return [];
         card.hidden = false;
         card.querySelector<HTMLElement>("[data-title]")!.textContent = face.title;
         card.querySelector<HTMLElement>("[data-proof]")!.textContent = face.proof;
         card.querySelector<HTMLElement>("[data-star]")!.hidden = !face.star;
+
         return [card];
       });
+
       grid.append(...order);
     };
 
     // Beside the list, the grid keeps the height of "Everything", so the table under it stays put as
     // the situation changes. On a phone the list is a row above the cards, and the grid fits them.
     const wide = window.matchMedia("(min-width: 761px)");
+
     const holdHeight = () => {
       const need = current;
       grid.style.minHeight = "";
+
       if (!wide.matches) return;
       show("all");
       grid.style.minHeight = `${grid.offsetHeight}px`;
@@ -365,6 +387,7 @@ const first = cellKey("linux", 2);
 
     nav.addEventListener("click", (event) => {
       const button = (event.target as Element).closest<HTMLButtonElement>("[data-need]");
+
       if (button) show(button.dataset.need!);
     });
     holdHeight();

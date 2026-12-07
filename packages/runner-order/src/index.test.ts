@@ -44,6 +44,7 @@ describe("runnerOrderSchema", () => {
     const result = runnerOrderSchema.safeParse({
       steps: [{ key: "machine" }, { key: "github" }, { key: "machine" }],
     });
+
     expect(result.success).toBe(false);
     expect(result.error?.issues[0]).toMatchObject({
       path: ["steps", 2, "key"],
@@ -59,10 +60,13 @@ describe("runnerOrderSchema", () => {
         { key: "machine", runners: "shared" },
       ],
     };
+
     expect(runnerOrderSchema.parse(split)).toEqual(split);
+
     const overlap = runnerOrderSchema.safeParse({
       steps: [{ key: "machine" }, { key: "machine", runners: "shared" }],
     });
+
     expect(overlap.error?.issues[0]?.message).toBe("Shared runners are already in the order.");
   });
 
@@ -98,6 +102,7 @@ describe("runnerOrderSchema", () => {
       { key: "github" },
       { key: "github" },
     ];
+
     expect(runnerOrderSchema.parse({ steps })).toEqual({ steps });
   });
 
@@ -124,6 +129,7 @@ describe("runnerOrderSchema", () => {
       const steps = [{ key: "github", limit: { percent } }];
       expect(runnerOrderSchema.safeParse({ steps }).success).toBe(false);
     }
+
     const steps = [{ key: "github", limit: { percent: 100 } }];
     expect(runnerOrderSchema.safeParse({ steps }).success).toBe(true);
   });
@@ -225,6 +231,7 @@ describe("auto relays", () => {
     const order = {
       steps: [{ key: "machine" as const }, { key: "github" as const }, { key: "depot" as const }],
     };
+
     expect(preferFirst(order, "depot").steps.map((s) => s.key)).toEqual([
       "depot",
       "machine",
@@ -243,6 +250,7 @@ describe("auto relays", () => {
         { key: "blacksmith" },
       ],
     };
+
     expect(preferFirst(order, "blacksmith").steps).toEqual([
       { key: "blacksmith" },
       { key: "blacksmith", limit: { percent: 80 }, skipped: true },
@@ -259,6 +267,7 @@ describe("auto relays", () => {
         { key: "blacksmith" },
       ],
     };
+
     expect(preferFirst(order, "blacksmith").steps).toEqual([
       { key: "blacksmith", limit: { percent: 100 } },
       { key: "machine" },

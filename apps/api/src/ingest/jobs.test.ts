@@ -14,6 +14,7 @@ import { decideRoute } from "../routing/routing.ts";
 
 let env: Env;
 const start = vi.fn();
+
 // The Router and MachineLink Durable Objects, reduced to what a route job's webhooks call.
 const claim = vi.fn();
 const machineFor = vi.fn();
@@ -34,12 +35,14 @@ let ids = 0;
 async function connectedWorkspace() {
   ids += 1;
   const { cookie: signedIn, user, githubId } = await testing.signIn(env);
+
   const { workspace, cookie } = await testing.createWorkspace(
     env,
     signedIn,
     `Jobs ${ids}`,
     `jobs-${ids}`,
   );
+
   const installationId = 900 + ids;
   await createDb(env.DB)
     .insert(schema.githubInstallation)
@@ -50,6 +53,7 @@ async function connectedWorkspace() {
       accountType: "Organization",
     });
   await testing.useInstallation(env, workspace.id, installationId);
+
   return {
     cookie,
     installationId,
@@ -91,6 +95,7 @@ async function activity(cookie: string, query = "") {
   const res = await testing.call(env, `/activity${query}`, cookie);
   expect(res.status).toBe(200);
   const page = (await res.json()) as ActivityPage;
+
   return {
     items: page.items,
     jobs: page.items.flatMap((item) => (item.type === "job.routed" && item.job ? [item.job] : [])),
@@ -121,11 +126,13 @@ describe("Activity: why a job ran where", () => {
   test("a routed job carries its run's walk down the runner order", async () => {
     const { cookie, installationId, workspaceId, runId } = await connectedWorkspace();
     const context = pickContext(runId);
+
     const decision = await decideRoute(
       { steps: [{ key: "machine" }, { key: "github" }] },
       { ...context, private: true },
       async () => null,
     );
+
     await recordPick(createDb(env.DB), {
       workspaceId,
       repositoryId: 55,
@@ -171,6 +178,7 @@ describe("Activity: why a job ran where", () => {
       notInOrder: [],
       ...relayInputs({ machine: ["macOS"], github: ["ubuntu-latest"] }),
     };
+
     const { jobs } = await activity(cookie);
     expect(jobs.map((job) => [job.name, job.walk])).toEqual([
       ["lint", walk],
@@ -181,11 +189,13 @@ describe("Activity: why a job ran where", () => {
   test("a job routed by its repo's own order says so", async () => {
     const { cookie, installationId, workspaceId, runId } = await connectedWorkspace();
     const context = pickContext(runId);
+
     const decision = await decideRoute(
       { steps: [{ key: "github" }] },
       { ...context, private: true },
       async () => null,
     );
+
     await recordPick(createDb(env.DB), {
       workspaceId,
       repositoryId: 55,
@@ -212,6 +222,7 @@ describe("Activity: why a job ran where", () => {
   test("each job of a run with two relays carries the walk of the relay that routed it", async () => {
     const { cookie, installationId, workspaceId, runId } = await connectedWorkspace();
     const db = createDb(env.DB);
+
     for (const [pickJobId, steps, github] of [
       ["relay-linux", [{ key: "github" }], "ubuntu-latest"],
       ["relay-mac", [{ key: "machine" }, { key: "github" }], "macos-latest"],
@@ -220,11 +231,13 @@ describe("Activity: why a job ran where", () => {
         ...pickContext(runId),
         ...relayInputs({ machine: ["macOS"], github: [github] }),
       };
+
       const decision = await decideRoute(
         { steps: [...steps] },
         { ...context, private: true },
         async () => null,
       );
+
       await recordPick(db, {
         workspaceId,
         repositoryId: 55,
@@ -235,6 +248,7 @@ describe("Activity: why a job ran where", () => {
         reason: null,
       });
     }
+
     for (const [id, name] of [
       [runId + 3, "relay-linux"],
       [runId + 4, "relay-mac"],
@@ -274,11 +288,13 @@ describe("Activity: why a job ran where", () => {
   test("a relay that couldn't route is logged with its reason", async () => {
     const { cookie, workspaceId, runId } = await connectedWorkspace();
     const context = pickContext(runId);
+
     const decision = await decideRoute(
       { steps: [{ key: "machine" }] },
       { ...context, private: true },
       async () => null,
     );
+
     if (decision.runner !== null) throw new Error("expected no runner");
     await recordPick(createDb(env.DB), {
       workspaceId,
@@ -332,11 +348,13 @@ describe("Activity: jobs that couldn't run", () => {
   // A relay in `runId` that failed fast, then GitHub skipping the jobs that needed it.
   async function failedRun(installationId: number, workspaceId: string, runId: number) {
     const context = pickContext(runId);
+
     const decision = await decideRoute(
       { steps: [{ key: "machine" }] },
       { ...context, private: true },
       async () => null,
     );
+
     if (decision.runner !== null) throw new Error("expected no runner");
     await processWebhook(
       env,
@@ -601,6 +619,7 @@ describe("Activity", () => {
   test("shows only the active workspace's jobs", async () => {
     const mine = await connectedWorkspace();
     const theirs = await connectedWorkspace();
+
     for (const { installationId, runId } of [mine, theirs]) {
       await processWebhook(
         env,
@@ -616,6 +635,7 @@ describe("Activity", () => {
         }),
       );
     }
+
     const { jobs } = await activity(mine.cookie);
     expect(jobs.map((job) => job.id)).toEqual([mine.runId + 2]);
   });
@@ -631,10 +651,12 @@ describe("Activity", () => {
       jobEvent(installationId, { id: runId + 2, runId, name: "test", labels: ["ubuntu-latest"] }),
     );
     const db = createDb(env.DB);
+
     const logged = await db
       .select({ type: schema.activityEvent.type })
       .from(schema.activityEvent)
       .where(eq(schema.activityEvent.workspaceId, workspaceId));
+
     expect(logged.map((row) => row.type)).not.toContain("job.routed");
     // An entry logged before routed jobs were read from their rows doesn't show it twice.
     await recordEvent(db, { workspaceId, jobId: runId + 2, type: "job.routed", data: {} });
@@ -648,6 +670,7 @@ describe("Activity", () => {
       env,
       jobEvent(installationId, { id: runId + 1, runId, name: "pick", labels: ["relayrunner"] }),
     );
+
     for (let i = 0; i < 51; i += 1)
       await processWebhook(
         env,
@@ -681,6 +704,7 @@ describe("runningJobs", () => {
       { id: `busy-${runId}`, workspaceId, name: "busy" },
       { id: `idle-${runId}`, workspaceId, name: "idle" },
     ]);
+
     const row = (id: number, status: string, created: number, machineId: string) => ({
       id,
       installationId,
@@ -698,6 +722,7 @@ describe("runningJobs", () => {
       githubCreatedAt: new Date(created),
       startedAt: new Date(created + 1000),
     });
+
     await db.insert(schema.workflowJob).values([
       // A row stuck in_progress from a lost `completed` webhook, older than the real one.
       row(runId + 1, "in_progress", 1_000, `busy-${runId}`),
@@ -709,6 +734,7 @@ describe("runningJobs", () => {
       { id: `busy-${runId}`, running: 1 },
       { id: `idle-${runId}`, running: 1 },
     ];
+
     const jobs = await runningJobs(db, machines);
     expect(jobs.get(`busy-${runId}`)).toEqual([
       {
@@ -727,10 +753,12 @@ describe("runningJobs", () => {
       `job-${runId + 1}`,
     ]);
     expect((await runningJobs(db, [])).size).toBe(0);
+
     // Asked for another installation's jobs only: none of these show.
     const elsewhere = await runningJobs(db, [
       { id: `busy-${runId}`, running: 2, installationId: installationId + 1 },
     ]);
+
     expect(elsewhere.has(`busy-${runId}`)).toBe(false);
     const here = await runningJobs(db, [{ id: `busy-${runId}`, running: 2, installationId }]);
     expect(here.get(`busy-${runId}`)).toHaveLength(2);
@@ -741,6 +769,7 @@ describe("startedJobStatus", () => {
   test("answers only once the job's webhooks say it started", async () => {
     const { installationId, runId } = await connectedWorkspace();
     const db = createDb(env.DB);
+
     const row = (id: number, status: string) => ({
       id,
       installationId,
@@ -755,6 +784,7 @@ describe("startedJobStatus", () => {
       status,
       githubCreatedAt: new Date(),
     });
+
     await db
       .insert(schema.workflowJob)
       .values([
@@ -819,11 +849,13 @@ describe("Activity: who started a job", () => {
     startedBy: GithubActor | null,
   ) {
     const context = pickContext(runId, 1, startedBy);
+
     const decision = await decideRoute(
       { steps: [{ key: "github" }] },
       { ...context, private: true },
       async () => null,
     );
+
     await recordPick(createDb(env.DB), {
       workspaceId,
       repositoryId: 55,
@@ -846,6 +878,7 @@ describe("Activity: who started a job", () => {
   test("names the member who started the run, by their GitHub account", async () => {
     const { cookie, installationId, workspaceId, runId, user, githubId } =
       await connectedWorkspace();
+
     await routedRun(installationId, workspaceId, runId, { id: githubId, login: "owner" });
     const { jobs } = await activity(cookie);
     expect(jobs.map((job) => job.starters)).toEqual([
@@ -872,6 +905,7 @@ describe("Activity: who started a job", () => {
   test("a re-run of failed jobs says who re-ran it, from the run's webhook", async () => {
     const { cookie, installationId, workspaceId, runId, user, githubId } =
       await connectedWorkspace();
+
     const owner = { id: githubId, login: "owner" };
     await routedRun(installationId, workspaceId, runId, owner);
     // Attempt 2 reuses attempt 1's pick, so only the webhook knows who started it.
@@ -917,11 +951,13 @@ describe("Activity: who started a job", () => {
   test("a run that couldn't route says who started it and who re-ran it", async () => {
     const { cookie, workspaceId, runId, user, githubId } = await connectedWorkspace();
     const context = pickContext(runId, 2, { id: githubId, login: "owner" }, bot);
+
     const decision = await decideRoute(
       { steps: [{ key: "machine" }] },
       { ...context, private: true },
       async () => null,
     );
+
     await recordPick(createDb(env.DB), {
       workspaceId,
       repositoryId: 55,

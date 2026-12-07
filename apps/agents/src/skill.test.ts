@@ -12,9 +12,11 @@ const skill = SKILL_FILES["relayrunner-ci-insights/SKILL.md"];
 test("the ci-insights skill names every MCP tool, and only those", () => {
   const registered: string[] = [];
   const server = { registerTool: (name: string) => registered.push(name) };
+
   const notCalled = async () => {
     throw new Error("not called");
   };
+
   const context = toolContext(notCalled, []);
   registerTools(server as unknown as McpServer, context);
   registerWriteTools(server as unknown as McpServer, context);

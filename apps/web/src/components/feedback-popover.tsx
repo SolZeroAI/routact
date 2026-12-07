@@ -38,6 +38,7 @@ export function FeedbackPopover({
 
   const onOpenChange = (next: boolean) => {
     setOpen(next);
+
     // Start fresh after a sent message; keep an unsent draft.
     if (!next && status === "sent") setStatus("idle");
   };
@@ -46,9 +47,11 @@ export function FeedbackPopover({
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+
     if (!canSend) return;
     setStatus("sending");
     setError(null);
+
     try {
       await sendFeedback(message, router.state.location.pathname);
       track("feedback_sent");
@@ -93,7 +96,6 @@ export function FeedbackPopover({
               </PopoverDescription>
             </PopoverHeader>
             <Textarea
-              // oxlint-disable-next-line jsx-a11y/no-autofocus -- the popover opens to write in.
               autoFocus
               aria-label="Feedback"
               rows={5}

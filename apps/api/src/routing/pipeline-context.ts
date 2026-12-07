@@ -10,17 +10,22 @@ export function context(contextData: unknown, name: string): Map<string, unknown
 export function dictionary(value: unknown): Map<string, unknown> | null {
   if (!isRecord(value) || !Array.isArray(value.d)) return null;
   const entries = new Map<string, unknown>();
+
   for (const entry of value.d)
     if (isRecord(entry) && typeof entry.k === "string") entries.set(entry.k, entry.v);
+
   return entries;
 }
 
 export function scalar(value: unknown): string | number | undefined {
   if (typeof value === "string" || typeof value === "number") return value;
+
   if (isRecord(value)) {
     if (typeof value.s === "string") return value.s;
+
     if (typeof value.n === "number") return value.n;
   }
+
   return undefined;
 }
 

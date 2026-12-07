@@ -2,6 +2,7 @@ import { describe, expect, test, vi } from "vitest";
 import type { JobTypeTimes } from "./job-types.ts";
 
 vi.mock("@/lib/api", () => ({ api: {} }));
+
 vi.mock("@/lib/utils", () => ({ count: String }));
 
 const { change, summarize } = await import("./job-types.ts");

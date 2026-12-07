@@ -23,13 +23,16 @@ import { openToken, sealToken } from "./provider-tokens.ts";
 const AUTHORIZE_URL = "https://boat.dev/api/boat/oauth2/authorize";
 const TOKEN_URL = "https://boat.dev/api/boat/oauth2/token";
 export const BOAT_SCOPE = "account.read";
+
 /** Where Boat sends the browser back, on the dashboard's own origin. Registered with the app. */
 export const CALLBACK_PATH = "/api/providers/boat/callback";
 
 // Refresh this long before Boat's expiry, so a token never runs out mid-request.
 const EARLY_MS = 2 * 60_000;
+
 // How long a claim to refresh holds.
 const LEASE_MS = 30_000;
+
 // How long a caller that lost the claim waits for the winner's answer, and how often it looks.
 const WAIT_MS = 4_000;
 const POLL_MS = 250;
@@ -62,8 +65,10 @@ export const callbackUrl = (env: Pick<Env, "BETTER_AUTH_URL">) =>
 /** The grant inside an opened token, or null for a pasted key. */
 export function parseGrant(opened: string): BoatGrant | null {
   if (!opened.startsWith("{")) return null;
+
   try {
     const value = JSON.parse(opened) as Partial<BoatGrant>;
+
     return value.kind === "boat-oauth" &&
       typeof value.access === "string" &&
       typeof value.refresh === "string" &&
@@ -79,6 +84,7 @@ export function parseGrant(opened: string): BoatGrant | null {
 export async function pkce(): Promise<{ verifier: string; challenge: string; state: string }> {
   const verifier = base64url(crypto.getRandomValues(new Uint8Array(48)));
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
+
   return {
     verifier,
     challenge: base64url(new Uint8Array(digest)),
@@ -100,6 +106,7 @@ export function authorizeUrl(
     code_challenge: challenge,
     code_challenge_method: "S256",
   }).toString();
+
   return url.toString();
 }
 
@@ -118,30 +125,37 @@ async function tokenRequest(
   now: number,
 ): Promise<BoatGrant> {
   const secret = env.BOAT_OAUTH_CLIENT_SECRET ? await env.BOAT_OAUTH_CLIENT_SECRET.get() : "";
+
   const body = new URLSearchParams({
     ...params,
     client_id: env.BOAT_OAUTH_CLIENT_ID ?? "",
     ...(secret && { client_secret: secret }),
   });
+
   const response = await fetcher(TOKEN_URL, {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded", accept: "application/json" },
     body,
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
+
   const answer = (await response.json().catch(() => ({}))) as TokenAnswer;
+
   if (!response.ok) {
     const reason = `Boat: ${String(answer.error ?? response.status)}${
       answer.error_description ? ` (${String(answer.error_description)})` : ""
     }`;
+
     // A used, expired or revoked grant needs the person to connect again; anything else may pass.
     if (answer.error === "invalid_grant" || answer.error === "invalid_client")
       throw new ProviderAuthError(reason);
     throw new ProviderApiError(reason);
   }
+
   if (typeof answer.access_token !== "string" || typeof answer.refresh_token !== "string")
     throw new ProviderApiError("Boat's token answer had no tokens");
   const seconds = typeof answer.expires_in === "number" ? answer.expires_in : 3600;
+
   return {
     kind: "boat-oauth",
     access: answer.access_token,
@@ -190,8 +204,11 @@ export async function connectionBearer(
 ): Promise<string> {
   const opened = await openToken(env, workspaceId, provider, sealed);
   const grant = parseGrant(opened);
+
   if (!grant) return opened;
+
   if (fresh(grant, now())) return grant.access;
+
   return refreshGrant(env, db, workspaceId, provider, sealed, grant, fetcher, now);
 }
 
@@ -213,6 +230,7 @@ async function refreshGrant(
   now: () => number,
 ): Promise<string> {
   const claimable = !grant.leaseUntil || grant.leaseUntil <= now();
+
   if (claimable) {
     const claim = await sealToken(
       env,
@@ -223,11 +241,13 @@ async function refreshGrant(
         leaseUntil: now() + LEASE_MS,
       } satisfies BoatGrant),
     );
+
     const claimed = await db
       .update(schema.providerConnection)
       .set({ token: claim })
       .where(where(workspaceId, provider, sealed))
       .returning({ token: schema.providerConnection.token });
+
     if (claimed.length === 1) {
       const next = await tokenRequest(
         env,
@@ -243,17 +263,22 @@ async function refreshGrant(
             .where(where(workspaceId, provider, claim));
         throw error;
       });
+
       await db
         .update(schema.providerConnection)
         .set({ token: await sealToken(env, workspaceId, provider, JSON.stringify(next)) })
         .where(where(workspaceId, provider, claim));
+
       return next.access;
     }
   }
+
   // Someone else is refreshing: wait for their answer.
   const deadline = now() + WAIT_MS;
+
   while (now() < deadline) {
     await sleep(POLL_MS);
+
     const [row] = await db
       .select({ token: schema.providerConnection.token })
       .from(schema.providerConnection)
@@ -264,15 +289,21 @@ async function refreshGrant(
         ),
       )
       .limit(1);
+
     if (!row) throw new ProviderAuthError("Boat was disconnected");
+
     if (row.token === sealed && grant.leaseUntil && grant.leaseUntil > now()) continue;
     const latest = parseGrant(await openToken(env, workspaceId, provider, row.token));
+
     if (!latest) return openToken(env, workspaceId, provider, row.token);
+
     if (fresh(latest, now())) return latest.access;
+
     // The winner gave up (its claim was released or ran out): try for it ourselves.
     if (!latest.leaseUntil || latest.leaseUntil <= now())
       return refreshGrant(env, db, workspaceId, provider, row.token, latest, fetcher, now);
   }
+
   // Still being refreshed. The old access token may have a little life left.
   if (grant.expiresAt > now()) return grant.access;
   throw new ProviderApiError("Boat's token is being refreshed; try again in a moment");

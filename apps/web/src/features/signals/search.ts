@@ -43,7 +43,9 @@ export const validateSearch = (search: Record<string, unknown>): Search => {
   const signal = SIGNAL_IDS.includes(search.signal as SignalId)
     ? (search.signal as SignalId)
     : undefined;
+
   const row = signal && textParam(search.in) && textParam(search.subject);
+
   return {
     ...ranges.validateSearch(search),
     by: optionParam(search.by, BREAKDOWNS),
@@ -60,7 +62,9 @@ export const filterOf = (search: Search): SignalFilter =>
 /** The page's range: a filtered page's is at most 30 days. */
 export function rangeOf(search: Search) {
   const range = ranges.rangeOf(search);
+
   if (!isFiltered(search)) return range;
+
   return timeRangeParam(range, FILTERED_RANGES, DEFAULT_RANGE) ?? DEFAULT_RANGE;
 }
 

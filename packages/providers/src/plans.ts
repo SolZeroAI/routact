@@ -10,6 +10,7 @@ import { BASE_BOOK, listRate } from "./prices.ts";
 import type { ProviderId } from "./index.ts";
 
 export const PLATFORMS = ["x64", "arm", "mac", "win"] as const;
+
 export type Platform = (typeof PLATFORMS)[number];
 
 export interface ProviderPlan {
@@ -431,7 +432,9 @@ const TWO_VCPU_LABEL: Partial<Record<ProviderId, string>> = {
 /** USD for a 2 vCPU Linux minute at list price, or null when unknown. */
 export function twoVcpuMinute(provider: string): number | null {
   const label = TWO_VCPU_LABEL[provider as ProviderId];
+
   if (label) return listRate(BASE_BOOK, provider as ProviderId, label);
+
   return providerPlans(provider)?.perMinute ?? null;
 }
 
@@ -441,5 +444,6 @@ export function twoVcpuMinute(provider: string): number | null {
  */
 export function startsAt({ plans }: ProviderPlans): string {
   const fee = (plans.find((plan) => !plan.trial) ?? plans[0]!).feeUsd;
+
   return fee ? `$${fee.toLocaleString("en-US")}/mo` : "Pay as you go";
 }

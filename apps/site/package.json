@@ -8,11 +8,11 @@
     "build": "astro build && node scripts/postbuild.mjs",
     "seo-check": "node scripts/seo-check.mjs",
     "preview": "wrangler dev",
-    "typecheck": "astro sync && tsc --noEmit",
+    "typecheck": "astro sync && tsrs --noEmit",
     "images": "node scripts/images.mjs",
-    "build:site": "SITE_URL=https://relayrunner.dev pnpm build",
-    "deploy": "pnpm build:site && wrangler deploy",
-    "deploy:preview": "pnpm build && wrangler preview"
+    "build:site": "SITE_URL=https://relayrunner.dev nub run build",
+    "deploy": "nub run build:site && wrangler deploy",
+    "deploy:preview": "nub run build && wrangler preview"
   },
   "devDependencies": {
     "wrangler": "catalog:"

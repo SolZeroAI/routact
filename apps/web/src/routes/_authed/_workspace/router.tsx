@@ -67,6 +67,7 @@ export const Route = createFileRoute("/_authed/_workspace/router")({
     // Free minutes aren't either: Groundbox's are read from its API, so they fill in after.
     void queryClient.prefetchQuery(allFreeMinutesQuery);
     const workspaceId = context.current.workspace.id;
+
     const [workspaceOrder, repoOrder, accounts, spend] = await Promise.all([
       getRunnerOrder(workspaceId),
       // A repo that isn't in the workspace (an old link) shows the workspace's order.
@@ -78,6 +79,7 @@ export const Route = createFileRoute("/_authed/_workspace/router")({
       // And this month's spend per provider, for the spend caps' bars.
       getProviderSpend().catch(() => null),
     ]);
+
     return {
       workspaceOrder,
       repoOrder,
@@ -102,9 +104,11 @@ function RouterPage() {
   const { workspaceOrder, repoOrder } = loaded;
   const setSearch = useSetSearch<RouterSearch>();
   const pickRepo = (repo: string | undefined) => setSearch({ repo });
+
   const orderEditable = repoOrder
     ? repoOrder.scope === "repository" && !!repoOrder.canEdit
     : editable;
+
   const ownOrders = new Set((workspaceOrder.ownOrders ?? []).map((own) => own.repository));
   // The order on show: the repo's, or the workspace's.
   const shown = repoOrder ?? workspaceOrder;
@@ -118,6 +122,7 @@ function RouterPage() {
       // Without it the badge stays off; the order itself is still right.
       () => undefined,
     );
+
     return () => {
       live = false;
     };
@@ -134,13 +139,16 @@ function RouterPage() {
   const auto = useAutoJobs(current.workspace.id);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const progress = useMemo(() => repoProgress(setup), [setup]);
+
   // The runners a job can try first (the saved order's), and the rest shown as unavailable.
   const steps = [
     ...new Set(shown.order.steps.filter((step) => !step.skipped).map((step) => step.key)),
   ];
+
   const installed: RunnerKey[] = ["machine", "github", ...(installedApps ?? [])];
   // A repo's order shows only its jobs: they're the ones it routes.
   const inRepo = (id: number) => !repoOrder || id === repoOrder.repositoryId;
+
   const repoNames = [
     ...new Set([
       ...(setup?.repos ?? []).map((repo) => repo.fullName),
@@ -282,6 +290,7 @@ function useProviderHealth(workspaceId: string) {
       (loaded) => live && setHealth(loaded),
       () => undefined,
     );
+
     return () => {
       live = false;
     };
@@ -305,10 +314,12 @@ function useProviderHealth(workspaceId: string) {
 function UnhealthyRunners({ health: state, editable }: { health: HealthState; editable: boolean }) {
   const [clearing, setClearing] = useState<UnhealthyRunner | null>(null);
   const { health, tryAgain } = state;
+
   if (!health?.enabled || health.unhealthy.length === 0) return null;
 
   async function clear(runner: UnhealthyRunner) {
     setClearing(runner);
+
     try {
       await tryAgain(runner);
     } finally {
@@ -370,11 +381,13 @@ function SkipUnhealthyToggle({
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
   const { health, setEnabled } = state;
+
   if (!health) return null;
 
   async function toggle(enabled: boolean) {
     setSaving(true);
     setFailed(false);
+
     try {
       await setEnabled(enabled);
     } catch {
@@ -413,14 +426,17 @@ function SkipUnhealthyToggle({
 // With `poll`, it reloads every 20 seconds while the tab is visible and in use.
 function useRouterSetup(workspaceId: string, poll: boolean) {
   const [setup, setSetup] = useState<RouterSetup | null>(null);
+
   const load = useCallback(
     () => getRouterSetup(workspaceId).then(setSetup, () => undefined),
     [workspaceId],
   );
+
   useEffect(() => {
     void load();
   }, [load]);
   useLiveRefresh(load, { intervalMs: 20_000, enabled: poll });
+
   return setup;
 }
 
@@ -434,6 +450,7 @@ function useRunnerGroupCheck(workspaceId: string, open: boolean) {
     asked.current = true;
     getRunnerGroupCheck(workspaceId).then(setCheck, () => undefined);
   }, [workspaceId, open]);
+
   return check;
 }
 
@@ -447,6 +464,7 @@ function useAutoJobs(workspaceId: string) {
       (loaded) => live && setJobs(loaded),
       () => undefined,
     );
+
     return () => {
       live = false;
     };
@@ -461,7 +479,9 @@ function useAutoJobs(workspaceId: string) {
             jobs: j.jobs.map((each) => (each.id === job.id ? { ...each, ...value } : each)),
           },
       );
+
     update(setting);
+
     try {
       await setAutoJob(workspaceId, job.id, setting);
     } catch {
@@ -486,7 +506,9 @@ function AutoSizeSetting({
   editable: boolean;
 }) {
   const [failed, setFailed] = useState(false);
+
   if (!auto.jobs) return null;
+
   return (
     <div className="grid gap-2 rounded-xl border px-4 py-3 text-sm">
       <div className="flex items-center justify-between gap-3">

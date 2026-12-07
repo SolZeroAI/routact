@@ -9,10 +9,12 @@ import * as testing from "../testing.ts";
 
 // Who can push to which repo on GitHub, by repo full name and GitHub user id.
 const pushers = new Map<string, Set<number>>();
+
 vi.mock("../github/github-app.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../github/github-app.ts")>()),
   appInstallationToken: async () => "ghs_test",
 }));
+
 vi.mock("../github/repos-api.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../github/repos-api.ts")>()),
   userCanWriteRepo: async (_token: string, repo: string, userId: number) =>
@@ -49,11 +51,13 @@ test("a pinned relay is listed with the providers it names, and an auto pick unp
   const { cookie } = await testing.signIn(env);
   const { workspace, cookie: jar } = await testing.createWorkspace(env, cookie, "Pinned", "pinned");
   const db = createDb(env.DB);
+
   const job = {
     workspaceId: workspace.id,
     repositoryId: 1,
     relayJob: "relay-docker",
   };
+
   await touchPinnedJob(db, {
     ...job,
     context: context(),
@@ -62,12 +66,14 @@ test("a pinned relay is listed with the providers it names, and an auto pick unp
       blacksmith: ["blacksmith-4vcpu-ubuntu-2404"],
     }),
   });
+
   const list = async () =>
     (
       (await (await testing.call(env, `/workspaces/${workspace.id}/auto-jobs`, jar)).json()) as {
         jobs: { relayJob: string; pinned: string[] | null }[];
       }
     ).jobs;
+
   expect(await list()).toMatchObject([
     { relayJob: "relay-docker", pinned: ["machine", "blacksmith"] },
   ]);
@@ -100,6 +106,7 @@ describe("auto jobs", () => {
     const { cookie } = await testing.signIn(env);
     const { workspace, cookie: jar } = await testing.createWorkspace(env, cookie, "Auto", "auto");
     const db = createDb(env.DB);
+
     const job = {
       workspaceId: workspace.id,
       repositoryId: 1,
@@ -115,10 +122,12 @@ describe("auto jobs", () => {
     expect(first.inputs.machine).toEqual(["self-hosted"]);
 
     const listed = await testing.call(env, `/workspaces/${workspace.id}/auto-jobs`, jar);
+
     const body = (await listed.json()) as {
       size: number;
       jobs: { id: number; relayJob: string }[];
     };
+
     expect(body.size).toBe(2);
     expect(body.jobs.map((each) => each.relayJob)).toEqual(["relay-test"]);
 
@@ -130,6 +139,7 @@ describe("auto jobs", () => {
       { size: 4 },
       "PUT",
     );
+
     expect(size.status).toBe(200);
     expect((await autoPick(db, { ...job, context: context() })).size).toBe(4);
 
@@ -140,11 +150,14 @@ describe("auto jobs", () => {
       { size: 8, first: "blacksmith" },
       "PUT",
     );
+
     expect(saved.status).toBe(200);
+
     const sized = await autoPick(db, {
       ...job,
       context: context({ blacksmith: ["auto"] }),
     });
+
     expect(sized).toEqual({
       size: 8,
       first: "blacksmith",
@@ -159,6 +172,7 @@ describe("auto jobs", () => {
       { first: null },
       "PUT",
     );
+
     expect(await firstOnly.json()).toEqual({
       size: 8,
       first: null,
@@ -172,7 +186,9 @@ describe("auto jobs", () => {
       { size: 3 },
       "PUT",
     );
+
     expect(bad.status).toBe(400);
+
     const missing = await testing.call(
       env,
       `/workspaces/${workspace.id}/auto-jobs/999999`,
@@ -180,6 +196,7 @@ describe("auto jobs", () => {
       { size: 8, first: null },
       "PUT",
     );
+
     expect(missing.status).toBe(404);
   });
 });
@@ -187,12 +204,14 @@ describe("auto jobs", () => {
 describe("auto job settings for members", () => {
   test("follow push access to the job's repo, and nothing workspace-wide", async () => {
     const { cookie } = await testing.signIn(env);
+
     const { workspace, cookie: jar } = await testing.createWorkspace(
       env,
       cookie,
       "Repo access",
       "repo-access",
     );
+
     const member = await testing.joinWorkspace(env, workspace.id, "member");
     const db = createDb(env.DB);
     const now = new Date();
@@ -205,6 +224,7 @@ describe("auto job settings for members", () => {
         githubStateAt: now,
       })),
     );
+
     for (const repositoryId of [101, 102]) {
       await autoPick(db, {
         workspaceId: workspace.id,
@@ -214,17 +234,21 @@ describe("auto job settings for members", () => {
         context: { ...context(), repo: `acme/repo-${repositoryId}` },
       });
     }
+
     pushers.set("acme/repo-101", new Set([member.githubId]));
 
     type Listed = {
       jobs: { id: number; repository: string; canEdit: boolean }[];
     };
+
     const list = async (cookie: string) =>
       (await (
         await testing.call(env, `/workspaces/${workspace.id}/auto-jobs`, cookie)
       ).json()) as Listed;
+
     const byRepo = (listed: Listed) =>
       Object.fromEntries(listed.jobs.map((job) => [job.repository, job.canEdit]));
+
     expect(byRepo(await list(member.cookie))).toEqual({
       "acme/repo-101": true,
       "acme/repo-102": false,
@@ -236,6 +260,7 @@ describe("auto job settings for members", () => {
     });
 
     const { jobs } = await list(member.cookie);
+
     const set = (repository: string) =>
       testing.call(
         env,
@@ -244,6 +269,7 @@ describe("auto job settings for members", () => {
         { size: 8 },
         "PUT",
       );
+
     expect((await set("acme/repo-101")).status).toBe(200);
     const refused = await set("acme/repo-102");
     expect(refused.status).toBe(403);
@@ -259,6 +285,7 @@ describe("auto job settings for members", () => {
       { size: 8 },
       "PUT",
     );
+
     expect(size.status).toBe(403);
   });
 });
@@ -266,12 +293,14 @@ describe("auto job settings for members", () => {
 describe("sizes planned before a repo routes", () => {
   test("wait unseen for the job's first pick, which then runs at that size", async () => {
     const { cookie } = await testing.signIn(env);
+
     const { workspace, cookie: jar } = await testing.createWorkspace(
       env,
       cookie,
       "Planned",
       "planned",
     );
+
     const db = createDb(env.DB);
     const now = new Date();
     await db.insert(schema.githubRepository).values({
@@ -297,6 +326,7 @@ describe("sizes planned before a repo routes", () => {
 
     const plan = (body: unknown) =>
       testing.call(env, `/workspaces/${workspace.id}/planned-sizes`, jar, body, "PUT");
+
     const saved = await plan({
       repositoryId: 201,
       jobs: [
@@ -307,6 +337,7 @@ describe("sizes planned before a repo routes", () => {
         { workflow: "Nightly", job: "build", size: 4 },
       ],
     });
+
     expect(saved.status).toBe(200);
     expect(await saved.json()).toEqual({
       planned: [
@@ -322,6 +353,7 @@ describe("sizes planned before a repo routes", () => {
           jobs: { relayJob: string; size: number | null }[];
         }
       ).jobs;
+
     expect(await listed()).toEqual([]);
 
     const picked = await autoPick(db, {
@@ -331,8 +363,10 @@ describe("sizes planned before a repo routes", () => {
       private: true,
       context: { ...context(), repo: "acme/planned" },
     });
+
     expect(picked.size).toBe(8);
     expect(await listed()).toMatchObject([{ relayJob: "relay-test", size: 8 }]);
+
     const lint = await autoPick(db, {
       workspaceId: workspace.id,
       repositoryId: 201,
@@ -340,6 +374,7 @@ describe("sizes planned before a repo routes", () => {
       private: true,
       context: { ...context(), repo: "acme/planned" },
     });
+
     expect(lint).toMatchObject({ size: 2, first: "blacksmith" });
 
     expect(
@@ -366,6 +401,7 @@ describe("shaped relays", () => {
     const { cookie } = await testing.signIn(env);
     const { workspace } = await testing.createWorkspace(env, cookie, "Shape", "shape");
     const db = createDb(env.DB);
+
     const job = {
       workspaceId: workspace.id,
       repositoryId: 1,
@@ -380,16 +416,19 @@ describe("shaped relays", () => {
         shape: { cpus: 8 },
       },
     });
+
     expect(linux.size).toBe(8);
     expect(linux.platform).toBe("linux");
     expect(linux.inputs.blacksmith).toEqual(["blacksmith-8vcpu-ubuntu-2404"]);
     expect(linux.inputs.github).toEqual(["my-org-linux-16core"]);
     expect(linux.inputs.machine).toEqual(["self-hosted", "Linux"]);
+
     // Ubicloud has no macOS runners, and Blacksmith's are 6 vCPU.
     const mac = await autoPick(db, {
       ...job,
       context: { ...context(), shape: { os: "macos" } },
     });
+
     expect(mac.platform).toBe("macos");
     expect(mac.inputs.blacksmith).toEqual(["blacksmith-6vcpu-macos-latest"]);
     expect(mac.inputs.github).toEqual(["macos-latest"]);
@@ -401,15 +440,18 @@ describe("shaped relays", () => {
       .select()
       .from(schema.autoJob)
       .where(eq(schema.autoJob.relayJob, "relay"));
+
     expect(row?.cpus).toBeNull();
     await autoPick(db, {
       ...job,
       context: { ...context(), shape: { cpus: 4 } },
     });
+
     const [after] = await db
       .select()
       .from(schema.autoJob)
       .where(eq(schema.autoJob.relayJob, "relay"));
+
     expect(after?.cpus).toBe(4);
   });
 
@@ -417,6 +459,7 @@ describe("shaped relays", () => {
     const { cookie } = await testing.signIn(env);
     const { workspace } = await testing.createWorkspace(env, cookie, "Public", "public");
     const db = createDb(env.DB);
+
     const picked = await autoPick(db, {
       workspaceId: workspace.id,
       repositoryId: 1,
@@ -424,6 +467,7 @@ describe("shaped relays", () => {
       private: false,
       context: { ...context(), shape: { cpus: 4 } },
     });
+
     expect(picked.inputs.github).toEqual(["ubuntu-latest"]);
   });
 });

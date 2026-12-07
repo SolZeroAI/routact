@@ -26,6 +26,7 @@ export type LoopsContact = { id: string; email: string; name?: string | null };
  */
 export function splitName(name: string | null | undefined) {
   const [first, ...rest] = name?.trim().split(/\s+/).filter(Boolean) ?? [];
+
   return { firstName: first || undefined, lastName: rest.join(" ") || undefined };
 }
 
@@ -39,6 +40,7 @@ export async function addLoopsContact(
   fetcher: typeof fetch = fetch,
 ) {
   if (!env.LOOPS_API_KEY) return;
+
   try {
     const response = await fetcher(LOOPS_UPDATE_CONTACT_URL, {
       method: "PUT",
@@ -54,13 +56,16 @@ export async function addLoopsContact(
         userGroup: LOOPS_USER_GROUP,
       }),
     });
+
     if (!response.ok) {
       log.error("loops.contact_failed", "Loops contact not added", {
         status: response.status,
         body: (await response.text().catch(() => "")).slice(0, 300),
       });
+
       return;
     }
+
     log.info("loops.contact_added", "Loops contact added");
   } catch (error) {
     log.error("loops.contact_failed", "Loops contact not added", {

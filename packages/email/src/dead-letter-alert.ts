@@ -8,6 +8,7 @@ export function renderDeadLetterAlertEmail(ctx: {
 }): RenderedEmail {
   const deliveries = ctx.count === 1 ? "1 delivery" : `${ctx.count} deliveries`;
   const intro = `${deliveries} from GitHub were dead-lettered in the past hour (the alert fires at ${ctx.threshold}).`;
+
   return renderEmailCard({
     subject: `[webhooks] ${deliveries} dead-lettered in the past hour`,
     preheader: intro,

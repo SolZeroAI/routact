@@ -6,6 +6,7 @@ import { useState } from "react";
  */
 export function useCopy(text: string | (() => string)) {
   const [copied, setCopied] = useState(false);
+
   async function copy() {
     try {
       await navigator.clipboard.writeText(typeof text === "function" ? text() : text);
@@ -15,5 +16,6 @@ export function useCopy(text: string | (() => string)) {
       // Clipboard can be blocked (insecure origin, permissions); the text is still selectable.
     }
   }
+
   return { copied, copy };
 }

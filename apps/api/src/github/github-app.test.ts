@@ -26,6 +26,7 @@ const publicKey = createPublicKey(privateKey);
 
 function verifies(jwt: string) {
   const [header, payload, signature] = jwt.split(".");
+
   return verify(
     "sha256",
     Buffer.from(`${header}.${payload}`),
@@ -57,6 +58,7 @@ describe("installation tokens", () => {
     GITHUB_APP_ID: "5605512",
     GITHUB_APP_PRIVATE_KEY: { get: async () => pkcs8 },
   };
+
   const now = Date.UTC(2026, 10, 10, 2);
   let mints: number;
 
@@ -65,6 +67,7 @@ describe("installation tokens", () => {
     mints = 0;
     vi.stubGlobal("fetch", async () => {
       mints += 1;
+
       return Response.json({
         token: `ghs_${mints}`,
         expires_at: new Date(now + 60 * 60_000).toISOString(),
@@ -93,6 +96,7 @@ describe("installation tokens", () => {
     expect(await appInstallationToken(env, 1, now)).toBe("ghs_1");
     vi.stubGlobal("fetch", async () => {
       mints += 1;
+
       return new Response("rate limited", { status: 429, headers: { "retry-after": "120" } });
     });
     // Inside the reuse margin a fresh mint is tried; refused, the old token still has 4 minutes.
@@ -149,6 +153,7 @@ describe("JIT runners by scope", () => {
     method: string;
     body?: Record<string, unknown>;
   }[] = [];
+
   beforeEach(() => {
     calls.length = 0;
     vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
@@ -157,6 +162,7 @@ describe("JIT runners by scope", () => {
         method: init.method ?? "GET",
         body: init.body ? JSON.parse(String(init.body)) : undefined,
       });
+
       return Response.json({
         runner: { id: 7, labels: [{ name: "relayrunner" }] },
         encoded_jit_config: "abc",
@@ -174,6 +180,7 @@ describe("JIT runners by scope", () => {
       name: "pick",
       labels: ["relayrunner"],
     });
+
     expect(jit).toEqual({
       runnerId: 7,
       labels: ["relayrunner"],
@@ -236,7 +243,9 @@ describe("listed pages", () => {
     vi.stubGlobal("fetch", async (_url: string, init: RequestInit = {}) => {
       const etag = new Headers(init.headers).get("if-none-match");
       sent.push(etag);
+
       if (etag === '"v1"') return new Response(null, { status: 304 });
+
       return Response.json(
         {
           runners: [{ id: 3, name: "mac", os: "macOS", status: "online", busy: false }],
@@ -258,7 +267,9 @@ describe("userCanReadRepo", () => {
   const answer = (permission: number | string) =>
     vi.stubGlobal("fetch", async (url: string) => {
       if (url.endsWith("/user/2")) return Response.json({ login: "zach dunn" });
+
       if (typeof permission === "number") return new Response("", { status: permission });
+
       return Response.json({ permission });
     });
 
@@ -267,6 +278,7 @@ describe("userCanReadRepo", () => {
       answer(permission);
       expect(await userCanReadRepo("ghs_x", "acme/app", 2)).toBe(true);
     }
+
     answer("none");
     expect(await userCanReadRepo("ghs_x", "acme/app", 2)).toBe(false);
   });
@@ -288,6 +300,7 @@ describe("userCanReadRepo", () => {
     const urls: string[] = [];
     vi.stubGlobal("fetch", async (url: string) => {
       urls.push(url);
+
       return Response.json(
         url.endsWith("/user/2") ? { login: "zach dunn" } : { permission: "read" },
       );
@@ -301,6 +314,7 @@ describe("userCanReadRepo", () => {
   test("a spent API limit throws GitHubRateLimitError; a missing permission doesn't", async () => {
     const respond = (status: number, headers: Record<string, string> = {}) =>
       vi.stubGlobal("fetch", async () => new Response("", { status, headers }));
+
     respond(429);
     await expect(userCanReadRepo("ghs_x", "acme/app", 2)).rejects.toBeInstanceOf(
       GitHubRateLimitError,
@@ -320,6 +334,7 @@ describe("userCanReadRepo", () => {
   test("a spent API limit answers GITHUB_RATE_LIMITED with GitHub's wait", async () => {
     const respond = (headers: Record<string, string>) =>
       vi.stubGlobal("fetch", async () => new Response("", { status: 403, headers }));
+
     respond({ "retry-after": "60" });
     await expect(userCanReadRepo("ghs_x", "acme/app", 2)).rejects.toMatchObject({
       code: "GITHUB_RATE_LIMITED",

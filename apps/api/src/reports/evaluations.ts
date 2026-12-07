@@ -54,7 +54,9 @@ import { appInstallationToken } from "../github/github-app.ts";
 import { repoDefaultBranch } from "../github/repos-api.ts";
 import { loadPriceBook } from "../providers/prices/prices.ts";
 import { hostedRunner } from "../ingest/runner-waits.ts";
+
 const DAY_MS = 24 * 60 * 60 * 1000;
+
 import type { JobContext } from "../routing/routing.ts";
 import { log } from "../log.ts";
 import { errorMessage } from "../errors.ts";
@@ -63,13 +65,16 @@ import { enqueueOperatorPing } from "../operator/ping-queue.ts";
 const table = schema.evaluation;
 
 type WorkflowRunMessage = Extract<WebhookMessage, { event: "workflow_run" }>;
+
 const runs = schema.workflowRun;
 const jobs = schema.jobTiming;
 
 /** Attempts per evaluation: one cold, four warm. */
 export const EVALUATION_RUNS = 5;
+
 /** How far back the workflow list and the baseline look. */
 export const BASELINE_DAYS = 14;
+
 /** How many recent passing runs make the baseline. */
 export const BASELINE_RUNS = 20;
 
@@ -83,6 +88,7 @@ export const isEvaluable = (provider: string): provider is HostedProviderId =>
   (EVALUABLE_PROVIDERS as readonly string[]).includes(provider);
 
 type State = (typeof schema.evaluation.$inferSelect)["state"];
+
 const ACTIVE: State[] = ["dispatching", "waiting", "running"];
 
 // ---- Workflows to pick from ----------------------------------------------------------------------
@@ -116,6 +122,7 @@ export async function evaluationWorkflows(
   now = Date.now(),
 ): Promise<EvaluationWorkflow[]> {
   const since = now - BASELINE_DAYS * DAY_MS;
+
   const rows = await db.all<{
     repository_id: number;
     repository: string;
@@ -144,6 +151,7 @@ export async function evaluationWorkflows(
     where ${inWorkspace(workspaceId, runs.installationId)} and ${runs.runStartedAt} >= ${since}
       and ${runs.workflowPath} is not null
     group by ${runs.repositoryId}, ${runs.workflowPath}`);
+
   const medians = await Promise.all(
     rows.map((row) =>
       baselineSpans(db, workspaceId, row.repository_id, row.path, now).then(({ spans }) =>
@@ -151,6 +159,7 @@ export async function evaluationWorkflows(
       ),
     ),
   );
+
   return rows
     .map((row, i) => ({
       repositoryId: row.repository_id,
@@ -193,7 +202,9 @@ export async function startEvaluation(env: Env, db: Db, request: StartRequest) {
   if (!isEvaluable(request.provider))
     throw new AppError("INVALID_REQUEST", { message: "That provider can't be evaluated." });
   const label = labelForSize(request.provider, request.vcpus, 0);
+
   if (!label) throw new AppError("INVALID_REQUEST", { message: "That size isn't offered." });
+
   const repo = await db
     .select({ fullName: schema.githubRepository.fullName })
     .from(schema.githubRepository)
@@ -205,8 +216,10 @@ export async function startEvaluation(env: Env, db: Db, request: StartRequest) {
       ),
     )
     .get();
+
   if (!repo) throw new AppError("NOT_FOUND", { message: "RelayRunner can't see that repo." });
   await expirePushWaits(db, request.repositoryId, request.workflowPath);
+
   const active = await db
     .select({ id: table.id })
     .from(table)
@@ -218,10 +231,12 @@ export async function startEvaluation(env: Env, db: Db, request: StartRequest) {
       ),
     )
     .get();
+
   if (active) throw new AppError("EVALUATION_ACTIVE");
 
   const token = await appInstallationToken(env, request.installationId);
   const ref = request.push?.branch ?? (await repoDefaultBranch(token, repo.fullName));
+
   const latestName = await db
     .select({ name: runs.workflowName })
     .from(runs)
@@ -230,6 +245,7 @@ export async function startEvaluation(env: Env, db: Db, request: StartRequest) {
     )
     .orderBy(desc(runs.githubUpdatedAt))
     .get();
+
   const id = crypto.randomUUID();
   await db.insert(table).values({
     id,
@@ -255,6 +271,7 @@ export async function startEvaluation(env: Env, db: Db, request: StartRequest) {
 
   if (request.push) await lookForPushRun(env, db, id);
   else await dispatch(env, db, id);
+
   return id;
 }
 
@@ -291,14 +308,17 @@ async function adoptPushRun(
       ),
     )
     .returning({ id: table.id, provider: table.provider, label: table.label });
+
   return row ?? null;
 }
 
 /** For a branch evaluation started after its push: adopt the run GitHub already lists. */
 async function lookForPushRun(env: Env, db: Db, id: string) {
   const row = await db.select().from(table).where(eq(table.id, id)).get();
+
   if (!row?.headSha || row.state !== "waiting") return;
   const token = await appInstallationToken(env, row.installationId);
+
   const runId = await findPushRun(
     token,
     row.repositoryFullName,
@@ -306,6 +326,7 @@ async function lookForPushRun(env: Env, db: Db, id: string) {
     row.ref,
     row.headSha,
   ).catch(() => null);
+
   if (runId) await adoptPushRun(db, row.repositoryId, row.workflowPath, row.headSha, runId);
 }
 
@@ -343,24 +364,30 @@ const WAITING_MS = DAY_MS;
  */
 export async function dispatch(env: Env, db: Db, id: string) {
   const row = await db.select().from(table).where(eq(table.id, id)).get();
+
   if (!row || (row.state !== "dispatching" && row.state !== "waiting")) return;
+
   // A branch evaluation's attempt 1 is its push's run, never a dispatch.
   if (row.headSha) return;
   await db.update(table).set({ state: "dispatching", error: null }).where(eq(table.id, id));
   const token = await appInstallationToken(env, row.installationId);
   const dispatchedAt = Date.now();
   const result = await dispatchWorkflow(token, row.repositoryFullName, row.workflowPath, row.ref);
+
   if (!result.ok) {
     if (result.status === 422 && /workflow_dispatch/i.test(result.message)) {
       await db
         .update(table)
         .set({ state: "waiting", error: "no_dispatch" })
         .where(eq(table.id, id));
+
       return;
     }
+
     await finish(db, id, "failed", result.message);
     throw new AppError("EVALUATION_NOT_STARTED");
   }
+
   const runId =
     result.runId ??
     (await findDispatchedRun(
@@ -370,10 +397,12 @@ export async function dispatch(env: Env, db: Db, id: string) {
       row.ref,
       dispatchedAt,
     ));
+
   if (!runId) {
     await finish(db, id, "failed", "GitHub didn't say which run it started.");
     throw new AppError("EVALUATION_NOT_STARTED");
   }
+
   await db.update(table).set({ runId, state: "running" }).where(eq(table.id, id));
 }
 
@@ -384,7 +413,9 @@ export async function retryEvaluation(env: Env, db: Db, workspaceId: string, id:
     .from(table)
     .where(and(eq(table.id, id), eq(table.workspaceId, workspaceId)))
     .get();
+
   if (!row) throw new AppError("NOT_FOUND");
+
   if (row.state !== "waiting") return;
   await dispatch(env, db, id);
   await lookForPushRun(env, db, id);
@@ -397,9 +428,12 @@ export async function retryEvaluation(env: Env, db: Db, workspaceId: string, id:
  */
 export async function resumeWaitingEvaluations(env: Env, db: Db, message: WorkflowRunMessage) {
   const { run, repository } = message;
+
   if (message.action !== "requested" || run.event !== "push" || !run.workflowPath) return;
+
   if (run.headSha && (await adoptPushRun(db, repository.id, run.workflowPath, run.headSha, run.id)))
     return;
+
   const waiting = await db
     .select({ id: table.id, ref: table.ref, createdAt: table.createdAt })
     .from(table)
@@ -411,11 +445,13 @@ export async function resumeWaitingEvaluations(env: Env, db: Db, message: Workfl
         isNull(table.headSha),
       ),
     );
+
   for (const row of waiting) {
     if (Date.now() - row.createdAt.getTime() > WAITING_MS) {
       await finish(db, row.id, "failed", NO_DISPATCH);
       continue;
     }
+
     if (row.ref === run.headBranch) await dispatch(env, db, row.id).catch(() => undefined);
   }
 }
@@ -430,7 +466,9 @@ export async function cancelEvaluation(env: Env, db: Db, workspaceId: string, id
     .from(table)
     .where(and(eq(table.id, id), eq(table.workspaceId, workspaceId)))
     .get();
+
   if (!row) throw new AppError("NOT_FOUND");
+
   if (!ACTIVE.includes(row.state)) return;
   await finish(db, id, "cancelled", null);
   await Promise.all([stopEvaluationWorkflow(env, id), cancelEvaluationRun(env, row)]);
@@ -440,6 +478,7 @@ async function cancelEvaluationRun(env: Env, row: typeof table.$inferSelect) {
   if (!row.runId) return;
   const token = await appInstallationToken(env, row.installationId);
   const error = await cancelRun(token, row.repositoryFullName, row.runId);
+
   if (error)
     log.warn("evaluation.cancel_failed", "evaluation cancel failed", { id: row.id, error });
 }
@@ -492,6 +531,7 @@ export async function evaluationRunner(
   { waitMs = RUN_ID_WAIT_MS, pollMs = RUN_ID_POLL_MS, sleep = defaultSleep } = {},
 ): Promise<EvaluationPick | null> {
   const deadline = Date.now() + waitMs;
+
   // The evaluation that has this run, or undefined when none has it yet.
   const byRun = async () => {
     const row = await db
@@ -499,6 +539,7 @@ export async function evaluationRunner(
       .from(table)
       .where(and(eq(table.repositoryId, repositoryId), eq(table.runId, context.runId)))
       .get();
+
     return (
       row &&
       (row.state === "running" && isEvaluable(row.provider)
@@ -506,9 +547,12 @@ export async function evaluationRunner(
         : null)
     );
   };
+
   for (;;) {
     const found = await byRun();
+
     if (found !== undefined) return found;
+
     if (context.sha && context.workflowPath && context.runAttempt === 1) {
       const adopted = await adoptPushRun(
         db,
@@ -517,14 +561,18 @@ export async function evaluationRunner(
         context.sha,
         context.runId,
       );
+
       if (adopted && isEvaluable(adopted.provider))
         return { evaluationId: adopted.id, provider: adopted.provider, label: adopted.label };
       // A run's relay jobs ask at once: another of them can adopt the run between the lookup
       // above and this job's try, so look again before routing it as usual.
       const now = await byRun();
+
       if (now !== undefined) return now;
     }
+
     if (!startedByApp(context) || !context.workflowPath || Date.now() >= deadline) return null;
+
     const waiting = await db
       .select({ id: table.id })
       .from(table)
@@ -536,6 +584,7 @@ export async function evaluationRunner(
         ),
       )
       .get();
+
     if (!waiting) return null;
     await sleep(pollMs);
   }
@@ -555,22 +604,29 @@ const defaultSleep = (ms: number) => new Promise((resolve) => setTimeout(resolve
  */
 export async function advanceEvaluation(env: Env, db: Db, message: WorkflowRunMessage) {
   const { run, repository } = message;
+
   if (message.action !== "completed") return;
+
   const row = await db
     .select({ id: table.id, state: table.state, attempt: table.attempt })
     .from(table)
     .where(and(eq(table.repositoryId, repository.id), eq(table.runId, run.id)))
     .get();
+
   if (!row || row.state !== "running" || row.attempt !== run.runAttempt) return;
   const finished: FinishedAttempt = { runAttempt: run.runAttempt, conclusion: run.conclusion };
   const workflow = await evaluationWorkflow(env, row.id);
+
   if (workflow) {
     await workflow.sendEvent({ type: ATTEMPT_FINISHED, payload: finished });
+
     return;
   }
+
   // TODO: remove this path once evaluations started before the Workflow have all ended (they
   // give up within a day of their last event, so by mid-December 2026).
   if ((await settleAttempt(db, row.id, finished)) !== "rerun") return;
+
   try {
     await rerunAttempt(env, db, row.id);
   } catch (error) {
@@ -593,9 +649,11 @@ export interface FinishedAttempt {
  */
 async function evaluationWorkflow(env: Env, id: string) {
   if (!env.EVALUATIONS) return null;
+
   try {
     const instance = await env.EVALUATIONS.get(id);
     const { status } = await instance.status();
+
     return status === "errored" || status === "terminated" || status === "complete"
       ? null
       : instance;
@@ -634,29 +692,38 @@ export async function settleAttempt(
     .from(table)
     .where(eq(table.id, id))
     .get();
+
   if (!row?.runId || row.state !== "running" || row.attempt !== runAttempt) return "stale";
+
   if (conclusion !== "success") {
     await finish(db, id, "failed", await failedRunText(db, row.runId, runAttempt, conclusion));
+
     return "ended";
   }
+
   if (runAttempt >= row.runs) {
     await finish(db, id, "done", null);
+
     return "ended";
   }
+
   const claimed = await db
     .update(table)
     .set({ attempt: runAttempt + 1 })
     .where(and(eq(table.id, id), eq(table.attempt, runAttempt), eq(table.state, "running")))
     .returning({ id: table.id });
+
   return claimed.length ? "rerun" : "stale";
 }
 
 /** Asks GitHub to re-run an evaluation's run as its next attempt. Throws when GitHub refuses. */
 export async function rerunAttempt(env: Env, db: Db, id: string) {
   const row = await db.select().from(table).where(eq(table.id, id)).get();
+
   if (!row?.runId || row.state !== "running") return;
   const token = await appInstallationToken(env, row.installationId);
   const error = await rerunRun(token, row.repositoryFullName, row.runId);
+
   if (error) throw new Error(error);
 }
 
@@ -682,9 +749,12 @@ export async function waitingState(
     .from(table)
     .where(eq(table.id, id))
     .get();
+
   if (!row || !ACTIVE.includes(row.state)) return { state: "ended" };
+
   if (row.state === "running") return { state: "running" };
   const [waitMs, reason] = row.headSha ? [PUSH_WAIT_MS, PUSH_NEVER_RAN] : [WAITING_MS, NO_DISPATCH];
+
   return { state: "waiting", msLeft: row.createdAt.getTime() + waitMs - now, reason };
 }
 
@@ -700,6 +770,7 @@ export async function giveUpAttempt(db: Db, id: string) {
     .from(table)
     .where(eq(table.id, id))
     .get();
+
   if (row?.state !== "running") return;
   await finish(db, id, "failed", `Run ${row.attempt} didn't finish within a day.`);
 }
@@ -733,10 +804,13 @@ export async function failedRunText(
     )
     .orderBy(jobs.completedAt)
     .all();
+
   const first = failed[0];
+
   if (!first) return `Run ${runAttempt} ${ENDED[conclusion ?? ""] ?? "ended"}.`;
   const step = first.failedStep?.replace(/^\d+\. /, "");
   const more = failed.length > 1 ? ` (and ${failed.length - 1} more)` : "";
+
   return `Run ${runAttempt} failed: ${first.name}${more} failed${step ? ` at ${step}` : ""}.`;
 }
 
@@ -858,6 +932,7 @@ export async function listEvaluations(db: Db, workspaceId: string, provider?: st
     )
     .orderBy(desc(table.createdAt))
     .limit(20);
+
   return rows.map((row) => ({
     id: row.id,
     state: row.state,
@@ -919,10 +994,13 @@ export async function recentEvaluations(
     )
     .orderBy(desc(table.createdAt))
     .limit(RECENT_LIMIT);
+
   const reports = await Promise.all(rows.map((row) => evaluationReport(db, workspaceId, row.id)));
+
   return reports.map((report) => {
     const finished = report.attempts.filter((attempt) => attempt.status === "done").length;
     const side = report.warm.ms !== null ? report.warm : report.cold;
+
     return {
       id: report.id,
       state: report.state,
@@ -950,6 +1028,7 @@ export async function recentEvaluations(
 
 /** Most evaluations recentEvaluations lists. */
 export const RECENT_LIMIT = 10;
+
 /** Most jobs routedRunsSince reads; past this the count is a floor, which is plenty to say "adopted". */
 const ROUTED_JOB_LIMIT = 2000;
 
@@ -983,14 +1062,17 @@ export async function routedRunsSince(
       .from(table)
       .where(and(eq(table.workspaceId, workspaceId), eq(table.repositoryId, ref.repositoryId))),
   ]);
+
   const skip = new Set(evaluated.map((row) => row.runId));
   const runIds = new Set<number>();
+
   for (const row of rows)
     if (
       !skip.has(row.runId) &&
       hostedRunner(row.labels, row.runnerGroupName)?.provider === ref.provider
     )
       runIds.add(row.runId);
+
   return runIds.size;
 }
 
@@ -1004,6 +1086,7 @@ export async function evaluationReport(
     .from(table)
     .where(and(eq(table.id, id), eq(table.workspaceId, workspaceId)))
     .get();
+
   if (!row) throw new AppError("NOT_FOUND");
 
   const [ownJobs, { spans: baseline, from: baselineFrom }, book, routedRuns] = await Promise.all([
@@ -1022,6 +1105,7 @@ export async function evaluationReport(
       since: row.createdAt,
     }),
   ]);
+
   // Priced at each runner's charge rate even where it costs nothing today (GitHub's included
   // minutes, or a public repo), so the comparison is like for like.
   const usdOf = (rows: JobRow[]) => runUsd(book, rows, true);
@@ -1031,17 +1115,21 @@ export async function evaluationReport(
 
   const attempts: Attempt[] = Array.from({ length: row.runs }, (_, i) => {
     const attempt = i + 1;
+
     // Stopping cancels the attempt going then: it never finished, so it counts as not run, and
     // the comparison keeps only the attempts before it.
     const stoppedMidway =
       row.state === "cancelled" &&
       attempt === row.attempt &&
       runConclusion(byAttempt.get(attempt) ?? []) !== "success";
+
     const attemptJobs = stoppedMidway ? [] : (byAttempt.get(attempt) ?? []);
+
     const done =
       attemptJobs.length > 0 &&
       attemptJobs.every((job) => job.completedAt) &&
       (attempt < row.attempt || row.state !== "running");
+
     return {
       attempt,
       status: done ? "done" : attemptJobs.length > 0 ? "running" : "waiting",
@@ -1067,8 +1155,10 @@ export async function evaluationReport(
   const finished = attempts.filter(
     (attempt) => attempt.status === "done" && attempt.conclusion === "success",
   );
+
   const cold = finished.filter((attempt) => attempt.attempt === 1);
   const warm = finished.filter((attempt) => attempt.attempt > 1);
+
   const ownUsd = (list: Attempt[], name: string) =>
     medianUsd(
       list.flatMap((attempt) =>
@@ -1077,6 +1167,7 @@ export async function evaluationReport(
         ),
       ),
     );
+
   const ownSplits = (list: Attempt[], name: string) =>
     list.flatMap((attempt) =>
       attempt.jobs.flatMap((job) =>
@@ -1088,6 +1179,7 @@ export async function evaluationReport(
     baseline.flatMap((span) => span.jobs).filter((job) => job.conclusion === "success"),
     (job) => job.name,
   );
+
   const names = [
     ...new Set([
       ...attempts.flatMap((attempt) => attempt.jobs.map((job) => job.name)),
@@ -1168,14 +1260,17 @@ export function runUsd(
   isPrivate: boolean | null | undefined,
 ): number | null {
   let usd = 0;
+
   for (const job of rows) {
     if (!job.startedAt || !job.completedAt) continue;
     const at = job.completedAt.getTime();
     const minutes = billedMinutes(at - job.startedAt.getTime());
     const rate = jobRate(book, job, isPrivate, at);
+
     if (rate === null) return null;
     usd += minutes * rate;
   }
+
   return usd;
 }
 
@@ -1187,6 +1282,7 @@ export function jobRate(
   at: number,
 ): number | null {
   const hosted = hostedRunner(job.labels, job.runnerGroupName);
+
   return hosted && hosted.provider !== "github"
     ? providerRate(book, hosted.provider, hosted.label.toLowerCase(), at)
     : rateFor(book, runnerClass(job.labels, job.runnerGroupName), isPrivate, at);
@@ -1194,17 +1290,21 @@ export function jobRate(
 
 function providerRate(book: PriceBook, provider: string, label: string, at: number) {
   const listed = listRate(book, provider as HostedProviderId, label, at);
+
   if (listed !== null) return listed;
   const perMinute = providerPlans(provider)?.perMinute;
   const vcpus = runnerSize(provider, label)?.vcpus;
+
   return perMinute && vcpus ? (perMinute / 2) * vcpus : null;
 }
 
 function medianUsd(values: (number | null)[]): number | null {
   const known = values.filter((usd): usd is number => usd !== null);
+
   if (known.length === 0) return null;
   const sorted = known.sort((a, b) => a - b);
   const mid = Math.floor(sorted.length / 2);
+
   return sorted.length % 2 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2;
 }
 
@@ -1254,13 +1354,17 @@ async function baselineSpans(
       )
       .orderBy(desc(runs.runStartedAt))
       .limit(BASELINE_RUNS);
+
   let from: BaselineFrom = "default_branch";
   let recent = await recentRuns(from);
+
   if (recent.length === 0) {
     from = "pull_request";
     recent = await recentRuns(from);
   }
+
   if (recent.length === 0) return { from: "default_branch", spans: [] };
+
   const rows = await db
     .select({ ...jobColumns, runId: jobs.runId })
     .from(jobs)
@@ -1273,16 +1377,20 @@ async function baselineSpans(
         ),
       ),
     );
+
   const attemptOf = new Map(recent.map((run) => [run.id, run.runAttempt]));
+
   const byRun = Map.groupBy(
     rows.filter((job) => attemptOf.get(job.runId) === job.runAttempt),
     (job) => job.runId,
   );
+
   return {
     from,
     spans: recent.flatMap((run) => {
       const runJobs = byRun.get(run.id) ?? [];
       const ms = spanMs(runJobs);
+
       return ms === null ? [] : [{ ms, jobs: runJobs.filter((job) => !isPick(job)) }];
     }),
   };
@@ -1294,6 +1402,7 @@ const isPick = (job: Pick<JobRow, "labels">) =>
 function splitOf(job: JobRow): Split | null {
   if (!job.startedAt || !job.completedAt) return null;
   const queued = job.queuedAt ?? job.startedAt;
+
   return {
     waitMs: Math.max(0, job.startedAt.getTime() - queued.getTime()),
     runMs: Math.max(0, job.completedAt.getTime() - job.startedAt.getTime()),
@@ -1303,14 +1412,19 @@ function splitOf(job: JobRow): Split | null {
 function spanMs(rows: JobRow[]): number | null {
   const starts = rows.flatMap((job) => (job.queuedAt ?? job.startedAt)?.getTime() ?? []);
   const ends = rows.flatMap((job) => job.completedAt?.getTime() ?? []);
+
   if (starts.length === 0 || ends.length === 0) return null;
+
   return Math.max(...ends) - Math.min(...starts);
 }
 
 function runConclusion(rows: JobRow[]) {
   const conclusions = rows.map((job) => job.conclusion);
+
   if (conclusions.some((c) => c === "failure" || c === "timed_out")) return "failure";
+
   if (conclusions.some((c) => c === "cancelled")) return "cancelled";
+
   return "success";
 }
 
@@ -1318,11 +1432,13 @@ export function median(values: number[]): number | null {
   if (values.length === 0) return null;
   const sorted = [...values].sort((a, b) => a - b);
   const mid = Math.floor(sorted.length / 2);
+
   return sorted.length % 2 ? sorted[mid]! : Math.round((sorted[mid - 1]! + sorted[mid]!) / 2);
 }
 
 function medianSplit(splits: Split[]): Split | null {
   if (splits.length === 0) return null;
+
   return {
     waitMs: median(splits.map((split) => split.waitMs))!,
     runMs: median(splits.map((split) => split.runMs))!,

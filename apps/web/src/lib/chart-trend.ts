@@ -6,14 +6,17 @@ const HOUR_MS = 3_600_000;
 
 /** Bar and trend widths a chart picks from, each a whole number of hours that divides a day. */
 const BUCKET_HOURS = [1, 2, 3, 4, 6, 12, 24];
+
 /** About how many buckets a chart holds at most, so each stays wide enough to read. */
 const MAX_BUCKETS = 48;
+
 /** The shortest stretch a chart shows, so a few runs from the last hour still have room. */
 const MIN_SPAN_MS = 6 * HOUR_MS;
 
 /** The narrowest bucket that fits `spanMs` in about 48 of them, or a day. */
 export function bucketMsFor(spanMs: number) {
   const hours = BUCKET_HOURS.find((each) => spanMs / (each * HOUR_MS) <= MAX_BUCKETS) ?? 24;
+
   return hours * HOUR_MS;
 }
 
@@ -26,13 +29,16 @@ export function chartStart(
   firstAt: number | undefined,
 ) {
   if (firstAt === undefined) return from;
+
   return Math.max(from, Math.min(firstAt, to - MIN_SPAN_MS));
 }
 
 /** Each group's name once, busiest first, then by name. */
 export function groupsByCount(names: string[]) {
   const counts = new Map<string, number>();
+
   for (const name of names) counts.set(name, (counts.get(name) ?? 0) + 1);
+
   return [...counts].sort(([a, x], [b, y]) => y - x || a.localeCompare(b)).map(([name]) => name);
 }
 
@@ -42,6 +48,7 @@ export function groupsByCount(names: string[]) {
  */
 export function bucketIndex(at: number, start: number, end: number, bucketMs: number) {
   const last = Math.max(Math.ceil((end - start) / bucketMs) - 1, 0);
+
   return Math.min(Math.max(Math.floor((at - start) / bucketMs), 0), last);
 }
 
@@ -51,6 +58,7 @@ export type Spread = { p10: number; median: number; p90: number; max: number };
 /** How many neighbours a rolling median takes in: about a tenth of the runs, odd, from 5 to 21. */
 export function rollingWindow(count: number) {
   const size = Math.min(Math.max(Math.round(count / 10), 5), 21);
+
   return Math.min(size % 2 ? size : size + 1, count);
 }
 
@@ -61,9 +69,11 @@ export function rollingWindow(count: number) {
 export function rollingSpreads(values: number[], window = rollingWindow(values.length)): Spread[] {
   const size = Math.min(Math.max(window, 1), values.length);
   const half = Math.floor(size / 2);
+
   return values.map((_, index) => {
     const from = Math.min(Math.max(index - half, 0), values.length - size);
     const sorted = values.slice(from, from + size).sort((a, b) => a - b);
+
     return {
       p10: quantile(sorted, 0.1),
       median: quantile(sorted, 0.5),
@@ -82,9 +92,11 @@ export function periodStarts(times: number[], periodOf: (at: number) => number) 
   let last: number | undefined;
   times.forEach((at, index) => {
     const period = periodOf(at);
+
     if (period !== last) starts.push(index);
     last = period;
   });
+
   return starts;
 }
 
@@ -102,6 +114,7 @@ export type Typical = { median: number; p90: number; max: number; count: number 
 export function typicalOf(values: number[]): Typical | null {
   if (values.length === 0) return null;
   const sorted = values.toSorted((a, b) => a - b);
+
   return {
     median: quantile(sorted, 0.5),
     p90: quantile(sorted, 0.9),
@@ -117,5 +130,6 @@ export function typicalOf(values: number[]): Typical | null {
 export function typicalChange(now: Typical | null, prior: Typical | null) {
   if (!now || !prior || now.count < MIN_TYPICAL || prior.count < MIN_TYPICAL) return null;
   const change = now.median - prior.median;
+
   return Math.abs(change) < Math.max(1000, prior.median * 0.03) ? 0 : change;
 }

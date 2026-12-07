@@ -35,6 +35,7 @@ export const runRoutes = new Hono<AppEnv>()
     const query = c.req.query();
     const { repo, workflow } = query;
     const only = repo && workflow ? { repository: repo, workflow } : undefined;
+
     return c.json(
       await listRuns(c.var.db, c.var.workspace.id, jobWindow(query), only, parseRunFilters(query)),
     );
@@ -42,6 +43,7 @@ export const runRoutes = new Hono<AppEnv>()
   // As far back as Usage reaches, though runs themselves go back only RAW_RETENTION_DAYS.
   .get("/filters", requireUser, requireWorkspace, async (c) => {
     const window = requireWindow(c.req.query(), FILTER_WINDOW);
+
     return c.json(await runFilterOptions(c.var.db, c.var.workspace.id, window));
   })
   .get("/live", requireUser, requireWorkspace, async (c) =>
@@ -49,21 +51,27 @@ export const runRoutes = new Hono<AppEnv>()
   )
   .get("/jobs", requireUser, requireWorkspace, async (c) => {
     const query = c.req.query();
+
     return c.json(
       await recentJobs(c.var.db, c.var.workspace.id, jobWindow(query), parseRunFilters(query)),
     );
   })
   .get("/jobs/:jobId/steps", requireUser, requireWorkspace, async (c) => {
     const jobId = Id.safeParse(c.req.param("jobId"));
+
     if (!jobId.success) throw new AppError("INVALID_REQUEST");
     const source = await jobSource(c.var.db, c.var.workspace.id, jobId.data);
+
     if (!source) throw new AppError("NOT_FOUND");
     const token = await appInstallationToken(c.env, source.installationId);
+
     return c.json({ steps: await workflowJobSteps(token, source.repository, jobId.data) });
   })
   .get("/jobs/:jobId/failure", requireUser, requireWorkspace, async (c) => {
     const jobId = Id.safeParse(c.req.param("jobId"));
+
     if (!jobId.success) throw new AppError("INVALID_REQUEST");
+
     const failure = await jobFailure(
       c.var.db,
       c.env,
@@ -71,17 +79,23 @@ export const runRoutes = new Hono<AppEnv>()
       c.var.user!.id,
       jobId.data,
     );
+
     if (!failure) throw new AppError("NOT_FOUND");
+
     return c.json(failure);
   })
   .get("/:repositoryId/:runId/:runAttempt/jobs", requireUser, requireWorkspace, async (c) => {
     const parsed = RunParams.safeParse(c.req.param());
+
     if (!parsed.success) throw new AppError("INVALID_REQUEST");
+
     return c.json(await runJobs(c.var.db, c.var.workspace.id, parsed.data));
   })
   .get("/:repositoryId/:runId/:runAttempt/failures", requireUser, requireWorkspace, async (c) => {
     const parsed = RunParams.safeParse(c.req.param());
+
     if (!parsed.success) throw new AppError("INVALID_REQUEST");
+
     return c.json(
       await runFailures(c.var.db, c.env, c.var.workspace.id, c.var.user!.id, parsed.data),
     );

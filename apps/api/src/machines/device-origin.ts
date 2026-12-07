@@ -19,6 +19,7 @@ export function requestOrigin(request: Request | undefined): RequestOrigin {
   const cf = (request as (Request & { cf?: CfProperties }) | undefined)?.cf;
   // XX and T1 are Cloudflare's "unknown" and "Tor", neither a place to show.
   const country = text(cf?.country, 2)?.toUpperCase() ?? null;
+
   return {
     ip: text(request?.headers.get("cf-connecting-ip"), 64),
     country: country && country !== "XX" && country !== "T1" ? country : null,
@@ -33,13 +34,16 @@ export function requestOrigin(request: Request | undefined): RequestOrigin {
 export function originFromJson(json: string | null): RequestOrigin | undefined {
   if (!json) return undefined;
   let value: unknown;
+
   try {
     value = JSON.parse(json);
   } catch {
     return undefined;
   }
+
   if (!value || typeof value !== "object") return undefined;
   const { ip, country, city } = value as Record<string, unknown>;
+
   return { ip: text(ip, 64), country: text(country, 2), city: text(city, 80) };
 }
 
@@ -52,6 +56,7 @@ export function presentOrigin(
   approver: { country: string | null },
 ) {
   if (!requested.country && !requested.city) return null;
+
   return {
     country: requested.country,
     city: requested.city,

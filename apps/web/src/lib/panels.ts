@@ -13,6 +13,7 @@ export const RUNNER_RANGES: RangeOptions = {
   presets: ["1h", "3h", "24h", "2d", "7d", "14d", "30d", "today", "yesterday", "week", "lastweek"],
   customDays: 30,
 };
+
 export const RUNNER_DEFAULT_RANGE: TimeRange = "14d";
 
 /** A workflow panel's ranges are History's, opening on the same week. */

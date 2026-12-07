@@ -22,6 +22,7 @@ export function traced<T>(
 ): Promise<T> {
   return tracing.enterSpan(name, async (span) => {
     span.setAttributes(defined(attributes));
+
     try {
       return await fn(span);
     } catch (error) {
@@ -41,6 +42,7 @@ export function traced<T>(
 export function annotate(attributes: SpanAttributes) {
   tracing.getActiveSpan()?.setAttributes(defined(attributes));
   const ids: Record<string, unknown> = {};
+
   for (const [key, value] of Object.entries(attributes))
     if (key in LOG_FIELDS && value != null) ids[LOG_FIELDS[key]!] = value;
   addLogContext(ids);
@@ -63,6 +65,8 @@ export function renameSpan(name: string) {
 // Spans take undefined (skipped) but not null, which the GitHub payloads use for "none".
 function defined(attributes: SpanAttributes) {
   const out: Record<string, string | number | boolean | undefined> = {};
+
   for (const [key, value] of Object.entries(attributes)) out[key] = value ?? undefined;
+
   return out;
 }

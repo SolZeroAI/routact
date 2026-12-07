@@ -9,6 +9,7 @@ vi.mock("./github-app.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./github-app.ts")>()),
   appInstallationToken: async () => "ghs_test",
 }));
+
 const access: GroupAccess = {
   groupId: 1,
   groupName: "Default",
@@ -17,12 +18,14 @@ const access: GroupAccess = {
   allowsPublicRepositories: false,
   repositoryIds: [301],
 };
+
 vi.mock("./github-runners.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./github-runners.ts")>()),
   fetchOneGroupAccess: async () => access,
 }));
 
 let env: Env;
+
 beforeAll(async () => {
   env = await testing.createTestEnv();
 });

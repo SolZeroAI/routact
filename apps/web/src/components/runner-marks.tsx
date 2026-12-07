@@ -20,14 +20,17 @@ type Group = { key: string; provider: Provider; runners: [Runner, ...Runner[]] }
  */
 function groupByMark(runners: Runner[]): Group[] {
   const groups = new Map<string, Group>();
+
   for (const runner of runners) {
     const provider = providerOf(runner);
     const personal = runner.key.startsWith("machine:") && runner.machine?.source !== "github";
     const key = personal ? `personal:${runner.machine?.kind ?? ""}` : provider;
     const group = groups.get(key);
+
     if (group) group.runners.push(runner);
     else groups.set(key, { key, provider, runners: [runner] });
   }
+
   return [...groups.values()];
 }
 
@@ -36,6 +39,7 @@ const groupTitle = ({ key, provider }: Group) =>
 
 function runnerLine(provider: Provider, runner: Runner) {
   const size = runner.size ?? runnerSize(provider, labelOfEnvironment(runner.key));
+
   return { name: runnerName(provider, runner.label), size: sizeText(size) };
 }
 
@@ -54,12 +58,15 @@ export function RunnerMarks({
 }) {
   const groups = groupByMark(runners);
   const shown = groups.slice(0, max);
+
   const label = groups
     .map((group) => {
       const names = group.runners.map((runner) => runnerName(group.provider, runner.label));
+
       return `${groupTitle(group)}: ${names.join(", ")}`;
     })
     .join("; ");
+
   return (
     <span className={cn("flex items-center gap-2", className)} aria-label={`Ran on ${label}`}>
       <span className="flex gap-1">
@@ -76,6 +83,7 @@ export function RunnerMarks({
 
 function MarkCard({ group }: { group: Group }) {
   const { provider, runners } = group;
+
   return (
     <HoverCard openDelay={150}>
       <HoverCardTrigger asChild>
@@ -89,6 +97,7 @@ function MarkCard({ group }: { group: Group }) {
         <ul className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 text-xs">
           {runners.map((runner) => {
             const { name, size } = runnerLine(provider, runner);
+
             return (
               <li key={runner.key} className="contents">
                 <span className="truncate">{name}</span>

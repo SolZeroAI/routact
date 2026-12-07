@@ -38,8 +38,10 @@ const table = schema.autoJob;
  */
 export function relayJobOf(jobDisplayName: string | null | undefined): string {
   const name = jobDisplayName?.split(" / ")[0]?.trim();
+
   if (!name) return "relay";
   const at = name.indexOf(" (");
+
   return at > 0 && name.endsWith(")") ? name.slice(0, at) : name;
 }
 
@@ -71,6 +73,7 @@ export async function autoPick(
   const { context } = job;
   const shape = hasShape(context.shape) ? context.shape : null;
   const cpus = shape?.cpus ?? null;
+
   const [[setting], [workspace]] = await Promise.all([
     db
       .insert(table)
@@ -101,14 +104,17 @@ export async function autoPick(
       .where(eq(schema.workspace.id, job.workspaceId))
       .limit(1),
   ]);
+
   const size = cpus ?? setting?.size ?? workspace?.autoSize ?? DEFAULT_AUTO_SIZE;
   const first = RUNNER_KEYS.find((key) => key === setting?.first) ?? null;
   const platform = shapePlatform(shape?.os, shape?.arch);
+
   const label = (key: string) =>
     labelForShape(key, platform, size, {
       runId: context.runId,
       publicRepo: !job.private,
     });
+
   return {
     inputs: resolveAutoInputs(context, label, shape),
     size,
@@ -167,6 +173,7 @@ export const autoJobSettingSchema = z.object({
   size: autoSizeSchema.nullable(),
   first: z.enum(RUNNER_KEYS).nullable(),
 });
+
 export type AutoJobSetting = z.infer<typeof autoJobSettingSchema>;
 
 /** An auto job as the Router page lists it. */
@@ -203,6 +210,7 @@ export async function listAutoJobs(db: Db, workspaceId: string, now = Date.now()
       ),
     )
     .orderBy(table.repository, table.workflowPath, table.relayJob, desc(table.lastSeenAt));
+
   return rows.map((row): AutoJob => ({
     id: row.id,
     repositoryId: row.repositoryId,
@@ -233,6 +241,7 @@ export async function getAutoJob(db: Db, workspaceId: string, id: number) {
     .from(table)
     .where(and(eq(table.id, id), eq(table.workspaceId, workspaceId)))
     .limit(1);
+
   return job ? { ...job, first: RUNNER_KEYS.find((key) => key === job.first) ?? null } : null;
 }
 
@@ -284,6 +293,7 @@ export async function planAutoJobs(
   userId: string,
 ) {
   const run = schema.workflowRun;
+
   const paths = await db
     .select({
       workflow: run.workflowName,
@@ -298,13 +308,18 @@ export async function planAutoJobs(
       ),
     )
     .groupBy(run.workflowName);
+
   const pathOf = new Map(paths.map((row) => [row.workflow, row.path]));
+
   const planned = jobs.flatMap((job) => {
     const workflowPath = pathOf.get(job.workflow);
     const relayJob = relayJobFor(job.job);
+
     return workflowPath && relayJob ? [{ ...job, workflowPath, relayJob }] : [];
   });
+
   const now = new Date();
+
   // One statement per job, sent as one batch: D1 caps a statement's bound values at 100.
   const [first, ...rest] = planned.map((job) =>
     db
@@ -327,6 +342,8 @@ export async function planAutoJobs(
         set: { size: job.size, first: job.first, updatedBy: userId, updatedAt: now },
       }),
   );
+
   if (first) await db.batch([first, ...rest]);
+
   return planned;
 }

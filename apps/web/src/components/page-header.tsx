@@ -17,6 +17,7 @@ export function PageHeader({
   children?: ReactNode;
 }) {
   usePageTitle(title);
+
   return (
     <header className={cn("mb-8", className)}>
       <div className="flex flex-wrap items-center justify-between gap-3">

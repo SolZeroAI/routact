@@ -62,10 +62,12 @@ export const usageRoutes = new Hono<AppEnv>()
     const query = c.req.query();
     const window = requireWindow(query, USAGE_RANGE);
     const filters = parseRunFilters(query);
+
     const [report, routed] = await Promise.all([
       usageReport(c.var.db, c.var.workspace.id, window, filters),
       routedTotals(c.var.db, c.var.workspace.id, window, filters),
     ]);
+
     return c.json({ ...report, routed });
   })
   // Each repo's jobs by how the router placed them and the provider that ran them
@@ -73,6 +75,7 @@ export const usageRoutes = new Hono<AppEnv>()
   .get("/flow", requireUser, requireWorkspace, async (c) => {
     const query = c.req.query();
     const window = requireWindow(query, USAGE_RANGE);
+
     return c.json(await routerFlow(c.var.db, c.var.workspace.id, window, parseRunFilters(query)));
   })
   // CI minutes per pull request (src/reports/pull-request-minutes.ts), as far back as job_timing
@@ -80,9 +83,11 @@ export const usageRoutes = new Hono<AppEnv>()
   .get("/pull-requests", requireUser, requireWorkspace, async (c) => {
     const query = c.req.query();
     const parsed = PullRequestQuery.safeParse(query);
+
     if (!parsed.success) throw new AppError("INVALID_REQUEST");
     const window = requireWindow(query, { ...USAGE_RANGE, maxDays: RAW_RETENTION_DAYS });
     const { repo, ...page } = parsed.data;
+
     return c.json(
       await pullRequestReport(c.var.db, c.var.workspace.installationId, window, {
         repository: repo,
@@ -94,8 +99,10 @@ export const usageRoutes = new Hono<AppEnv>()
   .get("/breakdown", requireUser, requireWorkspace, async (c) => {
     const query = c.req.query();
     const parsed = BreakdownQuery.safeParse(query);
+
     if (!parsed.success) throw new AppError("INVALID_REQUEST");
     const window = requireWindow(query, { ...USAGE_RANGE, maxDays: RAW_RETENTION_DAYS });
+
     return c.json(
       await breakdown(c.var.db, c.var.workspace.id, window, {
         ...parsed.data,
@@ -105,6 +112,7 @@ export const usageRoutes = new Hono<AppEnv>()
   })
   .get("/checks", requireUser, requireWorkspace, async (c) => {
     const window = requireWindow(c.req.query(), USAGE_RANGE);
+
     return c.json(await freeCheckSavings(c.var.db, c.var.workspace.id, window));
   })
   .get("/actions", requireUser, requireWorkspace, async (c) => {
@@ -113,5 +121,6 @@ export const usageRoutes = new Hono<AppEnv>()
   // Reads GitHub billing again now (at most once a minute per account), then answers as GET does.
   .post("/actions/refresh", requireUser, requireWorkspace, async (c) => {
     await refreshWorkspaceUsage(c.env, c.var.workspace.id);
+
     return c.json(await workspaceActionsUsage(c.var.db, c.var.workspace.id));
   });

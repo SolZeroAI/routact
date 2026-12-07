@@ -15,10 +15,13 @@ import { openToken } from "./provider-tokens.ts";
 const AUTHORIZE_URL = "https://api.groundbox.dev/oauth/authorize";
 const TOKEN_URL = "https://api.groundbox.dev/oauth/token";
 const REVOKE_URL = "https://api.groundbox.dev/oauth/revoke";
+
 /** The same two scopes the paste-a-key help asks for (BILLING_PROVIDERS.groundbox.scopes). */
 export const GROUNDBOX_SCOPE = "account:read billing:read";
+
 /** Where Groundbox sends the browser back, on the dashboard's own origin. Registered with the app. */
 export const CALLBACK_PATH = "/api/providers/groundbox/callback";
+
 /** The connection's token hint when the key came from "Connect with Groundbox", not a paste. */
 export const GROUNDBOX_SIGN_IN_HINT = "Groundbox sign-in";
 
@@ -46,6 +49,7 @@ export function authorizeUrl(
     code_challenge: challenge,
     code_challenge_method: "S256",
   }).toString();
+
   return url.toString();
 }
 
@@ -67,17 +71,20 @@ export async function exchangeCode(
     }),
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
+
   const answer = (await response.json().catch(() => ({}))) as {
     access_token?: unknown;
     error?: unknown;
     error_description?: unknown;
   };
+
   if (!response.ok || typeof answer.access_token !== "string")
     throw new Error(
       `Groundbox: ${String(answer.error ?? response.status)}${
         answer.error_description ? ` (${String(answer.error_description)})` : ""
       }`,
     );
+
   return answer.access_token;
 }
 
@@ -93,7 +100,9 @@ export async function signInKey(env: Env, db: Db, workspaceId: string): Promise<
       ),
     )
     .limit(1);
+
   if (!row || row.hint !== GROUNDBOX_SIGN_IN_HINT) return null;
+
   return openToken(env, workspaceId, "groundbox", row.token);
 }
 
@@ -127,7 +136,9 @@ export async function revokeSignInKey(
       workspaceId,
       error,
     });
+
     return null;
   });
+
   if (key) await revokeKey(key, fetcher);
 }

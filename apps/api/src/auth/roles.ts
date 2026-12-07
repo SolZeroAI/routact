@@ -20,6 +20,7 @@ export function canControlMachine(
   machine: { source: string; userId: string | null },
 ) {
   if (machine.source === "github") return canManage(role);
+
   return machine.userId !== null && machine.userId === userId;
 }
 

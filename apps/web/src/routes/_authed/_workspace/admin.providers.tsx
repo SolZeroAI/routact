@@ -54,6 +54,7 @@ export const Route = createFileRoute("/_authed/_workspace/admin/providers")({
     const data = await listProviders();
     // The rest of the dashboard names providers from the same list, so it sees what's here.
     setProviderCatalog(data.providers);
+
     return data;
   },
   component: ProvidersAdminPage,
@@ -91,12 +92,15 @@ function ProvidersAdminPage() {
   const [editing, setEditing] = useState<Editing>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>("all");
+
   const count = (status: Filter) =>
     status === "all" ? providers.length : providers.filter((p) => p.status === status).length;
+
   const filters = (["all", ...PROVIDER_STATUSES] as const).map((value) => ({
     value,
     label: `${value === "all" ? "All" : STATUS[value].label} ${count(value)}`,
   }));
+
   const shown = filter === "all" ? providers : providers.filter((p) => p.status === filter);
 
   async function reload(message: string) {
@@ -114,6 +118,7 @@ function ProvidersAdminPage() {
     setNotice(null);
     // Show it at once; the reload puts back what the API kept.
     setProviders((list) => list.map((p) => (p.id === provider.id ? { ...p, ...flags } : p)));
+
     try {
       await setProviderFlags(provider.id, flags);
       await reload(
@@ -192,6 +197,7 @@ const [ProviderActions, useProviderActions] = createCellContext<{
 const TOP = { className: "py-3 align-top" };
 
 const column = dataTableColumns<CatalogProvider>();
+
 const columns = column.columns([
   column.accessor("name", {
     header: "Provider",
@@ -233,6 +239,7 @@ const columns = column.columns([
 
 function NameCell({ provider }: { provider: CatalogProvider }) {
   const managedBy = useProviderActions().workspaces[provider.id];
+
   return (
     <div className="grid gap-0.5">
       <Link
@@ -253,6 +260,7 @@ function NameCell({ provider }: { provider: CatalogProvider }) {
 function StatusCell({ provider }: { provider: CatalogProvider }) {
   const { setFlags } = useProviderActions();
   const fixed = FIXED_STATUS.has(provider.id);
+
   return (
     <Select
       value={provider.status}
@@ -283,6 +291,7 @@ function StatusCell({ provider }: { provider: CatalogProvider }) {
 
 function FeaturedCell({ provider }: { provider: CatalogProvider }) {
   const { setFlags } = useProviderActions();
+
   return (
     <Button
       size="icon-sm"
@@ -302,6 +311,7 @@ function FeaturedCell({ provider }: { provider: CatalogProvider }) {
 
 function changedText({ builtIn, updatedBy, updatedAt }: CatalogProvider) {
   if (!updatedBy || !updatedAt) return "As in code";
+
   return `${builtIn ? "Edited" : "Added"} by ${updatedBy} ${timeAgo(updatedAt)}`;
 }
 
@@ -309,6 +319,7 @@ function Actions({ provider }: { provider: CatalogProvider }) {
   const { edit, remove } = useProviderActions();
   const [busy, setBusy] = useState(false);
   const removable = !provider.builtIn || provider.updatedBy;
+
   return (
     <span className="inline-flex gap-1">
       <Button
@@ -410,12 +421,14 @@ function ProviderForm({
 
   const set = (key: keyof ProviderFields) => (value: string) =>
     setFields((current) => ({ ...current, [key]: value }));
+
   const fixed = !isNew && FIXED_STATUS.has(editing.id);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     setError(null);
     setSaving(true);
+
     const body = {
       ...fields,
       prefixes: prefixes
@@ -423,17 +436,21 @@ function ProviderForm({
         .map((prefix) => prefix.trim())
         .filter(Boolean),
     };
+
     try {
       // Linked first where it can be, so a mistyped slug stops the save.
       const relink = workspace.trim() !== linked;
       const link = (id: string) => linkProviderWorkspace(id, workspace.trim() || null);
+
       if (isNew) {
         await addProvider({ ...body, id: newId });
+
         if (relink) await link(newId);
       } else {
         if (relink) await link(editing.id);
         await saveProvider(editing.id, body);
       }
+
       await onSaved(isNew ? `Added ${fields.name}.` : `Saved ${fields.name}.`);
     } catch (caught) {
       setError(errorText(caught));

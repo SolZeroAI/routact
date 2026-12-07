@@ -19,6 +19,7 @@ beforeEach(async () => {
   env = await testing.createTestEnv();
   db = createDb(env.DB);
   const now = Date.now();
+
   for (const statement of [
     "insert into github_installation (id, account_id, account_login, account_type, created_at, updated_at) values (8, 11, 'acme', 'Organization', ?1, ?1)",
     "insert into workspace (id, installation_id, name, slug, created_at) values ('w1', 8, 'W1', 'w1', ?1)",
@@ -56,11 +57,14 @@ const state = () => db.select().from(schema.evaluation).where(eq(schema.evaluati
  */
 async function run(events: FinishedAttempt[], onSleep: () => Promise<void> = async () => {}) {
   const sleeps: number[] = [];
+
   const step = {
     do: async (_name: string, ...args: unknown[]) => {
       const fn = args.at(-1) as () => Promise<unknown>;
+
       const limit =
         (args[1] ? (args[0] as { retries: { limit: number } }) : null)?.retries.limit ?? 0;
+
       for (let attempt = 0; ; attempt += 1) {
         try {
           return await fn();
@@ -75,15 +79,19 @@ async function run(events: FinishedAttempt[], onSleep: () => Promise<void> = asy
     },
     waitForEvent: async () => {
       const next = events.shift();
+
       if (!next) throw new Error("timed out");
+
       return { payload: next, type: "attempt_finished", timestamp: new Date() };
     },
   } as unknown as WorkflowStep;
+
   const workflow = new EvaluationWorkflow({} as never, env);
   await workflow.run(
     { payload: { evaluationId: "e1" } } as unknown as WorkflowEvent<EvaluationParams>,
     step,
   );
+
   return { sleeps };
 }
 
@@ -128,12 +136,14 @@ test("waits for a branch push's run, and gives up once the wait is over", async 
     headSha: "a".repeat(40),
     createdAt: new Date(Date.now() - 14 * 60_000),
   });
+
   const { sleeps } = await run([], async () => {
     await db
       .update(schema.evaluation)
       .set({ createdAt: new Date(Date.now() - 16 * 60_000) })
       .where(eq(schema.evaluation.id, "e1"));
   });
+
   expect(sleeps).toHaveLength(1);
   expect(sleeps[0]).toBeLessThanOrEqual(60_000);
   expect(await state()).toMatchObject({

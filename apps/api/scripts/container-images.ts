@@ -35,11 +35,14 @@ type WranglerConfig = {
 export function parseJsonc(text: string): unknown {
   let out = "";
   let i = 0;
+
   while (i < text.length) {
     const char = text[i];
+
     if (char === '"') {
       const start = i;
       i++;
+
       while (i < text.length && text[i] !== '"') i += text[i] === "\\" ? 2 : 1;
       i++;
       out += text.slice(start, i);
@@ -53,16 +56,19 @@ export function parseJsonc(text: string): unknown {
       i++;
     }
   }
+
   return JSON.parse(out.replace(/,(\s*[}\]])/g, "$1"));
 }
 
 export function dockerfileImages(configText: string, configDir: string): DockerfileImage[] {
   const config = parseJsonc(configText) as WranglerConfig;
   const images: DockerfileImage[] = [];
+
   for (const container of config.containers ?? []) {
     for (const [imageName, image] of Object.entries(container.images ?? {})) {
       if (image.dockerfile === undefined) continue;
       const field = `containers[${container.class_name}].images.${imageName}`;
+
       // `wrangler containers build <dir>` builds <dir>/Dockerfile with <dir> as the context and
       // takes no build vars, so only that shape can be prebuilt.
       if (image.build_context !== undefined || image.build_vars !== undefined) {
@@ -70,9 +76,11 @@ export function dockerfileImages(configText: string, configDir: string): Dockerf
           `${field}: build_context and build_vars aren't supported by scripts/deploy.ts.`,
         );
       }
+
       if (basename(image.dockerfile) !== "Dockerfile") {
         throw new Error(`${field}: the Dockerfile must be named Dockerfile.`);
       }
+
       const dockerfilePath = resolve(configDir, image.dockerfile);
       images.push({
         className: container.class_name,
@@ -87,6 +95,7 @@ export function dockerfileImages(configText: string, configDir: string): Dockerf
       });
     }
   }
+
   return images;
 }
 
@@ -95,6 +104,7 @@ function listFiles(dir: string): string[] {
     .filter((entry) => entry.name !== "node_modules" && entry.name !== ".wrangler")
     .flatMap((entry) => {
       const path = join(dir, entry.name);
+
       return entry.isDirectory() ? listFiles(path) : entry.isFile() ? [path] : [];
     })
     .sort();
@@ -107,11 +117,13 @@ function listFiles(dir: string): string[] {
  */
 export function contentTag(image: DockerfileImage): string {
   const hash = createHash("sha256");
+
   for (const file of listFiles(image.context)) {
     hash.update(`${relative(image.context, file)}\0`);
     hash.update(readFileSync(file));
     hash.update("\0");
   }
+
   return hash.digest("hex").slice(0, 16);
 }
 
@@ -124,13 +136,17 @@ export function withRegistryImages(
   refs: { image: DockerfileImage; ref: string }[],
 ): string {
   let text = configText;
+
   for (const { image, ref } of refs) {
     const entry = `"dockerfile": ${JSON.stringify(image.dockerfile)}`;
     const count = text.split(entry).length - 1;
+
     if (count !== 1) {
       throw new Error(`Expected ${entry} once in wrangler.jsonc, found it ${count} times.`);
     }
+
     text = text.replace(entry, `"image": ${JSON.stringify(ref)}`);
   }
+
   return text;
 }

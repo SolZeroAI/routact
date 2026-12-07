@@ -185,7 +185,9 @@ describe("price files", () => {
         "utf8",
       ),
     );
+
     const price = schema.properties.prices.items;
+
     // Every field the schema allows parses, and both refuse anything else.
     const entry = Object.fromEntries(
       Object.keys(price.properties).map((key) => [
@@ -193,6 +195,7 @@ describe("price files", () => {
         { rate: "linux", per: "vcpu", usd_per_minute: "0.002", from: "2026-12-01" }[key],
       ]),
     );
+
     const root = { $schema: schema.$id, version: 1, prices: [entry] };
     expect(Object.keys(root).sort()).toEqual(Object.keys(schema.properties).sort());
     expect(parsePriceFile("blacksmith", JSON.stringify(root))).toHaveLength(1);
@@ -202,6 +205,7 @@ describe("price files", () => {
 
   test("reject the whole file on anything out of place", () => {
     const linux = { rate: "linux", per: "vcpu", usd_per_minute: "0.002" };
+
     const bad: [string, string][] = [
       ["not json", "not JSON"],
       [JSON.stringify({ version: 2, prices: [linux] }), "version must be 1"],
@@ -214,6 +218,7 @@ describe("price files", () => {
       [file([linux, linux]), "listed twice"],
       [file([{ ...linux, usd_per_minute: "2" }]), "unlikely price"],
     ];
+
     for (const [body, error] of bad)
       expect(() => parsePriceFile("blacksmith", body), body).toThrow(error);
   });
@@ -247,10 +252,12 @@ describe("checkPrices", () => {
       if (Object.hasOwn(files, String(url))) return new Response(files[String(url)]);
       const s = PRICE_SOURCES.find((s: PriceSource) => s.url === String(url))!;
       const page = pages[s.provider];
+
       return page == null ? new Response("gone", { status: 404 }) : new Response(page);
     };
 
   const now = new Date("2026-11-20T06:00:00Z");
+
   const pendingRows = async () =>
     (
       await env.DB.prepare(
@@ -270,6 +277,7 @@ describe("checkPrices", () => {
       ...PAGES,
       depot: PAGES.depot!.replace("| $0.006 | 1x |", "| $0.007 | 1x |"),
     };
+
     await checkPrices(env, now, fetcher(changed));
     expect(await pendingRows()).toEqual([
       { provider: "depot", rate: "linux", usd: 0.0035, from: "2026-11-20" },
@@ -291,11 +299,13 @@ describe("checkPrices", () => {
     const changed = { ...PAGES, github: PAGES.github!.replace("$0.062", "$0.07") };
     await checkPrices(env, now, fetcher(changed));
     await env.DB.prepare("update price_finding set dismissed_at = 1").run();
+
     const [github] = await checkPrices(
       env,
       new Date("2026-11-21T06:00:00Z"),
       fetcher(changed),
     ).then((results) => results.filter((r) => r.provider === "github"));
+
     expect(github!.found).toEqual([]);
   });
 
@@ -304,6 +314,7 @@ describe("checkPrices", () => {
       ...PAGES,
       ubicloud: `${PAGES.ubicloud}\n- { id: h, resource_type: GitHubRunnerMinutes, resource_family: premium-2, location: global, unit_price: 0.0030000000, billed_by: amount, active_from: 2026-12-01T00:00:00Z, byoc: false }`,
     };
+
     await checkPrices(env, now, fetcher(changed));
     expect(await pendingRows()).toEqual([
       { provider: "ubicloud", rate: "premium", usd: 0.0015, from: "2026-12-01" },
@@ -314,9 +325,11 @@ describe("checkPrices", () => {
     const broken = { ...PAGES, blacksmith: null };
     const results = await checkPrices(env, now, fetcher(broken));
     expect(results.find((r) => r.provider === "blacksmith")!.error).toBe("answered 404");
+
     const check = await env.DB.prepare(
       "select error from price_check where provider = 'blacksmith'",
     ).first();
+
     expect(check).toEqual({ error: "answered 404" });
     expect(send).toHaveBeenCalledTimes(1);
     expect(send.mock.calls[0]![0].subject).toBe("[prices] A price page stopped reading");
@@ -327,6 +340,7 @@ describe("checkPrices", () => {
 
   describe("from a provider's price file", () => {
     const url = "https://groundbox.example/.well-known/runner-prices.json";
+
     const setPriceUrl = async (provider: string) => {
       await env.DB.prepare(
         "insert into provider (id, name, summary, labels, prefixes, status, price_url, updated_by, updated_at) values (?, ?, '', '', '[]', 'live', ?, 'ops', 0)",
@@ -335,6 +349,7 @@ describe("checkPrices", () => {
         .run();
       forgetCatalog();
     };
+
     // Groundbox prices each runner whole.
     const priceFile = (prices: { rate: string; usd: string; from?: string }[]) =>
       file(
@@ -343,6 +358,7 @@ describe("checkPrices", () => {
 
     test("applies a change from today on, and holds a big jump or a backdated one", async () => {
       await setPriceUrl("groundbox");
+
       const results = await checkPrices(
         env,
         now,
@@ -358,6 +374,7 @@ describe("checkPrices", () => {
           ]),
         }),
       );
+
       const groundbox = results.find((r) => r.provider === "groundbox")!;
       expect(groundbox.applied.map(({ rate, usd }) => ({ rate, usd }))).toEqual([
         { rate: "groundbox-4vcpu", usd: 0.0075 },
@@ -394,6 +411,7 @@ describe("checkPrices", () => {
 
     test("reads the file in place of the provider's page", async () => {
       await setPriceUrl("depot");
+
       // Depot's page would read fine; its file says one price changed.
       const results = await checkPrices(
         env,
@@ -405,6 +423,7 @@ describe("checkPrices", () => {
           },
         ),
       );
+
       const depot = results.filter((r) => r.provider === "depot");
       expect(depot).toHaveLength(1);
       expect(depot[0]!.error).toBeNull();
@@ -415,11 +434,13 @@ describe("checkPrices", () => {
 
     test("ignores a broken file and says why", async () => {
       await setPriceUrl("groundbox");
+
       const results = await checkPrices(
         env,
         now,
         fetcher(PAGES, { [url]: file([{ rate: "macos" }]) }),
       );
+
       const groundbox = results.find((r) => r.provider === "groundbox")!;
       expect(groundbox.error).toBe('prices[0]: per must be "vcpu" or "runner"');
       expect(groundbox.applied).toEqual([]);

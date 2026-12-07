@@ -27,8 +27,10 @@ const NOTES: Record<TrendMetric, string> = {
 const TIME_STEPS = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200].map(
   (s) => s * 1000,
 );
+
 const timeStep = (max: number) => TIME_STEPS.find((s) => s * 4 >= max) ?? Math.ceil(max / 4);
 const timeAxis = (ms: number) => (ms < 60_000 ? `${ms / 1000}s` : `${Math.round(ms / 60_000)}m`);
+
 // Fewer jobs than this in a bar give no failure rate, so one failure in two jobs isn't 50%.
 const RATE_JOBS = 10;
 const shareStep = (max: number) => [1, 2, 5, 10, 20, 25, 50].find((s) => s * 4 >= max) ?? 25;
@@ -56,6 +58,7 @@ export function ProviderTrendsCard({
       // The page works without it.
       () => undefined,
     );
+
     return () => {
       live = false;
     };
@@ -63,6 +66,7 @@ export function ProviderTrendsCard({
 
   const runners = trends?.runners ?? [];
   const starts = runners[0]?.points.map((p) => p.start) ?? [];
+
   // Colours follow the runner types, so a quiet one dropping out doesn't recolour the rest.
   const lines: Line[] = runners
     .map((runner, i) => ({
@@ -72,11 +76,14 @@ export function ProviderTrendsCard({
       values: runner.points.map((point) => {
         if (metric === "failures")
           return point.jobs >= RATE_JOBS ? (point.runnerFailures / point.jobs) * 100 : null;
+
         return point[metric]?.[`p${percentile}`] ?? null;
       }),
     }))
     .filter((line) => line.values.some((value) => value !== null));
+
   const { shown, legend } = useSeriesPick(lines);
+
   // One point says nothing the tiles don't.
   if (!trends || starts.length < 2) return null;
 

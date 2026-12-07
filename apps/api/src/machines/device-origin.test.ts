@@ -3,7 +3,9 @@ import { originFromJson, presentOrigin, requestOrigin } from "./device-origin.ts
 
 const edge = (headers: Record<string, string>, cf?: Record<string, unknown>) => {
   const request = new Request("http://localhost/", { headers });
+
   if (cf) Object.defineProperty(request, "cf", { value: cf });
+
   return request;
 };
 

@@ -54,10 +54,12 @@ describe("afterJob", () => {
 
   test(`other setup failures trip it after ${TRIP_AFTER} in a row`, () => {
     let state = afterJob(undefined, failed, now) ?? undefined;
+
     for (let i = 1; i < TRIP_AFTER; i++) {
       expect(state?.trippedAt).toBeNull();
       state = afterJob(state, failed, now + i * MIN) ?? undefined;
     }
+
     expect(state).toMatchObject({ cause: "setup_failed", failures: TRIP_AFTER });
     expect(state?.trippedAt).toBe(now + (TRIP_AFTER - 1) * MIN);
   });

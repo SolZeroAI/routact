@@ -15,6 +15,7 @@ const TOTAL_KEYS = [
 /** Example usage over `days`. */
 export function sampleUsageReport(days: number): UsageReport {
   const scale = days / 30;
+
   const row = (
     key: string,
     label: string,
@@ -26,6 +27,7 @@ export function sampleUsageReport(days: number): UsageReport {
     const j = Math.round(jobs * scale);
     const s = Math.round(shortJobs * scale);
     const b = Math.round(billedMinutes * scale);
+
     return {
       key,
       label,
@@ -40,6 +42,7 @@ export function sampleUsageReport(days: number): UsageReport {
       roundingCost: b * perMinute * 0.33,
     };
   };
+
   const byRunner = [
     row("github:macos", "macOS", 0.062, 120, 40, 900),
     { ...row("github:linux-2-core", "ubuntu-latest", 0.006, 2400, 1500, 6200), size: { vcpus: 2 } },
@@ -56,14 +59,17 @@ export function sampleUsageReport(days: number): UsageReport {
     },
     row("self-hosted:default", "Self-hosted", 0, 300, 90, 1400),
   ];
+
   const totals = Object.fromEntries(
     TOTAL_KEYS.map((key) => [key, byRunner.reduce((total, r) => total + r[key], 0)]),
   ) as UsageReport["totals"];
+
   // Everything but macOS went through the router.
   const routed = {
     jobs: totals.jobs - byRunner[0]!.jobs,
     minutes: totals.billedMinutes - byRunner[0]!.billedMinutes,
   };
+
   return {
     days,
     shortJobSeconds: 60,
@@ -105,6 +111,7 @@ export function sampleCheckSavings(days: number): FreeCheckSavings {
   // PR title checks in both repos, lint only in acme/app.
   const docs = Math.round(title * 0.55);
   const app = title - docs + lint;
+
   return {
     days,
     runner: { label: "ubuntu-latest", perMinute },

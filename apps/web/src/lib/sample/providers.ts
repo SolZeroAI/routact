@@ -35,11 +35,14 @@ function sampleRunner(
   medianS: number,
 ): ProviderRunner {
   const billedMinutes = jobs * Math.ceil(medianS / 60);
+
   const perMinute =
     provider === "github"
       ? githubRate(BASE_BOOK, "linux-2-core")
       : listRate(BASE_BOOK, provider, label);
+
   const size = runnerSize(provider, provider === "github" ? "linux-2-core" : label);
+
   return {
     // The API keys GitHub runners by their rate.
     key: `${provider}:${provider === "github" ? "linux-2-core" : label}`,
@@ -75,6 +78,7 @@ const SAMPLE_RUNNERS: Partial<Record<ProviderId, ProviderRunner[]>> = {
 
 function sampleTotals(list: ProviderRunner[]): ProviderCounts & { stat: Stat } {
   const jobs = sum(list, (r) => r.jobs);
+
   return {
     jobs,
     failures: sum(list, (r) => r.failures),
@@ -92,11 +96,13 @@ function sampleTotals(list: ProviderRunner[]): ProviderCounts & { stat: Stat } {
 export function sampleProviderReport(provider: string, days: number): ProviderReport {
   const runners = SAMPLE_RUNNERS[provider as ProviderId] ?? [];
   const total = sampleTotals(runners);
+
   const workflows = [
     { repository: "acme/web", workflow: "CI", jobs: Math.round(total.jobs * 0.48) },
     { repository: "acme/api", workflow: "Test", jobs: Math.round(total.jobs * 0.31) },
     { repository: "acme/cli", workflow: "Release", jobs: Math.round(total.jobs * 0.13) },
   ].filter((w) => w.jobs > 0);
+
   return {
     provider,
     days,
@@ -119,6 +125,7 @@ export function sampleProvidersOverview(
     .map(([provider, runners]) => {
       const totals = sampleTotals(runners);
       const drift = SAMPLE_DRIFT[provider as ProviderId] ?? 0;
+
       return {
         provider: provider as ProviderId,
         ...totals,
@@ -127,13 +134,16 @@ export function sampleProvidersOverview(
       };
     })
     .sort((a, b) => b.jobs - a.jobs);
+
   const hourly = per === "hour" && days <= 2;
   const bucketMs = hourly ? HOUR_MS : per === "week" || days > 31 ? 7 * DAY_MS : DAY_MS;
   const count = Math.max(1, Math.ceil((days * DAY_MS) / bucketMs));
+
   const origin = barStart(
     hourly ? "hour" : bucketMs > DAY_MS ? "week" : "day",
     now - (count - 1) * bucketMs,
   );
+
   const buckets = Array.from({ length: count }, (_, i) => {
     const at = count === 1 ? 1 : i / (count - 1);
     // Weekends, and nights, are quiet.
@@ -145,6 +155,7 @@ export function sampleProvidersOverview(
     const quiet = night ? 0.2 : weekend ? 0.3 : 1;
     // Volume grows over the window, so weekly bars show a trend.
     const growth = 0.8 + 0.4 * at;
+
     return {
       start: origin + i * bucketMs,
       minutes: Object.fromEntries(
@@ -152,10 +163,12 @@ export function sampleProvidersOverview(
           const drift = SAMPLE_DRIFT[p.provider] ?? 0;
           const wobble = 0.85 + 0.3 * Math.abs(Math.sin((i + 1) * (p.jobs % 7)));
           const share = (1 + drift * (at - 0.5)) * wobble * quiet;
+
           return [p.provider, Math.round((p.billedMinutes / count) * share * growth)];
         }),
       ),
     };
   });
+
   return { days, pricesChecked: PRICES_CHECKED, providers, bucketMs, buckets };
 }

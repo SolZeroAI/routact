@@ -13,9 +13,11 @@ import type { RescueResult } from "../durable-objects/pick-runner.ts";
 // A relay queued this long with no taker is rescued; one older than a day GitHub has given up on.
 export const STUCK_AFTER_MS = 5 * 60_000;
 const STUCK_WINDOW_MS = 24 * 60 * 60_000;
+
 // After a deploy cuts off every pick in flight, a busy installation can have hundreds. Relays that
 // used up their attempts stay queued too, so the cap has room for them as well.
 const MAX_RESCUES = 500;
+
 // Rescues asked for at once.
 const RESCUE_BATCH = 50;
 
@@ -34,12 +36,15 @@ export async function sweepPicks(env: Env, now = Date.now()) {
     removeLeftoverRunners(env, now),
     sweepOrphanedJobs(env, now),
   ]);
+
   const failed = results.find((result) => result.status === "rejected");
+
   if (failed) throw failed.reason;
 }
 
 async function rescueStuckRelays(env: Env, now: number) {
   const db = createDb(env.DB);
+
   const stuck = await db
     .select({
       id: schema.workflowJob.id,
@@ -59,7 +64,9 @@ async function rescueStuckRelays(env: Env, now: number) {
     // Newest first: the likeliest to still be waiting on a runner.
     .orderBy(desc(schema.workflowJob.githubCreatedAt))
     .limit(MAX_RESCUES);
+
   const results: { job: (typeof stuck)[number]; result: RescueResult }[] = [];
+
   for (let i = 0; i < stuck.length; i += RESCUE_BATCH)
     await Promise.all(
       stuck.slice(i, i + RESCUE_BATCH).map(async (job) => {
@@ -69,7 +76,9 @@ async function rescueStuckRelays(env: Env, now: number) {
           repo: job.repo,
           queuedAt: job.queuedAt.getTime(),
         });
+
         results.push({ job, result });
+
         if (result === "rescued")
           log.info("sweep.pick_rescued", "pick rescued", { jobId: job.id, repo: job.repo });
       }),
@@ -90,9 +99,11 @@ export async function reportWaitingRelays(
   now: number,
 ) {
   const waiting = results.filter(({ result }) => result !== "exhausted");
+
   const oldestWaitMs = waiting.length
     ? now - Math.min(...waiting.map(({ job }) => job.queuedAt.getTime()))
     : 0;
+
   const installations = new Set(waiting.map(({ job }) => job.installationId)).size;
   const count = (kind: RescueResult) => results.filter(({ result }) => result === kind).length;
   log.info("sweep.relays_waiting", "relays waiting", {
@@ -157,6 +168,7 @@ export async function sweepTargets(
         ),
       ),
   ]);
+
   return [
     ...orgs.map((row) => ({
       installationId: row.id,
@@ -173,6 +185,7 @@ export async function sweepTargets(
 // installations are swept side by side however many there are.
 async function removeLeftoverRunners(env: Env, now: number) {
   const scopes = new Map<number, RunnerScope[]>();
+
   for (const { installationId, scope } of await sweepTargets(createDb(env.DB), now))
     scopes.set(installationId, [...(scopes.get(installationId) ?? []), scope]);
   await enqueueInstallationTasks(
@@ -193,14 +206,18 @@ export async function removeLeftoverRunnersIn(
 ): Promise<void> {
   for (const scope of scopes) {
     const where = scope.kind === "org" ? { org: scope.org } : { repo: scope.repo };
+
     try {
       const token = await appInstallationToken(env, installationId);
       const runners = await listRunners(token, scope);
+
       for (const runner of runners) {
         const jobId = pickJobIdFromRunnerName(runner.name);
+
         // Its object is active while it waits for or answers a job. Once the object is done, the
         // runner is a leftover even if GitHub calls it busy: a job GitHub gave it would never run.
         if (jobId === null) continue;
+
         if (await env.PICK_RUNNER.getByName(String(jobId)).active()) continue;
         await deleteRunner(token, scope, runner.id);
         log.info("sweep.pick_runner_removed", "pick runner removed", {

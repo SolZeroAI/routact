@@ -9,14 +9,17 @@ import * as testing from "../testing.ts";
 
 test("emails a workspace's owners when its App is paused, reminds on schedule, and clears when it's back", async () => {
   const base = await testing.createTestEnv();
+
   const send = vi.fn(async (_message: { to: string; subject: string; text: string }) => ({
     messageId: "m",
   }));
+
   const env = { ...base, EMAIL: { send } as unknown as SendEmail } as Env;
   const { cookie } = await testing.signIn(env);
   const { workspace } = await testing.createWorkspace(env, cookie, "Acme", "acme-health");
   const db = createDb(env.DB);
   const installation = schema.githubInstallation;
+
   const suspend = (at: Date | null) =>
     db
       .update(installation)
@@ -25,11 +28,14 @@ test("emails a workspace's owners when its App is paused, reminds on schedule, a
 
   send.mockClear(); // The welcome email.
   const day = (days: number) => new Date(Date.UTC(2026, 10, 20) + days * 86_400_000);
+
   const sweep = async (at: Date) => {
     const alerts = await takeHealthAlerts(db, at);
     await alertWorkspaces(env, db, alerts);
+
     return alerts;
   };
+
   await suspend(day(0));
   expect(await checkIntegrations(env, db, day(0))).toBe(1);
   expect(send).not.toHaveBeenCalled();
@@ -63,14 +69,17 @@ test("emails a workspace's owners when its App is paused, reminds on schedule, a
 
 test("emails a workspace's owners when its GitHub minutes limit can't be applied, only while there's a limit", async () => {
   const base = await testing.createTestEnv();
+
   const send = vi.fn(async (_message: { to: string; subject: string; text: string }) => ({
     messageId: "m",
   }));
+
   const env = { ...base, EMAIL: { send } as unknown as SendEmail } as Env;
   const { cookie } = await testing.signIn(env);
   const { workspace } = await testing.createWorkspace(env, cookie, "Acme", "acme-minutes");
   const db = createDb(env.DB);
   const at = new Date(Date.UTC(2026, 10, 20));
+
   const order = (limit: boolean) =>
     db
       .update(schema.workspace)
@@ -80,6 +89,7 @@ test("emails a workspace's owners when its GitHub minutes limit can't be applied
         }),
       })
       .where(eq(schema.workspace.id, workspace.id));
+
   await db.insert(schema.actionsBilling).values({
     installationId: workspace.installationId,
     checkedAt: at,

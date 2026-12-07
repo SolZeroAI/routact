@@ -28,6 +28,7 @@ const SaveBody = z.object({
     .max(20)
     .refine((headers) => {
       const names = headers.map((h) => h.name.toLowerCase());
+
       return new Set(names).size === names.length && !names.includes("content-type");
     }),
   serviceName: z.string().trim().max(200),
@@ -78,28 +79,34 @@ export const telemetryRoutes = new Hono<AppEnv>()
   .use("*", requireManager)
   .put("/", async (c) => {
     const parsed = SaveBody.safeParse(await c.req.json().catch(() => null));
+
     if (!parsed.success)
       throw new AppError("INVALID_REQUEST", {
         message: "Check the header names: letters, numbers and dashes, each used once.",
       });
     const workspaceId = c.var.workspace.id;
     const result = await saveTelemetry(c.env, c.var.db, workspaceId, c.var.user!.id, parsed.data);
+
     if (!result.ok) throw new AppError(result.error, { message: result.message });
     const { telemetry } = result;
     await Promise.all([
       logsChanged(c, "settings.job_logs", result.previousLogs, telemetry.logs),
       destinationChanged(c, "endpoint", new URL(telemetry.endpoint).host, result.changes),
     ]);
+
     return c.json(telemetry);
   })
   .delete("/", async (c) => {
     const { telemetry, previousLogs } = await deleteTelemetry(c.var.db, c.var.workspace.id);
     await logsChanged(c, "settings.job_logs", previousLogs, telemetry.logs);
+
     return c.json(telemetry);
   })
   // Send a small test trace with the saved settings.
   .post("/test", async (c) => {
     const result = await testTelemetry(c.env, c.var.db, c.var.workspace.id);
+
     if (!result) throw new AppError("TELEMETRY_NOT_CONFIGURED");
+
     return c.json(result);
   });

@@ -22,6 +22,7 @@ export const chosenTimeZone = () => chosen;
 /** Sets the zone from the signed-in user, or back to the browser's with null. */
 export function setTimeZone(zone: string | null | undefined) {
   const next = zone || null;
+
   if (next === chosen) return;
   chosen = next;
   formats.clear();
@@ -33,10 +34,12 @@ export function setTimeZone(zone: string | null | undefined) {
 export function zoneFormat(options: Intl.DateTimeFormatOptions = {}) {
   const key = JSON.stringify(options);
   let format = formats.get(key);
+
   if (!format) {
     format = new Intl.DateTimeFormat(undefined, { ...options, timeZone: timeZone() });
     formats.set(key, format);
   }
+
   return format;
 }
 
@@ -71,6 +74,7 @@ const offsets = new Map<number, number>();
 export function zoneOffset(ms: number) {
   const slot = Math.floor(ms / HALF_HOUR_MS);
   let offset = offsets.get(slot);
+
   if (offset === undefined) {
     // English numerals whatever the locale, so they parse.
     partsFormat ??= new Intl.DateTimeFormat("en-US", {
@@ -84,18 +88,22 @@ export function zoneOffset(ms: number) {
     });
     const at = slot * HALF_HOUR_MS;
     const p: Record<string, string> = {};
+
     for (const { type, value } of partsFormat.formatToParts(at)) p[type] = value;
     const wall = Date.UTC(+p.year!, +p.month! - 1, +p.day!, +p.hour! % 24, +p.minute!);
     offset = Math.round((wall - at) / 60_000);
+
     if (offsets.size > 10_000) offsets.clear();
     offsets.set(slot, offset);
   }
+
   return offset;
 }
 
 /** The wall clock in the dashboard's zone at `ms`. */
 export function zoneParts(ms: number): Parts {
   const wall = new Date(ms + zoneOffset(ms) * 60_000);
+
   return {
     year: wall.getUTCFullYear(),
     month: wall.getUTCMonth() + 1,
@@ -114,18 +122,21 @@ function zonedTime(year: number, month: number, day: number, hour = 0) {
   const wall = Date.UTC(year, month - 1, day, hour);
   // The offset at the guess, then again at the answer in case a daylight saving change sits between.
   const guess = wall - zoneOffset(wall) * 60_000;
+
   return wall - zoneOffset(guess) * 60_000;
 }
 
 /** Midnight in the dashboard's zone of the day `ms` falls in, `addDays` days on. */
 export function startOfDay(ms: number, addDays = 0) {
   const { year, month, day } = zoneParts(ms);
+
   return zonedTime(year, month, day + addDays);
 }
 
 /** The start of the `hours`-hour block (1, 6 or 12, counted from midnight) `ms` falls in. */
 export function startOfHours(ms: number, hours = 1) {
   const { year, month, day, hour } = zoneParts(ms);
+
   return zonedTime(year, month, day, hour - (hour % hours));
 }
 
@@ -137,6 +148,7 @@ export function startOfWeek(ms: number) {
 /** Midnight on the first of the month `ms` falls in, `addMonths` months on. */
 export function startOfMonth(ms: number, addMonths = 0) {
   const { year, month } = zoneParts(ms);
+
   return zonedTime(year, month + addMonths, 1);
 }
 
@@ -144,6 +156,7 @@ export function startOfMonth(ms: number, addMonths = 0) {
 export function dateText(ms: number) {
   const { year, month, day } = zoneParts(ms);
   const pad = (n: number) => String(n).padStart(2, "0");
+
   return `${year}-${pad(month)}-${pad(day)}`;
 }
 
@@ -152,7 +165,9 @@ export function parseDateText(text: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return Number.NaN;
   const [year, month, day] = text.split("-").map(Number) as [number, number, number];
   const check = new Date(Date.UTC(year, month - 1, day));
+
   if (check.getUTCDate() !== day) return Number.NaN;
+
   return zonedTime(year, month, day);
 }
 
@@ -166,6 +181,7 @@ export const utcShortDate = (ms: number | string | Date) =>
 /** The first of the month after `from`, in UTC, when monthly limits and caps start over: "Dec 1". */
 export function monthReset(from: Date | string) {
   const date = new Date(from);
+
   return utcShortDate(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 1));
 }
 
@@ -173,8 +189,11 @@ export function monthReset(from: Date | string) {
 export function dayHeading(ms: number, now = Date.now()) {
   const today = startOfDay(now);
   const day = startOfDay(ms);
+
   if (day === today) return "Today";
+
   if (day === startOfDay(today - DAY_MS / 2)) return "Yesterday";
+
   return zoneParts(ms).year === zoneParts(now).year
     ? shortDate(ms)
     : formatTime(ms, { month: "short", day: "numeric", year: "numeric" });
@@ -184,6 +203,7 @@ export function dayHeading(ms: number, now = Date.now()) {
 export function timeZones(): string[] {
   const all = Intl.supportedValuesOf?.("timeZone") ?? [];
   const browser = browserTimeZone();
+
   return all.includes(browser) ? all : [browser, ...all];
 }
 
@@ -192,5 +212,6 @@ export function offsetName(zone: string, now = Date.now()) {
   const part = new Intl.DateTimeFormat("en-US", { timeZone: zone, timeZoneName: "shortOffset" })
     .formatToParts(now)
     .find((each) => each.type === "timeZoneName");
+
   return part?.value === "GMT" ? "GMT+0" : (part?.value ?? "");
 }

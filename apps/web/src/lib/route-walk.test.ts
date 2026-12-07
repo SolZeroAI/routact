@@ -39,16 +39,19 @@ describe("walkSummary", () => {
   test("names whose jobs the machines that fit only run (#242)", () => {
     const notShared = (machines: { machine: string; owner: string | null }[]) =>
       walk({ skipped: [{ key: "machine", reason: "machine_not_shared", notShared: machines }] });
+
     const one = notShared([{ machine: "atticus-mbp", owner: "Atticus" }]);
     expect(walkSummary(one)).toEqual({
       text: "atticus-mbp only runs Atticus's jobs",
       tone: "fallback",
     });
     expect(walkLines(one, "ubuntu-latest")[0]?.text).toBe("atticus-mbp only runs Atticus's jobs");
+
     const two = notShared([
       { machine: "atticus-mbp", owner: "Atticus" },
       { machine: "zach-mini", owner: null },
     ]);
+
     expect(walkSummary(two)?.text).toBe("2 machines only run their owners' jobs");
     expect(walkLines(two, "ubuntu-latest")[0]?.text).toBe(
       "atticus-mbp and zach-mini only run their owners' jobs",
@@ -61,6 +64,7 @@ describe("walkSummary", () => {
         skipped: [{ key: "machine", reason: "machine_paused", paused: names }],
         machine: ["macOS", "ARM64"],
       });
+
     expect(walkSummary(paused(["atticus-mbp"]))).toEqual({
       text: "atticus-mbp is paused",
       tone: "fallback",
@@ -78,15 +82,18 @@ describe("walkSummary", () => {
   test("names the full machines and their slots", () => {
     const full = (machines: { machine: string; running: number; slots: number }[]) =>
       walk({ skipped: [{ key: "machine", reason: "machine_full", full: machines }] });
+
     const one = full([{ machine: "atticus-mbp", running: 2, slots: 2 }]);
     expect(walkSummary(one)).toEqual({
       text: "atticus-mbp is full (2 of 2 running)",
       tone: "fallback",
     });
+
     const two = full([
       { machine: "a", running: 2, slots: 2 },
       { machine: "b", running: 1, slots: 1 },
     ]);
+
     expect(walkSummary(two)?.text).toBe("2 machines are full");
     expect(walkLines(two, "ubuntu-latest")[0]?.text).toBe(
       "every machine that fits is full (a 2 of 2, b 1 of 1 running)",
@@ -106,23 +113,28 @@ describe("walkSummary", () => {
       skipped: [{ key: "depot", reason: "not_provider_label" }],
       depot: ["ubuntu-latest"],
     });
+
     expect(walkSummary(depot)).toEqual({ text: "not a Depot label", tone: "fallback" });
     expect(walkLines(depot, "ubuntu-latest")[0]?.text).toBe(
       "depot takes a Depot label such as depot-ubuntu-24.04, not ubuntu-latest",
     );
+
     // Walks kept before other providers name the Blacksmith-only reason.
     const bad = RouteWalkSchema.parse({
       ...walk({ blacksmith: ["ubuntu-latest"] }),
       skipped: [{ key: "blacksmith", reason: "not_blacksmith_label" }],
     });
+
     expect(walkSummary(bad)).toEqual({ text: "not a Blacksmith label", tone: "fallback" });
     expect(walkLines(bad, "ubuntu-latest")[0]?.text).toBe(
       "blacksmith takes a Blacksmith label such as blacksmith-4vcpu-ubuntu-2404, not ubuntu-latest",
     );
+
     const two = walk({
       skipped: [{ key: "blacksmith", reason: "too_many_labels" }],
       blacksmith: ["blacksmith-2vcpu-ubuntu-2404", "blacksmith-4vcpu-ubuntu-2404"],
     });
+
     expect(walkSummary(two)?.text).toBe("blacksmith takes one label");
     expect(walkLines(two, "ubuntu-latest")[0]?.text).toBe(
       "blacksmith takes one label, not blacksmith-2vcpu-ubuntu-2404, blacksmith-4vcpu-ubuntu-2404",
@@ -137,10 +149,12 @@ describe("walkSummary", () => {
       percent: 80,
       burnRatePerHour: 30,
     };
+
     const limited = walk({
       step: "machine",
       skipped: [{ key: "github", reason: "minutes_limit", minutes }],
     });
+
     expect(walkSummary(limited)).toEqual({
       text: "acme at 82% of GitHub minutes",
       tone: "fallback",
@@ -148,6 +162,7 @@ describe("walkSummary", () => {
     expect(walkLines(limited, "rr-0123456789ab")[0]?.text).toBe(
       "acme has used 1,640 of 2,000 included minutes (82%), past the 80% limit",
     );
+
     const runway = walk({
       step: "machine",
       skipped: [
@@ -158,6 +173,7 @@ describe("walkSummary", () => {
         },
       ],
     });
+
     expect(walkLines(runway, "rr-0123456789ab")[0]?.text).toBe(
       "acme has used 1,400 of 2,000 included minutes (70%); at 400 min/hour it could run out before billing catches up",
     );

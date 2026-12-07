@@ -81,8 +81,10 @@ type Search = RunFilters & {
   workflow?: string;
   job?: string;
 };
+
 const validateSearch = (search: Record<string, unknown>): Search => {
   const repo = Number(search.repo);
+
   return {
     view: viewOf(TABS, search.view),
     ...ranges.validateSearch(search),
@@ -114,12 +116,15 @@ type Detail = { workflow: WorkflowRow; job: JobRow };
 /** The job a link names, or a matrix job one of whose legs it names. */
 function linkedDetail(workflows: WorkflowRow[], search: Search): Detail | null {
   if (search.repo === undefined || !search.job) return null;
+
   const workflow = workflows.find(
     (each) => each.repositoryId === search.repo && (each.workflow ?? undefined) === search.workflow,
   );
+
   const job =
     workflow?.jobs.find((each) => each.name === search.job) ??
     workflow?.jobs.find((each) => each.legs?.some((leg) => leg.name === search.job));
+
   return workflow && job ? { workflow, job } : null;
 }
 
@@ -133,6 +138,7 @@ function PerformancePage() {
   const { report } = usePageReport(jobTimesQuery(range, filterValue), Route.useLoaderData());
   const [grouped, setGrouped] = useState(() => readFlag(GROUPED_KEY));
   const detail = useMemo(() => linkedDetail(report.workflows, search), [report, search]);
+
   function closeDetail() {
     setSearch({ repo: undefined, workflow: undefined, job: undefined });
   }
@@ -141,6 +147,7 @@ function PerformancePage() {
     () => [...new Set(report.workflows.map((workflow) => workflow.repository))].sort(),
     [report],
   );
+
   // Filtered here, from the rows already loaded, so switching repos reads nothing more.
   const workflows = useMemo(
     () =>
@@ -149,6 +156,7 @@ function PerformancePage() {
         : report.workflows.filter((workflow) => workflow.repository === repository),
     [report, repository],
   );
+
   const showRepository = repository === "all" && repositories.length > 1;
 
   const filters = (
@@ -284,6 +292,7 @@ const ENVIRONMENT_EXPORT_COLUMNS: ExportColumn<EnvironmentRow>[] = [
 ];
 
 const environmentColumn = dataTableColumns<EnvironmentRow>();
+
 const environmentColumns = environmentColumn.columns([
   environmentColumn.accessor("label", {
     header: "Runner",
@@ -300,6 +309,7 @@ const environmentColumns = environmentColumn.columns([
           </span>
         );
       const detail = [env.detail, sizeText(env.size)].filter(Boolean);
+
       return (
         <RunnerLink
           runner={env}
@@ -335,6 +345,7 @@ const environmentColumns = environmentColumn.columns([
   environmentColumn.accessor(
     (env) => {
       const sent = env.stat.runs + env.missed;
+
       return sent ? env.stat.runs / sent : undefined;
     },
     {
@@ -356,8 +367,10 @@ const environmentColumns = environmentColumn.columns([
       },
       cell: ({ getValue, row }) => {
         const share = getValue();
+
         if (share === undefined) return "—";
         const { missed } = row.original;
+
         return (
           <span title={missed ? `${plural(missed, "job")} not picked up` : undefined}>
             {`${Math.floor(share * 100)}%`}
@@ -420,6 +433,7 @@ const environmentColumns = environmentColumn.columns([
       meta: { ...END, hideOnPhone: true },
       cell: ({ getValue }) => {
         const share = getValue();
+
         return share === undefined ? "—" : `${Math.round(share * 100)}%`;
       },
     },
@@ -440,11 +454,13 @@ const environmentColumns = environmentColumn.columns([
 
 function VersusHead() {
   const { label } = useBaseline();
+
   return label ? `Vs. ${label}` : "Vs. baseline";
 }
 
 function VersusInfo() {
   const { label = "the baseline", fewRuns, minSharedJobs } = useBaseline();
+
   return (
     <>
       <p>
@@ -464,11 +480,14 @@ function VersusCell({ env }: { env: EnvironmentSummary }) {
 
 function Environments({ report, grouped }: { report: JobTimesReport; grouped: boolean }) {
   const baseline = report.environments.find((env) => env.key === report.baseline);
+
   const rows = useMemo(
     (): EnvironmentRow[] => (grouped ? groupRows(report.environments) : report.environments),
     [report.environments, grouped],
   );
+
   const expanded = useMemo(() => Object.fromEntries(rows.map((row) => [row.key, true])), [rows]);
+
   return (
     <Baseline
       value={{
@@ -514,10 +533,12 @@ function groupRows(environments: EnvironmentSummary[]): EnvironmentRow[] {
 
 function Versus({ env, isBaseline }: { env: EnvironmentSummary; isBaseline: boolean }) {
   if (isBaseline) return <span className="text-muted-foreground">baseline</span>;
+
   // Too little overlap to say: blank, and the ⓘ explains why.
   if (!env.versus) return null;
   const { ratio, sharedJobs } = env.versus;
   const label = versusLabel(ratio);
+
   return (
     <>
       <span
@@ -552,12 +573,14 @@ function P90({ stat }: { stat: Stat | null | undefined }) {
  */
 function RunCount({ stat, className }: { stat: Stat; className?: string }) {
   const count = plural(stat.samples, "run");
+
   if (stat.confidence !== "low" && stat.confidence !== "few")
     return (
       <span className={cn("text-xs whitespace-nowrap text-muted-foreground", className)}>
         {count}
       </span>
     );
+
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -605,6 +628,7 @@ function JobDetail({
     })
       .then((next) => live && setResult(next))
       .catch(() => live && setFailed(true));
+
     return () => {
       live = false;
     };
@@ -613,9 +637,11 @@ function JobDetail({
   const used = environments
     .flatMap((env, index) => {
       const stat = job.byEnvironment[env.key];
+
       return stat ? [{ env, index, stat }] : [];
     })
     .sort((a, b) => (a.stat.medianMs ?? Infinity) - (b.stat.medianMs ?? Infinity));
+
   const missing = environments.filter((env) => !job.byEnvironment[env.key]);
 
   return (
@@ -711,6 +737,7 @@ function RunChart({
   const yMax = Math.ceil(maxMs / step) * step;
   const x = (t: number) => left + ((t - start) / (end - start)) * (W - left - right);
   const y = (ms: number) => top + (1 - ms / yMax) * (H - top - bottom);
+
   const color = (key: string) =>
     environmentColor(
       Math.max(
@@ -718,6 +745,7 @@ function RunChart({
         environments.findIndex((env) => env.key === key),
       ),
     );
+
   const ticks = Array.from({ length: Math.round(yMax / step) + 1 }, (_, i) => i * step);
 
   return (
@@ -756,6 +784,7 @@ function RunChart({
       {runs.map((run) => {
         const ok = run.conclusion === "success";
         const c = color(run.environment);
+
         return (
           <circle
             key={run.id}

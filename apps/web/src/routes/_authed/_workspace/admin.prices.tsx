@@ -95,6 +95,7 @@ const [PriceActions, usePriceActions] = createCellContext<{
 const TOP = { className: "py-3 align-top" };
 
 const column = dataTableColumns<AdminRate>();
+
 const columns = column.columns([
   column.accessor((rate) => providerName(rate.provider), {
     id: "provider",
@@ -124,6 +125,7 @@ const columns = column.columns([
 
 function History({ rate }: { rate: AdminRate }) {
   const { remove } = usePriceActions();
+
   return (
     <ul className="grid gap-1">
       {rate.rows.map((row) => (
@@ -173,6 +175,7 @@ function PriceCheck({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const failed = checks.filter((check) => check.error);
+
   const last = checks
     .map((check) => check.checkedAt)
     .sort()
@@ -181,6 +184,7 @@ function PriceCheck({
   async function act(run: () => Promise<unknown>, message: string) {
     setBusy(true);
     setError(null);
+
     try {
       await run();
       await onChange(message);
@@ -285,15 +289,20 @@ function AddPrice({
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+
     if (!rate) return;
     const perRunner = Number(price);
     const size = rate.per === "vcpu" ? Number(vcpus) : 1;
+
     if (!(perRunner > 0) || !(size > 0)) {
       setError(ERRORS.PRICE_INVALID.message);
+
       return;
     }
+
     setError(null);
     setSaving(true);
+
     try {
       await addPrice({
         provider: rate.provider,

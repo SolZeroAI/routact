@@ -13,8 +13,11 @@ beforeAll(async () => {
 async function call(path: string, cookie: string, init: RequestInit = {}, jwt = true) {
   const headers = new Headers(init.headers);
   headers.set("cookie", cookie);
+
   if (jwt) headers.set("Cf-Access-Jwt-Assertion", await accessJwt());
+
   if (init.body) headers.set("content-type", "application/json");
+
   return app.request(`/api/admin${path}`, { ...init, headers }, env);
 }
 
@@ -23,6 +26,7 @@ async function operator() {
   await env.DB.prepare("update user set role = 'operator' where id = ?")
     .bind(signedIn.user.id)
     .run();
+
   return signedIn;
 }
 
@@ -41,15 +45,19 @@ describe("/api/admin", () => {
 
   test("reports routing health over 24 hours or 7 days", async () => {
     const op = await operator();
+
     const day = (await (await call("/routing", op.cookie)).json()) as {
       range: string;
       buckets: unknown[];
     };
+
     expect(day).toMatchObject({ range: "24h" });
     expect(day.buckets).toHaveLength(24);
+
     const week = (await (await call("/routing?range=7d", op.cookie)).json()) as {
       buckets: unknown[];
     };
+
     expect(week.buckets).toHaveLength(28);
     expect((await call("/routing?range=toString", op.cookie)).status).toBe(400);
   });
@@ -61,6 +69,7 @@ describe("/api/admin", () => {
     const users = (await (await call("/users", op.cookie)).json()) as {
       users: { id: string; role: string | null; workspaces: number }[];
     };
+
     expect(users.users.find((user) => user.id === op.user.id)).toMatchObject({
       role: "operator",
       workspaces: 1,
@@ -69,6 +78,7 @@ describe("/api/admin", () => {
     const workspaces = (await (await call("/workspaces", op.cookie)).json()) as {
       workspaces: { id: string; members: { userId: string; role: string }[] }[];
     };
+
     expect(workspaces.workspaces.find((w) => w.id === workspace.id)?.members).toEqual([
       expect.objectContaining({ userId: op.user.id, role: "owner" }),
     ]);
@@ -78,14 +88,17 @@ describe("/api/admin", () => {
     const op = await operator();
     const ours = await testing.createWorkspace(env, op.cookie, "Ours", "ours-adoption");
     const customer = await testing.signIn(env);
+
     const { workspace } = await testing.createWorkspace(
       env,
       customer.cookie,
       "Acme",
       "acme-adoption",
     );
+
     const now = Date.now();
     const hour = 60 * 60 * 1000;
+
     const job = (id: number, completedAt: number, labels: string[], machineId: string | null) =>
       env.DB.prepare(
         `insert into job_timing (id, installation_id, repository_id, repository_full_name, run_id,
@@ -102,6 +115,7 @@ describe("/api/admin", () => {
         now,
         now,
       );
+
     await env.DB.batch([
       env.DB.prepare(
         "insert into activity_event (workspace_id, type, data, occurred_at) values (?, 'machine.enrolled', '{}', ?)",
@@ -128,6 +142,7 @@ describe("/api/admin", () => {
         lastJobAt: string | null;
       }[];
     };
+
     expect(workspaces.find((w) => w.id === ours.workspace.id)).toMatchObject({
       internal: true,
       jobs7d: 0,
@@ -155,9 +170,11 @@ describe("/api/admin", () => {
     const other = await testing.signIn(env);
 
     expect((await setRole(op.cookie, other.user.id, "operator")).status).toBe(200);
+
     const row = await env.DB.prepare("select role from user where id = ?")
       .bind(other.user.id)
       .first<{ role: string | null }>();
+
     expect(row?.role).toBe("operator");
     expect((await setRole(op.cookie, other.user.id, null)).status).toBe(200);
 

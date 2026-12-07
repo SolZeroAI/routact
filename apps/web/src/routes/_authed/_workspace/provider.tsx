@@ -87,12 +87,14 @@ type SectionProps = {
 function useAction(onChange: (account: ProviderAccount) => void) {
   const [pending, setPending] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
+
   async function run(
     action: () => Promise<ProviderAccount>,
     done: (next: ProviderAccount) => Notice,
   ) {
     setPending(true);
     setNotice(null);
+
     try {
       const next = await action();
       onChange(next);
@@ -103,11 +105,13 @@ function useAction(onChange: (account: ProviderAccount) => void) {
       setPending(false);
     }
   }
+
   return { pending, notice, run };
 }
 
 function NoticeLine({ notice }: { notice: Notice }) {
   if (!notice) return null;
+
   return (
     <p role="status" className={notice.ok ? "text-muted-foreground" : "text-destructive"}>
       {notice.text}
@@ -125,9 +129,11 @@ function ListingSection({ account, manager, onChange }: SectionProps) {
   const { provider } = account;
   const [fields, setFields] = useState(() => fieldsOf(account));
   const saved = fieldsOf(account);
+
   const changed = (Object.keys(fields) as (keyof ListingFields)[]).some(
     (key) => fields[key] !== saved[key],
   );
+
   const input = (key: keyof ListingFields) => ({
     disabled: !manager,
     value: fields[key],
@@ -141,6 +147,7 @@ function ListingSection({ account, manager, onChange }: SectionProps) {
       () => saveListing(fields),
       (next) => {
         setFields(fieldsOf(next));
+
         return next.provider.priceUrl && next.provider.priceUrl !== saved.priceUrl
           ? { ok: true, text: "Saved. Press Check now to read the price file." }
           : { ok: true, text: "Saved." };
@@ -228,6 +235,7 @@ function ListingSection({ account, manager, onChange }: SectionProps) {
 function CheckStatus({ account: { check } }: { account: ProviderAccount }) {
   if (!check) return <p className="text-muted-foreground">Price file not read yet.</p>;
   const when = timeAgo(check.checkedAt);
+
   return check.error ? (
     <p className="flex items-start gap-1.5 text-destructive">
       <CircleAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0" />

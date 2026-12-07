@@ -16,13 +16,17 @@ vi.mock("@/lib/api", () => ({
     apiErrorListener = listener;
   },
 }));
+
 vi.mock("@/lib/auth-client", () => ({
   authClient: { signOut: () => signOutCall() },
   organization: { list: vi.fn(), setActive: vi.fn() },
   readSession: () => readSession(),
 }));
+
 vi.mock("@/lib/workspace", () => ({ getCurrentWorkspace: () => getCurrentWorkspace() }));
+
 vi.mock("@/lib/analytics", () => ({ resetAnalytics: vi.fn() }));
+
 vi.mock("@/lib/flags", () => ({ forgetFlags: vi.fn() }));
 
 const session = await import("./session.ts");
@@ -169,6 +173,7 @@ describe("the workspace the route guards read", () => {
 
 describe("waiting for GitHub to name the installer", () => {
   const made = "2026-11-14T12:00:00.000Z";
+
   const pending = (ownerPending: boolean): CurrentWorkspace => ({
     workspace: { id: "w1", name: "Acme", slug: "acme", logo: null, createdAt: made },
     role: "member",

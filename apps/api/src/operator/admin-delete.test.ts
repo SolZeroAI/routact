@@ -7,6 +7,7 @@ import * as testing from "../testing.ts";
 import { accessEnv, accessJwt } from "../testing-access.ts";
 
 const uninstalled = vi.hoisted(() => [] as number[]);
+
 vi.mock("../github/github-app.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../github/github-app.ts")>()),
   deleteInstallation: async (_env: unknown, installationId: number) => {
@@ -35,7 +36,9 @@ beforeAll(async () => {
 
 async function del(path: string, cookie: string, body?: unknown) {
   const headers = new Headers({ cookie, "Cf-Access-Jwt-Assertion": await accessJwt() });
+
   if (body) headers.set("content-type", "application/json");
+
   return app.request(
     `/api/admin${path}`,
     { method: "DELETE", headers, body: body ? JSON.stringify(body) : undefined },
@@ -48,6 +51,7 @@ async function operator() {
   await env.DB.prepare("update user set role = 'operator' where id = ?")
     .bind(signedIn.user.id)
     .run();
+
   return signedIn;
 }
 
@@ -57,12 +61,14 @@ let seq = 0;
 async function onboardedUser() {
   seq += 1;
   const signedIn = await testing.signIn(env);
+
   const { workspace } = await testing.createWorkspace(
     env,
     signedIn.cookie,
     `Test ${seq}`,
     `test-${seq}`,
   );
+
   const db = createDb(env.DB);
   const installationId = 7000 + seq;
   const machineId = `delete-machine-${seq}`;
@@ -113,6 +119,7 @@ async function onboardedUser() {
     githubCreatedAt: new Date(),
   });
   await recordEvent(db, { workspaceId: workspace.id, jobId, type: "job.routed", data: {} });
+
   return { ...signedIn, workspace, installationId, machineId, runnerId };
 }
 
@@ -120,6 +127,7 @@ async function onboardedUser() {
 async function leftovers(ids: { userId?: string; workspaceId: string; installationId: number }) {
   const one = async (sql: string, value: string | number) =>
     (await env.DB.prepare(sql).bind(value).first<{ n: number }>())!.n;
+
   const counts: Record<string, number> = {
     workspace: await one("select count(*) n from workspace where id = ?", ids.workspaceId),
     members: await one(
@@ -148,12 +156,14 @@ async function leftovers(ids: { userId?: string; workspaceId: string; installati
       ids.installationId,
     ),
   };
+
   if (ids.userId) {
     counts.user = await one("select count(*) n from user where id = ?", ids.userId);
     counts.sessions = await one("select count(*) n from session where user_id = ?", ids.userId);
     counts.accounts = await one("select count(*) n from account where user_id = ?", ids.userId);
     counts.ownMachines = await one("select count(*) n from machine where user_id = ?", ids.userId);
   }
+
   return counts;
 }
 
@@ -164,9 +174,11 @@ describe("operator deletes", () => {
   test("deleting a workspace and uninstalling the App leaves nothing behind", async () => {
     const op = await operator();
     const tester = await onboardedUser();
+
     const res = await del(`/workspaces/${tester.workspace.id}`, op.cookie, {
       uninstallGitHubApp: true,
     });
+
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({
       workspace: {
@@ -180,16 +192,20 @@ describe("operator deletes", () => {
     expect(uninstalled).toContain(tester.installationId);
     expect(purgedMachines).toContain(tester.runnerId);
     expect(purgedRouters).toContain(tester.workspace.id);
+
     const counts = await leftovers({
       workspaceId: tester.workspace.id,
       installationId: tester.installationId,
     });
+
     expect(counts).toEqual(none(counts));
     // The member's own laptop isn't the workspace's to delete (#318).
     expect(purgedMachines).not.toContain(tester.machineId);
+
     const laptop = await env.DB.prepare("select user_id from machine where id = ?")
       .bind(tester.machineId)
       .first<{ user_id: string }>();
+
     expect(laptop?.user_id).toBe(tester.user.id);
   });
 
@@ -202,10 +218,12 @@ describe("operator deletes", () => {
       workspace: { uninstalled: [], forgotten: [`tester-${seq}`] },
     });
     expect(uninstalled).not.toContain(tester.installationId);
+
     const counts = await leftovers({
       workspaceId: tester.workspace.id,
       installationId: tester.installationId,
     });
+
     expect(counts).toEqual(none(counts));
     expect((await del(`/workspaces/${tester.workspace.id}`, op.cookie)).status).toBe(404);
   });
@@ -217,11 +235,13 @@ describe("operator deletes", () => {
     expect(res.status).toBe(200);
     // Their laptop goes with them, socket closed first.
     expect(purgedMachines).toContain(tester.machineId);
+
     const counts = await leftovers({
       userId: tester.user.id,
       workspaceId: tester.workspace.id,
       installationId: tester.installationId,
     });
+
     expect(counts).toEqual(none(counts));
     // Their old cookie no longer signs in.
     expect((await testing.call(env, "/workspaces/current", tester.cookie)).status).toBe(401);
@@ -239,9 +259,11 @@ describe("operator deletes", () => {
         details: { workspaces: [{ id: tester.workspace.id, name: `Test ${seq}` }] },
       },
     });
+
     const row = await env.DB.prepare("select count(*) n from user where id = ?")
       .bind(teammate.user.id)
       .first<{ n: number }>();
+
     expect(row?.n).toBe(1);
   });
 

@@ -22,6 +22,7 @@ const machineData = { machineName: z.string() };
 // workspace's private repos, bots included. A third value (people the owner picks, #245) comes
 // later.
 export const MACHINE_SHARING = ["only_me", "anyone"] as const;
+
 export type MachineSharing = (typeof MACHINE_SHARING)[number];
 
 // Where a person made a change: the dashboard, a machine's own CLI, or an agent through the MCP
@@ -30,13 +31,16 @@ export const CHANGE_VIAS = ["dashboard", "cli", "agent"] as const;
 
 // Which finished jobs' logs a workspace sends to its telemetry endpoint (Settings → Telemetry).
 export const JOB_LOG_CHOICES = ["off", "failed", "all"] as const;
+
 export type JobLogChoice = (typeof JOB_LOG_CHOICES)[number];
+
 const changeData = {
   via: z.enum(CHANGE_VIAS),
   agent: z.string().optional(),
 };
 
 export const DISCONNECT_REASONS = ["closed", "timeout", "revoked", "error"] as const;
+
 export type DisconnectReason = (typeof DISCONNECT_REASONS)[number];
 
 // Why a step of the runner order didn't take a job (the Router's decideRoute).
@@ -101,6 +105,7 @@ export const SKIP_REASONS = [
   // Someone turned the step off for now in the runner order; it keeps its place and caps.
   "turned_off",
 ] as const;
+
 export type SkipReason = (typeof SKIP_REASONS)[number];
 
 /**
@@ -109,6 +114,7 @@ export type SkipReason = (typeof SKIP_REASONS)[number];
  * up, a public repo), which happens to every run of that job.
  */
 export type MoveReason = "machines" | "limit" | "unhealthy";
+
 export const MOVE_REASONS: Record<SkipReason, MoveReason | null> = {
   not_configured: null,
   public_repo: null,
@@ -150,6 +156,7 @@ export const RETRY_KINDS = [
   // retry settings say.
   "provider_missed",
 ] as const;
+
 export type RetryKind = (typeof RETRY_KINDS)[number];
 
 // A GitHub account's Actions minutes when a limited GitHub step looked at it.
@@ -161,15 +168,19 @@ export const MinutesUsage = z.object({
   percent: z.number(),
   burnRatePerHour: z.number().nullable(),
 });
+
 export type MinutesUsage = z.infer<typeof MinutesUsage>;
 
 // start_limit: the window of the provider's plan that ran out of job starts, and its size.
 export const StartWindow = z.enum(["minute", "hour", "day"]);
+
 export type StartWindow = z.infer<typeof StartWindow>;
+
 export const StartLimit = z.object({
   window: StartWindow,
   limit: z.number().nullable(),
 });
+
 export type StartLimit = z.infer<typeof StartLimit>;
 
 // provider_held: why the provider would hold the job.
@@ -182,8 +193,11 @@ export const HeldReason = z.enum([
   "spend_cap",
   "out_of_credit",
 ]);
+
 export type HeldReason = z.infer<typeof HeldReason>;
+
 export const ProviderHeld = z.object({ reason: HeldReason });
+
 export type ProviderHeld = z.infer<typeof ProviderHeld>;
 
 // provider_no_access: why the provider can't run the job's repo.
@@ -194,6 +208,7 @@ export const ProviderAccess = z.object({
   cause: z.enum(["not_installed", "missed"]),
   retryAt: z.number().optional(),
 });
+
 export type ProviderAccess = z.infer<typeof ProviderAccess>;
 
 // spend_limit: what the job's account spent on the provider this month, and the step's limit.
@@ -202,6 +217,7 @@ export const SpendUsage = z.object({
   spentUsd: z.number(),
   limitUsd: z.number(),
 });
+
 export type SpendUsage = z.infer<typeof SpendUsage>;
 
 /**
@@ -210,10 +226,12 @@ export type SpendUsage = z.infer<typeof SpendUsage>;
  * Bots (`dependabot[bot]`) and people outside the workspace keep their login and match no one.
  */
 export const GithubActor = z.object({ id: z.number().nullable(), login: z.string() });
+
 export type GithubActor = z.infer<typeof GithubActor>;
 
 // A machine that fit a job's labels but only runs its owner's jobs.
 export const NotSharedMachine = z.object({ machine: z.string(), owner: z.string().nullable() });
+
 export type NotSharedMachine = z.infer<typeof NotSharedMachine>;
 
 // A machine that fit a job but had no free slot: `running` of its `slots` were in use, counting
@@ -223,6 +241,7 @@ export const FullMachine = z.object({
   running: z.number(),
   slots: z.number(),
 });
+
 export type FullMachine = z.infer<typeof FullMachine>;
 
 // A machine the Router skips because its jobs kept failing before they got going: its disk filled
@@ -234,6 +253,7 @@ export const MachineUnhealthy = z.object({
   failures: z.number(),
   retryAt: z.number(),
 });
+
 export type MachineUnhealthy = z.infer<typeof MachineUnhealthy>;
 
 const relayInputsShape = () => byRunnerKey(() => z.array(z.string()).default([]));
@@ -290,6 +310,7 @@ export const RouteWalk = z.object({
   ownOrder: z.literal(true).optional(),
   ...relayInputsShape(),
 });
+
 export type RouteWalk = z.infer<typeof RouteWalk>;
 
 export const ActivityEvent = z.discriminatedUnion("type", [
@@ -529,10 +550,12 @@ export const ActivityEvent = z.discriminatedUnion("type", [
 ]);
 
 export type ActivityEvent = z.infer<typeof ActivityEvent>;
+
 export type ActivityEventType = ActivityEvent["type"];
 
 /** The Activity page's filters: the part of the type before the dot. */
 export const ACTIVITY_FILTERS = ["job", "check", "machine", "member", "settings"] as const;
+
 export type ActivityFilter = (typeof ACTIVITY_FILTERS)[number];
 
 /**
@@ -540,4 +563,5 @@ export type ActivityFilter = (typeof ACTIVITY_FILTERS)[number];
  * jobs and runs that couldn't route; `running` is a job that hasn't finished.
  */
 export const ACTIVITY_RESULTS = ["passed", "failed", "cancelled", "skipped", "running"] as const;
+
 export type ActivityResult = (typeof ACTIVITY_RESULTS)[number];

@@ -15,6 +15,7 @@ export async function upsertInstallation(
   observedAt = new Date(),
 ) {
   if (!installation.account) return;
+
   const fields = {
     accountId: installation.account.id,
     accountLogin: installation.account.login,
@@ -24,6 +25,7 @@ export async function upsertInstallation(
     githubStateAt: observedAt,
     ...(installation.permissions && { permissions: installation.permissions }),
   };
+
   await db
     .insert(schema.githubInstallation)
     .values({ id: installation.id, ...fields })
@@ -49,6 +51,7 @@ export function recordPermissions(
 ) {
   const table = schema.githubInstallation;
   const json = JSON.stringify(permissions);
+
   return db
     .update(table)
     .set({ permissions })
@@ -79,13 +82,16 @@ export function enterpriseAvatarUrl(enterpriseId: number) {
  */
 export async function ensureWorkspace(db: Db, installationId: number) {
   const installation = await findInstallation(db, installationId);
+
   // An enterprise install only reads its enterprise's billing (src/github/enterprise.ts): no workspace.
   if (!installation || installation.accountType === "Enterprise") return null;
+
   const fields = {
     name: installation.accountLogin,
     slug: installation.accountLogin.toLowerCase(),
     logo: accountAvatarUrl(installation.accountId),
   };
+
   const upsert = (slug: string) =>
     db
       .insert(schema.workspace)
@@ -95,7 +101,9 @@ export async function ensureWorkspace(db: Db, installationId: number) {
         set: { ...fields, slug },
       })
       .returning({ id: schema.workspace.id, createdAt: schema.workspace.createdAt });
+
   let row: { id: string; createdAt: Date };
+
   try {
     [row] = (await upsert(fields.slug)) as [typeof row];
   } catch (error) {
@@ -104,9 +112,11 @@ export async function ensureWorkspace(db: Db, installationId: number) {
     if (!String(error).includes("workspace.slug")) throw error;
     [row] = (await upsert(`${fields.slug}-${installationId}`)) as [typeof row];
   }
+
   // A workspace made just now: tell operators (the consumer posts it once).
   if (row.createdAt.getTime() > Date.now() - NEW_WORKSPACE_MS)
     await enqueueOperatorPing({ kind: "install", workspaceId: row.id });
+
   return row.id;
 }
 
@@ -120,6 +130,7 @@ export async function workspaceIdForInstallation(db: Db, installationId: number)
     .from(schema.workspace)
     .where(eq(schema.workspace.installationId, installationId))
     .limit(1);
+
   return row?.id ?? null;
 }
 
@@ -138,6 +149,7 @@ export async function findInstallationAndWorkspace(
     .leftJoin(schema.workspace, eq(schema.workspace.installationId, schema.githubInstallation.id))
     .where(eq(schema.githubInstallation.id, installationId))
     .limit(1);
+
   return { installation: row?.installation ?? null, workspaceId: row?.workspaceId ?? null };
 }
 
@@ -152,6 +164,7 @@ export async function findInstallation(db: Db, installationId: number) {
     .from(schema.githubInstallation)
     .where(eq(schema.githubInstallation.id, installationId))
     .limit(1);
+
   return row ?? null;
 }
 
@@ -164,14 +177,18 @@ export async function userGitHubToken(auth: Auth, db: Db, userId: string) {
     .from(schema.account)
     .where(and(eq(schema.account.userId, userId), eq(schema.account.providerId, "github")))
     .limit(1);
+
   if (!account) return null;
+
   try {
     const { accessToken, accessTokenExpiresAt } = await auth.api.getAccessToken({
       body: { accountId: account.id, userId },
     });
+
     // Still expired means the renewal didn't happen (src/github/user-tokens.ts): GitHub would
     // only answer 401. A forgotten token comes back empty.
     if (!accessToken || isExpired(accessTokenExpiresAt)) return null;
+
     return accessToken;
   } catch {
     return null;
@@ -189,6 +206,7 @@ export async function isWorkspaceMember(db: Db, workspaceId: string, userId: str
       ),
     )
     .limit(1);
+
   return row ?? null;
 }
 
@@ -203,5 +221,6 @@ export async function installationRunnerScope(db: Db, installationId: number, re
     .from(schema.githubInstallation)
     .where(eq(schema.githubInstallation.id, installationId))
     .limit(1);
+
   return runnerScope(row?.accountType, repo);
 }

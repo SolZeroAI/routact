@@ -29,6 +29,9 @@
 
 </div>
 
+> [!NOTE]
+> **Routact** is a fork of [RelayRunner](https://github.com/relayrunner/relayrunner) (Apache 2.0, see [NOTICE](NOTICE)). It is moving to Alchemy for infrastructure, Effect for the API, and a one-click self-host deploy to your own Cloudflare account, alongside a hosted version. Until the rename lands, the code and docs below still say RelayRunner. See [docs/routact-migration.md](docs/routact-migration.md) for what has changed and what comes next.
+
 Each job goes to the first runner in your order that can take it right now: one of your own machines when it's online and free, an existing self-hosted runner, a hosted provider such as Blacksmith or Depot, or GitHub's hosted runners. You keep your usual push workflow and see the same checks and logs in GitHub.
 
 It's for teams and individuals who want more control over their runners. Tune capacity, try a bigger runner or a different provider, and reorder your runners from the dashboard instead of editing workflows each time. Your runners become interchangeable: a job no longer depends on one service, so it starts sooner when one is busy, and each job can go to the runner that does it for less.

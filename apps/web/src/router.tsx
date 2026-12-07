@@ -32,6 +32,7 @@ export function getRouter() {
     forgetSession();
     await Promise.all([invalidate(opts), queryClient.invalidateQueries()]);
   };
+
   // A background check found the session or workspace changed: re-run the guards with the new
   // copy, which redirect if they need to. When another tab switched workspace, the pages kept
   // from the old one are dropped, and the open page waits for the new data instead of showing

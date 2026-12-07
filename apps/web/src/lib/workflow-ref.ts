@@ -6,6 +6,8 @@ export const workflowParam = ({ repository, workflow }: WorkflowRef) => `${repos
 
 export function parseWorkflowParam(value: string | undefined): WorkflowRef | undefined {
   const at = value?.indexOf(":") ?? -1;
+
   if (!value || at < 1 || at === value.length - 1) return undefined;
+
   return { repository: value.slice(0, at), workflow: value.slice(at + 1) };
 }

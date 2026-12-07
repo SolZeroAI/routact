@@ -20,6 +20,7 @@ export type MachineEnv = AppEnv & {
 export const requireMachine = createMiddleware<MachineEnv>(async (c, next) => {
   const db = createDb(c.env.DB);
   const machine = await verifyMachineToken(db, bearerToken(c.req.raw.headers));
+
   if (!machine) throw new AppError("UNAUTHENTICATED");
   annotate({ "relayrunner.machine_id": machine.id, "user.id": machine.userId });
   c.set("machine", machine);

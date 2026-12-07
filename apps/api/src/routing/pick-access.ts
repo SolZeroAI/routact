@@ -12,11 +12,13 @@ type Block = NonNullable<ReturnType<typeof groupBlocksRepo>>;
 /** The reason, with the fix, for Activity and the check run. */
 export function blockedReason(block: Block, access: GroupAccess, repo: string) {
   const group = `the org's ${access.groupName} runner group`;
+
   const [cause, fix] = {
     public: [`${group} doesn't allow public repositories`, `turn on "Allow public repositories"`],
     private_only: [`${group} only allows private repositories`, "change Repository access"],
     not_selected: [`${repo} isn't in ${group}`, `add ${repo} to Repository access`],
   }[block];
+
   return `${cause}, so GitHub never offers ${repo}'s relay job to RelayRunner. An org owner can ${fix} under Settings → Actions → Runner groups → ${access.groupName}.`;
 }
 

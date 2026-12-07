@@ -11,6 +11,7 @@ import {
 } from "@relayrunner/providers";
 
 export { isProviderId } from "@relayrunner/providers";
+
 export { PROVIDERS, type ProviderId };
 
 /** The providers a job can be sent to, in the package's order ("other" is a catch-all, not one). */
@@ -32,6 +33,7 @@ export const logoOf = (id: ProviderId) => (id === "other" ? undefined : `/provid
 /** List price for a minute on the provider's example runner, e.g. "$0.008/min", or "—". */
 export function examplePrice(id: ProviderId): string {
   const example = PROVIDERS[id].example;
+
   return rateText(example ? listRate(BASE_BOOK, id, example.toLowerCase()) : null);
 }
 
@@ -44,22 +46,26 @@ export type ProviderFact =
 export function providerFacts(id: ProviderId): ProviderFact[] {
   const { labels, example, docsUrl, dashboardUrl } = PROVIDERS[id];
   const price = examplePrice(id);
+
   const links = [
     docsUrl ? { label: "Docs", href: docsUrl } : undefined,
     dashboardUrl ? { label: "Dashboard", href: dashboardUrl } : undefined,
   ].filter((link) => link !== undefined);
+
   const facts: (ProviderFact | undefined)[] = [
     { term: "Labels", code: labels },
     example ? { term: "Example", code: `runs-on: ${example}` } : undefined,
     price === "—" ? undefined : { term: "List price", text: price, title: PRICES_AS_OF },
     links.length > 0 ? { term: "Links", links } : undefined,
   ];
+
   return facts.filter((fact) => fact !== undefined);
 }
 
 /** <Provider id="…" /> as Markdown, for the docs' .md and .txt versions. */
 export function providerMarkdown(id: ProviderId): string {
   const { name, summary } = PROVIDERS[id];
+
   const rows = providerFacts(id).map((fact) => {
     const value =
       "code" in fact
@@ -69,8 +75,10 @@ export function providerMarkdown(id: ProviderId): string {
             ? `${fact.text} (as of ${pricesMonth})`
             : fact.text
           : fact.links.map((link) => `[${link.label}](${link.href})`).join(", ");
+
     return `- ${fact.term}: ${value}`;
   });
+
   return [`**${name}**: ${summary}`, "", ...rows].join("\n");
 }
 
@@ -78,8 +86,10 @@ export function providerMarkdown(id: ProviderId): string {
 export function providerTableMarkdown(): string {
   const rows = KNOWN_PROVIDERS.map((id) => {
     const { name, summary, labels } = PROVIDERS[id];
+
     return `| ${name}: ${summary} | \`${labels}\` | ${examplePrice(id)} |`;
   });
+
   return [
     "| Provider | Labels | List price |",
     "| --- | --- | --- |",

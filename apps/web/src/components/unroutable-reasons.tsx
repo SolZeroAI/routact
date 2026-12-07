@@ -31,7 +31,9 @@ export function UnroutableCard({
     queryKey: ["unroutable", workspaceId],
     queryFn: () => getUnroutable(workspaceId),
   });
+
   const [open, setOpen] = useState(false);
+
   if (!report || report.reasons.length === 0) return null;
 
   return (
@@ -83,6 +85,7 @@ function shortText(reason: UnroutableReason) {
   const text = reasonText(reason);
   const at = text.indexOf(": ");
   const tail = at === -1 ? text : text.slice(at + 2);
+
   return tail.charAt(0).toUpperCase() + tail.slice(1);
 }
 
@@ -93,6 +96,7 @@ const ROW = "group -mx-2 flex items-center gap-2 rounded-md px-2 py-1 text-sm";
 function Reason({ reason }: { reason: UnroutableReason }) {
   const fix = reasonFix(reason);
   const title = [fix?.label, `Latest ${timeAgo(reason.latest.at)}`].filter(Boolean).join(" · ");
+
   const body = (
     <>
       <ProviderMark provider={reason.kind === "setup" ? "github" : reason.provider} />
@@ -100,6 +104,7 @@ function Reason({ reason }: { reason: UnroutableReason }) {
       <span className={RAIL_ASIDE}>{exact(reason.count)}</span>
     </>
   );
+
   const linked = cn(ROW, "outline-none hover:bg-muted/60 focus-visible:bg-muted/60");
 
   if (fix && "to" in fix)
@@ -115,6 +120,7 @@ function Reason({ reason }: { reason: UnroutableReason }) {
         </Link>
       </li>
     );
+
   if (fix && "href" in fix)
     return (
       <li>
@@ -123,6 +129,7 @@ function Reason({ reason }: { reason: UnroutableReason }) {
         </a>
       </li>
     );
+
   return (
     <li title={title} className={ROW}>
       {body}

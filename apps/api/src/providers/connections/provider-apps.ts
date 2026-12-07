@@ -34,17 +34,22 @@ export async function workspaceProviderApps(
     )
     .where(eq(schema.workspace.id, workspaceId))
     .limit(1);
+
   if (!row) return { installed: null, account: null };
   const account = { login: row.login, type: row.type };
+
   if (row.type !== "Organization") return { installed: null, account };
+
   try {
     const token = await appInstallationToken(env, row.installationId);
+
     return { installed: providersOfAppSlugs(await orgAppSlugs(token, row.login)), account };
   } catch (error) {
     log.error("github.apps_unavailable", "provider apps read failed", {
       installationId: row.installationId,
       error,
     });
+
     return { installed: null, account };
   }
 }

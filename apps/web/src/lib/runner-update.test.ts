@@ -3,6 +3,7 @@ import { runnerUpdate } from "./runner-update.ts";
 
 const DAY = 86_400_000;
 const now = Date.parse("2026-11-15T12:00:00Z");
+
 const runner = (updateBy: number | null, update: string | null = "2.331.0") => ({
   runner: {
     version: "2.330.0",

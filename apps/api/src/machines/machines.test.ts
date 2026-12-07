@@ -24,6 +24,7 @@ let env: Env;
 // MachineLink is a Durable Object, which the test env leaves out; its own logic is
 // tested in durable-objects/machine-session.test.ts. Each machine id gets a stub.
 const links = new Map<string, ReturnType<typeof fakeLink>>();
+
 function fakeLink() {
   return {
     status: vi.fn(async () => ({ online: false, state: null, connectedAt: null })),
@@ -32,8 +33,10 @@ function fakeLink() {
     fetch: vi.fn(async (_request: Request) => new Response("upgraded")),
   };
 }
+
 function link(machineId: string) {
   if (!links.has(machineId)) links.set(machineId, fakeLink());
+
   return links.get(machineId)!;
 }
 
@@ -50,8 +53,10 @@ const call = (path: string, cookie: string, body?: unknown) =>
 // A request as Cloudflare's edge delivers it: `cf-connecting-ip` and `request.cf`.
 function fromEdge(request: Request, edge?: { ip?: string; country?: string; city?: string }) {
   if (!edge) return request;
+
   if (edge.ip) request.headers.set("cf-connecting-ip", edge.ip);
   Object.defineProperty(request, "cf", { value: { country: edge.country, city: edge.city } });
+
   return request;
 }
 
@@ -65,7 +70,9 @@ async function requestCode(
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ client_id: clientId }),
   });
+
   const response = await app.request(fromEdge(request, edge), undefined, env);
+
   return {
     status: response.status,
     body: (await response.json()) as {
@@ -91,6 +98,7 @@ async function pollToken(deviceCode: string) {
     },
     env,
   );
+
   return { status: response.status, body: (await response.json()) as Record<string, string> };
 }
 
@@ -108,12 +116,14 @@ function claim(accessToken: string, body: unknown) {
 
 async function owner(slug: string) {
   const { cookie } = await testing.signIn(env);
+
   return testing.createWorkspace(env, cookie, slug, slug);
 }
 
 // Runs the whole flow and returns the machine token the CLI would keep.
 async function enroll(slug: string, name = "atticus-mbp") {
   const { workspace, cookie } = await owner(slug);
+
   return enrollAs(cookie, workspace.id, name);
 }
 
@@ -126,25 +136,31 @@ async function enrollAs(
   workspaceIds = [workspaceId],
 ) {
   const { body: code } = await requestCode();
+
   const approved = await call("/machines/approve", cookie, {
     userCode: code.user_code,
     workspaceIds,
     name,
   });
+
   expect(approved.status).toBe(200);
   const { body: token } = await pollToken(code.device_code);
+
   const claimed = await claim(token.access_token, {
     deviceCode: code.device_code,
     os: "macos",
     arch: "arm64",
   });
+
   expect(claimed.status).toBe(200);
+
   const body = (await claimed.json()) as {
     machine: { id: string; name: string; os: string };
     workspace: { id: string; memberCount: number } | null;
     workspaces: { id: string; name: string; slug: string; memberCount: number }[];
     token: string;
   };
+
   return { ...body, cookie, workspaceId, accessToken: token.access_token, code };
 }
 
@@ -153,6 +169,7 @@ describe("recordMacAppFirstUse", () => {
     const { machine } = await enroll("mac-first-use");
     const db = createDb(env.DB);
     const [row] = await db.select().from(schema.machine).where(eq(schema.machine.id, machine.id));
+
     const firstUse = () =>
       db.select().from(schema.macAppFirstUse).where(eq(schema.macAppFirstUse.userId, row!.userId!));
 
@@ -216,6 +233,7 @@ describe("machine enrollment", () => {
   test("approve, poll and claim yields a machine token for a machine its user owns", async () => {
     const { machine, workspace, workspaces, token, workspaceId, accessToken } =
       await enroll("enroll-ok");
+
     expect(token).toMatch(/^rrm_[\w-]{43}$/);
     expect(workspace?.id).toBe(workspaceId);
     expect(workspaces).toEqual([
@@ -237,24 +255,29 @@ describe("machine enrollment", () => {
     const row = await env.DB.prepare("select token_hash, enrollment_hash from machine where id = ?")
       .bind(machine.id)
       .first<{ token_hash: string; enrollment_hash: string | null }>();
+
     expect(row?.token_hash).toMatch(/^[0-9a-f]{64}$/);
     expect(row?.enrollment_hash).toBeNull();
   });
 
   test("the device-flow user session is revoked by the claim", async () => {
     const { accessToken, code } = await enroll("enroll-session");
+
     const me = await app.request(
       "/api/me",
       { headers: { authorization: `Bearer ${accessToken}` } },
       env,
     );
+
     expect(me.status).toBe(401);
+
     // And the same code can't claim twice (the session is gone, and so is the enrollment).
     const again = await claim(accessToken, {
       deviceCode: code.device_code,
       os: "macos",
       arch: "arm64",
     });
+
     expect(again.status).toBe(401);
   });
 
@@ -262,23 +285,29 @@ describe("machine enrollment", () => {
     const { workspace, cookie: theirs } = await owner("enroll-theirs");
     const { cookie } = await testing.signIn(env);
     const { body: code } = await requestCode();
+
     const response = await call("/machines/approve", cookie, {
       userCode: code.user_code,
       workspaceId: workspace.id,
       name: "intruder",
     });
+
     expect(response.status).toBe(200);
     const { body: token } = await pollToken(code.device_code);
+
     const claimed = await claim(token.access_token, {
       deviceCode: code.device_code,
       os: "linux",
       arch: "x64",
     });
+
     // Its owner is in no workspace yet, so it's in none.
     expect(await claimed.json()).toMatchObject({ workspace: null, workspaces: [] });
+
     const { machines } = (await (await call("/machines", theirs)).json()) as {
       machines: unknown[];
     };
+
     expect(machines).toEqual([]);
   });
 
@@ -293,11 +322,13 @@ describe("machine enrollment", () => {
       status: "pending",
       requested_from: null,
     });
+
     const response = await call("/machines/approve", approver.cookie, {
       userCode: code.user_code,
       workspaceId: approver.workspace.id,
       name: "approved",
     });
+
     expect(response.status).toBe(200);
     expect((await call(`/machines/device?user_code=${code.user_code}`, viewer.cookie)).status).toBe(
       200,
@@ -306,15 +337,18 @@ describe("machine enrollment", () => {
 
   test("the approval page sees where the code was requested from", async () => {
     const viewer = await owner("enroll-origin");
+
     const { body: code } = await requestCode("relayrunner-cli", {
       ip: "203.0.113.7",
       country: "PT",
       city: "Lisbon",
     });
+
     const [row] = await createDb(env.DB)
       .select()
       .from(schema.deviceCode)
       .where(eq(schema.deviceCode.deviceCode, code.device_code));
+
     expect(row).toMatchObject({
       requestIp: "203.0.113.7",
       requestCountry: "PT",
@@ -332,6 +366,7 @@ describe("machine enrollment", () => {
         undefined,
         env,
       );
+
     const elsewhere = (await (await look("US")).json()) as Record<string, unknown>;
     expect(elsewhere.requested_from).toEqual({
       country: "PT",
@@ -358,11 +393,13 @@ describe("machine enrollment", () => {
     const second = await owner("enroll-second");
     const { body: code } = await requestCode();
     expect((await call(`/auth/device?user_code=${code.user_code}`, first.cookie)).status).toBe(200);
+
     const response = await call("/machines/approve", second.cookie, {
       userCode: code.user_code,
       workspaceId: second.workspace.id,
       name: "stolen",
     });
+
     expect(response.status).toBe(403);
     expect(
       await env.DB.prepare("select count(*) as n from machine where name = 'stolen'").first(),
@@ -381,11 +418,13 @@ describe("machine enrollment", () => {
     const { workspace, cookie } = await owner("enroll-dash");
     const { body: code } = await requestCode();
     const userCode = `${code.user_code.slice(0, 4)}-${code.user_code.slice(4)}`.toLowerCase();
+
     const response = await call("/machines/approve", cookie, {
       userCode,
       workspaceId: workspace.id,
       name: "dashed",
     });
+
     expect(response.status).toBe(200);
   });
 
@@ -422,9 +461,11 @@ describe("machines in the dashboard", () => {
     const { cookie, machine } = await enroll("list-ok", "build-box");
     // An approved but unclaimed code doesn't show up.
     const { body: code } = await requestCode();
+
     const { workspace } = (await (await call("/workspaces/current", cookie)).json()) as {
       workspace: { id: string };
     };
+
     await call("/machines/approve", cookie, {
       userCode: code.user_code,
       workspaceId: workspace.id,
@@ -470,9 +511,11 @@ describe("machines in the dashboard", () => {
         ),
       )
       .where(eq(schema.machine.id, machine.id));
+
     const { machines } = (await (await call("/machines", cookie)).json()) as {
       machines: { device: unknown }[];
     };
+
     expect(machines[0].device).toEqual({
       kind: "laptop",
       model: "MacBook Pro",
@@ -529,13 +572,16 @@ describe("machines in the dashboard", () => {
   test("a hello saves the machine's VM as a second place for jobs, and clears it when it's gone", async () => {
     const { machine } = await enroll("hello-isolated");
     const db = createDb(env.DB);
+
     const save = (hello: Parameters<typeof helloColumns>[0]) =>
       db
         .update(schema.machine)
         .set(helloColumns(hello, new Date()))
         .where(eq(schema.machine.id, machine.id));
+
     const read = async () =>
       (await db.select().from(schema.machine).where(eq(schema.machine.id, machine.id)))[0];
+
     await save({ os: "macos", arch: "arm64", isolated: { os: "linux", arch: "arm64" } });
     expect(presentMachine(await read())).toMatchObject({
       labels: ["self-hosted", "macOS", "ARM64"],
@@ -548,16 +594,20 @@ describe("machines in the dashboard", () => {
   test("shows the CLI version from the last hello, with the release to update to", async () => {
     const { cookie, machine } = await enroll("cli-version", "zach-mbp");
     const db = createDb(env.DB);
+
     const cliOf = async (cliVersion: string) => {
       await db
         .update(schema.machine)
         .set(helloColumns({ os: "macos", arch: "arm64", cliVersion }, new Date()))
         .where(eq(schema.machine.id, machine.id));
+
       const { machines } = (await (await call("/machines", cookie)).json()) as {
         machines: { cli: unknown }[];
       };
+
       return machines[0].cli;
     };
+
     expect(await cliOf("0.1.0")).toEqual({ version: "0.1.0", update: cliPackage.version });
     expect(await cliOf(cliPackage.version)).toEqual({ version: cliPackage.version, update: null });
   });
@@ -565,6 +615,7 @@ describe("machines in the dashboard", () => {
   test("shows the Mac app version when the Mac app runs the CLI, and drops it when it doesn't", async () => {
     const { cookie, machine } = await enroll("mac-app-version", "zach-mbp");
     const db = createDb(env.DB);
+
     const macAppOf = async (macAppVersion?: string) => {
       await db
         .update(schema.machine)
@@ -575,11 +626,14 @@ describe("machines in the dashboard", () => {
           ),
         )
         .where(eq(schema.machine.id, machine.id));
+
       const { machines } = (await (await call("/machines", cookie)).json()) as {
         machines: { macApp: unknown }[];
       };
+
       return machines[0].macApp;
     };
+
     expect(await macAppOf("0.2.0")).toEqual({ version: "0.2.0" });
     expect(await macAppOf()).toBeNull();
   });
@@ -596,9 +650,11 @@ describe("machines in the dashboard", () => {
       .update(schema.machine)
       .set(helloColumns({ os: "macos", arch: "arm64", runnerVersion: "2.329.0" }, new Date()))
       .where(eq(schema.machine.id, machine.id));
+
     const { machines } = (await (await call("/machines", cookie)).json()) as {
       machines: { runner: unknown }[];
     };
+
     // 30 days after 2.330.0, the first release past it.
     expect(machines[0].runner).toEqual({
       version: "2.329.0",
@@ -609,28 +665,34 @@ describe("machines in the dashboard", () => {
 
   test("revoking a machine kills its token and hides it", async () => {
     const { cookie, machine, token } = await enroll("revoke-ok");
+
     const response = await app.request(
       `/api/machines/${machine.id}`,
       { method: "DELETE", headers: { cookie, origin: env.BETTER_AUTH_URL } },
       env,
     );
+
     expect(response.status).toBe(200);
     expect(await verifyMachineToken(createDb(env.DB), token)).toBeNull();
     // Its live socket is closed too.
     expect(link(machine.id).revoke).toHaveBeenCalledOnce();
+
     const { machines } = (await (await call("/machines", cookie)).json()) as {
       machines: unknown[];
     };
+
     expect(machines).toEqual([]);
   });
 
   test("enrolling and revoking a machine are logged in Activity, with who did it", async () => {
     const { cookie, machine } = await enroll("revoke-log", "studio");
+
     const revoked = await app.request(
       `/api/machines/${machine.id}`,
       { method: "DELETE", headers: { cookie, origin: env.BETTER_AUTH_URL } },
       env,
     );
+
     expect(revoked.status).toBe(200);
     const { items } = (await (await call("/activity", cookie)).json()) as ActivityPage;
     expect(items).toMatchObject([
@@ -648,11 +710,13 @@ describe("machines in the dashboard", () => {
   test("another workspace can't revoke the machine", async () => {
     const { machine, token } = await enroll("revoke-mine");
     const other = await owner("revoke-other");
+
     const response = await app.request(
       `/api/machines/${machine.id}`,
       { method: "DELETE", headers: { cookie: other.cookie } },
       env,
     );
+
     expect(response.status).toBe(404);
     expect(await verifyMachineToken(createDb(env.DB), token)).not.toBeNull();
     expect(link(machine.id).revoke).not.toHaveBeenCalled();
@@ -665,9 +729,11 @@ describe("machines in the dashboard", () => {
       state: "busy",
       connectedAt: 1,
     } as never);
+
     const { machines } = (await (await call("/machines", cookie)).json()) as {
       machines: { status: unknown }[];
     };
+
     expect(machines[0]?.status).toEqual({ online: true, state: "busy", connectedAt: 1 });
   });
 });
@@ -679,6 +745,7 @@ describe("machines and roles (#134)", () => {
       { method: "DELETE", headers: { cookie, origin: env.BETTER_AUTH_URL } },
       env,
     );
+
   const list = async (cookie: string) =>
     (
       (await (await call("/machines", cookie)).json()) as {
@@ -736,13 +803,16 @@ describe("machines belong to their user (#318)", () => {
     const team = await owner(`${slug}-team`);
     const user = await testing.joinWorkspace(env, team.workspace.id, "member");
     const own = await testing.createWorkspace(env, user.cookie, `${slug}-own`, `${slug}-own`);
+
     // Ticked in both on /device, as the migration leaves machines that were already connected.
     const enrolled = await enrollAs(own.cookie, own.workspace.id, `${slug}-mbp`, [
       team.workspace.id,
       own.workspace.id,
     ]);
+
     return { team, user, own, enrolled };
   }
+
   const activate = async (cookie: string, workspaceId: string) =>
     testing.withSetCookies(
       cookie,
@@ -751,10 +821,12 @@ describe("machines belong to their user (#318)", () => {
 
   test("one machine shows up in every workspace its owner is in", async () => {
     const { team, own, enrolled } = await inTwo("both");
+
     const ids = async (cookie: string) =>
       (
         (await (await call("/machines", cookie)).json()) as { machines: { id: string }[] }
       ).machines.map((machine) => machine.id);
+
     expect(await ids(own.cookie)).toEqual([enrolled.machine.id]);
     // The team's owner sees their member's machine, without anyone adding it there.
     expect(await ids(team.cookie)).toEqual([enrolled.machine.id]);
@@ -771,6 +843,7 @@ describe("machines belong to their user (#318)", () => {
 
   test("whoami lists the workspaces too", async () => {
     const { team, enrolled } = await inTwo("whoami-list");
+
     const body = (await (
       await app.request(
         "/api/machines/me",
@@ -778,6 +851,7 @@ describe("machines belong to their user (#318)", () => {
         env,
       )
     ).json()) as { workspace: { id: string }; workspaces: unknown[] };
+
     expect(body.workspace.id).toBe(team.workspace.id);
     expect(body.workspaces).toHaveLength(2);
   });
@@ -786,6 +860,7 @@ describe("machines belong to their user (#318)", () => {
     const { team, own, enrolled } = await inTwo("events");
     const ownCookie = own.cookie;
     expect((await call(`/machines/${enrolled.machine.id}/pause`, ownCookie, {})).status).toBe(200);
+
     for (const cookie of [ownCookie, team.cookie]) {
       const { items } = (await (await call("/activity", cookie)).json()) as ActivityPage;
       expect(items.slice(0, 2)).toMatchObject([
@@ -793,6 +868,7 @@ describe("machines belong to their user (#318)", () => {
         { type: "machine.enrolled", machine: { id: enrolled.machine.id } },
       ]);
     }
+
     // The owner can pause it from either workspace it shows up in.
     const teamCookie = await activate(own.cookie, team.workspace.id);
     expect((await call(`/machines/${enrolled.machine.id}/resume`, teamCookie, {})).status).toBe(
@@ -802,10 +878,12 @@ describe("machines belong to their user (#318)", () => {
 
   test("/machines/mine lists your own machines, without a workspace", async () => {
     const { team, own, enrolled } = await inTwo("mine");
+
     const mine = async (cookie: string) =>
       (
         (await (await call("/machines/mine", cookie)).json()) as { machines: { id: string }[] }
       ).machines.map((machine) => machine.id);
+
     expect(await mine(own.cookie)).toEqual([enrolled.machine.id]);
     // The teammate sees it in the team's Runners list, but it isn't theirs.
     expect(await mine(team.cookie)).toEqual([]);
@@ -827,9 +905,11 @@ describe("machines belong to their user (#318)", () => {
     expect(purge).toHaveBeenCalledOnce();
     expect(await verifyMachineToken(createDb(env.DB), enrolled.token)).not.toBeNull();
     expect(link(enrolled.machine.id).revoke).not.toHaveBeenCalled();
+
     const { machines } = (await (await call("/machines", team.cookie)).json()) as {
       machines: { id: string }[];
     };
+
     expect(machines.map((machine) => machine.id)).toEqual([enrolled.machine.id]);
   });
 });
@@ -840,24 +920,29 @@ describe("choosing a machine's workspaces (#363)", () => {
     const team = await owner(`${slug}-team`);
     const user = await testing.joinWorkspace(env, team.workspace.id, "member");
     const own = await testing.createWorkspace(env, user.cookie, `${slug}-own`, `${slug}-own`);
+
     const teamCookie = testing.withSetCookies(
       own.cookie,
       await call("/auth/organization/set-active", own.cookie, {
         organizationId: team.workspace.id,
       }),
     );
+
     return { team, user, own, teamCookie };
   }
+
   const machineIds = async (cookie: string) =>
     (
       (await (await call("/machines", cookie)).json()) as { machines: { id: string }[] }
     ).machines.map((machine) => machine.id);
+
   const others = async (cookie: string) =>
     (
       (await (await call("/machines", cookie)).json()) as {
         others: { id: string; workspaces: string[] }[];
       }
     ).others;
+
   const startAsCli = (token: string, workspace: string) =>
     app.request(
       `/api/machines/me/evaluations?workspace=${workspace}`,
@@ -873,6 +958,7 @@ describe("choosing a machine's workspaces (#363)", () => {
       },
       env,
     );
+
   const send = (method: string, path: string, init: { cookie?: string; token?: string }) =>
     app.request(
       `/api${path}`,
@@ -901,15 +987,19 @@ describe("choosing a machine's workspaces (#363)", () => {
   test("approving with no pick puts it only in the workspaces you own", async () => {
     const { team, own, teamCookie } = await ownAndJoined("default-pick");
     const { body: code } = await requestCode();
+
     const approved = await call("/machines/approve", own.cookie, {
       userCode: code.user_code,
       name: "laptop",
     });
+
     expect(approved.status).toBe(200);
     const { body: token } = await pollToken(code.device_code);
+
     const claimed = (await (
       await claim(token.access_token, { deviceCode: code.device_code, os: "macos", arch: "arm64" })
     ).json()) as { machine: { id: string }; workspaces: { id: string }[] };
+
     expect(claimed.workspaces.map((w) => w.id)).toEqual([own.workspace.id]);
     expect(await machineIds(own.cookie)).toEqual([claimed.machine.id]);
     // Not in the team's Runners, nor its owner's.
@@ -920,16 +1010,19 @@ describe("choosing a machine's workspaces (#363)", () => {
   test("approve only takes workspaces you're in, and needs one when you have any", async () => {
     const { own } = await ownAndJoined("approve-checks");
     const outsider = await owner("approve-checks-outsider");
+
     for (const [workspaceIds, status] of [
       [[outsider.workspace.id], 403],
       [[], 400],
     ] as const) {
       const { body: code } = await requestCode();
+
       const response = await call("/machines/approve", own.cookie, {
         userCode: code.user_code,
         name: "laptop",
         workspaceIds,
       });
+
       expect(response.status).toBe(status);
     }
   });
@@ -962,10 +1055,12 @@ describe("choosing a machine's workspaces (#363)", () => {
 
   test("only the owner takes a machine out of a workspace, and it stays in the others", async () => {
     const { team, own, teamCookie } = await ownAndJoined("remove");
+
     const { machine } = await enrollAs(own.cookie, own.workspace.id, "studio", [
       own.workspace.id,
       team.workspace.id,
     ]);
+
     expect(
       (await send("DELETE", `/machines/${machine.id}/workspace`, { cookie: team.cookie })).status,
     ).toBe(403);
@@ -984,11 +1079,13 @@ describe("choosing a machine's workspaces (#363)", () => {
   test("the CLI lists and changes its machine's workspaces", async () => {
     const { team, own } = await ownAndJoined("cli");
     const { token } = await enrollAs(own.cookie, own.workspace.id, "studio");
+
     const read = async (response: Response) =>
       (await response.json()) as {
         workspaces: { id: string }[];
         others: { id: string; joined: boolean }[];
       };
+
     const ids = (list: { id: string }[]) => list.map((w) => w.id);
 
     let body = await read(await send("GET", "/machines/me/workspaces", { token }));
@@ -1019,6 +1116,7 @@ describe("choosing a machine's workspaces (#363)", () => {
     const { token } = await enrollAs(own.cookie, own.workspace.id, "studio");
     const runs: { workspaceId: string; organization: string }[] = [];
     const key = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))));
+
     const withBlacksmith = {
       ...env,
       PROVIDER_TOKEN_KEY: { get: async () => key },
@@ -1028,6 +1126,7 @@ describe("choosing a machine's workspaces (#363)", () => {
         get: (workspaceId: string) => ({
           run: async (request: { organization: string }) => {
             runs.push({ workspaceId, organization: request.organization });
+
             return {
               ok: true,
               usage: { installation: { installation_name: request.organization } },
@@ -1037,6 +1136,7 @@ describe("choosing a machine's workspaces (#363)", () => {
         }),
       },
     } as unknown as Env;
+
     const put = (body: unknown, bearer = token) =>
       app.request(
         "/api/machines/me/providers/blacksmith/connection",
@@ -1057,11 +1157,13 @@ describe("choosing a machine's workspaces (#363)", () => {
       connection: { provider: "blacksmith", connected: true, accountName: "bs-own" },
     });
     expect(runs).toEqual([{ workspaceId: own.workspace.id, organization: "bs-own" }]);
+
     const named = await put({
       token: "1234|secret-part",
       options: { organization: "someone-else" },
       workspace: team.workspace.slug,
     });
+
     expect(named.status).toBe(404);
 
     // Promoted to admin of the team, an org that matches neither workspace needs one named.
@@ -1075,20 +1177,24 @@ describe("choosing a machine's workspaces (#363)", () => {
     expect(await unclear.json()).toMatchObject({
       error: { code: "PROVIDER_WORKSPACE_UNCLEAR", details: { workspaces: expect.any(Array) } },
     });
+
     // Naming a workspace doesn't get a token for another organization in.
     const mismatched = await put({
       token: "1234|secret-part",
       options: { organization: "nope" },
       workspace: team.workspace.id,
     });
+
     expect(await mismatched.json()).toMatchObject({
       error: { code: "PROVIDER_ORGANIZATION_MISMATCH" },
     });
+
     const picked = await put({
       token: "1234|secret-part",
       options: { organization: "bs-team" },
       workspace: team.workspace.slug,
     });
+
     expect(await picked.json()).toMatchObject({ workspace: { id: team.workspace.id } });
     expect((await put({ token: "1234|secret-part" }, "rrm_nope")).status).toBe(401);
   });
@@ -1113,6 +1219,7 @@ describe("choosing a machine's workspaces (#363)", () => {
       state: "running",
       startedById: user.user.id,
     });
+
     const ids = async (response: Response) =>
       ((await response.json()) as { evaluations: { id: string }[] }).evaluations.map((e) => e.id);
 
@@ -1127,6 +1234,7 @@ describe("choosing a machine's workspaces (#363)", () => {
     const fromCli = await send("GET", `/machines/me/evaluations?workspace=${own.workspace.slug}`, {
       token,
     });
+
     expect(fromCli.status).toBe(200);
     expect(await ids(fromCli)).toEqual(["eval-cli-1"]);
     expect(await ids(await send("GET", "/evaluations", { cookie: own.cookie }))).toEqual([
@@ -1150,6 +1258,7 @@ describe("choosing a machine's workspaces (#363)", () => {
           },
         )
       ).json()) as { canStart: boolean; workspace: { id: string } };
+
     expect(await providerApp(own.workspace.slug)).toMatchObject({
       canStart: true,
       workspace: { id: own.workspace.id },
@@ -1203,11 +1312,13 @@ describe("the machine WebSocket", () => {
 
   test("hands the socket to the machine's MachineLink, without the token", async () => {
     const { token, machine } = await enroll("ws-ok");
+
     const response = await connect({
       upgrade: "websocket",
       authorization: `Bearer ${token}`,
       "cf-connecting-ip": "203.0.113.9",
     });
+
     expect(await response.text()).toBe("upgraded");
     const forwarded = link(machine.id).fetch.mock.calls[0]![0];
     expect(forwarded.headers.get("x-relayrunner-machine-id")).toBe(machine.id);
@@ -1223,6 +1334,7 @@ describe("the machine WebSocket", () => {
 
 describe("rotating the machine token", () => {
   const db = () => createDb(env.DB);
+
   const connect = (token: string) =>
     app.request(
       "/api/machines/connect",
@@ -1290,13 +1402,16 @@ describe("sharing a machine (#242)", () => {
       },
       env,
     );
+
   type SharedMachine = { machine: { sharing: string } };
 
   test("a new machine runs only its owner's jobs", async () => {
     const { cookie, machine } = await enroll("share-default");
+
     const { machines } = (await (await call("/machines", cookie)).json()) as {
       machines: { id: string; sharing: string }[];
     };
+
     expect(machines).toEqual([expect.objectContaining({ id: machine.id, sharing: "only_me" })]);
   });
 
@@ -1322,18 +1437,22 @@ describe("sharing a machine (#242)", () => {
     const { machine, workspaceId, cookie } = await enroll("share-others");
     const admin = await testing.joinWorkspace(env, workspaceId, "admin");
     const member = await testing.joinWorkspace(env, workspaceId, "member");
+
     for (const other of [admin, member]) {
       const response = await share(machine.id, other.cookie, "anyone");
       expect(response.status).toBe(403);
       expect(await response.json()).toMatchObject({ error: { code: "MACHINE_NOT_OWNED" } });
     }
+
     expect((await share(machine.id, cookie, "anyone")).status).toBe(200);
   });
 
   test("the list says whose machine it is, for the card's owner row (#243)", async () => {
     const { machine, workspaceId, cookie } = await enroll("share-owner-row");
     const member = await testing.joinWorkspace(env, workspaceId, "member");
+
     type Listed = { machines: { id: string; owner: string; ownerImage: unknown; mine: boolean }[] };
+
     const mine = (await (await call("/machines", cookie)).json()) as Listed;
     expect(mine.machines).toEqual([
       expect.objectContaining({ id: machine.id, owner: expect.any(String), mine: true }),
@@ -1362,6 +1481,7 @@ describe("sharing from the machine's own CLI (#244)", () => {
       },
       env,
     );
+
   const me = async (token: string) =>
     (await (
       await app.request("/api/machines/me", { headers: { authorization: `Bearer ${token}` } }, env)
@@ -1397,6 +1517,7 @@ describe("sharing from the machine's own CLI (#244)", () => {
   test("needs a valid machine token and a known value", async () => {
     const { token, cookie } = await enroll("cli-share-auth");
     expect((await fromCli("rrm_nope", "anyone")).status).toBe(401);
+
     const asUser = await app.request(
       "/api/machines/me/sharing",
       {
@@ -1406,6 +1527,7 @@ describe("sharing from the machine's own CLI (#244)", () => {
       },
       env,
     );
+
     expect(asUser.status).toBe(401);
     expect((await fromCli(token, "team")).status).toBe(400);
   });
@@ -1423,15 +1545,19 @@ describe("pausing a machine", () => {
     const { cookie, machine, token } = await enroll("pause-ok", "studio");
     const response = await call(`/machines/${machine.id}/pause`, cookie, {});
     expect(response.status).toBe(200);
+
     const { machine: paused } = (await response.json()) as {
       machine: { paused: { at: string; by: string | null } | null };
     };
+
     expect(paused.paused).toEqual({ at: expect.any(String), by: expect.any(String) });
     // Still enrolled: the token works and the machine is listed.
     expect(await verifyMachineToken(createDb(env.DB), token)).not.toBeNull();
+
     const { machines } = (await (await call("/machines", cookie)).json()) as {
       machines: { id: string; paused: unknown }[];
     };
+
     expect(machines).toEqual([expect.objectContaining({ id: machine.id, paused: paused.paused })]);
     // Its open connection hears about it, with who did it.
     expect(link(machine.id).notifyPaused).toHaveBeenCalledWith(true, paused.paused!.by);
@@ -1479,20 +1605,24 @@ describe("pausing a machine", () => {
   test("the CLI needs a valid machine token", async () => {
     const { cookie } = await enroll("pause-cli-auth");
     expect((await fromCli("rrm_nope", "pause")).status).toBe(401);
+
     const asUser = await app.request(
       "/api/machines/me/pause",
       { method: "POST", headers: { cookie, origin: env.BETTER_AUTH_URL } },
       env,
     );
+
     expect(asUser.status).toBe(401);
   });
 
   test("only its owner pauses it, not a member or admin of a workspace it's in (#318)", async () => {
     const { machine, workspaceId } = await enroll("pause-member");
+
     for (const role of ["member", "admin"] as const) {
       const other = await testing.joinWorkspace(env, workspaceId, role);
       expect((await call(`/machines/${machine.id}/pause`, other.cookie, {})).status).toBe(403);
     }
+
     expect(link(machine.id).notifyPaused).not.toHaveBeenCalled();
   });
 
@@ -1507,11 +1637,13 @@ describe("pausing a machine", () => {
   test("whoami shows that the machine is paused", async () => {
     const { token } = await enroll("pause-me");
     await fromCli(token, "pause");
+
     const response = await app.request(
       "/api/machines/me",
       { headers: { authorization: `Bearer ${token}` } },
       env,
     );
+
     const body = (await response.json()) as { machine: { paused: unknown } };
     expect(body.machine.paused).toEqual({ at: expect.any(String), by: null });
   });
@@ -1591,6 +1723,7 @@ describe("feedback from the machine's own CLI", () => {
       },
       withEmail,
     );
+
     expect(response.status, await response.clone().text()).toBe(201);
     const body = (await response.json()) as { id: string; redacted: number };
     expect(body).toEqual({ id: expect.any(String), redacted: 1 });
@@ -1598,6 +1731,7 @@ describe("feedback from the machine's own CLI", () => {
     const row = await env.DB.prepare("SELECT * FROM feedback WHERE id = ?")
       .bind(body.id)
       .first<Record<string, unknown>>();
+
     expect(row).toMatchObject({
       source: "machine",
       category: "bug",
@@ -1605,10 +1739,12 @@ describe("feedback from the machine's own CLI", () => {
       summary: "RelayRunner for Mac 0.6.0 crashed: EXC_BAD_ACCESS (SIGSEGV)",
       details: expect.stringContaining("token=[redacted]"),
     });
+
     const [owner] = await createDb(env.DB)
       .select({ userId: schema.machine.userId })
       .from(schema.machine)
       .where(eq(schema.machine.id, machine.id));
+
     expect(row?.user_id).toBe(owner.userId);
 
     expect(send).toHaveBeenCalledOnce();
@@ -1629,11 +1765,14 @@ describe("feedback from the machine's own CLI", () => {
       { category: "bug", message: "RelayRunner for Mac 0.6.0 crashed", contact: false },
       withEmail,
     );
+
     expect(response.status, await response.clone().text()).toBe(201);
     const { id } = (await response.json()) as { id: string };
+
     const row = await env.DB.prepare("SELECT * FROM feedback WHERE id = ?")
       .bind(id)
       .first<Record<string, unknown>>();
+
     expect(row).toMatchObject({ user_id: null, machine_id: machine.id, source: "machine" });
 
     const message = (send.mock.calls[0] as unknown[])[0] as { replyTo?: string; text: string };

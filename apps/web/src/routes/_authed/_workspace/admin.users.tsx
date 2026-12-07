@@ -35,6 +35,7 @@ export const Route = createFileRoute("/_authed/_workspace/admin/users")({
   // Workspaces too, so the delete dialog can say which go with a user.
   loader: async () => {
     const [{ users }, { workspaces }] = await Promise.all([listUsers(), listWorkspaces()]);
+
     return { users, workspaces };
   },
   component: UsersPage,
@@ -52,6 +53,7 @@ function UsersPage() {
 
   async function changeRole(target: AdminUser, role: UserRole) {
     setNotice(null);
+
     try {
       await setUserRole(target.id, role);
       setUsers((all) => all.map((u) => (u.id === target.id ? { ...u, role } : u)));
@@ -65,6 +67,7 @@ function UsersPage() {
   const theirs = deleting
     ? workspaces.filter((w) => w.members.some((m) => m.userId === deleting.id))
     : [];
+
   const shared = theirs.filter((w) => w.members.length > 1);
 
   function startDelete(target: AdminUser) {
@@ -156,6 +159,7 @@ const [UserActions, useUserActions] = createCellContext<{
 }>("Users");
 
 const column = dataTableColumns<AdminUser>();
+
 const columns = column.columns([
   // Name and email together, so search finds either and sorting goes by name.
   column.accessor((u) => `${u.name} ${u.email}`, {
@@ -192,6 +196,7 @@ const columns = column.columns([
     meta: { className: "whitespace-nowrap" },
     cell: ({ getValue }) => {
       const at = getValue();
+
       return at ? <span title={at}>{timeAgo(at, Date.now())}</span> : "Not yet";
     },
   }),
@@ -212,6 +217,7 @@ const columns = column.columns([
 
 function RoleSelect({ user: u }: { user: AdminUser }) {
   const { meId, changeRole } = useUserActions();
+
   return (
     <Select
       value={u.role ?? "user"}
@@ -233,8 +239,10 @@ function RoleSelect({ user: u }: { user: AdminUser }) {
 
 function MoreActions({ user: u }: { user: AdminUser }) {
   const { meId, startDelete } = useUserActions();
+
   // The API refuses to delete yourself, so the control doesn't offer it.
   if (u.id === meId) return null;
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>

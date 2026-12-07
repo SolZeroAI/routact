@@ -24,6 +24,7 @@ interface Call {
 /** A fetch that answers each call with the next response, and records what it was asked. */
 function fakeFetch(responses: (Response | (() => Response))[]) {
   const calls: Call[] = [];
+
   const fetcher = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const raw = init?.body;
     calls.push({
@@ -33,9 +34,12 @@ function fakeFetch(responses: (Response | (() => Response))[]) {
       body: typeof raw === "string" ? JSON.parse(raw) : raw,
     });
     const next = responses.shift();
+
     if (!next) throw new Error(`unexpected call to ${String(input)}`);
+
     return typeof next === "function" ? next() : next;
   }) as typeof fetch;
+
   return { fetcher, calls };
 }
 
@@ -67,6 +71,7 @@ describe("Depot", () => {
       json(fixture("depot-jobs-page-1.json")),
       json(fixture("depot-jobs-page-2.json")),
     ]);
+
     const usage = await depot.usage(ctx(fetcher), window);
     expect(calls.map((call) => call.body)).toEqual([
       {
@@ -109,6 +114,7 @@ function streamBody(messages: unknown[], end: unknown = {}) {
     ...messages.map((m) => envelope(0, new TextEncoder().encode(JSON.stringify(m)))),
     envelope(2, new TextEncoder().encode(JSON.stringify(end))),
   ];
+
   return new Blob(parts);
 }
 
@@ -132,6 +138,7 @@ describe("Namespace", () => {
       json(fixture("namespace-usage.json")),
       new Response(streamBody(fixture("namespace-report.json") as unknown[])),
     ]);
+
     const usage = await namespace.usage(ctx(fetcher, { region: "us" }), window);
 
     expect(calls[0]!.body).toEqual({
@@ -175,6 +182,7 @@ describe("Namespace", () => {
     const refused = fakeFetch([
       new Response(streamBody([], { error: { code: "unauthenticated", message: "bad token" } })),
     ]);
+
     await expect(
       connectStream(ctx(refused.fetcher), "https://us.compute.namespaceapis.com/x", {}),
     ).rejects.toBeInstanceOf(ProviderAuthError);
@@ -201,6 +209,7 @@ describe("WarpBuild", () => {
       json(fixture("warpbuild-billing.json")),
       json(fixture("warpbuild-billing-page-2.json")),
     ]);
+
     const usage = await warpbuild.usage(ctx(fetcher), window);
     expect(calls.map((call) => new URL(call.url).searchParams.get("page"))).toEqual(["1", "2"]);
     expect(new URL(calls[0]!.url).searchParams.get("start_date")).toBe("2026-11-12T00:00:00.000Z");
@@ -238,13 +247,17 @@ describe("Blacksmith", () => {
 
   function fakeCli(answer: CliResponse) {
     const requests: CliRequest[] = [];
+
     const cli = async (request: CliRequest) => {
       requests.push(request);
+
       return answer;
     };
+
     const noFetch = (async () => {
       throw new Error("Blacksmith reads go through its CLI");
     }) as unknown as typeof fetch;
+
     return {
       requests,
       ctx: (options: Record<string, string> = { organization: "relayrunner" }) => ({
@@ -266,15 +279,18 @@ describe("Blacksmith", () => {
     // A job from before the window, and the same job again on a second page.
     const old = { job_id: 1, created_at: "2026-11-19T10:00:00Z", billable_minutes: 2 };
     const page = jobs as { jobs: Record<string, unknown>[] };
+
     const { ctx: withCli, requests } = fakeCli({
       ok: true,
       usage,
       jobPages: [jobs, { jobs: [page.jobs[0], old] }],
     });
+
     const window = {
       start: new Date("2026-11-19T12:00:00Z"),
       end: new Date("2026-11-20T18:59:41Z"),
     };
+
     const result = await blacksmith.usage(withCli(), window);
     expect(requests).toEqual([
       {
@@ -346,6 +362,7 @@ describe("Boat", () => {
       ok: true,
       starts: { unlimited: true, minute: null, hour: null, day: null },
     };
+
     const { fetcher } = fakeFetch([json(unlimited), json(unlimited)]);
     expect(await boatLimits(ctx(fetcher))).toEqual({ minute: null, hour: null, day: null });
     // Still a working key.
@@ -383,12 +400,15 @@ describe("Groundbox", () => {
 
   test("verify names the team after reading both /account and the ledger", async () => {
     const urls: string[] = [];
+
     const fetcher = (async (input: RequestInfo | URL) => {
       urls.push(String(input));
+
       return String(input).includes("/billing/ledger")
         ? json({ data: [], next_cursor: null })
         : json(fixture("groundbox-account.json"));
     }) as typeof fetch;
+
     expect(await groundbox.verify(ctx(fetcher))).toEqual({ accountName: "acme" });
     expect(urls.sort()).toEqual([
       "https://api.groundbox.dev/v1/account",
@@ -409,6 +429,7 @@ describe("Groundbox", () => {
             403,
           )
         : json(fixture("groundbox-account.json"))) as typeof fetch;
+
     const refused = groundbox.verify(ctx(fetcher));
     await expect(refused).rejects.toBeInstanceOf(ProviderAuthError);
     await expect(refused).rejects.toThrow(/billing:read/);
@@ -454,6 +475,7 @@ describe("Groundbox", () => {
       usage: { kind: "ci", ci_job_id: `job-${at}` },
       created_at: at,
     });
+
     const { fetcher, calls } = fakeFetch([
       json({ data: [entry("2026-11-12T20:00:00Z")], next_cursor: "c2" }),
       json({
@@ -461,6 +483,7 @@ describe("Groundbox", () => {
         next_cursor: "c3",
       }),
     ]);
+
     const usage = await groundbox.usage(ctx(fetcher), window);
     expect(calls).toHaveLength(2);
     expect(calls[1]!.url).toBe("https://api.groundbox.dev/v1/billing/ledger?limit=200&cursor=c2");
@@ -475,6 +498,7 @@ describe("calling fetch", () => {
   // global scope, as `ctx.fetch(...)` would.
   function strictFetch(this: unknown) {
     if (this !== undefined && this !== globalThis) throw new TypeError("Illegal invocation");
+
     return Promise.resolve(json(fixture("groundbox-account.json")));
   }
 

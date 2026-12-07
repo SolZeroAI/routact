@@ -25,6 +25,7 @@ const SERIES: { key: Outcome; label: string; color: string }[] = [
 ];
 
 const DAY = zoneFormat({ weekday: "short", month: "short", day: "numeric" });
+
 // The strip's height in px.
 const STRIP = 24;
 
@@ -37,10 +38,12 @@ function useOutcomes(workspaceId: string) {
       // The page works without it.
       () => undefined,
     );
+
     return () => {
       live = false;
     };
   }, [workspaceId]);
+
   return outcomes;
 }
 
@@ -115,7 +118,9 @@ function DayStrip({ buckets, series }: { buckets: OutcomeBucket[]; series: typeo
             <span className="flex flex-col-reverse gap-px" style={{ height: STRIP }}>
               {series.map((s) => {
                 const value = bucket[s.key];
+
                 if (!value) return null;
+
                 return (
                   <span
                     key={s.key}

@@ -19,6 +19,7 @@ import { log } from "../log.ts";
 export const RETENTION_DAYS = 30;
 const DEFAULT_PAGE_SIZE = 50;
 const MAX_PAGE_SIZE = 200;
+
 // Custom metadata is capped at 2 KB per object; the full error is in the body.
 const METADATA_ERROR_CHARS = 300;
 
@@ -49,13 +50,16 @@ const ID = /^(\d{4})-(\d{2})-(\d{2})_([A-Za-z0-9-]{1,100})$/;
 
 export function idToKey(id: string): string | null {
   const match = ID.exec(id);
+
   if (!match) return null;
   const [, year, month, day, deliveryId] = match;
+
   return `${year}/${month}/${day}/${deliveryId}.json`;
 }
 
 function keyToId(key: string): string {
   const [year, month, day, file] = key.split("/");
+
   return `${year}-${month}-${day}_${file!.replace(/\.json$/, "")}`;
 }
 
@@ -104,13 +108,17 @@ export async function archiveDeadLetter(
 ): Promise<DeadLetter> {
   // Reading the last error is best effort: a dead letter without one beats none at all.
   let lastError: LastError | null = null;
+
   try {
     const object = await bucket.get(errorKey(message.deliveryId));
+
     if (object) lastError = await object.json<LastError>();
   } catch {
     lastError = null;
   }
+
   const key = `${dayPrefix(now)}${safeDeliveryId(message.deliveryId)}.json`;
+
   const record: DeadLetterRecord = {
     id: keyToId(key),
     deliveryId: message.deliveryId,
@@ -123,6 +131,7 @@ export async function archiveDeadLetter(
     lastError: lastError?.error ?? null,
     message,
   };
+
   await bucket.put(key, JSON.stringify(record), {
     httpMetadata: { contentType: "application/json" },
     customMetadata: {
@@ -136,13 +145,16 @@ export async function archiveDeadLetter(
       lastError: (record.lastError ?? "").slice(0, METADATA_ERROR_CHARS),
     },
   });
+
   if (lastError) await bucket.delete(errorKey(message.deliveryId)).catch(() => undefined);
   const { message: _, ...summary } = record;
+
   return summary;
 }
 
 function fromObject(object: R2Object): DeadLetter {
   const meta = object.customMetadata ?? {};
+
   return {
     id: keyToId(object.key),
     deliveryId: meta.deliveryId ?? keyToId(object.key).split("_")[1]!,
@@ -159,11 +171,13 @@ function fromObject(object: R2Object): DeadLetter {
 async function listDay(bucket: R2Bucket, prefix: string): Promise<R2Object[]> {
   const objects: R2Object[] = [];
   let cursor: string | undefined;
+
   do {
     const page = await bucket.list({ prefix, cursor, include: ["customMetadata"] });
     objects.push(...page.objects);
     cursor = page.truncated ? page.cursor : undefined;
   } while (cursor);
+
   return objects;
 }
 
@@ -180,8 +194,10 @@ export interface DeadLetterPage {
 
 function matches(letter: DeadLetter, filter: DeadLetterFilter) {
   if (filter.event && letter.event !== filter.event) return false;
+
   if (filter.repository && letter.repository?.toLowerCase() !== filter.repository.toLowerCase())
     return false;
+
   return true;
 }
 
@@ -202,18 +218,23 @@ export async function listDeadLetters(
   const size = Math.min(Math.max(1, limit), MAX_PAGE_SIZE);
   const today = startOfDay(now);
   const oldest = today - RETENTION_DAYS * DAY_MS;
+
   let day =
     cursor && /^\d{4}-\d{2}-\d{2}$/.test(cursor) ? Date.parse(`${cursor}T00:00:00Z`) : today;
+
   if (Number.isNaN(day) || day > today) day = today;
   const deadLetters: DeadLetter[] = [];
+
   while (day >= oldest && deadLetters.length < size) {
     const letters = (await listDay(bucket, dayPrefix(new Date(day))))
       .map(fromObject)
       .filter((letter) => matches(letter, filter))
       .sort((a, b) => b.deadLetteredAt.localeCompare(a.deadLetteredAt));
+
     deadLetters.push(...letters);
     day -= DAY_MS;
   }
+
   return {
     deadLetters,
     nextCursor: day >= oldest ? new Date(day).toISOString().slice(0, 10) : null,
@@ -225,15 +246,19 @@ export async function getDeadLetter(
   id: string,
 ): Promise<DeadLetterRecord | null> {
   const key = idToKey(id);
+
   if (!key) return null;
   const object = await bucket.get(key);
+
   return object ? object.json<DeadLetterRecord>() : null;
 }
 
 export async function discardDeadLetter(bucket: R2Bucket, id: string): Promise<boolean> {
   const key = idToKey(id);
+
   if (!key || !(await bucket.head(key))) return false;
   await bucket.delete(key);
+
   return true;
 }
 
@@ -248,10 +273,12 @@ export async function replayDeadLetter(
   id: string,
 ): Promise<DeadLetter | null> {
   const record = await getDeadLetter(bucket, id);
+
   if (!record) return null;
   await queue.send(record.message, { contentType: "json" });
   await bucket.delete(idToKey(id)!);
   const { message: _, ...summary } = record;
+
   return summary;
 }
 
@@ -263,11 +290,13 @@ export async function countDeadLettersSince(
 ): Promise<number> {
   const since = now.getTime() - windowMs;
   let count = 0;
+
   for (let day = startOfDay(now); day + DAY_MS > since; day -= DAY_MS) {
     for (const object of await listDay(bucket, dayPrefix(new Date(day)))) {
       if (object.uploaded.getTime() >= since) count++;
     }
   }
+
   return count;
 }
 

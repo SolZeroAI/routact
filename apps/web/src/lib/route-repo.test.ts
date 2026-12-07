@@ -23,6 +23,7 @@ test("lists repos left to route, busiest first, and counts the routed ones", () 
 
 test("starts with jobs that ship something unchecked", () => {
   const [api] = repoProgress(sampleRouterSetup()).left;
+
   if (!api) throw new Error("no repo left");
   expect(pickedJobs(api, defaultPicks(api))).toEqual([
     { workflow: "CI", job: "test" },
@@ -50,6 +51,7 @@ test("routes several repos with one PR each, checking the first", () => {
     ],
     false,
   );
+
   expect(prompt).toContain("- acme/web: CI / build\n- acme/docs: Build / build");
   expect(prompt).toContain("wait for my OK");
 });

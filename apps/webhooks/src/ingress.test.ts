@@ -34,14 +34,17 @@ async function sign(body: string, signingSecret = secret) {
     false,
     ["sign"],
   );
+
   const digest = new Uint8Array(
     await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(body)),
   );
+
   return `sha256=${[...digest].map((byte) => byte.toString(16).padStart(2, "0")).join("")}`;
 }
 
 function setup(envOverrides: Partial<Env> = {}, path = "/api/webhooks/github") {
   const queue = new FakeQueue();
+
   const env = {
     GITHUB_WEBHOOK_SECRET: storeSecret(secret),
     GITHUB_CHECK_WEBHOOK_SECRET: storeSecret(checksSecret),
@@ -49,8 +52,10 @@ function setup(envOverrides: Partial<Env> = {}, path = "/api/webhooks/github") {
     WEBHOOK_QUEUE: queue,
     ...envOverrides,
   } as unknown as Env;
+
   const post = (body: string, headers: Record<string, string>) =>
     handleRequest(new Request(`https://hooks.test${path}`, { method: "POST", body, headers }), env);
+
   return { queue, post };
 }
 
@@ -103,10 +108,12 @@ describe("webhook ingress", () => {
   test("answers ping with ok and does not enqueue it", async () => {
     const { post, queue } = setup();
     const body = JSON.stringify({ zen: "Keep it logically awesome.", hook_id: 1 });
+
     const response = await post(body, {
       "x-github-event": "ping",
       "x-hub-signature-256": await sign(body),
     });
+
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ ok: true });
     expect(queue.sent).toHaveLength(0);
@@ -114,11 +121,13 @@ describe("webhook ingress", () => {
 
   test("enqueues a compact message for a signed workflow_job", async () => {
     const { post, queue } = setup();
+
     const response = await post(workflowJob, {
       "x-github-event": "workflow_job",
       "x-github-delivery": "d-1",
       "x-hub-signature-256": await sign(workflowJob),
     });
+
     expect(response.status).toBe(202);
     expect(queue.sent).toHaveLength(1);
     expect(queue.sent[0]).toMatchObject({
@@ -134,11 +143,13 @@ describe("webhook ingress", () => {
   test("enqueues a revoked authorization, which has no installation", async () => {
     const { post, queue } = setup();
     const body = JSON.stringify({ action: "revoked", sender: { id: 42, login: "octo" } });
+
     const response = await post(body, {
       "x-github-event": "github_app_authorization",
       "x-github-delivery": "d-2",
       "x-hub-signature-256": await sign(body),
     });
+
     expect(response.status).toBe(202);
     expect(queue.sent).toEqual([
       expect.objectContaining({
@@ -153,10 +164,12 @@ describe("webhook ingress", () => {
   test("accepts events it does not act on without enqueueing", async () => {
     const { post, queue } = setup();
     const body = JSON.stringify({ action: "created" });
+
     const response = await post(body, {
       "x-github-event": "star",
       "x-hub-signature-256": await sign(body),
     });
+
     expect(response.status).toBe(202);
     expect(queue.sent).toHaveLength(0);
   });
@@ -164,20 +177,24 @@ describe("webhook ingress", () => {
   test("returns 503 when the queue rejects the message", async () => {
     const { post, queue } = setup();
     queue.fail = true;
+
     const response = await post(workflowJob, {
       "x-github-event": "workflow_job",
       "x-hub-signature-256": await sign(workflowJob),
     });
+
     expect(response.status).toBe(503);
     expect(await response.json()).toMatchObject({ error: { code: "WEBHOOK_ENQUEUE_FAILED" } });
   });
 
   test("only answers POST on the webhook path", async () => {
     const { queue } = setup();
+
     const env = {
       GITHUB_WEBHOOK_SECRET: storeSecret(secret),
       WEBHOOK_QUEUE: queue,
     } as unknown as Env;
+
     const get = await handleRequest(new Request("https://hooks.test/api/webhooks/github"), env);
     expect(get.status).toBe(405);
     expect(get.headers.get("allow")).toBe("POST");
@@ -190,6 +207,7 @@ describe("webhook ingress", () => {
 
   describe("Checks App and check suites", () => {
     const checksPath = "/api/webhooks/github-checks";
+
     const checkSuite = JSON.stringify({
       action: "requested",
       installation: { id: 8 },
@@ -209,11 +227,13 @@ describe("webhook ingress", () => {
 
     test("tags its messages with the app", async () => {
       const { post, queue } = setup({}, checksPath);
+
       const response = await post(checkSuite, {
         "x-github-event": "check_suite",
         "x-github-delivery": "d-2",
         "x-hub-signature-256": await sign(checkSuite, checksSecret),
       });
+
       expect(response.status).toBe(202);
       expect(queue.sent).toEqual([
         expect.objectContaining({
@@ -228,10 +248,12 @@ describe("webhook ingress", () => {
 
     test("drops check suites sent to the main App", async () => {
       const { post, queue } = setup();
+
       const response = await post(checkSuite, {
         "x-github-event": "check_suite",
         "x-hub-signature-256": await sign(checkSuite),
       });
+
       expect(response.status).toBe(202);
       expect(queue.sent).toHaveLength(0);
     });
@@ -254,6 +276,7 @@ describe("webhook ingress", () => {
 
 describe("Spend App", () => {
   const spendPath = "/api/webhooks/github-spend";
+
   const installed = JSON.stringify({
     action: "created",
     installation: { id: 12, account: { id: 5, login: "acme", type: "Organization" } },
@@ -262,11 +285,13 @@ describe("Spend App", () => {
 
   test("queues its installation events, tagged with the app", async () => {
     const { post, queue } = setup({}, spendPath);
+
     const response = await post(installed, {
       "x-github-event": "installation",
       "x-github-delivery": "d-3",
       "x-hub-signature-256": await sign(installed, spendSecret),
     });
+
     expect(response.status).toBe(202);
     expect(queue.sent).toEqual([
       expect.objectContaining({ app: "spend", event: "installation", installationId: 12 }),
@@ -275,10 +300,12 @@ describe("Spend App", () => {
 
   test("drops any other event", async () => {
     const { post, queue } = setup({}, spendPath);
+
     const response = await post(workflowJob, {
       "x-github-event": "workflow_job",
       "x-hub-signature-256": await sign(workflowJob, spendSecret),
     });
+
     expect(response.status).toBe(202);
     expect(queue.sent).toHaveLength(0);
   });

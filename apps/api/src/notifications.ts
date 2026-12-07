@@ -43,6 +43,7 @@ export function isNotificationType(type: string): type is NotificationType {
 /** The types this user can choose: operator alerts only for operators. */
 export function notificationTypesFor(user: { role?: string | null }) {
   const operator = isOperator(user);
+
   return (Object.keys(NOTIFICATION_TYPES) as NotificationType[]).filter(
     (type) => operator || !NOTIFICATION_TYPES[type].operator,
   );
@@ -57,8 +58,10 @@ export async function notificationSettings(db: Db, user: { id: string; role?: st
     choices(db, user.id),
     managedWorkspaces(db, user.id),
   ]);
+
   return notificationTypesFor(user).map((type) => {
     const enabled = chosen.get(type) ?? NOTIFICATION_TYPES[type].on;
+
     return {
       type,
       operator: NOTIFICATION_TYPES[type].operator,
@@ -86,6 +89,7 @@ export async function setNotification(
   enabled: boolean,
 ) {
   const updatedAt = new Date();
+
   const upsert = db
     .insert(schema.notificationSetting)
     .values({ userId, type, enabled, updatedAt })
@@ -93,10 +97,13 @@ export async function setNotification(
       target: [schema.notificationSetting.userId, schema.notificationSetting.type],
       set: { enabled, updatedAt },
     });
+
   if (!NOTIFICATION_TYPES[type].workspace) {
     await upsert;
+
     return;
   }
+
   const perWorkspace = schema.notificationWorkspaceSetting;
   await db
     .batch([
@@ -134,6 +141,7 @@ export async function setWorkspaceNotification(
 /** Whether the user owns or admins the workspace, so can choose its emails. */
 export async function managesWorkspace(db: Db, userId: string, workspaceId: string) {
   const member = schema.workspaceMember;
+
   const [row] = await db
     .select({ role: member.role })
     .from(member)
@@ -144,6 +152,7 @@ export async function managesWorkspace(db: Db, userId: string, workspaceId: stri
         inArray(member.role, [...MANAGER_ROLES]),
       ),
     );
+
   return Boolean(row);
 }
 
@@ -155,11 +164,13 @@ export async function wantsEmail(db: Db, userId: string, type: NotificationType)
 /** Email addresses of the operators who want their own copy of this alert. */
 export async function operatorRecipients(db: Db, type: NotificationType) {
   const setting = schema.notificationSetting;
+
   const rows = await db
     .select({ email: schema.user.email })
     .from(schema.user)
     .leftJoin(setting, and(eq(setting.userId, schema.user.id), eq(setting.type, type)))
     .where(and(eq(schema.user.role, "operator"), wanted(type)));
+
   return rows.map((row) => row.email);
 }
 
@@ -171,16 +182,19 @@ export async function workspaceRecipients(db: Db, workspaceId: string, type: Not
   const member = schema.workspaceMember;
   const setting = schema.notificationSetting;
   const perWorkspace = schema.notificationWorkspaceSetting;
+
   const managers = and(
     eq(member.workspaceId, workspaceId),
     inArray(member.role, [...MANAGER_ROLES]),
   );
+
   const query = () =>
     db
       .select({ userId: schema.user.id, email: schema.user.email })
       .from(member)
       .innerJoin(schema.user, eq(schema.user.id, member.userId))
       .leftJoin(setting, and(eq(setting.userId, member.userId), eq(setting.type, type)));
+
   try {
     return await query()
       .leftJoin(
@@ -200,6 +214,7 @@ export async function workspaceRecipients(db: Db, workspaceId: string, type: Not
   } catch (error) {
     // Before the per-workspace table's migration, only the type's choice counts.
     if (!isMissingTable(error)) throw error;
+
     return query().where(and(managers, wanted(type)));
   }
 }
@@ -207,6 +222,7 @@ export async function workspaceRecipients(db: Db, workspaceId: string, type: Not
 // The setting join's condition for "wants this type": its choice, or the type's default.
 const wanted = (type: NotificationType) => {
   const setting = schema.notificationSetting;
+
   return NOTIFICATION_TYPES[type].on
     ? or(isNull(setting.enabled), eq(setting.enabled, true))
     : eq(setting.enabled, true);
@@ -218,20 +234,24 @@ async function choices(db: Db, userId: string) {
     .select({ type: schema.notificationSetting.type, enabled: schema.notificationSetting.enabled })
     .from(schema.notificationSetting)
     .where(eq(schema.notificationSetting.userId, userId));
+
   return new Map(rows.map((row) => [row.type, row.enabled]));
 }
 
 /** The workspaces the user owns or admins, with what they chose for each one's emails. */
 async function managedWorkspaces(db: Db, userId: string) {
   const member = schema.workspaceMember;
+
   const workspaces = await db
     .select({ id: schema.workspace.id, name: schema.workspace.name, slug: schema.workspace.slug })
     .from(member)
     .innerJoin(schema.workspace, eq(schema.workspace.id, member.workspaceId))
     .where(and(eq(member.userId, userId), inArray(member.role, [...MANAGER_ROLES])))
     .orderBy(sql`lower(${schema.workspace.name})`);
+
   if (!workspaces.length) return [];
   const perWorkspace = schema.notificationWorkspaceSetting;
+
   const rows = await db
     .select({
       workspaceId: perWorkspace.workspaceId,
@@ -244,6 +264,7 @@ async function managedWorkspaces(db: Db, userId: string) {
       if (isMissingTable(error)) return [];
       throw error;
     });
+
   return workspaces.map((workspace) => ({
     ...workspace,
     choices: new Map(

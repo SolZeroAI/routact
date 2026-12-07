@@ -22,10 +22,13 @@ import { readFileSync, writeFileSync } from "node:fs";
 // The feed's enclosure is the zip Sparkle installs; the DMG sits next to it in the same release.
 const appcast = readFileSync(new URL("../public/mac/appcast.xml", import.meta.url), "utf8");
 const macZip = appcast.match(/<enclosure url="([^"]+\.zip)"/)?.[1];
+
 if (!macZip) throw new Error("public/mac/appcast.xml has no .zip enclosure to find the DMG from");
+
 const macDmg = macZip.replace(/\.zip$/, ".dmg");
 
 const AUTH_METADATA = "https://app.relayrunner.dev/.well-known";
+
 // The same origin astro.config.mjs writes into canonical tags.
 const SITE = process.env.SITE_URL ?? "https://relayrunner.dev";
 

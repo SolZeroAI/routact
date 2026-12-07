@@ -28,6 +28,7 @@ function Tooltip({
 }: React.ComponentProps<typeof TooltipPrimitive.Root>) {
   const [openState, setOpenState] = React.useState(defaultOpen);
   const open = openProp ?? openState;
+
   const setOpen = React.useCallback(
     (next: boolean) => {
       setOpenState(next);
@@ -35,7 +36,9 @@ function Tooltip({
     },
     [onOpenChange],
   );
+
   const tap = React.useMemo(() => ({ open, setOpen }), [open, setOpen]);
+
   return (
     <TapContext.Provider value={tap}>
       <TooltipPrimitive.Root data-slot="tooltip" open={open} onOpenChange={setOpen} {...props} />
@@ -51,6 +54,7 @@ function TooltipTrigger({
   const tap = React.useContext(TapContext);
   // Whether the last press was a touch, and whether the tooltip was open when it began.
   const press = React.useRef({ touch: false, wasOpen: false });
+
   return (
     <TooltipPrimitive.Trigger
       data-slot="tooltip-trigger"
@@ -60,6 +64,7 @@ function TooltipTrigger({
       }}
       onClick={(event) => {
         onClick?.(event);
+
         if (!press.current.touch || !tap) return;
         // Radix closes the tooltip on every click; a tap toggles it instead.
         event.preventDefault();

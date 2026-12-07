@@ -59,25 +59,31 @@ export function RouterJobs({
   const [showAll, setShowAll] = useState(false);
   // Repos opened or shut this visit, by id. Until someone does, only the most recent repo is open.
   const [toggled, setToggled] = useState<ReadonlySet<number>>(new Set());
+
   const toggle = (id: number) =>
     setToggled((now) => {
       const next = new Set(now);
+
       if (!next.delete(id)) next.add(id);
+
       return next;
     });
 
   const repos = groupByRepo(setup, jobs, toRoute);
+
   if (repos.length === 0) return null;
   const routed = repos.filter((repo) => repo.jobs.length > 0);
   const notRouted = repos.filter((repo) => repo.jobs.length === 0);
   const isPublic = (id: number) => setup?.repos.find((repo) => repo.id === id)?.private === false;
   const many = routed.length > FIRST_REPOS;
   const search = query.trim().toLowerCase();
+
   const shown = search
     ? matching(routed, search)
     : showAll || !many
       ? routed
       : routed.slice(0, FIRST_REPOS);
+
   // A search opens every repo it finds; otherwise the first repo starts open and the rest shut.
   const isOpen = (id: number) => search !== "" || (id === routed[0]?.id) !== toggled.has(id);
 
@@ -231,6 +237,7 @@ function JobRow({
   const file = workflowFile(job);
   const name = autoJobName(job);
   const pinned = job.pinned;
+
   return (
     <div className={cn("grid items-center gap-2 py-1.5", COLUMNS)}>
       <span
@@ -335,6 +342,7 @@ export function RunnerMenu({
   const outside = RUNNER_KEYS.filter(
     (key) => !steps.includes(key) && (installed.includes(key) || key === first),
   );
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild disabled={disabled}>
@@ -432,6 +440,7 @@ function SizeText({ size }: { size: number | null }) {
 
 function RunnerText({ runner, more = 0 }: { runner: RunnerKey | null; more?: number }) {
   if (!runner) return <span className="text-muted-foreground">Runner order</span>;
+
   return (
     <>
       <ProviderMark provider={runner} className="size-4 rounded-[4px]" />
@@ -482,6 +491,7 @@ const FIRST_REPOS = 5;
 /** "4 jobs · 2h ago · 2 set": a shut repo's line. */
 function repoSummary(repo: RepoJobs) {
   const set = repo.jobs.filter((job) => job.size !== null || job.first !== null).length;
+
   return [plural(repo.jobs.length, "job"), timeAgo(lastRun(repo)), set > 0 && `${set} set`]
     .filter(Boolean)
     .join(" · ");
@@ -493,9 +503,11 @@ const lastRun = (repo: RepoJobs) => Math.max(...repo.jobs.map((job) => job.lastS
 function matching(repos: RepoJobs[], search: string) {
   return repos.flatMap((repo) => {
     if (repo.repository.toLowerCase().includes(search)) return [repo];
+
     const jobs = repo.jobs.filter((job) =>
       `${workflowShort(job)} / ${autoJobName(job)}`.toLowerCase().includes(search),
     );
+
     return jobs.length > 0 ? [{ ...repo, jobs, left: [] }] : [];
   });
 }
@@ -524,12 +536,17 @@ type RepoJobs = {
 // workflow file, then job.
 function groupByRepo(setup: RouterSetup | null, jobs: AutoJob[], toRoute: Set<number>) {
   const repos = new Map<number, RepoJobs>();
+
   const repoOf = (id: number, repository: string) => {
     let repo = repos.get(id);
+
     if (!repo) repos.set(id, (repo = { id, repository, workflows: 0, jobs: [], left: [] }));
+
     return repo;
   };
+
   for (const job of jobs) repoOf(job.repositoryId, job.repository).jobs.push(job);
+
   for (const repo of repos.values()) {
     repo.jobs.sort(
       (a, b) =>
@@ -538,15 +555,20 @@ function groupByRepo(setup: RouterSetup | null, jobs: AutoJob[], toRoute: Set<nu
     );
     repo.workflows = new Set(repo.jobs.map((job) => job.workflowPath)).size;
   }
+
   const routedNames = new Set(jobs.map((job) => `${job.repositoryId}:${job.workflow}`));
+
   for (const workflow of setup?.workflows ?? []) {
     const routed =
       workflow.routedRuns > 0 || routedNames.has(`${workflow.repositoryId}:${workflow.workflow}`);
+
     if (routed || !toRoute.has(workflow.repositoryId)) continue;
     repoOf(workflow.repositoryId, workflow.repository).left.push(workflow);
   }
+
   // Repos with jobs go most recently run first; the rest by name.
   const recent = (repo: RepoJobs) => (repo.jobs.length > 0 ? lastRun(repo) : 0);
+
   return [...repos.values()].sort(
     (a, b) =>
       Number(b.jobs.length > 0) - Number(a.jobs.length > 0) ||

@@ -35,6 +35,7 @@ export const Route = createFileRoute("/_authed/_workspace/admin/ai")({
 });
 
 type Notice = { ok: boolean; text: string } | null;
+
 type Row = AiAdmin["workspaces"][number];
 
 const REASONS: Record<Extract<AiResult, { ok: false }>["reason"], string> = {
@@ -57,6 +58,7 @@ function AiPage() {
     event.preventDefault();
     setPending(true);
     setNotice(null);
+
     try {
       await saveAi(settings);
       setNotice({ ok: true, text: "Saved. Other servers pick this up within a minute." });
@@ -69,12 +71,14 @@ function AiPage() {
 
   async function toggle(row: Row, enabled: boolean) {
     setNotice(null);
+
     try {
       const { setting } = await saveWorkspaceAi(row.id, {
         enabled,
         features: row.setting?.features ?? null,
         dailyTokens: row.setting?.dailyTokens ?? null,
       });
+
       setWorkspaces((all) => all.map((w) => (w.id === row.id ? { ...w, setting } : w)));
     } catch (error) {
       setNotice({ ok: false, text: errorText(error) });
@@ -86,6 +90,7 @@ function AiPage() {
       ...s,
       features: on ? [...s.features, id] : s.features.filter((f) => f !== id),
     }));
+
   const tokens = (key: "workspaceDailyTokens" | "dailyTokens") => (
     <Input
       type="number"
@@ -95,6 +100,7 @@ function AiPage() {
       onChange={(e) => setSettings((s) => ({ ...s, [key]: Math.max(0, Number(e.target.value)) }))}
     />
   );
+
   const turnedOff = workspaces.filter((w) => w.offAt).length;
 
   return (
@@ -202,6 +208,7 @@ function AiPage() {
 // Input prices per token for Clef-flash (failure causes) and Clef (job types); output tokens are free.
 const FLASH_USD_PER_TOKEN = 0.038 / 1_000_000;
 const CLEF_USD_PER_TOKEN = 0.24 / 1_000_000;
+
 const cost = (tokens: number) =>
   `${money(tokens * FLASH_USD_PER_TOKEN)} to ${money(tokens * CLEF_USD_PER_TOKEN)} a day`;
 
@@ -209,6 +216,7 @@ function TestCall({ workspaces }: { workspaces: Row[] }) {
   const [workspaceId, setWorkspaceId] = useState(
     () => workspaces.find((w) => !w.offAt)?.id ?? workspaces[0]?.id ?? "",
   );
+
   const [text, setText] = useState("The lint job failed: 3 files need formatting.");
   const [result, setResult] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -217,6 +225,7 @@ function TestCall({ workspaces }: { workspaces: Row[] }) {
     event.preventDefault();
     setPending(true);
     setResult(null);
+
     try {
       const { result, ms } = await testAi(workspaceId, text);
       setResult(
@@ -284,6 +293,7 @@ const [WorkspaceActions, useWorkspaceActions] = createCellContext<{
 
 function Toggle({ row }: { row: Row }) {
   const { toggle } = useWorkspaceActions();
+
   return (
     <input
       type="checkbox"
@@ -299,6 +309,7 @@ function Toggle({ row }: { row: Row }) {
 function TokensToday({ row, value }: { row: Row; value: number }) {
   const { settings } = useWorkspaceActions();
   const limit = row.setting?.dailyTokens ?? settings.workspaceDailyTokens;
+
   return (
     <span>
       <Count value={value} />
@@ -311,6 +322,7 @@ function TokensToday({ row, value }: { row: Row; value: number }) {
 }
 
 const column = dataTableColumns<Row>();
+
 const usage = (
   id: keyof NonNullable<Row["usage"]>,
   header: string,

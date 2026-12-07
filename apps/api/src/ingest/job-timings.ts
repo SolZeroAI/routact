@@ -47,6 +47,7 @@ type WorkflowJobMessage = Extract<WebhookMessage, { event: "workflow_job" }>;
 
 const table = schema.jobTiming;
 const daily = schema.jobTimingDaily;
+
 const {
   aiUsageDay,
   jobCount,
@@ -71,6 +72,7 @@ function addedRunner(
 ) {
   if (!runnerName || runnerGroupName === GITHUB_HOSTED_GROUP) return null;
   const m = schema.machine;
+
   return sql`(select ${m.id} from ${m} where ${m.installationId} = ${installationId}
     and ${m.source} = 'github' and ${m.name} = ${runnerName} and ${m.revokedAt} is null
     and (${m.githubRepositoryId} is null or ${m.githubRepositoryId} = ${repositoryId}) limit 1)`;
@@ -122,12 +124,17 @@ export async function withTimeout(
   lookup: InstallationLookup,
 ): Promise<WorkflowJobMessage> {
   const { job, installationId } = message;
+
   if (message.action !== "completed" || job.conclusion !== "cancelled") return message;
+
   if (!job.runnerName || !installationId || !lookup.installation) return message;
+
   try {
     const token = await appInstallationToken(env, installationId);
     const annotations = await jobAnnotations(token, message.repository.fullName, job.id);
+
     if (!annotations.some((each) => TIMEOUT_ANNOTATION.test(each))) return message;
+
     return { ...message, job: { ...job, conclusion: "timed_out" } };
   } catch {
     return message;
@@ -151,19 +158,24 @@ export async function recordJobTiming(
   lookup: InstallationLookup,
 ): Promise<FinishedRun | null> {
   const { installationId, repository } = message;
+
   if (!installationId || !lookup.installation) return null;
+
   // A skipped job never ran, and every report leaves it out (job-sql.ts), so it gets no row. Most
   // never reach the queue (the ingress drops them). One seen while queued drops that open row, so
   // the Runs page doesn't show it as still going.
   if (message.job.conclusion === "skipped") {
     await db.delete(table).where(and(eq(table.id, message.job.id), isNull(table.completedAt)));
+
     return null;
   }
+
   const { job, completedAt, queuedAt, startedAt, values } = jobTimingValues(
     installationId,
     repository,
     message.job,
   );
+
   const started = {
     runnerName: sql`coalesce(excluded.runner_name, ${table.runnerName})`,
     runnerGroupName: sql`coalesce(excluded.runner_group_name, ${table.runnerGroupName})`,
@@ -172,6 +184,7 @@ export async function recordJobTiming(
     startedAt: sql`coalesce(excluded.started_at, ${table.startedAt})`,
     updatedAt: sql`excluded.updated_at`,
   };
+
   const [written] = await db
     .insert(table)
     .values(values)
@@ -194,6 +207,7 @@ export async function recordJobTiming(
     // A row comes back only when this delivery wrote it, so a redelivered `completed` returns
     // nothing and the job is counted once.
     .returning({ id: table.id });
+
   if (written && completedAt && countsAsJob(job.conclusion, job.labels)) {
     const finishedJob = {
       installationId,
@@ -205,6 +219,7 @@ export async function recordJobTiming(
       ranSteps: job.ranSteps ?? null,
       conclusion: job.conclusion,
     };
+
     try {
       const spend = await providerSpendUpsert(db, finishedJob);
       const wait = runnerWaitUpsert(db, finishedJob);
@@ -220,8 +235,10 @@ export async function recordJobTiming(
       await db.update(table).set({ completedAt: null }).where(eq(table.id, job.id));
       throw error;
     }
+
     if (startedAt && job.runnerName) return finishedRun(startedAt, completedAt);
   }
+
   return null;
 }
 
@@ -233,6 +250,7 @@ export interface FinishedRun {
 
 function finishedRun(startedAt: Date, completedAt: Date): FinishedRun {
   const runMs = Math.max(0, completedAt.getTime() - startedAt.getTime());
+
   return { runMs, billedMinutes: Math.max(1, Math.ceil(runMs / 60_000)) };
 }
 
@@ -248,10 +266,12 @@ export function jobTimingValues(
     runnerName: delivered.runnerName || null,
     runnerGroupName: delivered.runnerGroupName || null,
   };
+
   const finished = job.status === "completed";
   const completedAt = finished ? parseDate(job.completedAt) : null;
   const queuedAt = parseDate(job.createdAt);
   const startedAt = parseDate(job.startedAt);
+
   return {
     job,
     finished,
@@ -287,11 +307,13 @@ export function failedStep(
   steps: { name: string; number: number; conclusion: string | null }[] = [],
 ) {
   const step = steps.find((each) => each.conclusion === "failure");
+
   return step ? `${step.number}. ${step.name}` : null;
 }
 
 // Days rolled up per hourly run, so a backlog clears over a few runs instead of one long one.
 const ROLLUP_DAYS_PER_RUN = 10;
+
 // A job GitHub never said finished (a lost `completed` webhook) is dropped this long after it was
 // first seen: past a day in the queue and five days running, GitHub has given up on it too.
 const UNFINISHED_RETENTION_DAYS = 7;
@@ -309,6 +331,7 @@ export async function purgeOldJobTimings(
   // Rolled up first, so a day that has just aged out of the report's range goes in this run.
   const finished = await rollUpJobTimings(db, now, archive);
   const retained = new Date(now - JOB_TIMING_RETENTION_DAYS * DAY_MS);
+
   const [unfinished] = await Promise.all([
     purgeBefore(
       db,
@@ -335,6 +358,7 @@ export async function purgeOldJobTimings(
     // Spend limits only read the current month; older months go once they start before the range.
     purgeBefore(db, providerSpendMonth, providerSpendMonth.month, retained),
   ]);
+
   return finished + unfinished;
 }
 
@@ -355,6 +379,7 @@ export async function rollUpJobTimings(
   const cutoff = new Date(utcDay(now - RAW_RETENTION_DAYS * DAY_MS));
   const d1 = db.$client;
   let moved = 0;
+
   for (let i = 0; i < ROLLUP_DAYS_PER_RUN; i += 1) {
     // job_timing_completed_idx.
     const [oldest] = await db
@@ -363,10 +388,13 @@ export async function rollUpJobTimings(
       .where(lt(table.completedAt, cutoff))
       .orderBy(asc(table.completedAt))
       .limit(1);
+
     if (!oldest?.completedAt) break;
     const start = utcDay(oldest.completedAt.getTime());
     const end = start + DAY_MS;
+
     if (archive.jobs && !(await archiveJobDay(db, archive.jobs, start, end))) break;
+
     const [, , deleted] = await d1.batch([
       d1.prepare(ROLLUP_SQL).bind(start, end),
       prepare(db, routedDayRollup(db, start, end)),
@@ -374,8 +402,10 @@ export async function rollUpJobTimings(
         .prepare("delete from job_timing where completed_at >= ?1 and completed_at < ?2")
         .bind(start, end),
     ]);
+
     moved += deleted.meta.changes ?? 0;
   }
+
   return moved;
 }
 
@@ -420,6 +450,7 @@ const COUNTERS = [
   "shortCost",
   "roundingCost",
 ] as const;
+
 type Counters = Record<(typeof COUNTERS)[number], number>;
 
 export interface UsageRow extends Counters {
@@ -479,19 +510,23 @@ export async function usageReport(
   // The daily sums don't know who or what started a job, so a filtered report reads jobs' own rows
   // only, the last RAW_RETENTION_DAYS.
   const filtered = hasRunFilters(filters);
+
   const [recent, older] = await Promise.all([
     recentUsage(db, book, workspaceId, window, filters),
     filtered ? [] : dailyUsage(db, book, workspaceId, window),
   ]);
+
   // Only job_timing's own rows have lengths: jobs under each edge, less those under the one before.
   const under = [
     ...LENGTH_BUCKETS.map((_, i) => total(recent, (row) => row.under[i]!)),
     total(recent, (row) => Number(row.jobs)),
   ];
+
   const lengths = [...LENGTH_BUCKETS, null].map((edge, i) => ({
     under: edge,
     jobs: under[i]! - (under[i - 1] ?? 0),
   }));
+
   const rows = [...recent, ...older];
 
   const totals = zero();
@@ -500,9 +535,11 @@ export async function usageReport(
   const byRepository = new Map<string, UsageReport["byRepository"][number]>();
   // Label sets repeat across repos and price periods: read each once.
   const runners = new Map<string, Runner>();
+
   for (const row of rows) {
     const runner = runnerFor(runners, book, row, now);
     const isPublic = row.private === false;
+
     const perMinute =
       jobPerMinute(
         book,
@@ -513,9 +550,11 @@ export async function usageReport(
         row.pricedAt,
         isPublic,
       ) ?? rateFor(book, runner.cls, row.private, row.pricedAt);
+
     const runSeconds = Number(row.runMs) / 1000;
     const billedMinutes = Number(row.billedMinutes);
     const shortBilledMinutes = Number(row.shortBilledMinutes);
+
     const sums: Counters = {
       jobs: Number(row.jobs),
       shortJobs: Number(row.shortJobs),
@@ -526,15 +565,18 @@ export async function usageReport(
       shortCost: shortBilledMinutes * perMinute,
       roundingCost: (billedMinutes - runSeconds / 60) * perMinute,
     };
+
     add(totals, sums);
     const { env } = runner;
     envs.set(env.key, envs.get(env.key) ?? env);
+
     const byEnv = byRunner.get(env.key) ?? {
       key: env.key,
       label: env.label,
       perMinute: runner.perMinute,
       ...zero(),
     };
+
     add(byEnv, sums);
     byRunner.set(env.key, byEnv);
 
@@ -545,6 +587,7 @@ export async function usageReport(
       shortJobs: 0,
       shortCost: 0,
     };
+
     repo.jobs += sums.jobs;
     repo.shortJobs += sums.shortJobs;
     repo.shortCost += sums.shortCost;
@@ -553,9 +596,11 @@ export async function usageReport(
 
   // Machines by their names and sizes.
   await nameMachines(db, workspaceId, envs);
+
   for (const row of byRunner.values()) {
     const env = envs.get(row.key)!;
     row.label = env.label;
+
     if (env.size) row.size = env.size;
   }
 
@@ -587,6 +632,7 @@ async function recentUsage(
   const durationMs = DURATION_MS;
   const billed = BILLED_MINUTES;
   const isShort = sql`(${durationMs} < ${SHORT_JOB_SECONDS * 1000})`;
+
   const rows = await db
     .select({
       period: prices.period,
@@ -631,6 +677,7 @@ async function recentUsage(
       table.repositoryFullName,
       schema.githubRepository.private,
     );
+
   return rows.map(({ period, ...row }) => ({
     ...row,
     under: LENGTH_BUCKETS.map((seconds) =>
@@ -643,6 +690,7 @@ async function recentUsage(
 // The same sums from job_timing_daily, for whole days that start in the window.
 async function dailyUsage(db: Db, book: PriceBook, workspaceId: string, { from, to }: Window) {
   const prices = pricePeriods(book, daily.day, from, to);
+
   const rows = await db
     .select({
       period: prices.period,
@@ -674,6 +722,7 @@ async function dailyUsage(db: Db, book: PriceBook, workspaceId: string, { from, 
       daily.repositoryFullName,
       schema.githubRepository.private,
     );
+
   return rows.map(({ period, ...row }) => ({
     ...row,
     runnerGroupName: row.runnerGroupName || null,
@@ -699,16 +748,20 @@ function runnerFor(
 ): Runner {
   const id = `${JSON.stringify(row.labels)}\0${row.runnerGroupName ?? ""}\0${row.machineId ?? ""}`;
   let runner = runners.get(id);
+
   if (!runner) {
     const env = environmentFor(row.labels, row.runnerGroupName, row.machineId);
     const provider = providerOfEnvironment(env.key, isCatalogProvider);
     const cls = runnerClass(row.labels, row.runnerGroupName);
+
     const perMinute =
       jobPerMinute(book, provider, env, row.labels, row.runnerGroupName, now, false) ??
       classRate(book, cls, now);
+
     runner = { env, provider, cls, perMinute };
     runners.set(id, runner);
   }
+
   return runner;
 }
 

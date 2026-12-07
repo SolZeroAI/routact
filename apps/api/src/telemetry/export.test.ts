@@ -31,6 +31,7 @@ afterEach(() => {
 
 async function owner() {
   const { cookie } = await testing.signIn(env);
+
   return testing.createWorkspace(env, cookie, "Acme", `acme-${crypto.randomUUID().slice(0, 8)}`);
 }
 
@@ -54,8 +55,10 @@ function stubEndpoint(status = 200) {
       headers: new Headers(init?.headers),
       body: JSON.parse(String(init?.body)),
     });
+
     return new Response(status === 200 ? "{}" : "nope", { status });
   });
+
   return sent;
 }
 
@@ -91,6 +94,7 @@ function jobMessage(installationId: number): Extract<WebhookMessage, { event: "w
 function batchOf(messages: TelemetryMessage[]) {
   const acked: number[] = [];
   const retried: number[] = [];
+
   const batch = {
     queue: "relayrunner-telemetry",
     messages: messages.map((body, i) => ({
@@ -100,6 +104,7 @@ function batchOf(messages: TelemetryMessage[]) {
       retry: () => retried.push(i),
     })),
   } as unknown as MessageBatch<TelemetryMessage>;
+
   return { batch, acked, retried };
 }
 
@@ -149,11 +154,13 @@ describe("telemetry settings", () => {
       endpoint: "https://api.honeycomb.io/otlp",
       headers: [{ name: "x-honeycomb-team" }],
     });
+
     expect(samePath.status).toBe(200);
   });
 
   test("refuses endpoints it shouldn't call", async () => {
     const { cookie } = await owner();
+
     for (const endpoint of [
       "http://api.honeycomb.io",
       "https://10.0.0.1",
@@ -252,6 +259,7 @@ describe("exporting", () => {
     const { cookie, workspace } = await owner();
     await save(cookie, settings);
     const sent = stubEndpoint();
+
     const message = (name: string): TelemetryMessage => ({
       workspaceId: workspace.id,
       resource: { "vcs.repository.name": "acme/app" },
@@ -267,6 +275,7 @@ describe("exporting", () => {
         },
       ],
     });
+
     const { batch, acked, retried } = batchOf([message("a"), message("b")]);
     await handleTelemetryBatch(batch, env);
     expect(sent).toHaveLength(1);
@@ -284,6 +293,7 @@ describe("exporting", () => {
     await save(cookie, settings);
     const message: TelemetryMessage = { workspaceId: workspace.id, resource: {}, spans: [] };
     const db = createDb(env.DB);
+
     const row = async () =>
       (
         await db

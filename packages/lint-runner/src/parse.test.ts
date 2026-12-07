@@ -9,6 +9,7 @@ describe("parseWorkflowCommands", () => {
       "",
       "Found 1 warning and 0 errors.",
     ].join("\n");
+
     expect(parseWorkflowCommands(output, "/repo")).toEqual([
       {
         path: "src/a.js",
@@ -26,6 +27,7 @@ describe("parseWorkflowCommands", () => {
   test("makes ruff's absolute paths relative and unescapes its message", () => {
     const output =
       "::error title=ruff (F401),file=/tmp/repo-x/b.py,line=1,col=8,endLine=1,endColumn=10::b.py:1:8: F401 `os` imported but unused%0A  help: Remove unused import: `os`";
+
     expect(parseWorkflowCommands(output, "/tmp/repo-x")).toEqual([
       expect.objectContaining({
         path: "b.py",
@@ -41,6 +43,7 @@ describe("parseWorkflowCommands", () => {
       " INFO zizmor: 🌈 zizmor v1.32.0",
       "::error file=.github/workflows/ci.yml,line=7,title=template-injection::ci.yml:7: code injection via template expansion",
     ].join("\n");
+
     expect(parseWorkflowCommands(output, "/repo")).toEqual([
       {
         path: ".github/workflows/ci.yml",
@@ -62,6 +65,7 @@ describe("parseGccLines", () => {
       "run.sh:2:6: note: Double quote to prevent globbing and word splitting. [SC2086]",
       "run.sh:3:1: warning: foo appears unused. [SC2034]",
     ].join("\n");
+
     expect(parseGccLines(output, "/repo")).toEqual([
       expect.objectContaining({
         path: "run.sh",
@@ -98,6 +102,7 @@ test("parseOxfmtCheck lists each unformatted file", () => {
     "Format issues found in above 2 files. Run without `--check` to fix.",
     "Finished in 2ms on 3 files using 4 threads.",
   ].join("\n");
+
   expect(parseOxfmtCheck(output).map((problem) => problem.path)).toEqual([
     "src/a.js",
     "src/deep/b.ts",

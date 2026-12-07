@@ -5,6 +5,7 @@ import { api } from "@/lib/api";
 import { startOfDay } from "@/lib/time-zone";
 
 export type { MoveReason };
+
 export type OutcomeCounts = {
   /** Runs that took the first step that fits them. */
   first: number;
@@ -33,6 +34,7 @@ export const OUTCOME_DAYS = 7;
 /** The last OUTCOME_DAYS days, today included, from the reader's midnight. */
 export function getRouteOutcomes(workspaceId: string, now = Date.now()) {
   const from = startOfDay(now, 1 - OUTCOME_DAYS);
+
   return api<RouteOutcomes>(
     `/workspaces/${encodeURIComponent(workspaceId)}/route-outcomes?from=${from}&to=${now}&origin=${from}`,
   );

@@ -42,15 +42,19 @@ import { providersOverview } from "./provider-report.ts";
 import { type Window, withPrior } from "./report-window.ts";
 
 const WEEK_MS = 7 * DAY_MS;
+
 // At most this many lines under "What changed".
 const MAX_CHANGES = 4;
+
 // A workflow "fails more often" with at least this many failed jobs, and twice the week before.
 const MIN_FAILURES = 5;
+
 // A workflow "takes more minutes per run" with this many runs both weeks, a quarter more per run
 // and at least a minute more.
 const MIN_RUNS = 10;
 const HEAVIER_SHARE = 1.25;
 const HEAVIER_MINUTES = 1;
+
 // Enough workflows that the week before still finds the busy ones.
 const WORKFLOW_ROWS = 100;
 
@@ -61,6 +65,7 @@ export type WeeklyDigest = Omit<WeeklyDigestInput, "usageUrl" | "settingsUrl" | 
 export function digestWeek(at: Date): Window | null {
   if (at.getUTCDay() !== 1) return null;
   const to = utcDay(at.getTime());
+
   return { from: to - WEEK_MS, to };
 }
 
@@ -75,6 +80,7 @@ const monthDay = (ms: number, withMonth: boolean) =>
 export function periodLabel({ from, to }: Window) {
   const last = to - DAY_MS;
   const sameMonth = new Date(from).getUTCMonth() === new Date(last).getUTCMonth();
+
   return `${monthDay(from, true)} – ${monthDay(last, !sameMonth)}`;
 }
 
@@ -83,9 +89,11 @@ const dateLabel = (iso: string) => monthDay(Date.parse(iso), true);
 /** On Mondays, queues a digest for each workspace that finished a job last week. */
 export async function enqueueWeeklyDigests(env: Env, at: Date) {
   const week = digestWeek(at);
+
   if (!week) return;
   const db = createDb(env.DB);
   const job = schema.jobTiming;
+
   const workspaces = await db
     .select({ id: schema.workspace.id })
     .from(schema.workspace)
@@ -93,6 +101,7 @@ export async function enqueueWeeklyDigests(env: Env, at: Date) {
       sql`exists (select 1 from ${job} where ${job.installationId} = ${schema.workspace.installationId}
         and ${job.completedAt} >= ${week.from} and ${job.completedAt} < ${week.to})`,
     );
+
   await enqueueInstallationTasks(
     env,
     workspaces.map(({ id }) => ({ kind: "weekly-digest", workspaceId: id, from: week.from })),
@@ -102,13 +111,17 @@ export async function enqueueWeeklyDigests(env: Env, at: Date) {
 /** Reads one workspace's week and emails it to the owners and admins who want it. */
 export async function sendWeeklyDigest(env: Env, workspaceId: string, from: number) {
   const db = createDb(env.DB);
+
   const [workspace] = await db
     .select({ name: schema.workspace.name, slug: schema.workspace.slug })
     .from(schema.workspace)
     .where(eq(schema.workspace.id, workspaceId));
+
   if (!workspace) return;
   const recipients = await workspaceRecipients(db, workspaceId, "weekly-digest");
+
   if (!recipients.length) return;
+
   const digest = await collectWeeklyDigest(
     db,
     workspaceId,
@@ -117,12 +130,15 @@ export async function sendWeeklyDigest(env: Env, workspaceId: string, from: numb
     Date.now(),
     () => readGroundboxAccount(env, db, workspaceId),
   );
+
   if (!digest) return;
+
   // Everything that can throw happens before the first email goes out, so a retried task never
   // emails anyone twice: sendEmail logs its own failures rather than throwing.
   const unsubscribeUrls = await Promise.all(
     recipients.map(({ userId }) => unsubscribeUrl(env, userId, workspaceId, "weekly-digest")),
   );
+
   // The recipients already left out anyone who turned it off, so sendEmail needn't check again.
   await Promise.all(
     recipients.map(({ email }, i) =>
@@ -144,7 +160,9 @@ const providerId = (key: string) =>
 
 function nameOf(id: string) {
   if (id === "machine") return "Your machines";
+
   if (id === "other") return "Other";
+
   return currentProviders().find((p) => p.id === id)?.name ?? providerName(id);
 }
 
@@ -163,6 +181,7 @@ export async function collectWeeklyDigest(
 ): Promise<WeeklyDigest | null> {
   const { prior } = withPrior(week);
   const decisions = schema.routeDecision;
+
   const [byProvider, workflows, priorWorkflows, spend, priorSpend, [unroutable], actions, limits] =
     await Promise.all([
       breakdown(db, workspaceId, week, { by: "provider", perDay: true, limit: 100, now }),
@@ -185,7 +204,9 @@ export async function collectWeeklyDigest(
       workspaceActionsUsage(db, workspaceId, new Date(now)).catch(() => ({ accounts: [] })),
       limitsReached(db, workspaceId, week),
     ]);
+
   if (!byProvider.total.jobs) return null;
+
   const [allowances, unreadMinutes] = await Promise.all([
     includedMinutes(db, workspaceId, actions.accounts, readGroundbox, now),
     unreadGitHubMinutes(db, workspaceId, actions.accounts),
@@ -193,15 +214,18 @@ export async function collectWeeklyDigest(
 
   const costOf = new Map(spend.providers.map((p) => [p.provider, p]));
   const providers = new Map<string, DigestProvider>();
+
   for (const row of byProvider.rows) {
     const id = providerId(row.key);
     const seen = providers.get(id);
     const perDay = row.perDay?.minutes ?? [];
+
     if (seen) {
       seen.minutes += row.minutes;
       seen.perDay = seen.perDay.map((m, i) => m + (perDay[i] ?? 0));
       continue;
     }
+
     const priced = costOf.get(id);
     providers.set(id, {
       id,
@@ -216,6 +240,7 @@ export async function collectWeeklyDigest(
 
   const total = (report: typeof spend) => report.providers.reduce((sum, p) => sum + p.cost, 0);
   const before = priorWorkflows.total;
+
   return {
     workspace,
     period: periodLabel(week),
@@ -265,8 +290,10 @@ async function unreadGitHubMinutes(
   const unread = github.flatMap(({ accountLogin, accountType, reason }) =>
     isUnreadReason(reason) ? [{ account: accountLogin, accountType, reason }] : [],
   );
+
   if (!unread.length) return [];
   const limited = await workspacesLimitingGitHubMinutes(db, [workspaceId]);
+
   return limited.has(workspaceId) ? unread : [];
 }
 
@@ -284,6 +311,7 @@ async function includedMinutes(
   now: number,
 ): Promise<DigestAllowance[]> {
   const counted = github.filter((a) => a.status === "ok" && a.quotaMinutes);
+
   const allowances: DigestAllowance[] = counted.map((account) => ({
     name: counted.length > 1 ? `GitHub · ${account.accountLogin}` : "GitHub",
     used: account.usedMinutes,
@@ -291,10 +319,12 @@ async function includedMinutes(
     // GitHub bills an account past its quota; netAmount says so even when usage lags.
     billed: account.usedMinutes >= account.quotaMinutes! || account.netAmount > 0,
   }));
+
   const [installation] = await db
     .select({ id: schema.workspace.installationId })
     .from(schema.workspace)
     .where(eq(schema.workspace.id, workspaceId));
+
   const others = await Promise.all(
     [
       blacksmithMinutes(db, workspaceId, now).then((usage) => ["blacksmith", usage] as const),
@@ -304,9 +334,11 @@ async function includedMinutes(
         : null,
     ].map((read) => read?.catch(() => null) ?? null),
   );
+
   for (const read of others) {
     if (!read) continue;
     const [id, usage] = read;
+
     if (usage.status !== "ok" || !usage.quotaMinutes || usage.usedMinutes < 1) continue;
     allowances.push({
       name: nameOf(id),
@@ -315,6 +347,7 @@ async function includedMinutes(
       billed: usage.usedMinutes >= usage.quotaMinutes,
     });
   }
+
   return allowances;
 }
 
@@ -325,6 +358,7 @@ async function includedMinutes(
 async function limitsReached(db: Db, workspaceId: string, week: Window): Promise<DigestLimit[]> {
   const decisions = schema.routeDecision;
   const reason = sql`json_extract(skip.value, '$.reason')`;
+
   const rows = await db
     .select({
       key: sql<string>`json_extract(skip.value, '$.key')`,
@@ -343,10 +377,12 @@ async function limitsReached(db: Db, workspaceId: string, week: Window): Promise
     )
     .groupBy(sql`1`, sql`2`)
     .orderBy(sql`3 desc`);
+
   return rows.map((row) => ({ name: nameOf(row.key), kind: row.kind, jobs: Number(row.jobs) }));
 }
 
 type WorkflowRow = Awaited<ReturnType<typeof breakdown>>["rows"][number];
+
 type ActionsAccount = Awaited<ReturnType<typeof workspaceActionsUsage>>["accounts"][number];
 
 /**
@@ -370,6 +406,7 @@ export function digestChanges({
 
   for (const account of actions) {
     const projection = account.projection;
+
     if (projection?.outlook === "runs_out" && projection.runsOutAt && account.quotaMinutes) {
       changes.push({
         lead: `GitHub minutes run out ${dateLabel(projection.runsOutAt)}.`,
@@ -387,11 +424,13 @@ export function digestChanges({
 
   const id = (row: WorkflowRow) => `${row.repository}\0${row.key}`;
   const before = new Map(priorWorkflows.map((row) => [id(row), row]));
+
   const failing = workflows
     .map((row) => ({ row, was: before.get(id(row))?.failures ?? 0 }))
     .filter(({ row, was }) => row.failures >= MIN_FAILURES && row.failures >= 2 * was)
     .sort((a, b) => b.row.failures - b.was - (a.row.failures - a.was))
     .slice(0, 2);
+
   for (const { row, was } of failing)
     changes.push({
       lead: `${row.key} fails more often.`,
@@ -408,6 +447,7 @@ export function digestChanges({
 
   const perRun = (row: WorkflowRow | undefined) =>
     row?.runs && row.runs >= MIN_RUNS ? row.minutes / row.runs : null;
+
   const [heavier] = workflows
     .map((row) => ({ row, now: perRun(row), was: perRun(before.get(id(row))) }))
     .filter(
@@ -418,6 +458,7 @@ export function digestChanges({
         w.now - w.was >= HEAVIER_MINUTES,
     )
     .sort((a, b) => b.now - b.was - (a.now - a.was));
+
   if (heavier)
     changes.push({
       lead: `${heavier.row.key} takes more minutes per run.`,

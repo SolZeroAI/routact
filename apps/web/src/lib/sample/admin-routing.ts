@@ -9,11 +9,13 @@ export function sampleRoutingHealth(range: RoutingRange): RoutingHealth {
   const to = Math.ceil(Date.now() / 3_600_000) * 3_600_000;
   const from = to - count * bucketMs;
   const noise = (i: number) => Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1;
+
   const buckets: RoutingBucket[] = Array.from({ length: count }, (_, i) => {
     const { hour } = zoneParts(from + i * bucketMs);
     const busy = range === "7d" || (hour >= 9 && hour < 19);
     const spike = range === "24h" ? hour === 14 : i === count - 4;
     const scale = range === "24h" ? 1 : 5;
+
     return {
       start: new Date(from + i * bucketMs).toISOString(),
       routed: Math.round((busy ? 60 + noise(i) * 30 : 15 + noise(i) * 15) * scale),
@@ -23,8 +25,10 @@ export function sampleRoutingHealth(range: RoutingRange): RoutingHealth {
       p95WaitMs: spike ? 22 * 60_000 : busy ? Math.round((1 + noise(i + 9) * 4) * 60_000) : null,
     };
   });
+
   const sum = (key: "routed" | "queued" | "unroutable") =>
     buckets.reduce((total, bucket) => total + bucket[key], 0);
+
   return {
     range,
     from: new Date(from).toISOString(),

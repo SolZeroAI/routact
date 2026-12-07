@@ -12,5 +12,6 @@ test("the MCP server serves every file in skills/", () => {
   const files = Object.fromEntries(
     Object.entries(onDisk).map(([path, text]) => [path.replace("../../../skills/", ""), text]),
   );
+
   expect(SKILL_FILES).toEqual(files);
 });

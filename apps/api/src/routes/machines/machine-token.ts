@@ -41,6 +41,7 @@ import { machineEvaluationRoutes } from "./machine-evaluations.ts";
 // unknown or revoked token gets a 401 (requireMachine), before /connect's WebSocket upgrade too.
 
 const JobId = z.coerce.number().int().positive();
+
 const JobsQuery = z.object({
   limit: z.coerce.number().int().min(1).max(MAX_MACHINE_JOBS).optional(),
   before: z.coerce.number().int().positive().optional(),
@@ -59,6 +60,7 @@ const MachineConnectBody = z.object({
 /** The person who enrolled the machine, as a list of one, or none for a machine without an owner. */
 function machineOwner(db: Db, machine: { userId: string | null }) {
   if (!machine.userId) return Promise.resolve([]);
+
   return db
     .select({ id: schema.user.id, name: schema.user.name, email: schema.user.email })
     .from(schema.user)
@@ -76,6 +78,7 @@ export const machineTokenRoutes = new Hono<MachineEnv>()
   // CLI, so it asks with a plain GET: 401 means sign in again, 426 means the token is fine.
   .get("/connect", async (c) => {
     const { machine } = c.var;
+
     if (c.req.header("upgrade")?.toLowerCase() !== "websocket")
       throw new AppError("WEBSOCKET_REQUIRED");
 
@@ -85,6 +88,7 @@ export const machineTokenRoutes = new Hono<MachineEnv>()
     // Where the connection came from, so MachineLink can tell the owner when a connection from
     // somewhere else takes over (request.cf doesn't reach a Durable Object).
     headers.set(MACHINE_ORIGIN_HEADER, JSON.stringify(requestOrigin(c.req.raw)));
+
     return c.env.MACHINE_LINK.getByName(machine.id).fetch(new Request(c.req.raw, { headers }));
   })
   // Who a machine token belongs to, for `relayrunner whoami`.
@@ -96,6 +100,7 @@ export const machineTokenRoutes = new Hono<MachineEnv>()
       machineOwner(db, machine),
       c.env.MACHINE_LINK.getByName(machine.id).status(),
     ]);
+
     return c.json({
       machine: { ...presentMachine(machine, await pausedByName(db, machine)), status },
       // As in the claim: one workspace for CLI 0.5.0, and the full list.
@@ -111,20 +116,27 @@ export const machineTokenRoutes = new Hono<MachineEnv>()
   .post("/me/feedback", feedbackBodyLimit, async (c) => {
     const { machine, machineDb: db } = c.var;
     const parsed = MachineFeedbackBody.safeParse(await c.req.json().catch(() => null));
+
     if (!parsed.success) throw invalid(parsed.error);
+
     if (!machine.userId) throw new AppError("MACHINE_NOT_OWNED");
     const [owner] = parsed.data.contact ? await machineOwner(db, machine) : [];
+
     if (parsed.data.contact && !owner) throw new AppError("MACHINE_NOT_OWNED");
+
     const entry = {
       ...sanitizeMessage(parsed.data.message),
       source: "machine" as const,
       category: parsed.data.category,
       machine: { name: machine.name, macAppVersion: machine.macAppVersion },
     };
+
     const sender = owner
       ? { user: owner, machineId: machine.id }
       : { user: null, machineId: machine.id };
+
     const id = await saveFeedback(c, db, sender, entry, null);
+
     return c.json({ id, redacted: entry.redacted }, 201);
   })
   // Sharing from the machine itself, for `relayrunner share` and `connect --share` (#244). Only an
@@ -133,13 +145,18 @@ export const machineTokenRoutes = new Hono<MachineEnv>()
   .put("/me/sharing", async (c) => {
     const { machine, machineDb: db } = c.var;
     const body = SharingBody.safeParse(await c.req.json().catch(() => null));
+
     if (!body.success) throw new AppError("INVALID_REQUEST");
+
     if (!machine.userId) throw new AppError("MACHINE_NOT_OWNED");
+
     const result = await setMachineSharing(db, machine.id, body.data.sharing, {
       userId: machine.userId,
       via: "cli",
     });
+
     if (!result) throw new AppError("NOT_FOUND");
+
     return c.json({
       machine: {
         ...presentMachine(result.machine, await pausedByName(db, result.machine)),
@@ -152,7 +169,9 @@ export const machineTokenRoutes = new Hono<MachineEnv>()
   .get("/me/jobs", async (c) => {
     const { machine, machineDb: db } = c.var;
     const query = JobsQuery.safeParse(c.req.query());
+
     if (!query.success) throw new AppError("INVALID_REQUEST");
+
     return c.json(await machineJobs(db, machine.id, query.data));
   })
   // One of them with its steps from GitHub (null when GitHub no longer has the job) and, for a
@@ -161,10 +180,13 @@ export const machineTokenRoutes = new Hono<MachineEnv>()
   .get("/me/jobs/:jobId", async (c) => {
     const { machine, machineDb: db } = c.var;
     const jobId = JobId.safeParse(c.req.param("jobId"));
+
     if (!jobId.success) throw new AppError("INVALID_REQUEST");
     const found = await machineJob(db, machine.id, jobId.data);
+
     if (!found) throw new AppError("NOT_FOUND");
     const failed = FAILED_CONCLUSIONS.includes(found.job.conclusion ?? "");
+
     const [steps, failure] = await Promise.all([
       machineJobSteps(c.env, found.job, found.installationId),
       failed
@@ -173,6 +195,7 @@ export const machineTokenRoutes = new Hono<MachineEnv>()
           )
         : null,
     ]);
+
     return c.json({ job: found.job, steps, failure });
   })
   // Why one of them failed: the failed step, annotations, a log excerpt and, when the workspace has
@@ -180,28 +203,36 @@ export const machineTokenRoutes = new Hono<MachineEnv>()
   .get("/me/jobs/:jobId/failure", async (c) => {
     const { machine, machineDb: db } = c.var;
     const jobId = JobId.safeParse(c.req.param("jobId"));
+
     if (!jobId.success) throw new AppError("INVALID_REQUEST");
     const found = await machineJob(db, machine.id, jobId.data);
+
     if (!found) throw new AppError("NOT_FOUND");
     const workspaceId = await machineWorkspaceFor(db, machine, found.installationId);
     const failure = await machineJobFailure(db, c.env, machine.id, jobId.data, workspaceId);
+
     if (!failure) throw new AppError("NOT_FOUND");
+
     return c.json(failure);
   })
   // The machine's workspaces, for `relayrunner workspaces` (#366). `workspaces` are the ones it
   // takes jobs in, `others` its owner's other ones.
   .get("/me/workspaces", async (c) => {
     const { machine, machineDb: db } = c.var;
+
     return c.json(await presentWorkspaceChoice(db, machine));
   })
   // Adds the machine to, or takes it out of, one of its owner's workspaces. The token lives on the
   // owner's computer, so the change is logged as theirs.
   .on(["PUT", "DELETE"], "/me/workspaces/:workspaceId", async (c) => {
     const { machine, machineDb: db } = c.var;
+
     if (!machine.userId) throw new AppError("MACHINE_NOT_OWNED");
     const workspaceId = c.req.param("workspaceId");
     const mine = await userWorkspaces(db, machine.userId);
+
     if (!mine.some((workspace) => workspace.id === workspaceId)) throw new AppError("NOT_FOUND");
+
     if (c.req.method === "PUT")
       await addMachinesToWorkspace(db, {
         userId: machine.userId,
@@ -209,6 +240,7 @@ export const machineTokenRoutes = new Hono<MachineEnv>()
         machineIds: [machine.id],
       });
     else await removeMachineFromWorkspace(db, machine, workspaceId, machine.userId);
+
     return c.json(await presentWorkspaceChoice(db, machine));
   })
   // Connects a provider account for one of the owner's workspaces, for `relayrunner blacksmith
@@ -217,26 +249,33 @@ export const machineTokenRoutes = new Hono<MachineEnv>()
   // provider's organization, or the owner's only one.
   .put("/me/providers/:provider/connection", async (c) => {
     const { machine, machineDb: db } = c.var;
+
     if (!machine.userId) throw new AppError("MACHINE_NOT_OWNED");
     const provider = c.req.param("provider");
+
     if (!isBillingProvider(provider)) throw new AppError("NOT_FOUND");
     const parsed = MachineConnectBody.safeParse(await c.req.json().catch(() => null));
+
     if (!parsed.success)
       throw new AppError("INVALID_REQUEST", { message: "Send the whole token." });
     const options = parseOptions(provider, parsed.data.options);
+
     if (!options) throw new AppError("INVALID_REQUEST", { message: "Check the options." });
     const managed = await managedWorkspaces(db, machine.userId);
+
     if (managed.length === 0)
       throw new AppError("FORBIDDEN", {
         message: "Only a workspace's owners and admins can connect a provider.",
       });
     const workspace = chooseWorkspace(managed, options.organization, parsed.data.workspace);
+
     if (!workspace)
       throw new AppError(parsed.data.workspace ? "NOT_FOUND" : "PROVIDER_WORKSPACE_UNCLEAR", {
         details: {
           workspaces: managed.map(({ id, name, slug }) => ({ id, name, slug })),
         },
       });
+
     const result = await connectProvider(c.env, db, {
       workspaceId: workspace.id,
       provider,
@@ -244,7 +283,9 @@ export const machineTokenRoutes = new Hono<MachineEnv>()
       options,
       userId: machine.userId,
     });
+
     if (!result.ok) throw new AppError(result.error, { details: { reason: result.message } });
+
     return c.json({
       workspace: { id: workspace.id, name: workspace.name, slug: workspace.slug },
       connection: result.connection,
@@ -255,6 +296,7 @@ export const machineTokenRoutes = new Hono<MachineEnv>()
   // Pausing from the machine itself, for `relayrunner pause` and `resume`.
   .post("/me/:action{pause|resume}", async (c) => {
     const { machine, machineDb: db } = c.var;
+
     return pauseResponse(c.env, db, machine.id, c.req.param("action") === "pause", {
       userId: null,
       via: "cli",
@@ -274,7 +316,9 @@ async function presentWorkspaceChoice(
       .from(schema.machineWorkspace)
       .where(eq(schema.machineWorkspace.machineId, machine.id)),
   ]);
+
   const listed = new Set(rows.map((row) => row.workspaceId));
+
   return {
     machine: { id: machine.id, name: machine.name, sharing: machine.sharing },
     workspaces: mine.filter((workspace) => listed.has(workspace.id)),

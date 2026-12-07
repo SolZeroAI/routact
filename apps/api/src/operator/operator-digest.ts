@@ -20,11 +20,13 @@ import { internalWorkspaceIds } from "./internal-workspaces.ts";
 import { esc, parseGithubIds, postToWebhook, testAccounts } from "./operator-pings.ts";
 
 export const DIGEST_ZONE = "America/New_York";
+
 // How many names a line lists before "and N more".
 const NAMES_SHOWN = 5;
 const BUSIEST_SHOWN = 3;
 
 export type Period = { since: Date; until: Date };
+
 export type Digest = ReturnType<typeof formatDigest>;
 
 export type DigestCounts = {
@@ -56,8 +58,10 @@ const partsFormat = new Intl.DateTimeFormat("en-US", {
 // The zone's minutes east of UTC at `ms`.
 function zoneOffset(ms: number) {
   const parts: Record<string, string> = {};
+
   for (const { type, value } of partsFormat.formatToParts(ms)) parts[type] = value;
   const wall = Date.UTC(+parts.year!, +parts.month! - 1, +parts.day!, +parts.hour!, +parts.minute!);
+
   return Math.round((wall - ms) / 60_000);
 }
 
@@ -65,6 +69,7 @@ function zoneOffset(ms: number) {
 export function zoneMidnight(ms: number, addDays = 0) {
   const wall = new Date(ms + zoneOffset(ms) * 60_000);
   const midnight = Date.UTC(wall.getUTCFullYear(), wall.getUTCMonth(), wall.getUTCDate() + addDays);
+
   // The offset at the guess, then again at the answer in case a daylight saving change sits between.
   return midnight - zoneOffset(midnight - zoneOffset(midnight) * 60_000) * 60_000;
 }
@@ -72,11 +77,14 @@ export function zoneMidnight(ms: number, addDays = 0) {
 /** Yesterday, and on Mondays also last week (Monday to Sunday), in DIGEST_ZONE. */
 export function digestPeriods(at: Date) {
   const today = zoneMidnight(at.getTime());
+
   const daysBack = (days: number) => ({
     since: new Date(zoneMidnight(today, -days)),
     until: new Date(today),
   });
+
   const monday = new Date(today + 12 * HOUR_MS).getUTCDay() === 1;
+
   return { day: daysBack(1), week: monday ? daysBack(7) : null };
 }
 
@@ -84,6 +92,7 @@ export function digestPeriods(at: Date) {
 export function previousPeriod({ since, until }: Period): Period {
   // Whole days, so a daylight saving change doesn't shift the start off midnight.
   const days = Math.round((until.getTime() - since.getTime()) / DAY_MS);
+
   return { since: new Date(zoneMidnight(since.getTime(), -days)), until: since };
 }
 
@@ -112,6 +121,7 @@ export async function digestContext(
     machineMilestones(db),
     db.select({ id: schema.workspace.id, name: schema.workspace.name }).from(schema.workspace),
   ]);
+
   return {
     ours: new Set([...internal, ...tests.workspaces]),
     testUsers: tests.users,
@@ -128,8 +138,10 @@ export async function collectDigest(
   context: DigestContext,
 ): Promise<DigestCounts> {
   const { ours, testUsers, names } = context;
+
   const theirs = <T extends { workspaceId: string }>(rows: T[]) =>
     rows.filter((row) => !ours.has(row.workspaceId));
+
   const job = schema.jobTiming;
   const decisions = schema.routeDecision;
 
@@ -180,11 +192,13 @@ export async function collectDigest(
 
   const person = (row: { id: string; role: string | null }) =>
     row.role !== "operator" && !testUsers.has(row.id);
+
   const firstIn = (milestones: Map<string, string | null>) =>
     [...milestones]
       .filter(([workspaceId, at]) => {
         if (!at || ours.has(workspaceId)) return false;
         const ms = Date.parse(at);
+
         return ms >= period.since.getTime() && ms < period.until.getTime();
       })
       .map(([workspaceId]) => names.get(workspaceId) ?? workspaceId);
@@ -193,17 +207,21 @@ export async function collectDigest(
   const routed = new Map<string, number>();
   const byWorkspace = new Map<string, number>();
   let unroutable = 0;
+
   for (const row of routedRows) {
     const jobs = Number(row.jobs);
+
     if (row.step === null) {
       unroutable += jobs;
       continue;
     }
+
     routed.set(row.step, (routed.get(row.step) ?? 0) + jobs);
     byWorkspace.set(row.workspaceId, (byWorkspace.get(row.workspaceId) ?? 0) + jobs);
   }
 
   const machineRows = theirs(machineJobs);
+
   return {
     signups: signups.filter(person).length,
     installs: theirs(installs).map((row) => row.login),
@@ -231,6 +249,7 @@ const count = (n: number) => compact.format(n);
 function names(list: string[]) {
   const shown = list.slice(0, NAMES_SHOWN).map((name) => `*${esc(name)}*`);
   const more = list.length - shown.length;
+
   return more > 0 ? `${shown.join(", ")} and ${more} more` : shown.join(", ");
 }
 
@@ -238,12 +257,14 @@ function names(list: string[]) {
 function change(now: number, before: number) {
   if (before === 0) return now === 0 ? "" : "new";
   const percent = Math.round(((now - before) / before) * 100);
+
   return percent > 0 ? `+${percent}%` : percent < 0 ? `−${-percent}%` : "same";
 }
 
 /** Rows as a monospace table: the label left-aligned, the numbers right-aligned. */
 function table(rows: string[][]) {
   const widths = rows[0]!.map((_, column) => Math.max(...rows.map((row) => row[column]!.length)));
+
   return rows
     .map((row) =>
       row
@@ -258,6 +279,7 @@ function table(rows: string[][]) {
 
 function stepName(step: string) {
   if (step === "machine") return "Machines";
+
   return currentProviders().find((provider) => provider.id === step)?.name ?? step;
 }
 
@@ -267,6 +289,7 @@ const dateFormat = new Intl.DateTimeFormat("en-US", {
   month: "short",
   day: "numeric",
 });
+
 const shortDate = (ms: number) => dateFormat.format(ms);
 
 /** A cell of a Block Kit table. */
@@ -284,16 +307,20 @@ export function formatDigest(
   before: DigestCounts,
 ) {
   const last = period.until.getTime() - 1;
+
   const heading =
     kind === "daily"
       ? `:sunrise: *Daily digest* · ${shortDate(last)}`
       : `:calendar: *Weekly digest* · ${shortDate(period.since.getTime())} to ${shortDate(last)}`;
 
   const total = (counts: DigestCounts) => counts.routed.reduce((sum, row) => sum + row.jobs, 0);
+
   const jobsOn = (counts: DigestCounts, step: string) =>
     counts.routed.find((row) => row.step === step)?.jobs ?? 0;
+
   const steps = [...new Set([...now.routed, ...before.routed].map((row) => row.step))];
   const row = (label: string, a: number, b: number) => [label, count(a), count(b), change(a, b)];
+
   const rows = [
     ["", kind === "daily" ? "Yesterday" : "Last week", "Before", ""],
     row("Signups", now.signups, before.signups),
@@ -319,6 +346,7 @@ export function formatDigest(
   const bullets = details.map((line) => `• ${line}`).join("\n");
   const text = [heading, "```", table(rows), "```", bullets].filter(Boolean).join("\n");
   const [head, ...body] = rows;
+
   const blocks = [
     { type: "section", text: { type: "mrkdwn", text: heading } },
     {
@@ -333,6 +361,7 @@ export function formatDigest(
     },
     ...(bullets ? [{ type: "section", text: { type: "mrkdwn", text: bullets } }] : []),
   ];
+
   return { text, blocks };
 }
 
@@ -347,7 +376,9 @@ export async function postDigest(url: string, digest: Digest, fetcher: typeof fe
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ text: digest.text, content: digest.text, blocks: digest.blocks }),
   });
+
   if (response.ok) return;
+
   if (response.status >= 500) throw new Error(`webhook answered ${response.status}`);
   log.warn("operator.digest_blocks_refused", "Slack refused the digest's blocks", {
     status: response.status,
@@ -367,6 +398,7 @@ export async function buildDigest(
     collectDigest(db, period, context),
     collectDigest(db, previousPeriod(period), context),
   ]);
+
   return formatDigest(kind, period, now, before);
 }
 
@@ -380,13 +412,16 @@ export async function sendOperatorDigests(
   fetcher: typeof fetch = fetch,
 ): Promise<number> {
   const url = env.OPERATOR_SLACK_WEBHOOK_URL;
+
   if (!url) return 0;
   const db = createDb(env.DB);
   const context = await digestContext(db, parseGithubIds(env.OPERATOR_PINGS_IGNORE_GITHUB_IDS));
   const { day, week } = digestPeriods(at);
   const digests = [buildDigest(db, "daily", day, context)];
+
   if (week) digests.push(buildDigest(db, "weekly", week, context));
   let sent = 0;
+
   for (const digest of digests) {
     try {
       await postDigest(url, await digest, fetcher);
@@ -395,5 +430,6 @@ export async function sendOperatorDigests(
       log.error("operator.digest_not_sent", "operator digest not sent", { error });
     }
   }
+
   return sent;
 }

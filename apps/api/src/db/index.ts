@@ -8,6 +8,7 @@ export function createDb(d1: D1Database | D1DatabaseSession) {
 }
 
 export type Db = ReturnType<typeof createDb>;
+
 export { schema };
 
 /**
@@ -26,5 +27,6 @@ export const isMissingColumn = (error: unknown) =>
  */
 export function prepare(db: Db, query: { toSQL(): { sql: string; params: unknown[] } }) {
   const built = query.toSQL();
+
   return db.$client.prepare(built.sql).bind(...built.params);
 }

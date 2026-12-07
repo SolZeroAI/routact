@@ -26,6 +26,7 @@ const TITLES = [
   "Rename workspace settings tabs",
   "Add Windows build to release",
 ];
+
 const REPOS = ["acme/app", "acme/api", "acme/site"];
 
 /** Example pull requests over a window, epoch ms, asked for as the API is (repo, sort, offset, limit). */
@@ -36,6 +37,7 @@ export function samplePullRequests(
   const days = Math.max(1, Math.round((to - from) / DAY_MS));
   const random = seededRandom(days + 7);
   const count = Math.max(3, Math.round(days * 2.4));
+
   const pullRequests: PullRequestMinutes[] = Array.from({ length: count }, (_, i) => {
     const repository = REPOS[i % 7 === 0 ? 2 : i % 3 === 0 ? 1 : 0]!;
     const commits = 1 + Math.floor(random() ** 2 * 9);
@@ -44,6 +46,7 @@ export function samplePullRequests(
     // Newer pull requests have higher numbers; most of the older ones have merged.
     const openedAt = from + ((count - i) / count) * (to - from) - random() * DAY_MS;
     const mergedAt = random() < 0.7 ? Math.min(to, openedAt + random() * 3 * DAY_MS) : null;
+
     return {
       repository,
       number: 900 - i,
@@ -74,11 +77,13 @@ export function samplePullRequests(
       base: i % 11 === 4 ? "release/2.4" : null,
     };
   });
+
   const repo = query.get("repo");
   const { agent } = parseRunFilters(Object.fromEntries(query));
   const keep = (row: { repository: string }) => !repo || row.repository === repo;
   const outside = REPOS.map((repository, i) => ({ repository, minutes: days * (40 - i * 12) }));
   const shown = pullRequests.filter((pr) => keep(pr) && (!agent || agentMatches(agent, pr.agent)));
+
   return {
     ...pullRequestPage(shown, outside.filter(keep), {
       sort: parsePullRequestSort(query.get("sort")),

@@ -13,9 +13,13 @@ const ROLLING = ["1h", "3h", "24h", "2d", "7d", "14d", "30d", "90d"] as const;
 export const CALENDAR = ["today", "yesterday", "week", "lastweek", "month", "lastmonth"] as const;
 
 export type RollingRange = (typeof ROLLING)[number];
+
 export type CalendarRange = (typeof CALENDAR)[number];
+
 export type RangePreset = RollingRange | CalendarRange;
+
 export type CustomRange = `${string}..${string}`;
+
 export type TimeRange = RangePreset | CustomRange;
 
 const NAMES: Record<RangePreset, string> = {
@@ -38,6 +42,7 @@ const NAMES: Record<RangePreset, string> = {
 /** A rolling preset's length. */
 function rollingMs(range: RollingRange) {
   const amount = Number.parseInt(range, 10);
+
   return amount * (range.endsWith("h") ? HOUR_MS : DAY_MS);
 }
 
@@ -61,6 +66,7 @@ function parseCustom(range: string) {
   const [from = "", to = "", extra] = range.split("..");
   const start = parseDateText(from);
   const end = parseDateText(to);
+
   return extra === undefined && start <= end ? { start, end } : null;
 }
 
@@ -76,6 +82,7 @@ export function customRange(from: string, to: string): CustomRange {
 /** Where a range starts and ends, in epoch ms, as of `now`. */
 export function resolveRange(range: TimeRange, now = Date.now()): { from: number; to: number } {
   if (isRolling(range)) return { from: now - rollingMs(range), to: now };
+
   switch (range) {
     case "today":
       return { from: startOfDay(now), to: now };
@@ -85,14 +92,18 @@ export function resolveRange(range: TimeRange, now = Date.now()): { from: number
       return { from: startOfWeek(now), to: now };
     case "lastweek": {
       const week = startOfWeek(now);
+
       return { from: startOfDay(week, -7), to: week };
     }
+
     case "month":
       return { from: startOfMonth(now), to: now };
     case "lastmonth":
       return { from: startOfMonth(now, -1), to: startOfMonth(now) };
   }
+
   const { start, end } = parseCustom(range) ?? { start: Number.NaN, end: Number.NaN };
+
   // A custom range ends at the end of its last day, or now if that's today.
   return { from: start, to: Math.min(now, startOfDay(end, 1)) };
 }
@@ -111,6 +122,7 @@ type QueryExtra = Record<string, string | undefined>;
 
 function withExtra(params: URLSearchParams, extra: QueryExtra) {
   for (const [key, value] of Object.entries(extra)) if (value !== undefined) params.set(key, value);
+
   return params.toString();
 }
 
@@ -134,6 +146,7 @@ function priorStart(range: TimeRange, now: number) {
     case "lastmonth":
       return startOfMonth(now, -2);
   }
+
   return undefined;
 }
 
@@ -144,14 +157,17 @@ function priorStart(range: TimeRange, now: number) {
  */
 export function reportQuery(range: TimeRange, extra: QueryExtra = {}, now = Date.now()) {
   const params = new URLSearchParams();
+
   if (isRolling(range)) params.set("days", String(presetDays(range)));
   else {
     const { from, to } = resolveRange(range, now);
     const prior = priorStart(range, now);
     params.set("from", String(from));
     params.set("to", String(to));
+
     if (prior !== undefined) params.set("priorFrom", String(prior));
   }
+
   return withExtra(params, extra);
 }
 
@@ -163,7 +179,9 @@ export function reportQuery(range: TimeRange, extra: QueryExtra = {}, now = Date
 export function priorWindow(range: TimeRange, keptDays: number, now = Date.now()) {
   const { from, to } = resolveRange(range, now);
   const start = priorStart(range, now) ?? 2 * from - to;
+
   if (start < now - keptDays * DAY_MS) return undefined;
+
   return { from: start, to: Math.min(from, start + to - from) };
 }
 
@@ -171,8 +189,10 @@ export function priorWindow(range: TimeRange, keptDays: number, now = Date.now()
 export function trendPhrase(range: TimeRange) {
   if (isRolling(range)) {
     const days = presetDays(range);
+
     return days === 1 ? "the day before" : `the ${days} days before`;
   }
+
   switch (range) {
     case "today":
       return "the same hours yesterday";
@@ -187,12 +207,14 @@ export function trendPhrase(range: TimeRange) {
     case "lastmonth":
       return "the month before";
   }
+
   return "as many days before";
 }
 
 /** How many days a range spans, at least one. */
 export function rangeDays(range: TimeRange, now = Date.now()) {
   const { from, to } = resolveRange(range, now);
+
   return Math.max(1, Math.round((to - from) / DAY_MS));
 }
 
@@ -201,8 +223,11 @@ export function spanCode(range: TimeRange, now = Date.now()) {
   if (isRolling(range)) return range;
   const { from, to } = resolveRange(range, now);
   const span = to - from;
+
   if (span < HOUR_MS) return `${Math.max(1, Math.round(span / 60_000))}m`;
+
   if (span < 2 * DAY_MS) return `${Math.round(span / HOUR_MS)}h`;
+
   return `${Math.round(span / DAY_MS)}d`;
 }
 
@@ -210,6 +235,7 @@ export function spanCode(range: TimeRange, now = Date.now()) {
 export function rangeName(range: TimeRange) {
   if (!isCustom(range)) return NAMES[range];
   const { start, end } = parseCustom(range) ?? { start: Number.NaN, end: Number.NaN };
+
   return start === end ? shortDate(start) : `${shortDate(start)} – ${shortDate(end)}`;
 }
 
@@ -217,6 +243,7 @@ export function rangeName(range: TimeRange) {
 export function rangePhrase(range: TimeRange) {
   if (isCustom(range)) return rangeName(range);
   const name = NAMES[range].toLowerCase();
+
   return isRolling(range) ? `the ${name}` : name;
 }
 
@@ -235,9 +262,12 @@ export function timeRangeParam(
   now = Date.now(),
 ): TimeRange | undefined {
   if (typeof value !== "string" || value === fallback) return undefined;
+
   if ((presets as readonly string[]).includes(value)) return value as RangePreset;
+
   if (!customDays) return undefined;
   const custom = parseCustom(value);
+
   return custom && custom.start >= customRangeStart(customDays, now) && custom.end <= now
     ? (value as CustomRange)
     : undefined;

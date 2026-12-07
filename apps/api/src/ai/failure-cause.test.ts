@@ -52,12 +52,15 @@ describe("failureCauseOf", () => {
 
   test("says what a re-run will do only when the answers are sure and agree", async () => {
     const errors = ["first", "second", "third", "fourth", "fifth", "sixth"];
+
     const verdict = async (choice: string, confidence: number, noul: number) => {
       run.mockResolvedValueOnce(answers(choice, confidence, noul));
       // A different error each time, so no answer comes from the cache.
       const cause = await failureCauseOf(env, workspaceId, failure([`${errors.shift()} error`]));
+
       return cause?.rerun;
     };
+
     expect(await verdict("flaky", 0.95, 0.9)).toBe("passes");
     expect(await verdict("test", 0.95, 0.05)).toBe("fails");
     // A failed assertion called flaky at 74%: too unsure for a verdict.

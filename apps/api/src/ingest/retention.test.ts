@@ -41,6 +41,7 @@ test("drops Activity rows past 90 days but keeps each workspace's first machine 
     status: "completed",
     githubCreatedAt: at,
   });
+
   await db.insert(schema.workflowJob).values([job(1, old), job(2, recent)]);
 
   const event = (type: string, at: Date, jobId?: number) => ({
@@ -50,6 +51,7 @@ test("drops Activity rows past 90 days but keeps each workspace's first machine 
     data: {},
     occurredAt: at,
   });
+
   await db
     .insert(schema.activityEvent)
     .values([
@@ -72,6 +74,7 @@ test("drops Activity rows past 90 days but keeps each workspace's first machine 
     github: [],
     createdAt: at,
   });
+
   await db
     .insert(schema.routeDecision)
     .values([

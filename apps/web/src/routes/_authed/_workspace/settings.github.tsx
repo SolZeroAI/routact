@@ -38,6 +38,7 @@ function GitHubSettingsPage() {
   const { github } = Route.useSearch();
   const { workspace } = current;
   const { usage: minutes, refresh, refreshing } = useActionsUsage();
+
   // Previews without an API show the sample accounts as connected accounts.
   const installations =
     authDisabled && current.installations.length === 0
@@ -97,6 +98,7 @@ function GitHubSettingsPage() {
 
 function GitHubNotice({ outcome }: { outcome: GitHubOutcome }) {
   const { tone, message } = outcomes[outcome];
+
   return (
     <div
       role="status"
@@ -139,6 +141,7 @@ function ConnectedOrg({
   const { accountLogin, repositorySelection, suspendedAt, settingsUrl } = installation;
   const features = (installation.missingPermissions ?? []).map((m) => m.feature);
   const action = suspendedAt ? "Fix" : features.length ? "Review" : "Manage";
+
   return (
     <li className="grid gap-2 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
@@ -212,6 +215,7 @@ function PullRequestChecks({ workspaceId }: { workspaceId: string }) {
       (view) => live && setState({ kind: "ready", view }),
       () => live && setState({ kind: "error" }),
     );
+
     return () => {
       live = false;
     };
@@ -250,6 +254,7 @@ function PullRequestChecks({ workspaceId }: { workspaceId: string }) {
 
 function RepoChecksList({ view }: { view: RepoChecksView }) {
   const { repositories, checked, total, lintAvailable } = view;
+
   return (
     <div className="grid gap-3">
       {repositories.length === 0 ? (
@@ -275,6 +280,7 @@ function RepoChecksList({ view }: { view: RepoChecksView }) {
 
 function RepoChecksRow({ repo, lintAvailable }: { repo: RepoChecks; lintAvailable: boolean }) {
   const labels = checkLabels(repo);
+
   return (
     <li className="grid gap-1.5 px-3 py-2.5">
       <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
@@ -324,6 +330,7 @@ function ApiUsage({ installationId }: { installationId: number }) {
       (limits) => live && setState({ kind: "ready", limits }),
       () => live && setState({ kind: "error" }),
     );
+
     return () => {
       live = false;
     };
@@ -331,9 +338,11 @@ function ApiUsage({ installationId }: { installationId: number }) {
 
   if (state.kind === "loading")
     return <p className="text-xs text-muted-foreground">Reading GitHub API usage…</p>;
+
   if (state.kind === "error")
     return <p className="text-xs text-muted-foreground">Couldn't read GitHub API usage.</p>;
   const { core, graphql, actionsRunnerRegistration } = state.limits;
+
   return (
     <div className="grid gap-1.5 rounded-lg border bg-well px-3 py-2.5">
       {core && <UsageMeter label="REST API" bucket={core} />}
@@ -351,6 +360,7 @@ const count = (n: number) => n.toLocaleString("en-US");
 
 function UsageMeter({ label, bucket }: { label: string; bucket: RateLimitBucket }) {
   const share = bucket.limit ? Math.min(1, bucket.used / bucket.limit) : 0;
+
   return (
     <div className="grid gap-1.5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-xs">
@@ -393,7 +403,9 @@ function UsageFigure({ label, bucket }: { label: string; bucket: RateLimitBucket
 
 function resetsIn(reset: string, now = Date.now()) {
   const minutes = Math.ceil((new Date(reset).getTime() - now) / 60_000);
+
   if (minutes <= 0) return "Resets now";
+
   return `Resets in ${minutes} min`;
 }
 

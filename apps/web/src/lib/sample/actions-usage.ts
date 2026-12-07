@@ -10,7 +10,9 @@ import { sampleRouterAccounts } from "./router-setup.ts";
  */
 export function sampleActionsUsage(): ActionsUsage {
   const sample = sampleParam();
+
   if (sample === "default") return { accounts: [] };
+
   if (sample === "enterprise" || sample === "personal")
     return { accounts: sampleRouterAccounts(sample) };
   const now = new Date();
@@ -18,6 +20,7 @@ export function sampleActionsUsage(): ActionsUsage {
   const readAt = new Date(now.getTime() - 6 * 60_000).toISOString();
   const resetsAt = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1)).toISOString();
   const inDays = (days: number) => new Date(now.getTime() + days * 86_400_000).toISOString();
+
   const base = {
     accountType: "Organization",
     grossAmount: 0,
@@ -27,6 +30,7 @@ export function sampleActionsUsage(): ActionsUsage {
     spendApp: true,
     enterprise: null,
   };
+
   return {
     accounts: [
       {

@@ -76,14 +76,18 @@ function stubGitHub({
     const method = init.method ?? "GET";
     calls.push({ method, path: url.pathname, body: String(init.body ?? "") });
     const path = url.pathname;
+
     if (path.endsWith("/pulls")) {
       const number = openPulls[url.searchParams.get("head") ?? ""];
+
       return Response.json(number ? [{ number }] : []);
     }
+
     if (path === "/rate_limit")
       return Response.json({
         resources: { core: { limit: 5000, used: 0, remaining: 5000, reset: 0 } },
       });
+
     if (path.endsWith("/jobs"))
       return Response.json({
         jobs: [
@@ -95,12 +99,16 @@ function stubGitHub({
           },
         ],
       });
+
     if (path.endsWith("/annotations"))
       return Response.json(
         tests.map((title) => ({ annotation_level: "failure", path: "test/a.spec.ts", title })),
       );
+
     if (path.endsWith("/logs")) return new Response("", { status: 404 });
+
     if (path.includes("/contents/")) return new Response("", { status: 404 });
+
     if (path.includes("/comments"))
       return commentStatus < 300
         ? Response.json({ id: 555 }, { status: commentStatus })
@@ -110,6 +118,7 @@ function stubGitHub({
           );
     throw new Error(`unexpected ${method} ${path}`);
   });
+
   return calls;
 }
 
@@ -122,6 +131,7 @@ describe("updateFailingTestsComment", () => {
       tests: ["test/a.spec.ts > one"],
       openPulls: { "contributor:feat": 8 },
     });
+
     await updateFailingTestsComment(
       env,
       runMessage(

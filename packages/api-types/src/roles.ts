@@ -3,6 +3,7 @@
 // - member is read-only, except for the auto jobs of repos they can push to on GitHub.
 // The API enforces them; the dashboard uses them only to hide controls someone can't use.
 export const ROLES = ["owner", "admin", "member"] as const;
+
 export type Role = (typeof ROLES)[number];
 
 /** The roles that manage a workspace. */

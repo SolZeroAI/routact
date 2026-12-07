@@ -15,14 +15,20 @@ const isStaleBuild = (error: unknown) =>
 
 function describe(error: unknown): string {
   if (isStaleBuild(error)) return "RelayRunner was updated. Reload to get the latest version.";
+
   if (error instanceof AppError) {
     if (error.status === 401) return "Your session ended. Sign in again to keep going.";
+
     if (error.status === 403) return "You don't have access to this.";
+
     if (error.status === 404) return "We couldn't find that.";
+
     return "RelayRunner couldn't load this right now.";
   }
+
   if (error instanceof TypeError && /fetch|network/i.test(error.message))
     return "Couldn't reach RelayRunner. Check your connection.";
+
   return "Something broke while showing this page.";
 }
 
@@ -83,10 +89,12 @@ export function SectionBoundary({
   // Read when the part re-renders, which a change to the page's search does, rather than
   // subscribing every boundary on the page to the router.
   const router = useRouter();
+
   const fallback = useCallback(
     (props: ErrorComponentProps) => <SectionError {...props} className={className} />,
     [className],
   );
+
   return (
     <CatchBoundary getResetKey={() => router.state.location.href} errorComponent={fallback}>
       {children}
@@ -97,6 +105,7 @@ export function SectionBoundary({
 function SectionError({ error, reset, className }: ErrorComponentProps & { className?: string }) {
   // A part whose code is gone after a deploy fails the same way on every retry, so it reloads.
   const stale = isStaleBuild(error);
+
   return (
     <div
       role="alert"

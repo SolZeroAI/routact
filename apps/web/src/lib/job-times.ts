@@ -24,7 +24,9 @@ export type {
   WorkflowRunner,
   WorkflowRunPoint,
 } from "@relayrunner/api-types";
+
 export type JobTimesReport = PerformanceReport;
+
 export type WorkflowRow = PerformanceWorkflow;
 
 /** A Stat with no runs behind it. */
@@ -84,6 +86,7 @@ export function getJobRuns(
     matrix: String(job.matrix),
     ...(job.workflow && { workflow: job.workflow }),
   });
+
   return api<{ days: number; runs: JobRun[]; steps: RunStep[] }>(`/job-times/runs?${query}`);
 }
 
@@ -96,13 +99,16 @@ export function getWorkflowReport(
     repositoryId: String(workflow.repositoryId),
     ...(workflow.workflow && { workflow: workflow.workflow }),
   });
+
   return api<WorkflowReport>(`/job-times/workflow?${query}`);
 }
 
 /** A run's cost at list prices: "Free", "$0.024" under a dime, "$1.20" above, "—" unknown. */
 export function runCost(usd: number | null | undefined) {
   if (usd === null || usd === undefined) return "—";
+
   if (usd === 0) return "Free";
+
   return `$${usd.toFixed(usd < 0.1 ? 3 : 2)}`;
 }
 
@@ -116,6 +122,7 @@ export const DAY_MS = 24 * HOUR_MS;
 // 10s, 15s, 30s, 1m, 2m, 5m, 10m, ... so the axis lands on round times.
 export function niceStep(ms: number) {
   const steps = [10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600].map((s) => s * 1000);
+
   return steps.find((step) => step >= ms) ?? 3_600_000;
 }
 
@@ -123,12 +130,14 @@ export function niceStep(ms: number) {
 export function spanText(ms: number) {
   if (ms < 1000) return "<1s";
   const seconds = Math.round(ms / 1000);
+
   return seconds < 60 ? `${seconds}s` : `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
 }
 
 /** Whole minutes in short form; "<1" for less than one. */
 export function minutesText(ms: number) {
   const minutes = ms / 60_000;
+
   return minutes > 0 && minutes < 1 ? "<1" : count(Math.round(minutes));
 }
 
@@ -139,6 +148,7 @@ export function clock(ms: number | null) {
   const h = Math.floor(total / 3600);
   const m = Math.floor((total % 3600) / 60);
   const s = String(total % 60).padStart(2, "0");
+
   return h ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
 }
 
@@ -160,6 +170,7 @@ const SLOW_MIN_SHARE = 0.25;
 export function isSlow(typical: TypicalTime | null | undefined, ranMs: number) {
   if (!typical) return false;
   const over = ranMs - typical.medianMs;
+
   return ranMs > typical.p90Ms && over >= Math.max(SLOW_MIN_MS, typical.medianMs * SLOW_MIN_SHARE);
 }
 
@@ -177,7 +188,9 @@ export function progressOf(
   ranMs: number,
 ): Progress | null {
   if (!typical) return null;
+
   if (ranMs < typical.medianMs) return { state: "left", leftMs: typical.medianMs - ranMs, typical };
+
   return { state: isSlow(typical, ranMs) ? "slow" : "normal", typical };
 }
 
@@ -188,7 +201,9 @@ export function progressOf(
  */
 export function progressText(progress: Progress, format: (ms: number) => string = clock) {
   if (progress.state === "left") return `about ${format(progress.leftMs)} left`;
+
   if (progress.state === "normal") return null;
+
   return slowText(progress.typical, format);
 }
 
@@ -207,11 +222,13 @@ export function timeLeft(
   now: number,
 ): number | null {
   let left = 0;
+
   for (const job of jobs) {
     if (!job.typical) return null;
     const ran = job.startedAt === null ? 0 : now - job.startedAt;
     left = Math.max(left, job.typical.medianMs - ran);
   }
+
   return jobs.length ? left : null;
 }
 
@@ -233,6 +250,7 @@ export function p90Text(stat: Stat) {
 /** "2.7× faster", "1.4× slower", "about even" (within 10%). */
 export function versusLabel(ratio: number) {
   if (ratio > 0.9 && ratio < 1.1) return "about even";
+
   return ratio < 1 ? `${(1 / ratio).toFixed(1)}× faster` : `${ratio.toFixed(1)}× slower`;
 }
 

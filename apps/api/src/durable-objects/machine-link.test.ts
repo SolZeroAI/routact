@@ -8,20 +8,25 @@ const github = vi.hoisted(() => ({
   runnerOnline: vi.fn(),
   deleteRunner: vi.fn(),
 }));
+
 // The machine events MachineLink logs to Activity.
 const activity = vi.hoisted(() => ({ record: vi.fn() }));
+
 vi.mock("../reports/activity.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../reports/activity.ts")>()),
   recordMachineEvent: activity.record,
 }));
+
 vi.mock("../github/github-app.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../github/github-app.ts")>()),
   appInstallationToken: async () => "ghs_test",
 }));
+
 vi.mock("../github/actions-api.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../github/actions-api.ts")>()),
   workflowJobStatus: github.jobStatus,
 }));
+
 vi.mock("../github/runners-api.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../github/runners-api.ts")>()),
   runnerOnline: github.runnerOnline,
@@ -33,6 +38,7 @@ const { MachineLink } = await import("./machine-link.ts");
 function memoryCtx() {
   const data = new Map<string, unknown>();
   let alarm: number | null = null;
+
   const storage = {
     get: async (key: string) => structuredClone(data.get(key)),
     put: async (key: string | Record<string, unknown>, value?: unknown) => {
@@ -49,6 +55,7 @@ function memoryCtx() {
       alarm = at;
     },
   };
+
   return { data, alarm: () => alarm, ctx: { storage, getWebSockets: () => [] } };
 }
 
@@ -59,6 +66,7 @@ const runner = {
   id: 99,
   scope: { kind: "repo", repo: "leonel/cabal" },
 };
+
 const sent = (rest: object = {}) => ({
   workspaceId: "w1",
   jobId: 42,
@@ -79,10 +87,12 @@ describe("MachineLink: jobs that never reach their runner", () => {
     github.runnerOnline.mockReset().mockResolvedValue(false);
     github.deleteRunner.mockReset().mockResolvedValue(undefined);
     requeueSent.mockReset();
+
     const env = {
       ...(await createTestEnv()),
       ROUTER: { getByName: () => ({ requeueSent }) },
     } as unknown as Env;
+
     state = memoryCtx();
     link = new MachineLink(state.ctx as never, env);
   });
@@ -154,10 +164,12 @@ describe("MachineLink: jobs waiting for a slot", () => {
   async function linkWith(ws: ReturnType<typeof socket>) {
     const state = memoryCtx();
     const ctx = { ...state.ctx, getWebSockets: () => [ws] };
+
     return { state, link: new MachineLink(ctx as never, (await createTestEnv()) as never) };
   }
 
   const jobs = (...since: number[]) => since.map((at) => ({ repo: "acme/app", since: at }));
+
   const frames = (ws: ReturnType<typeof socket>) =>
     ws.send.mock.calls.map(([frame]) => JSON.parse(frame as string));
 
@@ -201,6 +213,7 @@ describe("MachineLink: sockets the gateway closed", () => {
       lastHeardAt,
       hello: { os: "macos", arch: "arm64", runnerVersion: "2.330.0" },
     };
+
     return {
       readyState: WebSocket.OPEN,
       send: vi.fn(),
@@ -211,13 +224,16 @@ describe("MachineLink: sockets the gateway closed", () => {
       },
     };
   }
+
   type Socket = ReturnType<typeof socket>;
 
   async function linkWith(sockets: Socket[]) {
     const state = memoryCtx();
     const ctx = { ...state.ctx, getWebSockets: () => sockets };
+
     return new MachineLink(ctx as never, (await createTestEnv()) as never);
   }
+
   const reasons = () =>
     activity.record.mock.calls.map(
       ([, , event]) => (event as { data: { reason?: string } }).data.reason,

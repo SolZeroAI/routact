@@ -10,6 +10,7 @@ export async function getProviderApps(workspaceId: string) {
   const { installed } = await api<{ installed: HostedProviderId[] | null }>(
     `/workspaces/${encodeURIComponent(workspaceId)}/provider-apps`,
   );
+
   return installed;
 }
 
@@ -25,9 +26,11 @@ export function useProviderApps(workspaceId: string) {
       (apps) => live && setInstalled(apps),
       () => undefined,
     );
+
     return () => {
       live = false;
     };
   }, [workspaceId]);
+
   return installed;
 }

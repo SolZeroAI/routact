@@ -18,13 +18,17 @@ export async function purgeBefore(
   where?: SQL,
 ): Promise<number> {
   let deleted = 0;
+
   for (let i = 0; i < 10; i += 1) {
     const result = await db.run(sql`
       delete from ${target} where rowid in (
         select rowid from ${target} where ${and(lt(column, cutoff), where)} limit ${PURGE_BATCH})`);
+
     const changes = result.meta.changes ?? 0;
     deleted += changes;
+
     if (changes < PURGE_BATCH) break;
   }
+
   return deleted;
 }

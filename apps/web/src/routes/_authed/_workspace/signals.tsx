@@ -55,6 +55,7 @@ export const Route = createFileRoute("/_authed/_workspace/signals")({
   validateSearch,
   loader: ({ location }) => {
     const search = validateSearch(location.search);
+
     return loadPage(signalsQuery(rangeOf(search), filterOf(search)));
   },
   // A new range or filter loads in the page, keeping the last one up meanwhile.
@@ -143,6 +144,7 @@ function BreakdownSection({ report, manyRepos }: { report: SignalsReport; manyRe
   const { rows, other } = report.breakdown[by];
   const view = BREAKDOWN_VIEWS.find((option) => option.value === by)!;
   const total = report.totals.minutes;
+
   return (
     <Section
       title="Breakdown"

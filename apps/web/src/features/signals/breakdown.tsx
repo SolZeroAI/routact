@@ -21,6 +21,7 @@ export function BreakdownLine({
   onSelect?: () => void;
 }) {
   const share = total ? sums.minutes / total : 0;
+
   return (
     <TableRow onClick={onSelect} className={cn(onSelect && "cursor-pointer")}>
       <TableCell className="truncate">
@@ -65,13 +66,16 @@ export function BreakdownName({
 }) {
   if (by === "workflow" || by === "path") {
     const name = by === "path" ? folderName(row.name) : row.name;
+
     return manyRepos && row.repository ? (
       <SubjectText repository={row.repository} name={name} />
     ) : (
       name
     );
   }
+
   if (by === "trigger") return triggerName(row.name);
+
   if (by === "repository")
     return (
       <>
@@ -79,5 +83,6 @@ export function BreakdownName({
         <PublicRepoMark repository={row.name} />
       </>
     );
+
   return row.name;
 }

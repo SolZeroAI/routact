@@ -14,6 +14,7 @@ let ids = 0;
 
 // Names the rules in job-type-rules.ts don't sort, so the model is asked.
 const kinds: Record<string, string> = { checks: "lint", suite: "test", ship: "deploy" };
+
 // Jobs the model isn't sure about.
 const unsure = new Set(["misc"]);
 
@@ -59,6 +60,7 @@ async function enableAi(on = true) {
 beforeEach(async () => {
   run = vi.fn(async (_model: string, input: { state: { job: string } }) => {
     const choice = kinds[input.state.job.split(" ")[0]!] ?? "other";
+
     return {
       answers: {
         kind: {

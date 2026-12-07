@@ -51,8 +51,10 @@ export function WorkflowSheet({ workflow, range }: { workflow: WorkflowRef; rang
   const navigate = useNavigate();
   const close = () => void navigate({ to: ".", search: withWorkflow(), resetScroll: false });
   const setSearch = useSetSearch<{ wfRange?: TimeRange }>();
+
   const setRange = (next: TimeRange) =>
     setSearch({ wfRange: unlessDefault(next, WORKFLOW_DEFAULT_RANGE) });
+
   const { data: shown, isError: failed } = useWorkflowRuns(workflow, range);
 
   return (
@@ -103,18 +105,22 @@ function WorkflowView({
   // Just this workflow's, newest first.
   const { runs } = report;
   const points = useMemo(() => runPoints(runs), [runs]);
+
   const finished = runs.filter(
     (run) => run.status === "completed" && run.conclusion !== "cancelled",
   );
+
   const failures = finished.filter((run) => isFailure(run.conclusion)).length;
   const passed = finished.filter((run) => run.conclusion === "success");
   const times = passed.flatMap((run) => (run.wallMs === null ? [] : [run.wallMs]));
+
   const median = times.length
     ? quantile(
         times.toSorted((a, b) => a - b),
         0.5,
       )
     : null;
+
   const historySearch = {
     repo: workflow.repository,
     chart: workflow.workflow,
@@ -169,6 +175,7 @@ function WorkflowView({
 
 function RunItem({ run }: { run: Run }) {
   const running = run.status !== "completed";
+
   return (
     <li>
       <RunLink

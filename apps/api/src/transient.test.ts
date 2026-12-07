@@ -10,9 +10,11 @@ describe("isTransient", () => {
     expect(isTransient(new GitHubError(520, "Could not find the latest runner version"))).toBe(
       true,
     );
+
     const overloaded = new Error("Failed query: select 1", {
       cause: new Error("D1_ERROR: D1 DB is overloaded. Requests queued for too long."),
     });
+
     expect(isTransient(overloaded)).toBe(true);
     expect(isTransient(Object.assign(new Error("timed out"), { name: "TimeoutError" }))).toBe(true);
     expect(isTransient(new Error("Network connection lost."))).toBe(true);

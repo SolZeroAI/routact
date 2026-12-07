@@ -3,14 +3,14 @@
   "configurations": [
     {
       "name": "site",
-      "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["--dir", "apps/site", "dev", "--port", "5178", "--strictPort"],
+      "runtimeExecutable": "nub",
+      "runtimeArgs": ["run", "--cwd", "apps/site", "dev", "--port", "5178", "--strictPort"],
       "port": 5178
     },
     {
       "name": "web",
-      "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["--dir", "apps/web", "dev", "--port", "5179", "--strictPort"],
+      "runtimeExecutable": "nub",
+      "runtimeArgs": ["run", "--cwd", "apps/web", "dev", "--port", "5179", "--strictPort"],
       "port": 5179
     }
   ]

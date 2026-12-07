@@ -19,6 +19,7 @@ export function sampleLiveJobs(now = Date.now()): LiveJobs {
     typical: null,
     ...rest,
   });
+
   return {
     environments: [
       { key: "github:linux-2-core", label: "ubuntu-latest", detail: "GitHub-hosted" },
@@ -72,6 +73,7 @@ export function sampleLiveJobs(now = Date.now()): LiveJobs {
 /** The sample machine's running job, the first of sampleLiveJobs' running jobs. */
 export function sampleMachineJob(): MachineJob {
   const job = sampleLiveJobs().running[0]!;
+
   return {
     repository: job.repository,
     workflow: job.workflow,

@@ -39,6 +39,7 @@ export function RunnersNow({
   const envs = new Map(live.environments.map((env) => [env.key, env]));
   const longest = queued[0]?.queuedAt;
   const stale = useStale(updatedAt);
+
   return (
     <section aria-label="Right now" className="grid gap-6">
       <div className="grid gap-2">
@@ -108,6 +109,7 @@ export function RunnersNow({
         <JobList title="Queued" count={queued.length} empty="Nothing is waiting for a runner.">
           {queued.slice(0, SHOWN).map((job) => {
             const reason = waitReason(job, envs.get(job.environment), machines);
+
             return (
               <JobRow
                 key={job.id}
@@ -149,6 +151,7 @@ function githubCheckedAt(machines: Machine[]) {
   const checks = machines.flatMap((machine) =>
     !machine.revokedAt && machine.github?.checkedAt ? [machine.github.checkedAt] : [],
   );
+
   return checks.length ? Math.min(...checks) : null;
 }
 
@@ -162,10 +165,13 @@ function useStale(updatedAt: number) {
   useEffect(() => {
     const left = updatedAt + STALE_MS - Date.now();
     setStale(left <= 0);
+
     if (left <= 0) return;
     const timer = setTimeout(() => setStale(true), left);
+
     return () => clearTimeout(timer);
   }, [updatedAt]);
+
   return stale;
 }
 
@@ -211,7 +217,9 @@ function Freshness({
   ]
     .filter(Boolean)
     .join(" · ");
+
   if (!stale && !githubDown) return null;
+
   return (
     <p
       title={detail}
@@ -310,6 +318,7 @@ function Running({ job, startedAt }: { job: LiveJob; startedAt: number }) {
   const progress = progressOf(job.typical, ran)!;
   const slow = progress.state === "slow";
   const text = progressText(progress);
+
   return (
     <span className="grid shrink-0 justify-items-end gap-0.5 tabular-nums">
       <span className={cn("text-sm text-muted-foreground", slow && "text-run")}>{clock(ran)}</span>
@@ -333,6 +342,7 @@ function Clock({ from }: { from: number }) {
 // The rest are in History, which lists runs still going first.
 function More({ count }: { count: number }) {
   if (count <= 0) return null;
+
   return (
     <Link to="/history" className="block px-4 py-2.5 text-xs text-muted-foreground hover:underline">
       and {count} more in History

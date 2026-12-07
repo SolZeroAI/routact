@@ -45,14 +45,17 @@ export function WorkspaceMenu({
 }) {
   const router = useRouter();
   const [switching, setSwitchingState] = useState(false);
+
   const setSwitching = (value: boolean) => {
     setSwitchingState(value);
     onSwitching?.(value);
   };
+
   // Read when the sidebar renders rather than when the menu opens, so the list is there by the
   // time someone clicks.
   const { data } = useListOrganizations();
   const workspaces = authDisabled ? devWorkspaces : (data ?? []);
+
   // Which enterprise each is in, read alongside the list so the menu opens already grouped.
   const { data: enterprises } = useQuery({
     queryKey: ["workspace-enterprises"],
@@ -64,6 +67,7 @@ export function WorkspaceMenu({
   async function switchTo(id: string) {
     if (id === workspace.id) return;
     setSwitching(true);
+
     try {
       await organization.setActive({ organizationId: id });
       // Drop the pages kept from the old workspace (earlier visits, hover preloads), so none
@@ -74,15 +78,18 @@ export function WorkspaceMenu({
       // workspace's repos, runs or runners.
       const { pathname, search } = router.state.location;
       const kept = portableSearch(pathname, search);
+
       if (Object.keys(kept).length !== Object.keys(search).length) {
         await router.navigate({
           href: pathname + router.options.stringifySearch(kept),
           replace: true,
         });
       }
+
       // Reload it in place for the new workspace, guards included. Forced pending, the reload
       // waits for the new data rather than showing the old while it loads.
       await router.invalidate({ forcePending: true, filter: isWorkspacePage });
+
       // A page that can't show in the new workspace falls back to Runners.
       if (
         router.state.matches.some(
@@ -182,6 +189,7 @@ function WorkspaceList({
   onSelect: (id: string) => void;
 }) {
   const groups = groupByEnterprise(workspaces, enterprises);
+
   const item = (workspace: (typeof workspaces)[number]) => (
     <DropdownMenuItem key={workspace.id} onSelect={() => onSelect(workspace.id)}>
       <WorkspaceMark name={workspace.name} logo={workspace.logo} className="size-5 text-[11px]" />
@@ -191,6 +199,7 @@ function WorkspaceList({
       )}
     </DropdownMenuItem>
   );
+
   return (
     <DropdownMenuGroup>
       {workspaces.length > 1 && (
@@ -232,6 +241,7 @@ function WorkspaceList({
 /** An enterprise's GitHub avatar, or a building icon when it fails to load. */
 function EnterpriseMark({ avatar }: { avatar: string }) {
   const [failed, setFailed] = useState(false);
+
   return failed ? (
     <Building2Icon aria-hidden className="size-3.5" />
   ) : (
@@ -259,6 +269,7 @@ export function WorkspaceMark({
 }) {
   // The address that failed, so switching to another workspace tries its logo afresh.
   const [failed, setFailed] = useState<string | null>(null);
+
   if (logo && failed !== logo) {
     return (
       <img
@@ -272,6 +283,7 @@ export function WorkspaceMark({
       />
     );
   }
+
   return (
     <span
       aria-hidden
@@ -299,8 +311,10 @@ export function UserAvatar({
     .slice(0, 2)
     .map((part) => part.charAt(0).toUpperCase())
     .join("");
+
   // A bot or a renamed account can have no picture at its URL: show the initials instead.
   const [broken, setBroken] = useState<string | null>(null);
+
   return user.image && broken !== user.image ? (
     <img
       src={user.image}

@@ -3,11 +3,14 @@
 
 // How long one pick runner waits for a job.
 export const WAIT_FOR_JOB_MS = 4 * 60_000;
+
 // The first runner plus 3 replacements: a relay still queued after ~16 minutes is given up on.
 export const MAX_ATTEMPTS = 4;
+
 // How long a replacement runner waits before checking its job still needs one, so the job's own
 // webhook can say it started and GitHub needn't be asked.
 export const RECHECK_AFTER_MS = 10_000;
+
 // A runner that fails on GitHub's side (a 5xx, during an incident) is tried again with backoff
 // without using up one of the job's attempts, up to this many times (about 20 minutes of retries).
 export const MAX_TRANSIENT_RETRIES = 12;
@@ -16,6 +19,7 @@ export const MAX_TRANSIENT_RETRIES = 12;
 export function transientRetryDelayMs(retry: number) {
   return Math.min(15_000 * 2 ** Math.max(0, retry - 1), 2 * 60_000);
 }
+
 // A run that started longer ago than this was cut off (a deploy evicts the object mid-wait).
 export const RUN_STALE_MS = WAIT_FOR_JOB_MS + 2 * 60_000;
 const PICK_RUNNER_PREFIX = "relayrunner-pick-";
@@ -28,6 +32,7 @@ export function pickRunnerName(jobId: number, attempt = 1) {
 /** The job id a pick runner was registered for, from its name, or null for any other runner. */
 export function pickJobIdFromRunnerName(name: string) {
   const match = /^relayrunner-pick-(\d+)(?:-\d+)?$/.exec(name);
+
   return match ? Number(match[1]) : null;
 }
 
@@ -37,5 +42,6 @@ export function pickJobIdFromRunnerName(name: string) {
  */
 export function afterAttempt(status: string | null, attempt: number) {
   if (status !== "queued") return "done" as const;
+
   return attempt < MAX_ATTEMPTS ? ("rearm" as const) : ("give_up" as const);
 }

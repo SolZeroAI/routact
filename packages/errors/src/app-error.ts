@@ -54,6 +54,7 @@ export class AppError extends Error {
 /** Whether a response body is an {@link ErrorBody}. */
 export function isErrorBody(body: unknown): body is ErrorBody {
   const error = (body as Partial<ErrorBody> | null)?.error;
+
   return (
     typeof error === "object" &&
     error !== null &&
@@ -74,7 +75,9 @@ export function parseError(body: unknown, status: number): AppError {
         message: `The request failed with status ${status}.`,
         details: undefined,
       };
+
   const parsed = new AppError(isErrorCode(code) ? code : "INTERNAL_ERROR", { message, details });
+
   // Keep what the server said, including a code newer than this build.
   return Object.assign(parsed, { status, code });
 }

@@ -23,11 +23,13 @@ export type CardContext = {
 };
 
 const OS_NAMES: Record<string, string> = { linux: "Linux", macos: "macOS", windows: "Windows" };
+
 const OS_COLORS: Record<string, string> = {
   linux: "var(--job-test)",
   macos: "var(--job-build)",
   windows: "var(--job-lint)",
 };
+
 const osName = (key: string) => OS_NAMES[key] ?? key;
 const osColor = (key: string) => OS_COLORS[key] ?? "var(--job-none)";
 
@@ -41,6 +43,7 @@ function period({ from, to }: CardData) {
   const last = Math.max(from, to - 1);
   const year = new Date(last).getFullYear();
   const end = shortDate(last);
+
   return shortDate(from) === end ? `${end}, ${year}` : `${shortDate(from)} – ${end}, ${year}`;
 }
 
@@ -57,6 +60,7 @@ function Heading({
   size: "sm" | "lg";
 }) {
   const { workspace, repo } = context;
+
   return (
     <div className="flex min-w-0 items-center gap-3">
       <WorkspaceMark
@@ -113,6 +117,7 @@ function Strip({
   className?: string;
 }) {
   const total = parts.reduce((sum, part) => sum + part.value, 0);
+
   return (
     <div className={cn("flex gap-[3px]", className)}>
       {parts
@@ -131,6 +136,7 @@ function Strip({
 /** Minutes a day as columns, the busiest day full height. */
 function DailyBars({ data, className }: { data: CardData; className?: string }) {
   const most = Math.max(1, ...data.daily.map((day) => day.minutes));
+
   return (
     <div className={cn("flex items-end gap-[3px]", className)}>
       {data.daily.map((day) => (
@@ -149,6 +155,7 @@ function busiestDay(data: CardData) {
     (best, day) => (!best || day.minutes > best.minutes ? day : best),
     null,
   );
+
   // Days are dates in the dashboard's zone; read them as such, not as UTC midnight.
   return top && { ...top, label: shortDate(new Date(`${top.day}T12:00`).getTime()) };
 }
@@ -172,6 +179,7 @@ function SliceList({
   mark?: (key: string) => ReactNode;
 }) {
   const total = slices.reduce((sum, slice) => sum + slice.minutes, 0);
+
   return (
     <div className="grid gap-3">
       <div className="text-sm font-semibold">{title}</div>
@@ -208,6 +216,7 @@ const providerMark = (key: string) =>
 function OsSplit({ data }: { data: CardData }) {
   const parts = (value: (slice: Slice) => number) =>
     data.os.map((slice) => ({ key: slice.key, value: value(slice), color: osColor(slice.key) }));
+
   return (
     <div className="grid gap-3">
       <div className="text-sm font-semibold">By operating system</div>
@@ -232,6 +241,7 @@ function OsSplit({ data }: { data: CardData }) {
 /** One image for a single post: the minutes, the daily rhythm, and where they went. */
 export function WideCard({ data, context }: { data: CardData; context: CardContext }) {
   const busiest = busiestDay(data);
+
   return (
     <div
       style={WIDE as CSSProperties}
@@ -344,6 +354,7 @@ function Headline({
 function Calendar({ data }: { data: CardData }) {
   const most = Math.max(1, ...data.daily.map((day) => day.minutes));
   const first = data.daily[0] ? new Date(`${data.daily[0].day}T12:00`).getDay() : 0;
+
   return (
     <div className="grid grid-cols-7 gap-1.5">
       {"SMTWTFS".split("").map((letter, i) => (
@@ -356,6 +367,7 @@ function Calendar({ data }: { data: CardData }) {
       ))}
       {data.daily.map((day) => {
         const level = share(day.minutes, most);
+
         return (
           <span
             key={day.day}
@@ -387,6 +399,7 @@ function TallStack({
   const total = slices.reduce((sum, slice) => sum + slice.minutes, 0);
   // Small parts still get room for their name.
   const grow = (slice: Slice) => Math.max(share(slice.minutes, total), 0.08);
+
   return (
     <div className="flex min-h-0 flex-1 gap-5 pt-4">
       <div className="flex w-20 shrink-0 flex-col gap-1">
@@ -481,11 +494,13 @@ export function tallCards(
   });
 
   const providers = topSlices(data.providers, 5);
+
   if (providers.length) {
     const github = share(
       data.providers.find((slice) => slice.key === "github")?.minutes ?? 0,
       data.minutes,
     );
+
     cards.push({
       key: "providers",
       card: (
@@ -577,5 +592,6 @@ export function tallCards(
       ),
     });
   }
+
   return cards;
 }

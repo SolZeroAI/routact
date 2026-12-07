@@ -26,13 +26,17 @@ const keys = new WeakMap<object, Promise<CryptoKey>>();
 
 function importKey(env: Pick<Env, "PROVIDER_TOKEN_KEY">): Promise<CryptoKey> {
   const secret = env.PROVIDER_TOKEN_KEY;
+
   if (!secret) return Promise.reject(new TokenKeyError("PROVIDER_TOKEN_KEY isn't bound"));
   let key = keys.get(secret);
+
   if (!key) {
     key = secret.get().then(
       (base64) => {
         const raw = fromBase64(base64.trim());
+
         if (raw.byteLength !== 32) throw new TokenKeyError("PROVIDER_TOKEN_KEY must be 32 bytes");
+
         return crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]);
       },
       (error: unknown) => {
@@ -43,6 +47,7 @@ function importKey(env: Pick<Env, "PROVIDER_TOKEN_KEY">): Promise<CryptoKey> {
     key.catch(() => keys.delete(secret));
     keys.set(secret, key);
   }
+
   return key;
 }
 
@@ -57,11 +62,13 @@ export async function sealToken(
 ): Promise<string> {
   const key = await importKey(env);
   const iv = crypto.getRandomValues(new Uint8Array(12));
+
   const sealed = await crypto.subtle.encrypt(
     { name: "AES-GCM", iv, additionalData: additionalData(workspaceId, provider) },
     key,
     new TextEncoder().encode(token),
   );
+
   return `v${KEY_VERSION}.${toBase64(iv)}.${toBase64(new Uint8Array(sealed))}`;
 }
 
@@ -72,13 +79,16 @@ export async function openToken(
   sealed: string,
 ): Promise<string> {
   const [version, iv, data] = sealed.split(".");
+
   if (version !== `v${KEY_VERSION}` || !iv || !data) throw new Error("unknown token format");
   const key = await importKey(env);
+
   const plain = await crypto.subtle.decrypt(
     { name: "AES-GCM", iv: fromBase64(iv), additionalData: additionalData(workspaceId, provider) },
     key,
     fromBase64(data),
   );
+
   return new TextDecoder().decode(plain);
 }
 
@@ -94,5 +104,6 @@ function toBase64(bytes: Uint8Array) {
 
 function fromBase64(text: string) {
   const binary = atob(text.replaceAll("-", "+").replaceAll("_", "/"));
+
   return Uint8Array.from(binary, (char) => char.charCodeAt(0));
 }

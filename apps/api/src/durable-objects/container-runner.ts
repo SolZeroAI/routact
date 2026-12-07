@@ -53,6 +53,7 @@ export class ContainerRunner extends DurableObject<Env> {
     super(ctx, env);
     // The inactivity timeout doesn't survive a restart (a deploy), so set it again.
     const container = ctx.container;
+
     if (container?.running)
       void ctx.blockConcurrencyWhile(() => container.setInactivityTimeout(MAX_LIFETIME_MS));
   }
@@ -66,8 +67,10 @@ export class ContainerRunner extends DurableObject<Env> {
 
   async alarm() {
     const launched = await this.ctx.storage.get<Launched>("launched");
+
     if (launched) return this.watch(launched);
     const work = await this.ctx.storage.get<ContainerWork>("work");
+
     if (work) await this.launch(work);
   }
 
@@ -75,14 +78,18 @@ export class ContainerRunner extends DurableObject<Env> {
     const container = this.ctx.container;
     const startedAt = Date.now();
     await this.ctx.storage.delete("work");
+
     if (!container) return logStep("error", work, { error: "no container is configured" });
+
     try {
       const token = await this.token(work.installationId);
+
       const scope = await installationRunnerScope(
         createDb(this.env.DB),
         work.installationId,
         work.repo,
       );
+
       const jit = await generateJitConfig(token, scope, {
         name: `relayrunner-container-${work.jobId}`,
         labels: [CONTAINER_LABEL],
@@ -95,6 +102,7 @@ export class ContainerRunner extends DurableObject<Env> {
               )
             : undefined,
       });
+
       try {
         container.start({
           image: container.images.runner,
@@ -120,6 +128,7 @@ export class ContainerRunner extends DurableObject<Env> {
         await deleteRunner(token, scope, jit.runnerId).catch(() => undefined);
         throw error;
       }
+
       const state: Launched = { ...work, runnerId: jit.runnerId, startedAt, scope };
       await this.ctx.storage.put("launched", state);
       await this.ctx.storage.setAlarm(Date.now() + WATCH_INTERVAL_MS);
@@ -131,8 +140,10 @@ export class ContainerRunner extends DurableObject<Env> {
 
   private async token(installationId: number) {
     const now = Date.now();
+
     if (!this.cachedToken || now - this.cachedToken.at > TOKEN_REUSE_MS)
       this.cachedToken = { value: await appInstallationToken(this.env, installationId), at: now };
+
     return this.cachedToken.value;
   }
 
@@ -144,8 +155,10 @@ export class ContainerRunner extends DurableObject<Env> {
     const running = container?.running ?? false;
     let token: string | undefined;
     let runner: RunnerState = "idle";
+
     try {
       token = await this.token(launched.installationId);
+
       // An exited container needs no status, only the runner's cleanup.
       if (running) {
         const busy = await runnerBusy(token, scope, launched.runnerId);
@@ -155,17 +168,22 @@ export class ContainerRunner extends DurableObject<Env> {
       // GitHub unreachable: keep the container until the lifetime limit.
       logStep("status unavailable", launched, { error: errorMessage(error) });
     }
+
     const step = watchStep({
       running,
       runner,
       startedAt: launched.startedAt,
       now,
     });
+
     if (step === "wait") {
       await this.ctx.storage.setAlarm(now + WATCH_INTERVAL_MS);
+
       return;
     }
+
     if (step !== "done") await container?.destroy(step).catch(() => undefined);
+
     if (token && runner !== "gone")
       await deleteRunner(token, scope, launched.runnerId).catch(() => undefined);
     // `started` stays, so a late redelivery of the `queued` webhook doesn't launch again.

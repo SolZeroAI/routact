@@ -13,9 +13,11 @@ import { DAY_MS, utcDay } from "../../time.ts";
 
 // The pace looks back over this many complete days at most.
 export const PACE_WINDOW_DAYS = 14;
+
 // Weekdays and weekend days get separate rates only with at least this many of each in the window.
 const MIN_WEEKDAYS = 3;
 const MIN_WEEKEND_DAYS = 1;
+
 // Unused minutes at the reset above this share of the quota count as a surplus.
 export const SURPLUS_SHARE = 0.25;
 
@@ -48,10 +50,13 @@ export interface DayUsage {
 }
 
 const dayKey = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+
 const isWeekend = (ms: number) => {
   const weekday = new Date(ms).getUTCDay();
+
   return weekday === 0 || weekday === 6;
 };
+
 const average = (values: number[]) => values.reduce((sum, v) => sum + v, 0) / values.length;
 const round = (value: number) => Math.round(value * 10) / 10;
 
@@ -68,16 +73,21 @@ function dailyRates(
 ) {
   if (days.length === 0) {
     const flat = (usedMinutes / (now - start)) * DAY_MS;
+
     return { weekday: flat, weekend: flat };
   }
+
   const byDay = new Map(days.map((d) => [d.day, d.usedMinutes]));
   const weekdays: number[] = [];
   const weekend: number[] = [];
+
   for (let ms = Math.max(start, today - PACE_WINDOW_DAYS * DAY_MS); ms < today; ms += DAY_MS)
     (isWeekend(ms) ? weekend : weekdays).push(byDay.get(dayKey(ms)) ?? 0);
+
   if (weekdays.length >= MIN_WEEKDAYS && weekend.length >= MIN_WEEKEND_DAYS)
     return { weekday: average(weekdays), weekend: average(weekend) };
   const flat = average([...weekdays, ...weekend]);
+
   return { weekday: flat, weekend: flat };
 }
 
@@ -104,6 +114,7 @@ export function projectMinutes({
   const end = Date.UTC(cycleStart.getUTCFullYear(), cycleStart.getUTCMonth() + 1, 1);
   const at = now.getTime();
   const today = utcDay(at);
+
   if (today <= start || at >= end) return null;
 
   const rates = dailyRates(days, usedMinutes, start, today, at);
@@ -112,15 +123,19 @@ export function projectMinutes({
   // Walk forward from now, the rest of today first, then whole days until the reset.
   let total = usedMinutes;
   let runsOutAt: number | null = null;
+
   for (let from = at; from < end;) {
     const until = Math.min(end, utcDay(from) + DAY_MS);
     const perMs = rateOn(from) / DAY_MS;
     const added = perMs * (until - from);
+
     // Landing on the quota right at the reset still counts as lasting.
     if (runsOutAt === null && total < quotaMinutes && total + added >= quotaMinutes) {
       const at = from + (quotaMinutes - total) / perMs;
+
       if (at < end) runsOutAt = at;
     }
+
     total += added;
     from = until;
   }
@@ -133,6 +148,7 @@ export function projectMinutes({
         : quotaMinutes - total >= quotaMinutes * SURPLUS_SHARE
           ? "surplus"
           : "on_track";
+
   return {
     outlook,
     minutesPerDay: round((rates.weekday * 5 + rates.weekend * 2) / 7),

@@ -21,6 +21,7 @@ export async function mintMachineRunner(
     name: machineRunnerName(route.machineName, route.id, route.runAttempt),
     labels: [routeLabel(route.id)],
   };
+
   return mintRepoFirst(token, route.repo, runner, {
     fallbackScope,
     mint,

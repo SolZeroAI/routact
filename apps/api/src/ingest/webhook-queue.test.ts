@@ -12,6 +12,7 @@ vi.mock("./jobs.ts", () => ({
   recordWorkflowJob: vi.fn(async () => true),
   setJobMachine: vi.fn(async () => {}),
 }));
+
 vi.mock("./job-timings.ts", () => ({
   recordJobTiming: vi.fn(async () => true),
   withTimeout: vi.fn(async (_env: unknown, _db: unknown, message: unknown) => message),
@@ -20,6 +21,7 @@ vi.mock("./job-timings.ts", () => ({
 const start = vi.fn();
 const getByName = vi.fn(() => ({ start }));
 const env = { PICK_RUNNER: { getByName } } as unknown as Env;
+
 // An empty database: the consumer reads the installation before handing the job to storage.
 beforeAll(async () => {
   env.DB = (await createTestEnv()).DB;
@@ -42,6 +44,7 @@ const installation: WebhookMessage = {
   installation: null,
   repositories: [],
 };
+
 const malformed = {
   ...installation,
   event: "workflow_job",
@@ -109,10 +112,12 @@ describe("webhook queue consumer", () => {
   test("archives dead letters without processing them", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     const put = vi.fn(async () => null);
+
     const dlqEnv = {
       ...env,
       DEAD_LETTERS: { get: vi.fn(async () => null), put },
     } as unknown as Env;
+
     const msg = message(malformed, 7);
     await consumer.handleWebhookBatch(batch(WEBHOOK_DLQ, [msg]), dlqEnv);
     expect(put).toHaveBeenCalledOnce();
@@ -174,10 +179,12 @@ describe("webhook queue consumer", () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     start.mockClear();
     vi.mocked(recordWorkflowJob).mockClear();
+
     const outcome = await consumer.processWebhook(env, {
       ...workflowJob(["relayrunner"]),
       app: "checks",
     });
+
     expect(recordWorkflowJob).not.toHaveBeenCalled();
     expect(start).not.toHaveBeenCalled();
     expect(outcome).toEqual({ handler: "checks_app", lint: false });
@@ -188,12 +195,14 @@ describe("webhook queue consumer", () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     const startContainer = vi.fn();
     const containers = vi.fn(() => ({ start: startContainer }));
+
     const withContainers = (orgs?: string) =>
       ({
         ...env,
         CONTAINER_RUNNER: { getByName: containers },
         CONTAINER_RUNNER_ORGS: orgs,
       }) as unknown as Env;
+
     await consumer.processWebhook(
       withContainers("RelayRunner"),
       workflowJob(["Relayrunner-Container"]),
@@ -233,6 +242,7 @@ describe("webhook queue consumer", () => {
     const strandedName = vi.fn((_name: string) => ({ start: endJob }));
     const watch = vi.fn();
     const takeoverName = vi.fn((_name: string) => ({ start: watch }));
+
     const routeEnv = () =>
       ({
         DB: db,
@@ -326,10 +336,12 @@ describe("webhook queue consumer", () => {
       expect(setJobMachine).toHaveBeenCalledWith(expect.anything(), 42, "gh1");
       // Once it starts, the route ends: the runner's own busy status takes over.
       releaseRunnerJob.mockResolvedValueOnce("gh1");
+
       const released = await consumer.processWebhook(
         env,
         workflowJob(["rr-runner-0a1b2c3d"], "in_progress"),
       );
+
       expect(releaseRunnerJob).toHaveBeenCalledWith("gh1", {
         jobId: 42,
         repositoryId: 1,
@@ -345,16 +357,19 @@ describe("webhook queue consumer", () => {
 
     test("a finished job on an added runner tells the Router how its machine did", async () => {
       machineJobEnded.mockClear();
+
       const finished = (runnerId: number) => {
         const done = workflowJob(["self-hosted", "macOS"], "completed") as Extract<
           WebhookMessage,
           { event: "workflow_job" }
         >;
+
         return {
           ...done,
           job: { ...done.job, conclusion: "success", runnerName: "runner", runnerId },
         };
       };
+
       // It named the runner's labels itself, with no relay: found by GitHub's runner id.
       await consumer.processWebhook(routeEnv(), finished(11));
       expect(machineJobEnded).toHaveBeenCalledWith("gh1", { passed: true });
@@ -366,10 +381,12 @@ describe("webhook queue consumer", () => {
 
     test("an unknown runner label is left alone", async () => {
       claimRunner.mockClear();
+
       const outcome = await consumer.processWebhook(
         routeEnv(),
         workflowJob(["rr-runner-ffffffff"]),
       );
+
       expect(claimRunner).not.toHaveBeenCalled();
       expect(outcome).toMatchObject({ result: "no_machine" });
     });
@@ -408,10 +425,12 @@ describe("webhook queue consumer", () => {
         .run();
       claim.mockReset();
       run.mockClear();
+
       const ended = workflowJob(["rr-0123456789ab"]) as Extract<
         WebhookMessage,
         { event: "workflow_job" }
       >;
+
       ended.job.id = 43;
       expect(await consumer.processWebhook(routeEnv(), ended, { retry: true })).toMatchObject({
         result: "job_ended",
@@ -497,10 +516,12 @@ describe("webhook queue consumer", () => {
       // Every machine that fits is full: the re-run waits in the Router's line.
       reroute.mockResolvedValueOnce("waiting");
       run.mockClear();
+
       const outcome = await consumer.processWebhook(
         routeEnv(),
         workflowJob(["rr-0123456789ab"], "queued", 3),
       );
+
       expect(run).not.toHaveBeenCalled();
       expect(outcome).toMatchObject({ result: "waiting" });
       log.mockRestore();
@@ -512,10 +533,12 @@ describe("webhook queue consumer", () => {
       reroute.mockReset().mockResolvedValue(null);
       endJob.mockClear();
       run.mockClear();
+
       const outcome = await consumer.processWebhook(
         routeEnv(),
         workflowJob(["rr-abcdefabcdef"], "queued", 2),
       );
+
       expect(strandedName).toHaveBeenCalledWith("abcdefabcdef:42");
       expect(endJob).toHaveBeenCalledWith({
         routeId: "abcdefabcdef",
@@ -541,6 +564,7 @@ describe("webhook queue consumer", () => {
       ).toMatchObject({ result: "no_route" });
       // Run 9's label copied into run 10.
       const copied = workflowJob(["rr-abcdefabcdef"], "queued", 2);
+
       if (copied.event !== "workflow_job") throw new Error("expected a job");
       expect(
         await consumer.processWebhook(routeEnv(), {

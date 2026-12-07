@@ -59,6 +59,7 @@ const RANGE = { maxDays: RAW_RETENTION_DAYS, defaultDays: DEFAULT_DAYS };
 const BOAT_OAUTH_COOKIE = "rr_boat_oauth";
 const BOAT_OAUTH_PATH = "/api/providers/boat";
 const BOAT_LANDING = "/providers/boat/evaluate";
+
 const BoatOAuthCookie = z.object({
   state: z.string(),
   verifier: z.string(),
@@ -80,6 +81,7 @@ function landing(
 ) {
   const url = new URL(next, "https://dashboard.invalid");
   url.searchParams.set(provider, outcome);
+
   return `${url.pathname}${url.search}`;
 }
 
@@ -87,6 +89,7 @@ function landing(
 function readTripCookie(raw: string | undefined) {
   try {
     const parsed = BoatOAuthCookie.safeParse(JSON.parse(raw ?? ""));
+
     return parsed.success ? parsed.data : null;
   } catch {
     return null;
@@ -118,6 +121,7 @@ export const providerRoutes = new Hono<AppEnv>()
       blacksmithMinutes(c.var.db, c.var.workspace.id),
       blacksmithDirectMinutes(c.var.db, c.var.workspace.id),
     ]);
+
     // The daily totals and the job list sync separately, so the jobs can run a little ahead.
     return c.json({
       ...minutes,
@@ -152,15 +156,18 @@ export const providerRoutes = new Hono<AppEnv>()
     // Boat comes back to the one registered host, so the cookie has to be set there.
     const production = new URL(c.env.BETTER_AUTH_URL).origin;
     const here = new URL(c.req.url);
+
     if (here.origin !== production)
       return c.redirect(`${production}${here.pathname}${here.search}`);
     const { verifier, challenge, state } = await pkce();
+
     const cookie = {
       state,
       verifier,
       workspaceId: c.var.workspace.id,
       next: dashboardPath(c.req.query("next")) ?? BOAT_LANDING,
     } satisfies z.infer<typeof BoatOAuthCookie>;
+
     setCookie(c, BOAT_OAUTH_COOKIE, JSON.stringify(cookie), {
       path: BOAT_OAUTH_PATH,
       httpOnly: true,
@@ -169,11 +176,13 @@ export const providerRoutes = new Hono<AppEnv>()
       sameSite: "Lax",
       maxAge: 15 * 60,
     });
+
     return c.redirect(authorizeUrl(c.env, { challenge, state }));
   })
   .get("/boat/callback", requireUser, requireWorkspace, requireManager, async (c) => {
     const raw = getCookie(c, BOAT_OAUTH_COOKIE);
     deleteCookie(c, BOAT_OAUTH_COOKIE, { path: BOAT_OAUTH_PATH });
+
     const saved = BoatOAuthCookie.safeParse(
       (() => {
         try {
@@ -183,21 +192,27 @@ export const providerRoutes = new Hono<AppEnv>()
         }
       })(),
     );
+
     if (!saved.success) return c.redirect(landing(BOAT_LANDING, "failed"));
     const { state, verifier, workspaceId, next } = saved.data;
+
     if (c.req.query("error") === "access_denied") return c.redirect(landing(next, "cancelled"));
     const code = c.req.query("code");
+
     // The state proves this browser started the trip; the workspace must still be the one it was
     // for, so a switch meanwhile can't connect Boat to another.
     if (!code || c.req.query("state") !== state || workspaceId !== c.var.workspace.id)
       return c.redirect(landing(next, "failed"));
+
     try {
       const grant = await exchangeCode(c.env, { code, verifier });
       await saveBoatGrant(c.env, c.var.db, { workspaceId, userId: c.var.user!.id, grant });
     } catch (error) {
       log.warn("provider.boat_connect_failed", "boat oauth connect failed", { workspaceId, error });
+
       return c.redirect(landing(next, "failed"));
     }
+
     return c.redirect(landing(next, "connected"));
   })
   // Send the browser to Groundbox's sign-in, to come back to /groundbox/callback and then ?next=.
@@ -206,15 +221,18 @@ export const providerRoutes = new Hono<AppEnv>()
     // Groundbox comes back to the one registered host, so the cookie has to be set there.
     const production = new URL(c.env.BETTER_AUTH_URL).origin;
     const here = new URL(c.req.url);
+
     if (here.origin !== production)
       return c.redirect(`${production}${here.pathname}${here.search}`);
     const { verifier, challenge, state } = await pkce();
+
     const cookie = {
       state,
       verifier,
       workspaceId: c.var.workspace.id,
       next: dashboardPath(c.req.query("next")) ?? GROUNDBOX_LANDING,
     } satisfies z.infer<typeof BoatOAuthCookie>;
+
     setCookie(c, GROUNDBOX_OAUTH_COOKIE, JSON.stringify(cookie), {
       path: GROUNDBOX_OAUTH_PATH,
       httpOnly: true,
@@ -223,24 +241,30 @@ export const providerRoutes = new Hono<AppEnv>()
       sameSite: "Lax",
       maxAge: 15 * 60,
     });
+
     return c.redirect(groundboxAuthorizeUrl(c.env, { challenge, state }));
   })
   .get("/groundbox/callback", requireUser, requireWorkspace, requireManager, async (c) => {
     const saved = readTripCookie(getCookie(c, GROUNDBOX_OAUTH_COOKIE));
     deleteCookie(c, GROUNDBOX_OAUTH_COOKIE, { path: GROUNDBOX_OAUTH_PATH });
+
     if (!saved) return c.redirect(landing(GROUNDBOX_LANDING, "failed", "groundbox"));
     const { state, verifier, workspaceId, next } = saved;
+
     if (c.req.query("error") === "access_denied")
       return c.redirect(landing(next, "cancelled", "groundbox"));
     const code = c.req.query("code");
+
     // The state proves this browser started the trip; the workspace must still be the one it was
     // for, so a switch meanwhile can't connect Groundbox to another.
     if (!code || c.req.query("state") !== state || workspaceId !== c.var.workspace.id)
       return c.redirect(landing(next, "failed", "groundbox"));
+
     try {
       const key = await groundboxExchangeCode(c.env, { code, verifier });
       // A key an earlier "Connect with Groundbox" made, to end once the new one is saved.
       const previous = await signInKey(c.env, c.var.db, workspaceId);
+
       // Saved as a pasted key would be: one read proves it works, then the first sync is queued.
       const result = await connectProvider(c.env, c.var.db, {
         workspaceId,
@@ -249,6 +273,7 @@ export const providerRoutes = new Hono<AppEnv>()
         options: {},
         userId: c.var.user!.id,
       });
+
       if (!result.ok) throw new Error(result.message);
       await c.var.db
         .update(schema.providerConnection)
@@ -259,27 +284,34 @@ export const providerRoutes = new Hono<AppEnv>()
             eq(schema.providerConnection.provider, "groundbox"),
           ),
         );
+
       if (previous && previous !== key) await revokeKey(previous);
     } catch (error) {
       log.warn("provider.groundbox_connect_failed", "groundbox oauth connect failed", {
         workspaceId,
         error,
       });
+
       return c.redirect(landing(next, "failed", "groundbox"));
     }
+
     return c.redirect(landing(next, "connected", "groundbox"));
   })
   .use("/:provider/connection/*", requireUser, requireWorkspace, requireManager)
   // Save (or replace) a token, after one read proves it works. Then sync right away.
   .put("/:provider/connection", async (c) => {
     const provider = c.req.param("provider");
+
     if (!isBillingProvider(provider)) throw new AppError("NOT_FOUND");
     const parsed = ConnectBody.safeParse(await c.req.json().catch(() => null));
+
     if (!parsed.success)
       throw new AppError("INVALID_REQUEST", { message: "Paste the whole token." });
     const options = parseOptions(provider, parsed.data.options);
+
     if (!options)
       throw new AppError("INVALID_REQUEST", { message: "Choose one of the listed options." });
+
     const result = await connectProvider(c.env, c.var.db, {
       workspaceId: c.var.workspace.id,
       provider,
@@ -287,48 +319,62 @@ export const providerRoutes = new Hono<AppEnv>()
       options,
       userId: c.var.user!.id,
     });
+
     // The provider's own words go in details; the message says what to do.
     if (!result.ok) throw new AppError(result.error, { details: { reason: result.message } });
+
     return c.json(result.connection);
   })
   // Check the saved token still works.
   .post("/:provider/connection/test", async (c) => {
     const provider = c.req.param("provider");
+
     if (!isBillingProvider(provider)) throw new AppError("NOT_FOUND");
     const result = await testConnection(c.env, c.var.db, c.var.workspace.id, provider);
+
     if (!result) throw new AppError("PROVIDER_NOT_CONNECTED");
+
     return c.json(result);
   })
   // Forget the token and everything synced with it.
   .delete("/:provider/connection", async (c) => {
     const provider = c.req.param("provider");
+
     if (!isBillingProvider(provider)) throw new AppError("NOT_FOUND");
+
     // A key "Connect with Groundbox" made ends at Groundbox too; a pasted one is left alone.
     if (provider === "groundbox") await revokeSignInKey(c.env, c.var.db, c.var.workspace.id);
+
     return c.json(await disconnectProvider(c.var.db, c.var.workspace.id, provider));
   })
   .get("/", requireUser, requireWorkspace, async (c) => {
     const query = c.req.query();
     const window = requireWindow(query, RANGE);
+
     // The Providers page's minutes chart sends ?origin= (and ?per=hour or ?per=week for hourly or weekly bars); the
     // Runners page only reads the totals.
     const buckets =
       query.origin === undefined ? null : chartBuckets(window, query.origin, query.per);
+
     return c.json(await providersOverview(c.var.db, c.var.workspace.id, window, buckets));
   })
   // A provider page's charts (src/reports/provider-trends.ts), a bar a day from ?origin= (the reader's
   // midnight), or a week past a month.
   .get("/:provider/trends", requireUser, requireWorkspace, async (c) => {
     const provider = c.req.param("provider");
+
     if (!isCatalogProvider(provider)) throw new AppError("NOT_FOUND");
     const query = c.req.query();
     const window = requireWindow(query, RANGE);
     const buckets = chartBuckets(window, query.origin);
+
     return c.json(await providerTrends(c.var.db, c.var.workspace.id, provider, window, buckets));
   })
   .get("/:provider", requireUser, requireWorkspace, async (c) => {
     const provider = c.req.param("provider");
+
     if (!isCatalogProvider(provider)) throw new AppError("NOT_FOUND");
     const window = requireWindow(c.req.query(), RANGE);
+
     return c.json(await providerReport(c.var.db, c.var.workspace.id, provider, window));
   });

@@ -32,7 +32,9 @@ export type OperatorPingMessage =
  */
 export async function enqueueOperatorPing(message: OperatorPingMessage) {
   const queue = ((env ?? {}) as Partial<Env>).OPERATOR_PINGS;
+
   if (!queue) return;
+
   try {
     await queue.send(message);
   } catch (error) {

@@ -17,6 +17,7 @@ const PR_TITLE_CHECK_NAME = "PR title";
 const PR_DESCRIPTION_CHECK_NAME = "PR description";
 
 type PullRequestMessage = Extract<WebhookMessage, { event: "pull_request" }>;
+
 type Config = Extract<ConfigResult, { kind: "config" }>;
 
 function checkRun(name: string, headSha: string, ok: boolean, title: string, summary: string) {
@@ -36,6 +37,7 @@ function checkRun(name: string, headSha: string, ok: boolean, title: string, sum
 export function prTitleCheckRun(config: Config, title: string, headSha: string) {
   if (!config.prTitle) return null;
   const result = checkConventionalTitle(title, config.prTitle.types);
+
   return result.ok
     ? checkRun(
         PR_TITLE_CHECK_NAME,
@@ -62,6 +64,7 @@ export function prDescriptionCheckRun(config: Config, body: string, headSha: str
   const { minLength } = config.prDescription;
   const length = descriptionText(body).length;
   const ok = length >= minLength;
+
   const [title, summary] = ok
     ? ["Has a description", "The pull request has a description."]
     : length === 0
@@ -70,6 +73,7 @@ export function prDescriptionCheckRun(config: Config, body: string, headSha: str
           "Description too short",
           `The description has ${length} characters. This repo asks for at least ${minLength}.`,
         ];
+
   return checkRun(PR_DESCRIPTION_CHECK_NAME, headSha, ok, title, summary);
 }
 
@@ -102,13 +106,17 @@ export function pullRequestCheckRuns(
   pullRequest: PullRequestMessage["pullRequest"],
 ) {
   const { title, body, headSha, changed } = pullRequest;
+
   if (config.kind === "none") return [];
+
   if (config.kind === "invalid") return [invalidConfigRun(config, headSha)];
+
   // Each check with the field it reads.
   const checks = [
     { field: "title", run: () => prTitleCheckRun(config, title, headSha) },
     { field: "body", run: () => prDescriptionCheckRun(config, body, headSha) },
   ];
+
   return checks
     .filter(({ field }) => !changed || changed.includes(field))
     .map(({ run }) => run())
@@ -118,11 +126,13 @@ export function pullRequestCheckRuns(
 /** Posts the check runs for a pull request that opened, was edited or got new commits. */
 export async function checkPullRequest(env: Env, message: PullRequestMessage) {
   const { installationId } = message;
+
   // A closed pull request has nothing left to check.
   if (!installationId || message.action === "closed") return;
   const repo = message.repository.fullName;
   const token = await appInstallationToken(env, installationId);
   const config = await loadRepoConfig(token, repo);
+
   if (config.kind === "none") return;
   const db = createDb(env.DB);
   const pull = { repository: message.repository, number: message.pullRequest.number };

@@ -14,14 +14,17 @@ export function getRouterFlow(range: TimeRange, filters: RunFilters) {
 
 /** What the chart sizes its ribbons by. */
 export const FLOW_MEASURES = ["jobs", "minutes", "cost"] as const;
+
 export type FlowMeasure = (typeof FLOW_MEASURES)[number];
 
 /** What the last column groups by. */
 export const FLOW_RAN_ON = ["provider", "size"] as const;
+
 export type FlowRanOn = (typeof FLOW_RAN_ON)[number];
 
 /** A size node's key: the vCPUs, or UNKNOWN_SIZE when nothing says. */
 export const UNKNOWN_SIZE = "unknown";
+
 export const sizeKey = (link: FlowLink) =>
   link.vcpus === null ? UNKNOWN_SIZE : String(link.vcpus);
 
@@ -78,7 +81,9 @@ export interface FlowLayout {
  */
 export function providerOrder(links: FlowLink[]) {
   const jobs = new Map<string, number>();
+
   for (const link of links) jobs.set(link.provider, (jobs.get(link.provider) ?? 0) + link.jobs);
+
   return [...jobs]
     .sort(([a, x], [b, y]) => Number(a === "other") - Number(b === "other") || y - x)
     .map(([provider]) => provider);
@@ -87,15 +92,19 @@ export function providerOrder(links: FlowLink[]) {
 /** Size keys smallest first, unknown last. */
 export function sizeOrder(links: FlowLink[]) {
   const sizes = new Set(links.map(sizeKey));
+
   return [...sizes].sort((a, b) => sizeRank(a) - sizeRank(b));
 }
+
 const sizeRank = (key: string) => (key === UNKNOWN_SIZE ? Infinity : Number(key));
 
 /** The repos with the most jobs, the rest to fold into OTHER_REPOS (unless it's just one). */
 function shownRepos(links: FlowLink[]) {
   const jobs = new Map<string, number>();
+
   for (const link of links) jobs.set(link.repository, (jobs.get(link.repository) ?? 0) + link.jobs);
   const sorted = [...jobs].sort(([a, x], [b, y]) => y - x || a.localeCompare(b));
+
   return new Set(
     (sorted.length > REPO_LIMIT + 1 ? sorted.slice(0, REPO_LIMIT) : sorted).map(([repo]) => repo),
   );
@@ -104,6 +113,7 @@ function shownRepos(links: FlowLink[]) {
 /** A ribbon from (x0, y0) to (x1, y1), `height` thick, bending halfway across. */
 function ribbonPath(x0: number, y0: number, x1: number, y1: number, height: number) {
   const mid = (x0 + x1) / 2;
+
   return [
     `M${x0} ${y0}`,
     `C${mid} ${y0} ${mid} ${y1} ${x1} ${y1}`,
@@ -142,12 +152,15 @@ export function flowLayout({
 
   // One ribbon per shown repo, route, provider and size.
   const byKey = new Map<string, FlowRibbon>();
+
   for (const link of links) {
     const value = link[measure];
+
     if (value <= 0) continue;
     const repository = repoOf(link);
     const size = sizeKey(link);
     const key = `${repository}\0${link.route}\0${link.provider}\0${size}`;
+
     const ribbon = byKey.get(key) ?? {
       links: [],
       repository,
@@ -157,12 +170,15 @@ export function flowLayout({
       value: 0,
       paths: [],
     };
+
     ribbon.links.push(link);
     ribbon.value += value;
     byKey.set(key, ribbon);
   }
+
   const ribbons = [...byKey.values()];
   const total = ribbons.reduce((sum, ribbon) => sum + ribbon.value, 0);
+
   if (!total) return { total, providers, sizes, nodes: [], ribbons: [] };
 
   // Each column's nodes in a fixed order: repos busiest first with the rest last, routes as listed,
@@ -173,16 +189,20 @@ export function flowLayout({
     provider: (key) => providers.indexOf(key),
     size: sizeRank,
   };
+
   const nodesIn = columns.map((column) => {
     const values = new Map<string, number>();
+
     for (const ribbon of ribbons) {
       const key = ribbon[column];
       values.set(key, (values.get(key) ?? 0) + ribbon.value);
     }
+
     return [...values]
       .sort(([a, x], [b, y]) => rank[column](a) - rank[column](b) || y - x || a.localeCompare(b))
       .map(([key, value]) => ({ column, key, value }));
   });
+
   const most = Math.max(...nodesIn.map((nodes) => nodes.length));
   const scale = (height - gap * (most - 1)) / total;
   const nodes: FlowNode[] = [];
@@ -208,20 +228,25 @@ export function flowLayout({
       const diff =
         rank[column](a[column]) - rank[column](b[column]) ||
         nodeOf(column, a[column]).y - nodeOf(column, b[column]).y;
+
       if (diff) return diff;
     }
+
     return 0;
   };
+
   for (let i = 0; i < columns.length - 1; i++) {
     const from = columns[i]!;
     const to = columns[i + 1]!;
     const rest = columns.filter((c) => c !== from && c !== to);
     const starts = new Map<FlowRibbon, number>();
+
     for (const ribbon of ribbons.toSorted(order([to, ...rest]))) {
       const node = nodeOf(from, ribbon[from]);
       starts.set(ribbon, node.outY);
       node.outY += ribbon.value * scale;
     }
+
     for (const ribbon of ribbons.toSorted(order([from, ...rest]))) {
       const node = nodeOf(to, ribbon[to]);
       ribbon.paths.push(
@@ -257,10 +282,13 @@ export function sumOf(links: FlowLink[], measure: FlowMeasure, where: (link: Flo
  */
 export function spreadLabels(centers: number[], size: number, min: number, max: number) {
   const placed = centers.map((y) => Math.max(min + size / 2, y));
+
   for (let i = 1; i < placed.length; i++) placed[i] = Math.max(placed[i]!, placed[i - 1]! + size);
   // Past the bottom: push back up from the end.
   placed[placed.length - 1] = Math.min(placed.at(-1) ?? 0, max - size / 2);
+
   for (let i = placed.length - 2; i >= 0; i--)
     placed[i] = Math.min(placed[i]!, placed[i + 1]! - size);
+
   return placed;
 }

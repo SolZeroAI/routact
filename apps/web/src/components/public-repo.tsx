@@ -15,6 +15,7 @@ export function PublicRepoMark({
   className?: string;
 }) {
   if (!useIsPublicRepo(repository)) return null;
+
   return (
     <span
       className={cn(

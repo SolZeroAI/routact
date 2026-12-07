@@ -40,17 +40,23 @@ export class EvaluationWorkflow extends WorkflowEntrypoint<Env, EvaluationParams
 
     for (;;) {
       const waiting = await step.do("check for its run", () => waitingState(db, id));
+
       if (waiting.state === "ended") return;
+
       if (waiting.state === "running") break;
+
       if (waiting.msLeft <= 0) {
         await step.do("give up waiting for its run", () => giveUpWaiting(db, id, waiting.reason));
+
         return;
       }
+
       await step.sleep("wait for its run", Math.min(waiting.msLeft, CHECK_EVERY_MS));
     }
 
     for (;;) {
       let finished: FinishedAttempt;
+
       try {
         ({ payload: finished } = await step.waitForEvent<FinishedAttempt>("wait for the attempt", {
           type: ATTEMPT_FINISHED,
@@ -58,11 +64,16 @@ export class EvaluationWorkflow extends WorkflowEntrypoint<Env, EvaluationParams
         }));
       } catch {
         await step.do("give up on the attempt", () => giveUpAttempt(db, id));
+
         return;
       }
+
       const next = await step.do("settle the attempt", () => settleAttempt(db, id, finished));
+
       if (next === "ended") return;
+
       if (next === "stale") continue;
+
       try {
         await step.do(
           "re-run for the next attempt",
@@ -73,6 +84,7 @@ export class EvaluationWorkflow extends WorkflowEntrypoint<Env, EvaluationParams
         await step.do("fail the evaluation", () =>
           failRerun(db, id, finished.runAttempt + 1, errorMessage(error)),
         );
+
         return;
       }
     }

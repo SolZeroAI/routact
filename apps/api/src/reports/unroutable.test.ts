@@ -69,6 +69,7 @@ describe("unroutable report", () => {
     const { workspace: other } = await testing.createWorkspace(env, cookie, "Other", "other-ws");
     const db = createDb(env.DB);
     const now = Date.now();
+
     const failure = (workspaceId: string, msAgo: number, runId: number, data: object) =>
       recordEvent(db, {
         workspaceId,
@@ -83,6 +84,7 @@ describe("unroutable report", () => {
           ...data,
         } as UnroutableData,
       });
+
     await failure(workspace.id, 3 * 3_600_000, 1, walk(["machine", "machine_paused"]));
     await failure(workspace.id, 2 * 3_600_000, 2, walk(["github", "minutes_limit"]));
     await failure(workspace.id, 3_600_000, 3, walk(["machine", "machine_paused"]));

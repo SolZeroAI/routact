@@ -17,9 +17,11 @@ export function activityCursor(item: Pick<ActivityItem, "id" | "occurredAt">): s
 /** A nextBefore read back, or null when it isn't one. */
 export function parseActivityCursor(cursor: string): ActivityCursor | null {
   const match = /^(\d{1,16})_(-?\d{1,16})$/.exec(cursor);
+
   if (!match) return null;
   const at = Number(match[1]);
   const id = Number(match[2]);
+
   return Number.isSafeInteger(at) && Number.isSafeInteger(id) ? { at, id } : null;
 }
 

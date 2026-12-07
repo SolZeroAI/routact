@@ -87,9 +87,11 @@ export function explicitAgents(
 ): AgentId[] {
   const lower = logins.flatMap((login) => (login ? [login.toLowerCase()] : []));
   const byLogin = AGENTS.filter((agent) => agent.logins.some((login) => lower.includes(login)));
+
   const byTrailer = message
     ? AGENTS.filter((agent) => agent.trailers.some((trailer) => trailer.test(message)))
     : [];
+
   return [...new Set([...byLogin, ...byTrailer].map((agent) => agent.id))];
 }
 
@@ -106,6 +108,7 @@ export const storedAgents = (stored: string | null | undefined): AgentId[] =>
 export function branchAgent(branch: string | null | undefined): AgentId | null {
   if (!branch) return null;
   const lower = branch.toLowerCase();
+
   return (
     AGENTS.find((agent) => agent.branchPrefixes.some((prefix) => lower.startsWith(prefix)))?.id ??
     null
@@ -123,8 +126,10 @@ export function runAgent(
   branch: string | null | undefined,
 ): RunAgent | null {
   const [id, ...others] = storedAgents(stored);
+
   if (id) return others.length ? { id, likely: false, others } : { id, likely: false };
   const guess = branchAgent(branch);
+
   return guess ? { id: guess, likely: true } : null;
 }
 
@@ -139,12 +144,16 @@ export const agentIds = (agent: RunAgent | null): AgentId[] =>
 export function mergeAgents(agents: Iterable<RunAgent | null>): RunAgent | null {
   const ids = new Set<AgentId>();
   let guess: RunAgent | null = null;
+
   for (const agent of agents) {
     if (agent?.likely) guess ??= agent;
     else for (const id of agentIds(agent)) ids.add(id);
   }
+
   const [id, ...others] = ids;
+
   if (!id) return guess;
+
   return others.length ? { id, likely: false, others } : { id, likely: false };
 }
 

@@ -128,6 +128,7 @@ function EmailToggle({ setting }: { setting: NotificationSetting }) {
     apply();
     setPending(true);
     setError(null);
+
     try {
       await change();
     } catch (caught) {
@@ -156,6 +157,7 @@ function EmailToggle({ setting }: { setting: NotificationSetting }) {
   function toggleWorkspace(id: string, next: boolean) {
     const update = (value: boolean) => (list: WorkspaceNotification[]) =>
       list.map((w) => (w.id === id ? { ...w, enabled: value } : w));
+
     void save(
       () => setNotification(setting.type, next, id),
       () => setWorkspaces(update(next)),
@@ -207,6 +209,7 @@ function Checkbox({
   useEffect(() => {
     if (ref.current) ref.current.indeterminate = indeterminate;
   }, [indeterminate]);
+
   return (
     <input
       ref={ref}

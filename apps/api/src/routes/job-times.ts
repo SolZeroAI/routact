@@ -59,45 +59,58 @@ export const jobTimesRoutes = new Hono<AppEnv>()
   .get("/", requireUser, requireWorkspace, async (c) => {
     const query = c.req.query();
     const filters = parseRunFilters(query);
+
     return c.json(await performanceReport(c.var.db, c.var.workspace.id, jobWindow(query), filters));
   })
   .get("/runs", requireUser, requireWorkspace, async (c) => {
     const parsed = RunsQuery.safeParse(c.req.query());
+
     if (!parsed.success) throw new AppError("INVALID_REQUEST");
     const window = jobWindow(c.req.query());
     const { repositoryId, workflow, name, matrix } = parsed.data;
     const job = { repositoryId, workflow: workflow ?? null, name, matrix: matrix === "true" };
+
     return c.json(await jobRuns(c.var.db, c.var.workspace.id, job, window));
   })
   .get("/workflow", requireUser, requireWorkspace, async (c) => {
     const parsed = WorkflowQuery.safeParse(c.req.query());
+
     if (!parsed.success) throw new AppError("INVALID_REQUEST");
     const window = jobWindow(c.req.query());
     const { repositoryId, workflow = null } = parsed.data;
+
     const report = await workflowReport(
       c.var.db,
       c.var.workspace.id,
       { repositoryId, workflow },
       window,
     );
+
     if (!report) throw new AppError("NOT_FOUND");
+
     return c.json(report);
   })
   .get("/types", requireUser, requireWorkspace, async (c) => {
     const parsed = TypesQuery.safeParse(c.req.query());
+
     if (!parsed.success) throw new AppError("INVALID_REQUEST");
     const window = jobWindow(c.req.query());
     const { utcOffset } = parsed.data;
+
     return c.json(await jobTypeTimes(c.var.db, c.var.workspace.id, window, { utcOffset }));
   })
   .get("/machines", requireUser, requireWorkspace, async (c) => {
     const parsed = DaysQuery.safeParse(c.req.query());
+
     if (!parsed.success) throw new AppError("INVALID_REQUEST");
+
     return c.json(await machineJobTimes(c.var.db, c.var.workspace.id, parsed.data.days));
   })
   .get("/runner", requireUser, requireWorkspace, async (c) => {
     const parsed = RunnerQuery.safeParse(c.req.query());
+
     if (!parsed.success) throw new AppError("INVALID_REQUEST");
     const { key, ...options } = parsed.data;
+
     return c.json(await runnerReport(c.var.db, c.var.workspace.id, key, options));
   });

@@ -126,6 +126,7 @@ function TimeZoneCard() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const browser = browserTimeZone();
+
   const zones = useMemo(
     () => timeZones().map((zone) => ({ zone, label: `${zoneName(zone)} (${offsetName(zone)})` })),
     [],
@@ -137,6 +138,7 @@ function TimeZoneCard() {
     setValue(next);
     setPending(true);
     setError(null);
+
     try {
       await saveTimeZone(zone);
       // Re-renders every page with the new zone.
@@ -189,6 +191,7 @@ function AnalyticsCard({ offAt: loaded }: { offAt: Date | null }) {
     setOn(next);
     setPending(true);
     setError(null);
+
     try {
       await saveAnalytics(next);
       await router.invalidate();
@@ -250,6 +253,7 @@ const THEMES: { value: Theme; label: string; icon: typeof SunIcon }[] = [
 /** System, light or dark, saved in this browser. */
 function ThemeCard() {
   const theme = useTheme();
+
   return (
     <Card className="py-4">
       <CardHeader className="px-4">

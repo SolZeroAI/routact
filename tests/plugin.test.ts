@@ -8,10 +8,12 @@ const json = (path: string) => JSON.parse(readFileSync(new URL(path, root), "utf
 
 const skillFiles = (dir: string) => {
   const base = fileURLToPath(new URL(dir, root));
+
   return readdirSync(base, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile())
     .map((entry) => {
       const file = join(entry.parentPath, entry.name);
+
       return [relative(base, file), readFileSync(file, "utf8")];
     })
     .filter(([path]) => path !== "README.md")
@@ -30,6 +32,7 @@ test("the Claude Code and Codex manifests name the same plugin and MCP server", 
   const claudeMcp = json("plugins/claude/relayrunner/.mcp.json");
   expect(portable.name).toBe(claude.name);
   expect(mcp.mcpServers.relayrunner.url).toBe(claudeMcp.mcpServers.relayrunner.url);
+
   for (const file of [".claude-plugin/marketplace.json", ".agents/plugins/marketplace.json"]) {
     const [entry] = json(file).plugins;
     expect(entry.name).toBe(claude.name);

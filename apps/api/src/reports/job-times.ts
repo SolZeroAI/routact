@@ -62,10 +62,13 @@ const table = schema.jobTiming;
 
 /** Newest successful runs kept per job and environment, so a busy job reflects its latest code. */
 export const SAMPLE_CAP = 50;
+
 /** Under this many runs a time is shown greyed and never compared. */
 export const FEW_RUNS = 5;
+
 /** Under this many runs a time is low confidence. */
 export const ENOUGH_RUNS = 20;
+
 /** Shared jobs a runner needs before it's compared with the baseline: one job is an anecdote. */
 export const MIN_SHARED_JOBS = 3;
 export const DEFAULT_DAYS = 14;
@@ -73,8 +76,11 @@ export const MAX_DAYS = 30;
 
 export function confidence(samples: number): Confidence {
   if (samples === 0) return "none";
+
   if (samples < FEW_RUNS) return "few";
+
   if (samples < ENOUGH_RUNS) return "low";
+
   return "ok";
 }
 
@@ -126,6 +132,7 @@ function trendOf(now: Sample[], before: Sample[] | undefined) {
   if (!before || now.length < FEW_RUNS || before.length < FEW_RUNS) return null;
   const recent = medianRun(now);
   const older = medianRun(newestOf([...before]));
+
   return recent !== null && older ? Math.round(((recent - older) / older) * 100) / 100 : null;
 }
 
@@ -136,11 +143,14 @@ function trendOf(now: Sample[], before: Sample[] | undefined) {
 export function statOf(bucket: Bucket, prior?: Bucket): Stat {
   const newest = newestOf([...bucket.samples]);
   const runs = newest.map((s) => s.runMs).sort(ascending);
+
   const waits = newest
     .map((s) => s.waitMs)
     .filter((ms): ms is number => ms !== null)
     .sort(ascending);
+
   const trend = trendOf(newest, prior?.samples);
+
   return {
     runs: bucket.runs,
     successes: bucket.successes,
@@ -208,8 +218,10 @@ export function missedQuery(
 
 export function parseSamples(text: string | null): Sample[] {
   if (!text) return [];
+
   return text.split(",").map((part) => {
     const [completedAt, runMs, waitMs] = part.split(":");
+
     return {
       completedAt: Number(completedAt),
       runMs: Math.max(0, Number(runMs)),
@@ -244,16 +256,19 @@ function collect(rows: WindowRow[], envs: Map<string, Environment>) {
   const totals: Buckets = new Map();
   // repo + workflow -> job name -> buckets by env
   const workflows = new Map<string, WorkflowBuckets>();
+
   for (const row of rows) {
     const env = environmentFor(
       JSON.parse(row.labels) as string[],
       row.runner_group_name,
       row.machine_id,
     );
+
     if (!envs.has(env.key)) envs.set(env.key, env);
     const bucket = bucketOf(row);
     const id = `${row.repository_id}\u001f${row.workflow_name ?? ""}`;
     let workflow = workflows.get(id);
+
     if (!workflow) {
       workflow = {
         repositoryId: row.repository_id,
@@ -263,19 +278,23 @@ function collect(rows: WindowRow[], envs: Map<string, Environment>) {
       };
       workflows.set(id, workflow);
     }
+
     add(totals, env.key, bucket);
     const jobBuckets = workflow.jobs.get(row.name) ?? new Map();
     add(jobBuckets, env.key, bucket);
     workflow.jobs.set(row.name, jobBuckets);
   }
+
   return { totals, workflows };
 }
 
 /** A matrix job's buckets: its legs' merged. */
 function matrixBuckets(jobs: Map<string, Buckets> | undefined, base: string) {
   const merged: Buckets = new Map();
+
   for (const [name, buckets] of jobs ?? [])
     if (matrixName(name) === base) for (const [key, bucket] of buckets) add(merged, key, bucket);
+
   return merged;
 }
 
@@ -286,19 +305,24 @@ function matrixBuckets(jobs: Map<string, Buckets> | undefined, base: string) {
  */
 export function versusBaseline(jobs: Record<string, Stat>[], envKey: string, baseline: string) {
   const logs: number[] = [];
+
   for (const byEnv of jobs) {
     const mine = byEnv[envKey];
     const base = byEnv[baseline];
+
     if (!mine?.medianMs || !base?.medianMs) continue;
+
     if (mine.samples < FEW_RUNS || base.samples < FEW_RUNS) continue;
     logs.push(Math.log(mine.medianMs / base.medianMs));
   }
+
   if (logs.length < MIN_SHARED_JOBS) return null;
   // In log space, so with an even count 2× faster and 2× slower meet at even. Not quantile(),
   // which rounds to whole milliseconds.
   logs.sort(ascending);
   const middle = logs.length / 2;
   const log = logs.length % 2 ? logs[Math.floor(middle)] : (logs[middle - 1] + logs[middle]) / 2;
+
   return { ratio: Math.round(Math.exp(log) * 100) / 100, sharedJobs: logs.length };
 }
 
@@ -312,6 +336,7 @@ export async function jobTimesReport(
 ): Promise<JobTimesReport> {
   const since = new Date(window.from);
   const trend = hasTrend(window, now);
+
   const [rows, missedRows, priorRows] = await Promise.all([
     db.all<WindowRow>(windowQuery(workspaceId, since, window.to, filters)),
     db.all<{
@@ -332,15 +357,18 @@ export async function jobTimesReport(
   const envs = new Map<string, Environment>();
   // A runner that missed every job it was sent still gets a row: that's when it matters most.
   const missed = new Map<string, number>();
+
   for (const row of missedRows) {
     const env = environmentFor(
       JSON.parse(row.labels) as string[],
       row.runner_group_name,
       row.machine_id,
     );
+
     if (!envs.has(env.key)) envs.set(env.key, env);
     missed.set(env.key, (missed.get(env.key) ?? 0) + Number(row.missed));
   }
+
   const { totals, workflows } = collect(rows, envs);
   // Runners seen only in the window before don't get a row.
   const prior = trend ? collect(priorRows, new Map()) : null;
@@ -351,26 +379,33 @@ export async function jobTimesReport(
   ]);
 
   const leafStats: Record<string, Stat>[] = [];
+
   const workflowRows: WorkflowRow[] = [...workflows].map(([id, workflow]) => {
     const priorJobs = prior?.workflows.get(id)?.jobs;
     const leaves = new Map<string, JobRow>();
     const matrices = new Map<string, { buckets: Buckets; legs: JobRow[] }>();
+
     for (const [name, buckets] of workflow.jobs) {
       const type = types(workflow.repositoryId, workflow.workflow, name);
+
       const row: JobRow = {
         name,
         byEnvironment: stats(buckets, priorJobs?.get(name)),
         ...(type && { type }),
       };
+
       leafStats.push(row.byEnvironment);
       const base = matrixName(name);
+
       if (base) {
         const matrix = matrices.get(base) ?? { buckets: new Map(), legs: [] as JobRow[] };
+
         for (const [key, bucket] of buckets) add(matrix.buckets, key, bucket);
         matrix.legs.push(row);
         matrices.set(base, matrix);
       } else leaves.set(name, row);
     }
+
     // A lone leg stays a plain row: there's nothing to group.
     for (const [base, matrix] of matrices) {
       if (matrix.legs.length === 1) leaves.set(matrix.legs[0].name, matrix.legs[0]);
@@ -382,6 +417,7 @@ export async function jobTimesReport(
           legs: sortByRuns(matrix.legs),
         });
     }
+
     return {
       repositoryId: workflow.repositoryId,
       repository: workflow.repository,
@@ -396,12 +432,15 @@ export async function jobTimesReport(
     missed: missed.get(env.key) ?? 0,
     versus: null as EnvironmentSummary["versus"],
   }));
+
   environments.sort((a, b) => b.stat.runs - a.stat.runs);
+
   // ubuntu-latest is the yardstick most people know; otherwise the busiest environment.
   const baseline =
     environments.find((env) => env.key === "github:linux-2-core")?.key ??
     environments[0]?.key ??
     null;
+
   if (baseline)
     for (const env of environments)
       if (env.key !== baseline) env.versus = versusBaseline(leafStats, env.key, baseline);
@@ -425,6 +464,7 @@ function runsOf(row: { byEnvironment: Record<string, Stat> }) {
 // Most first, each total worked out once.
 function sortBy<T>(rows: T[], total: (row: T) => number) {
   const totals = new Map(rows.map((row) => [row, total(row)]));
+
   return rows.sort((a, b) => (totals.get(b) ?? 0) - (totals.get(a) ?? 0));
 }
 
@@ -464,6 +504,7 @@ type JobRunRow = Pick<typeof table.$inferSelect, keyof typeof JOB_RUN_COLUMNS>;
 
 export function jobRunOf(row: JobRunRow, env?: Environment): JobRun | null {
   if (!row.startedAt || !row.completedAt) return null;
+
   return {
     id: row.id,
     runId: row.runId,
@@ -519,6 +560,7 @@ export function jobListQuery(db: Db, where: SQL, limit: number) {
     .orderBy(sql`${table.completedAt} desc`)
     .limit(limit)
     .as("jobs");
+
   return db
     .select({
       ...jobs._.selectedFields,
@@ -543,9 +585,11 @@ type JobListRow = Awaited<ReturnType<typeof jobListQuery>>[number];
 /** A job list's row, or null for a job no runner finished. */
 export function historyJobOf(row: JobListRow, env?: Environment): HistoryJob | null {
   const run = jobRunOf(row, env);
+
   if (!run) return null;
   // The run's converted fields replace the raw ones; labels and the like only made `run`.
   const { labels: _l, runnerGroupName: _g, machineId: _m, usage, agent, ...rest } = row;
+
   return {
     ...rest,
     ...run,
@@ -572,14 +616,20 @@ export async function recentJobs(
   const days = windowDays(window);
 
   const envs = new Map<string, Environment>();
+
   const jobs = rows.slice(0, JOB_LIMIT).flatMap((row): HistoryJob[] => {
     const env = environmentFor(row.labels, row.runnerGroupName, row.machineId);
     const job = historyJobOf(row, env);
+
     if (!job) return [];
+
     if (!envs.has(env.key)) envs.set(env.key, env);
+
     return [job];
   });
+
   await nameMachines(db, workspaceId, envs);
+
   return { days, environments: [...envs.values()], jobs, truncated: rows.length > JOB_LIMIT };
 }
 
@@ -594,10 +644,12 @@ export async function jobRuns(
   window: Window = lastDays(DEFAULT_DAYS),
 ): Promise<{ days: number; runs: JobRun[]; steps: RunStep[] }> {
   const days = windowDays(window);
+
   const name = job.matrix
     ? // Every `name (…)`: a range on the index, unlike LIKE.
       and(gte(table.name, `${job.name} (`), sql`${table.name} < ${`${job.name} )`}`)
     : eq(table.name, job.name);
+
   const where = and(
     eq(table.repositoryId, job.repositoryId),
     job.workflow === null ? isNull(table.workflowName) : eq(table.workflowName, job.workflow),
@@ -607,6 +659,7 @@ export async function jobRuns(
     inWorkspace(workspaceId),
     RAN,
   );
+
   const [rows, steps] = await Promise.all([
     db
       .select(JOB_RUN_COLUMNS)
@@ -616,10 +669,13 @@ export async function jobRuns(
       .limit(500),
     averageSteps(db, where, workspaceId, job),
   ]);
+
   const runs = rows.flatMap((row) => {
     const run = jobRunOf(row);
+
     return run ? [run] : [];
   });
+
   return { days, runs, steps };
 }
 
@@ -644,6 +700,7 @@ async function averageSteps(
   job: { repositoryId: number; workflow: string | null; name: string },
 ): Promise<RunStep[]> {
   const ok = and(where, eq(table.conclusion, "success"), isNotNull(table.steps));
+
   const [rows, types] = await Promise.all([
     db.all<{ name: string; seconds: number; runs: number; at: number }>(sql`
     select step.value ->> 0 as name, sum(step.value ->> 1) as seconds, min(step.key) as at,
@@ -654,13 +711,17 @@ async function averageSteps(
     order by at`),
     readJobTypes(db, workspaceId),
   ]);
+
   const type = types(job.repositoryId, job.workflow, job.name);
+
   const { parts, cached } = sortSteps(
     rows.map((row) => row.name),
     type,
   );
+
   return rows.map((row) => {
     const part = parts.get(row.name)!;
+
     return {
       name: row.name,
       part,
@@ -699,8 +760,10 @@ export async function machineJobTimes(
   now = Date.now(),
 ): Promise<{ days: number; machines: Record<string, Stat> }> {
   const since = new Date(now - days * DAY_MS);
+
   const machines = sql`select ${schema.machine.id} from ${schema.machine}
     where ${machineInWorkspace(db, workspaceId)}`;
+
   const rows = await db.all<{
     machine_id: string;
     runs: number;
@@ -712,6 +775,7 @@ export async function machineJobTimes(
     from ${table}
     where ${machineWindowWhere(workspaceId, machines, since)}
     group by ${table.machineId}`);
+
   return {
     days,
     machines: Object.fromEntries(rows.map((row) => [row.machine_id, statOf(bucketOf(row))])),
@@ -759,15 +823,19 @@ export async function typicalJobTimes(
 ): Promise<Map<string, TypicalTime>> {
   const typical = new Map<string, TypicalTime>();
   const wanted = new Set(jobs.map(typicalKey));
+
   // One lookup per job, whatever environments it's asked for on.
   const distinct = [
     ...new Map(jobs.map((job) => [typicalKey({ ...job, environment: "" }), job] as const)).values(),
   ];
+
   if (!distinct.length) return typical;
   const since = now - DEFAULT_DAYS * DAY_MS;
   const chunks: TypicalJobKey[][] = [];
+
   for (let i = 0; i < distinct.length; i += TYPICAL_CHUNK)
     chunks.push(distinct.slice(i, i + TYPICAL_CHUNK));
+
   const results = await Promise.all(
     chunks.map((chunk) => {
       const which = sql.join(
@@ -781,6 +849,7 @@ export async function typicalJobTimes(
         ),
         sql` or `,
       );
+
       return db.all<Omit<WindowRow, "repository">>(sql`
         select ${table.repositoryId} as repository_id, ${table.workflowName} as workflow_name,
           ${table.name} as name, ${table.labels} as labels,
@@ -793,26 +862,33 @@ export async function typicalJobTimes(
           ${table.runnerGroupName}, ${table.machineId}`);
     }),
   );
+
   const buckets: Buckets = new Map();
+
   for (const row of results.flat()) {
     const environment = environmentFor(
       JSON.parse(row.labels) as string[],
       row.runner_group_name,
       row.machine_id,
     ).key;
+
     const key = typicalKey({
       repositoryId: Number(row.repository_id),
       workflow: row.workflow_name,
       name: row.name,
       environment,
     });
+
     if (wanted.has(key)) add(buckets, key, bucketOf(row));
   }
+
   for (const [key, bucket] of buckets) {
     const stat = statOf(bucket);
+
     if (stat.samples >= FEW_RUNS && stat.medianMs !== null && stat.p90Ms !== null)
       typical.set(key, { medianMs: stat.medianMs, p90Ms: stat.p90Ms, samples: stat.samples });
   }
+
   return typical;
 }
 
@@ -829,5 +905,6 @@ export async function typicalJobTime(
   const { machineId, ...rest } = job;
   const key = { ...rest, environment: `${MACHINE}${machineId}` };
   const times = await typicalJobTimes(db, workspaceId, [key], now);
+
   return times.get(typicalKey(key)) ?? null;
 }

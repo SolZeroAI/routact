@@ -10,8 +10,10 @@ const edge = (seconds: number) => (seconds < 60 ? `${seconds}s` : `${seconds / 6
 /** "<10s", "10–30s", "30s–1m", "30m+": the jobs from `from` seconds up to `under`. */
 function bucketLabel(from: number, under: number | null) {
   if (under === null) return `${edge(from)}+`;
+
   if (!from) return `<${edge(under)}`;
   const sameUnit = from < 60 === under < 60;
+
   return sameUnit ? `${edge(from).slice(0, -1)}–${edge(under)}` : `${edge(from)}–${edge(under)}`;
 }
 
@@ -29,12 +31,15 @@ function average(seconds: number) {
 export function JobLengths({ report }: { report: UsageReport }) {
   const { lengths, totals, shortJobSeconds } = report;
   const counted = lengths.reduce((sum, bucket) => sum + bucket.jobs, 0);
+
   if (!counted) return null;
+
   const bars = lengths.map(({ under, jobs }, i) => {
     const from = lengths[i - 1]?.under ?? 0;
     const label = bucketLabel(from, under);
     const short = under !== null && under <= shortJobSeconds;
     const color = short ? "var(--rr-run)" : "var(--rr-idle)";
+
     return {
       label,
       value: jobs,
@@ -53,6 +58,7 @@ export function JobLengths({ report }: { report: UsageReport }) {
       ),
     };
   });
+
   return (
     <ChartCard
       title="How long jobs ran"

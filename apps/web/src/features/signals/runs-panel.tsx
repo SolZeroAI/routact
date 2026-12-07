@@ -50,6 +50,7 @@ export function RunsPanel({
       (next) => live && setFound(next),
       () => live && setFound("failed"),
     );
+
     return () => {
       live = false;
     };
@@ -57,6 +58,7 @@ export function RunsPanel({
   }, []);
 
   const copy = SIGNAL_COPY[row.signal];
+
   // Runs come from single jobs, so a longer range lists only its last 30 days.
   const span =
     found && found !== "failed" && found.days < rangeDays(range)
@@ -64,6 +66,7 @@ export function RunsPanel({
       : rangePhrase(range);
 
   let body: ReactNode;
+
   if (found === "failed")
     body = (
       <p className="text-sm text-muted-foreground">

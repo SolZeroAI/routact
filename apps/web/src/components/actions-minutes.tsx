@@ -20,6 +20,7 @@ import { cn, count as compactCount, percent } from "@/lib/utils";
 // billed overage. Used on Settings > GitHub and the GitHub provider page.
 
 const count = (n: number) => Math.round(n).toLocaleString("en-US");
+
 const usd = (amount: number) =>
   amount.toLocaleString("en-US", { style: "currency", currency: "USD" });
 
@@ -33,23 +34,28 @@ export function useActionsUsage() {
       (read) => live && setUsage(read),
       () => undefined,
     );
+
     return () => {
       live = false;
     };
   }, []);
+
   const refresh = () => {
     setRefreshing(true);
     refreshActionsUsage()
       .then(setUsage, () => undefined)
       .finally(() => setRefreshing(false));
   };
+
   return { usage, refresh, refreshing };
 }
 
 /** Red banner naming every account GitHub billed overage for this month. Null when none. */
 export function OverageBanner({ accounts }: { accounts: AccountUsage[] }) {
   const over = accounts.filter((account) => account.netAmount > 0);
+
   if (over.length === 0) return null;
+
   return (
     <div
       role="alert"
@@ -94,6 +100,7 @@ export function ActionsMinutes({
   const share = quota ? usage.usedMinutes / quota : 0;
   const over = usage.netAmount > 0 || share >= 1;
   const pace = paceText(usage);
+
   return (
     <div className="grid gap-1.5 rounded-lg border bg-well px-3 py-2.5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-xs">
@@ -184,6 +191,7 @@ export function ActionsMinutes({
 function fixLink(usage: AccountUsage) {
   if (needsSpendApp(usage))
     return { label: "Install RelayRunner Spend", href: SPEND_APP_INSTALL_URL, external: true };
+
   // GitHub's install page lists the enterprise as a target for its owners.
   if (usage.reason === "enterprise")
     return {
@@ -191,6 +199,7 @@ function fixLink(usage: AccountUsage) {
       href: githubInstallHref("/settings/github"),
       external: false,
     };
+
   return null;
 }
 
@@ -202,8 +211,10 @@ const planName = (plan: string) => plan.charAt(0).toUpperCase() + plan.slice(1).
  */
 export function IncludedMinutes() {
   const { usage, refresh, refreshing } = useActionsUsage();
+
   if (!usage || usage.accounts.length === 0) return null;
   const several = usage.accounts.length > 1;
+
   return (
     <div className="grid max-w-3xl gap-3">
       <h2 className="font-semibold">Included minutes</h2>

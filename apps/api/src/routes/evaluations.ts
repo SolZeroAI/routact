@@ -54,20 +54,24 @@ export const evaluationHandlers = new Hono<AppEnv>()
   .get("/workflows", async (c) => {
     const { workspace } = c.var;
     const workflows = await evaluationWorkflows(c.var.db, workspace.id);
+
     const history = workspace.installationId
       ? await runHistoryState(c.var.db, workspace.installationId)
       : null;
+
     // Still importing: add what GitHub lists, so a workflow can be picked before its runs are in.
     if (workspace.installationId && importing(history))
       return c.json({
         workflows: await withGitHubWorkflows(c.env, c.var.db, workspace.installationId, workflows),
       });
+
     return c.json({ workflows });
   })
   // The new installation's run history import (src/ingest/run-history.ts), which the dashboard polls.
   // Null when the workspace never had one.
   .get("/history", async (c) => {
     const { installationId } = c.var.workspace;
+
     return c.json({
       history: installationId ? await runHistoryState(c.var.db, installationId) : null,
     });
@@ -90,8 +94,10 @@ export const evaluationHandlers = new Hono<AppEnv>()
   // `installed` is null when GitHub can't tell (a personal account), and the person confirms it.
   .get("/provider-app", async (c) => {
     const provider = c.req.query("provider");
+
     if (!provider) throw new AppError("INVALID_REQUEST");
     const { installed, account } = await workspaceProviderApps(c.env, c.var.db, c.var.workspace.id);
+
     return c.json({
       installed: installed === null ? null : (installed as string[]).includes(provider),
       account,
@@ -102,7 +108,9 @@ export const evaluationHandlers = new Hono<AppEnv>()
   // A provider's evaluations from the last 30 days, with their headline numbers, for its page.
   .get("/recent", async (c) => {
     const provider = c.req.query("provider");
+
     if (!provider) throw new AppError("INVALID_REQUEST");
+
     return c.json({
       evaluations: await recentEvaluations(c.var.db, c.var.workspace.id, provider),
     });
@@ -118,9 +126,11 @@ export const evaluationHandlers = new Hono<AppEnv>()
   )
   .post("/", requireManager, async (c) => {
     const body = StartBody.safeParse(await c.req.json().catch(() => null));
+
     if (!body.success) throw new AppError("INVALID_REQUEST");
     const { workspace } = c.var;
     const { push, ...rest } = body.data;
+
     const id = await startEvaluation(c.env, c.var.db, {
       ...rest,
       ...(push && { push }),
@@ -128,6 +138,7 @@ export const evaluationHandlers = new Hono<AppEnv>()
       installationId: workspace.installationId,
       userId: c.var.user?.id ?? null,
     });
+
     return c.json({ id }, 201);
   })
   .get("/:id", async (c) =>
@@ -136,7 +147,9 @@ export const evaluationHandlers = new Hono<AppEnv>()
   // Why one of an evaluation's failed jobs failed, as History shows it.
   .get("/:id/jobs/:jobId/failure", async (c) => {
     const jobId = Id.safeParse(c.req.param("jobId"));
+
     if (!jobId.success) throw new AppError("INVALID_REQUEST");
+
     const failure = await jobFailure(
       c.var.db,
       c.env,
@@ -144,15 +157,19 @@ export const evaluationHandlers = new Hono<AppEnv>()
       c.var.user!.id,
       jobId.data,
     );
+
     if (!failure) throw new AppError("NOT_FOUND");
+
     return c.json(failure);
   })
   .post("/:id/retry", requireManager, async (c) => {
     await retryEvaluation(c.env, c.var.db, c.var.workspace.id, c.req.param("id"));
+
     return c.json({ ok: true });
   })
   .post("/:id/cancel", requireManager, async (c) => {
     await cancelEvaluation(c.env, c.var.db, c.var.workspace.id, c.req.param("id"));
+
     return c.json({ ok: true });
   });
 
@@ -165,6 +182,7 @@ export const evaluationRoutes = new Hono<AppEnv>()
 function evaluationSizes(provider: string) {
   return AUTO_SIZES.flatMap((vcpus) => {
     const label = labelForSize(provider, vcpus, 0);
+
     return label ? [{ vcpus, label }] : [];
   }).filter((size, i, all) => all.findIndex((other) => other.label === size.label) === i);
 }

@@ -53,6 +53,7 @@ export async function internalWorkspaceIds(db: Db): Promise<Set<string>> {
       .having(sql`min(${IS_OPERATOR}) = 1`),
     memberlessInstalledByOperator(db),
   ]);
+
   return new Set([...allOperators, ...memberless].map((row) => row.workspaceId));
 }
 
@@ -66,6 +67,8 @@ export async function isInternalWorkspace(db: Db, workspaceId: string) {
     .from(schema.workspaceMember)
     .innerJoin(schema.user, eq(schema.user.id, schema.workspaceMember.userId))
     .where(eq(schema.workspaceMember.workspaceId, workspaceId));
+
   if (row && row.members > 0) return row.operators === row.members;
+
   return (await memberlessInstalledByOperator(db, workspaceId)).length > 0;
 }

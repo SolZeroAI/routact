@@ -28,23 +28,28 @@ function useBoatReadiness() {
   const ready = value?.ready ?? false;
   useEffect(() => {
     let live = true;
+
     const run = () =>
       getBoatReadiness().then(
         (next) => live && (setValue(next), setError(null)),
         (caught) => live && setError(errorText(caught)),
       );
+
     void run();
+
     if (ready) return () => void (live = false);
     const timer = setInterval(run, POLL_MS);
     // Back from Boat's or GitHub's tab: look again at once.
     const onFocus = () => document.visibilityState === "visible" && void run();
     document.addEventListener("visibilitychange", onFocus);
+
     return () => {
       live = false;
       clearInterval(timer);
       document.removeEventListener("visibilitychange", onFocus);
     };
   }, [ready]);
+
   return { value, error };
 }
 
@@ -61,9 +66,12 @@ export function BoatSetup({
   choose: (repoNote: (repository: string) => ReactNode) => ReactNode;
 }) {
   const { value, error } = useBoatReadiness();
+
   if (value === undefined && !error)
     return <EvaluateStepper at={EVALUATE_STEP.provider} provider={provider} />;
+
   if (!value || !value.signIn) return fallback;
+
   if (value.ready)
     return (
       <>
@@ -71,6 +79,7 @@ export function BoatSetup({
         {choose((repository) => repoNote(value, repository))}
       </>
     );
+
   return (
     <>
       <EvaluateStepper at={EVALUATE_STEP.provider} provider={provider} />
@@ -84,6 +93,7 @@ function repoNote(readiness: BoatReadiness, repository: string): ReactNode {
   const repo = readiness.install?.repositories.find(
     (r) => r.fullName.toLowerCase() === repository.toLowerCase(),
   );
+
   if (repo && (repo.status === "public-blocked" || !repo.private))
     return (
       <>
@@ -93,8 +103,10 @@ function repoNote(readiness: BoatReadiness, repository: string): ReactNode {
         </span>
       </>
     );
+
   if (repo) return null;
   const manage = readiness.install?.manageUrl;
+
   return (
     <>
       <span className="font-medium">Boat's GitHub App can't see {repository} yet.</span>
@@ -118,6 +130,7 @@ function BoatChecklist({ readiness, editable }: { readiness: BoatReadiness; edit
   const plan = readiness.plan;
   const github = readiness.githubAccount ?? "your GitHub account";
   const next = `${window.location.pathname}`;
+
   const connectButton = (label: string) =>
     editable ? (
       <Button size="sm" asChild>
@@ -129,6 +142,7 @@ function BoatChecklist({ readiness, editable }: { readiness: BoatReadiness; edit
     ) : (
       <span className="text-xs text-muted-foreground">Ask an owner or admin to connect Boat.</span>
     );
+
   const link = (href: string, label: string) => (
     <Button size="sm" variant="outline" asChild>
       <a href={href} target="_blank" rel="noreferrer">

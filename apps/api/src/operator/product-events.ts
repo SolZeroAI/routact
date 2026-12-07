@@ -67,15 +67,18 @@ export async function collectProductEvents(
     loadExclusions(db, ignoredGithubIds),
     optedOut(db),
   ]);
+
   // A person's own id, or null for someone who turned analytics off (or a test account).
   const person = (id: string | null | undefined) =>
     id && !off.has(id) && !testUsers.has(id) ? id : null;
+
   const events: ProductEvent[] = [];
 
   const signups = await db
     .select({ id: schema.user.id, createdAt: schema.user.createdAt })
     .from(schema.user)
     .where(and(gte(schema.user.createdAt, since), lt(schema.user.createdAt, until)));
+
   for (const user of signups) {
     if (!person(user.id)) continue;
     events.push({
@@ -90,6 +93,7 @@ export async function collectProductEvents(
   const installer = sql<
     string | null
   >`(select ${schema.account.userId} from ${schema.account} where ${schema.account.providerId} = 'github' and ${schema.account.accountId} = cast(github_installation.installer_github_id as text) limit 1)`;
+
   const installs = await db
     .select({
       id: schema.workspace.id,
@@ -104,6 +108,7 @@ export async function collectProductEvents(
       eq(schema.githubInstallation.id, schema.workspace.installationId),
     )
     .where(and(gte(schema.workspace.createdAt, since), lt(schema.workspace.createdAt, until)));
+
   for (const install of installs) {
     if (ours.has(install.id)) continue;
     const timestamp = install.createdAt.toISOString();
@@ -134,6 +139,7 @@ export async function collectProductEvents(
   // A machine's first arrival in a workspace: enrolled with `relayrunner connect`, or a GitHub
   // self-hosted runner seen for the first time. Reconnects aren't events.
   const activity = schema.activityEvent;
+
   const arrivals = await db
     .select({
       id: activity.id,
@@ -156,12 +162,16 @@ export async function collectProductEvents(
       ),
     )
     .orderBy(activity.id);
+
   const seen = new Set<string>();
+
   for (const arrival of arrivals) {
     if (!arrival.machineId || ours.has(arrival.workspaceId)) continue;
     const key = `${arrival.workspaceId}/${arrival.machineId}`;
+
     if (seen.has(key)) continue;
     seen.add(key);
+
     const [before] = await db
       .select({ id: activity.id })
       .from(activity)
@@ -174,6 +184,7 @@ export async function collectProductEvents(
         ),
       )
       .limit(1);
+
     if (before) continue;
     events.push({
       event: "machine_connected",
@@ -192,15 +203,18 @@ export async function collectProductEvents(
 
   // Every routing decision: which step of the runner order took the job.
   const decisions = schema.routeDecision;
+
   // A job on a machine is credited to the machine's owner, so the per-person funnel reaches its
   // last step without group analytics. The job may not have a machine yet at the window's edge;
   // then it's whoever started the run, when they've signed in. Other jobs belong to the workspace.
   const machineOwner = sql<
     string | null
   >`(select m.user_id from workflow_job j inner join machine m on m.id = j.machine_id where j.repository_id = route_decision.repository_id and j.run_id = route_decision.run_id limit 1)`;
+
   const starter = sql<
     string | null
   >`(select a.user_id from account a where a.provider_id = 'github' and a.account_id = cast(route_decision.started_by_id as text) limit 1)`;
+
   const routed = await db
     .select({
       workspaceId: decisions.workspaceId,
@@ -212,10 +226,13 @@ export async function collectProductEvents(
     .from(decisions)
     .where(and(gte(decisions.createdAt, since), lt(decisions.createdAt, until)))
     .orderBy(decisions.id);
+
   for (const decision of routed) {
     if (ours.has(decision.workspaceId)) continue;
+
     const who =
       decision.step === "machine" ? person(decision.machineOwner ?? decision.starter) : null;
+
     events.push({
       event: "job_routed",
       distinct_id: who ?? workspaceActor(decision.workspaceId),
@@ -242,9 +259,11 @@ export async function collectProductEvents(
       ),
     )
     .orderBy(activity.id);
+
   for (const row of logged) {
     if (ours.has(row.workspaceId)) continue;
     const event = activityProductEvent({ type: row.type, data: row.data } as ActivityEvent);
+
     if (!event) continue;
     events.push({
       event: event.name,
@@ -274,8 +293,10 @@ export async function collectProductEvents(
         lt(schema.oauthConsent.createdAt, until),
       ),
     );
+
   for (const consent of consents) {
     const who = person(consent.userId);
+
     if (!who || (consent.workspaceId && ours.has(consent.workspaceId))) continue;
     events.push({
       event: "agent_connected",
@@ -338,6 +359,7 @@ export function activityProductEvent(
       return { name: "job_retried", properties: { kind: row.data.kind, runner: row.data.runner } };
     default:
       if (!row.type.startsWith("settings.")) return null;
+
       return {
         name: "setting_changed",
         properties: {
@@ -359,6 +381,7 @@ async function optedOut(db: Db): Promise<Set<string>> {
     .select({ id: schema.user.id })
     .from(schema.user)
     .where(or(isNotNull(schema.user.analyticsOffAt), eq(schema.user.role, "operator")));
+
   return new Set(rows.map((row) => row.id));
 }
 
@@ -373,6 +396,7 @@ export async function sendUninstallEvent(
   fetcher: typeof fetch = fetch,
 ): Promise<boolean> {
   if (!env.POSTHOG_TOKEN) return false;
+
   const batch: ProductEvent[] = [
     {
       event: "github_app_uninstalled",
@@ -385,10 +409,12 @@ export async function sendUninstallEvent(
       },
     },
   ];
+
   try {
     return (await postBatch(env.POSTHOG_TOKEN, batch, fetcher)) > 0;
   } catch (error) {
     log.error("operator.product_events_not_sent", "product events not sent", { events: 1, error });
+
     return false;
   }
 }
@@ -400,7 +426,9 @@ async function postBatch(token: string, batch: ProductEvent[], fetcher: typeof f
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ api_key: token, batch }),
   });
+
   if (!response.ok) throw new Error(`PostHog answered ${response.status}`);
+
   return batch.length;
 }
 
@@ -414,16 +442,20 @@ export async function sendProductEvents(
   fetcher: typeof fetch = fetch,
 ): Promise<number> {
   const token = env.POSTHOG_TOKEN;
+
   if (!token) return 0;
   const until = new Date(at.getTime());
   const since = new Date(until.getTime() - PING_WINDOW_MS);
+
   const batch = await collectProductEvents(
     createDb(env.DB),
     since,
     until,
     parseGithubIds(env.OPERATOR_PINGS_IGNORE_GITHUB_IDS),
   );
+
   if (batch.length === 0) return 0;
+
   try {
     return await postBatch(token, batch, fetcher);
   } catch (error) {
@@ -431,6 +463,7 @@ export async function sendProductEvents(
       events: batch.length,
       error,
     });
+
     return 0;
   }
 }

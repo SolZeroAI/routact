@@ -59,6 +59,7 @@ export async function getRunnerGroupCheck(workspaceId: string) {
   const { check } = await api<{ check: RunnerGroupCheck | null }>(
     `/workspaces/${encodeURIComponent(workspaceId)}/runner-group-check`,
   );
+
   return check;
 }
 
@@ -75,5 +76,6 @@ export async function planSizes(
     `/workspaces/${encodeURIComponent(workspaceId)}/planned-sizes`,
     { method: "PUT", body: JSON.stringify({ repositoryId, jobs }) },
   );
+
   return planned;
 }

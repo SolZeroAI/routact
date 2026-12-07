@@ -7,13 +7,16 @@ import { KNOWN_PROVIDERS, PROVIDERS } from "../lib/providers";
 
 export const GET: APIRoute = async ({ site }) => {
   const abs = (path: string) => new URL(path, site).href;
+
   const updates = latestUpdates(6)
     .map(
       (update) =>
         `- ${update.date.toISOString().slice(0, 10)}: [${update.title}](${abs(update.href)}) (${update.type})`,
     )
     .join("\n");
+
   const providers = KNOWN_PROVIDERS.map((id) => PROVIDERS[id].name).join(", ");
+
   const body = `# RelayRunner: one router for every CI runner
 
 > Send each GitHub Actions job to the first free runner in your order: your own machines, self-hosted runners, a hosted provider, or GitHub-hosted. You change the order in the dashboard, not in your workflows.
@@ -98,5 +101,6 @@ See the [changelog](${abs(`/${CHANGELOG_ID}`)}) for every update and release.
 - [GitHub](https://github.com/relayrunner/relayrunner)
 - [GitHub App](https://github.com/apps/relayrunner)
 `;
+
   return new Response(body, { headers: { "Content-Type": "text/markdown; charset=utf-8" } });
 };

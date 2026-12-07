@@ -22,6 +22,7 @@ function hangingIndent(code: string) {
     .split("\n")
     .map((line, index) => {
       const hang = line.length - line.trimStart().length + 4;
+
       return `[data-line="${index + 1}"]{padding-left:${hang}ch;text-indent:-${hang}ch}`;
     })
     .join("");
@@ -43,6 +44,7 @@ export function CodeBlock({
   className?: string;
 }) {
   const theme = useTheme();
+
   // Match the dashboard's mono font and sizes.
   const style = {
     "--diffs-font-family": "var(--font-mono)",
@@ -50,6 +52,7 @@ export function CodeBlock({
     "--diffs-line-height": `${Math.round(fontSize * 1.6)}px`,
     fontSize,
   } as React.CSSProperties;
+
   return (
     <div
       className={cn(

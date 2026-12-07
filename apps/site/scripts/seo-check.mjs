@@ -18,19 +18,23 @@ const DESCRIPTION = [25, 160];
 const HTML_MAX_KB = 125;
 
 const ENTITIES = { amp: "&", quot: '"', apos: "'", lt: "<", gt: ">", nbsp: " " };
+
 const decode = (text) =>
   text.replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (entity, code) => {
     if (code[0] !== "#") return ENTITIES[code] ?? entity;
+
     return String.fromCodePoint(
       code[1] === "x" ? Number.parseInt(code.slice(2), 16) : Number(code.slice(1)),
     );
   });
+
 const attr = (tag, name) => tag.match(new RegExp(`\\s${name}="([^"]*)"`, "i"))?.[1];
 
 /** The built file for a page path: /docs/x is dist/docs/x/index.html. */
 function fileFor(path) {
   const dir = path === "/" ? "" : `${path.slice(1)}/`;
   const nested = new URL(`${dir}index.html`, DIST);
+
   return existsSync(nested) ? nested : new URL(`${path.slice(1)}.html`, DIST);
 }
 
@@ -43,33 +47,41 @@ const titles = new Map();
 for (const url of urls) {
   const path = new URL(url).pathname;
   const file = fileFor(path);
+
   if (!existsSync(file)) {
     errors.push(`${path}: in the sitemap, but no page was built`);
     continue;
   }
+
   const html = readFileSync(file, "utf8");
   const error = (message) => errors.push(`${path}: ${message}`);
   const warn = (message) => warnings.push(`${path}: ${message}`);
 
   const title = decode(html.match(/<title>([^<]*)<\/title>/)?.[1] ?? "").trim();
+
   if (!title) error("no <title>");
   else if (title.length > TITLE_MAX) {
     error(`<title> is ${title.length} characters, over ${TITLE_MAX}: "${title}"`);
   }
+
   titles.set(title, [...(titles.get(title) ?? []), path]);
 
   const metas = html.match(/<meta\s[^>]*>/gi) ?? [];
   const description = metas.find((tag) => attr(tag, "name") === "description");
   const text = decode(description ? (attr(description, "content") ?? "") : "").trim();
+
   if (!text) error("no meta description");
   else if (text.length < DESCRIPTION[0] || text.length > DESCRIPTION[1]) {
     error(`meta description is ${text.length} characters, outside ${DESCRIPTION.join(" to ")}`);
   }
+
   const robots = metas.find((tag) => attr(tag, "name") === "robots");
+
   if (robots && /noindex/i.test(attr(robots, "content") ?? ""))
     error("noindex, but in the sitemap");
 
   const h1s = html.match(/<h1[\s>]/gi)?.length ?? 0;
+
   if (h1s !== 1) error(`${h1s} <h1> elements, not 1`);
 
   if (!/<html[^>]*\slang="[^"]+"/i.test(html)) error("no lang on <html>");
@@ -77,7 +89,9 @@ for (const url of urls) {
   const canonical = (html.match(/<link\s[^>]*>/gi) ?? []).find(
     (tag) => attr(tag, "rel") === "canonical",
   );
+
   const href = canonical && attr(canonical, "href");
+
   if (href !== `${SITE}${path === "/" ? "" : path}` && href !== `${SITE}${path}`) {
     error(`canonical is ${href ?? "missing"}, not the page's own URL`);
   }
@@ -85,6 +99,7 @@ for (const url of urls) {
   for (const img of html.match(/<img\s[^>]*>/gi) ?? []) {
     const alt = attr(img, "alt");
     const src = attr(img, "src") ?? "(no src)";
+
     if (alt === undefined) error(`<img> with no alt attribute: ${src}`);
     else if (!alt.trim() && Number(attr(img, "width") ?? 0) >= 64) {
       warn(`large <img> with empty alt text: ${src}`);
@@ -92,6 +107,7 @@ for (const url of urls) {
   }
 
   const kb = Buffer.byteLength(html) / 1024;
+
   if (kb > HTML_MAX_KB) warn(`HTML is ${Math.round(kb)} KB, over ${HTML_MAX_KB} KB`);
 }
 
@@ -100,6 +116,7 @@ for (const [title, paths] of titles) {
 }
 
 for (const line of warnings) console.warn(`[seo] warning ${line}`);
+
 if (errors.length) {
   for (const line of errors) console.error(`[seo] ${line}`);
   console.error(
@@ -107,4 +124,5 @@ if (errors.length) {
   );
   process.exit(1);
 }
+
 console.log(`[seo] ${urls.length} pages pass`);

@@ -15,6 +15,7 @@ const WINDOW_MS = 60 * 60 * 1000;
 
 export function alertThreshold(env: Env) {
   const value = Number(env.DEAD_LETTER_ALERT_THRESHOLD);
+
   return Number.isInteger(value) && value > 0 ? value : DEFAULT_ALERT_THRESHOLD;
 }
 
@@ -26,6 +27,7 @@ export async function checkDeadLetterGrowth(
 ): Promise<{ count: number; alerted: boolean }> {
   const count = await countDeadLettersSince(env.DEAD_LETTERS, WINDOW_MS, now);
   const threshold = alertThreshold(env);
+
   if (count < threshold) return { count, alerted: false };
   const text = `RelayRunner: ${count} GitHub webhook deliveries were dead-lettered in the past hour (alert at ${threshold}). Inspect and replay them at /admin/webhooks in the dashboard.`;
   log.error("webhook.dead_letters_rising", "webhook dead letters rising", {
@@ -33,6 +35,7 @@ export async function checkDeadLetterGrowth(
     threshold,
     windowMinutes: 60,
   });
+
   if (env.DEAD_LETTER_ALERT_WEBHOOK_URL) {
     try {
       await postToWebhook(env.DEAD_LETTER_ALERT_WEBHOOK_URL, text, fetcher);
@@ -42,6 +45,8 @@ export async function checkDeadLetterGrowth(
       });
     }
   }
+
   await emailOperators(env, { template: "dead-letter-alert", context: { count, threshold } });
+
   return { count, alerted: true };
 }

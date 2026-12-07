@@ -67,13 +67,17 @@ export function parseRunFilters(
   keys: readonly RunFilterKey[] = RUN_FILTER_KEYS,
 ): RunFilters {
   const filters: RunFilters = {};
+
   for (const key of keys) {
     const raw = (query as Record<string, unknown>)[key];
     const value = typeof raw === "string" ? raw.trim() : "";
+
     if (!value || value.length > MAX_LENGTH) continue;
+
     if (key !== "agent") filters[key] = value;
     else if (isAgentFilter(value)) filters.agent = value;
   }
+
   return filters;
 }
 
@@ -93,18 +97,26 @@ export interface FilterableRun {
 /** Whether a run matches every filter that's set. */
 export function runMatches(filters: RunFilters, run: FilterableRun): boolean {
   const { workflow, person, branch, trigger, agent } = filters;
+
   if (workflow && run.workflow !== workflow) return false;
+
   if (person === BOTS && !isBotLogin(run.person)) return false;
+
   if (person && person !== BOTS && run.person !== person) return false;
+
   if (branch && run.branch !== branch) return false;
+
   if (trigger && run.event !== trigger) return false;
+
   return !agent || agentMatches(agent, run.agent);
 }
 
 /** Whether a run's (or pull request's) agents match the agent filter. */
 export function agentMatches(filter: AgentFilter, agent: RunAgent | null) {
   if (filter === "any") return agent !== null;
+
   if (filter === "none") return agent === null;
+
   return agentIds(agent).includes(filter);
 }
 
@@ -119,9 +131,11 @@ export function tallyRunFilters(runs: Iterable<FilterableRun & { runs?: number }
   const counts = Object.fromEntries(
     RUN_FILTER_KEYS.map((key) => [key, new Map<string, number>()]),
   ) as Record<RunFilterKey, Map<string, number>>;
+
   const add = (key: RunFilterKey, value: string | null | undefined, n: number) => {
     if (value) counts[key].set(value, (counts[key].get(value) ?? 0) + n);
   };
+
   for (const run of runs) {
     const n = run.runs ?? 1;
     add("workflow", run.workflow, n);
@@ -131,6 +145,7 @@ export function tallyRunFilters(runs: Iterable<FilterableRun & { runs?: number }
     // Its first agent only, so the agents add up to the runs that had one.
     add("agent", run.agent?.id, n);
   }
+
   return Object.fromEntries(
     RUN_FILTER_KEYS.map((key) => [
       key,

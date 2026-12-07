@@ -89,9 +89,11 @@ async function allRates(c: Context<AppEnv>) {
   const added = (await readCatalog(createDb(c.env.DB)))
     .filter((p) => !isProviderId(p.id))
     .map((p) => ({ provider: p.id, rate: ADDED_RATE, per: "runner" as const }));
+
   const inCode = Object.entries(RATES).flatMap(([provider, rates]) =>
     Object.entries(rates).map(([rate, per]) => ({ provider, rate, per })),
   );
+
   return [...inCode, ...added];
 }
 
@@ -105,9 +107,11 @@ async function recordPrice(
     .values({ id: crypto.randomUUID(), ...price, createdBy: c.var.user!.email })
     .onConflictDoNothing()
     .returning();
+
   if (!row) return null;
   forgetPriceBook();
   logPrice(c, "provider price recorded", row);
+
   return row;
 }
 
@@ -116,6 +120,7 @@ export const adminPriceRoutes = new Hono<AppEnv>()
   .get("/", async (c) => {
     // Read fresh, so the page shows what was just added.
     const db = createDb(c.env.DB);
+
     const [book, pendingRows, checks, priced] = await Promise.all([
       readPriceBook(db),
       db
@@ -130,7 +135,9 @@ export const adminPriceRoutes = new Hono<AppEnv>()
       db.select().from(schema.priceCheck).orderBy(asc(schema.priceCheck.provider)),
       allRates(c),
     ]);
+
     const now = Date.now();
+
     const rates: AdminRate[] = priced.map(({ provider, rate, per }) => ({
       provider,
       rate,
@@ -144,10 +151,13 @@ export const adminPriceRoutes = new Hono<AppEnv>()
         createdBy: createdBy ?? null,
       })),
     }));
+
     const pending: PendingPrice[] = pendingRows.flatMap(
       ({ id, provider, rate, usd, from, source }) => {
         const per = rateUnit(provider, rate);
+
         if (!per) return [];
+
         return [
           {
             id,
@@ -162,32 +172,39 @@ export const adminPriceRoutes = new Hono<AppEnv>()
         ];
       },
     );
+
     const checked: PriceCheckStatus[] = checks.map(({ provider, checkedAt, error }) => ({
       provider,
       checkedAt: checkedAt.toISOString(),
       error,
     }));
+
     return c.json({ rates, pending, checks: checked });
   })
   // Runs the daily price check now.
   .post("/check", async (c) => {
     log.info("admin.price_check_run", "price check run by hand", { userId: c.var.user!.id });
     await checkPrices(c.env);
+
     return c.json({ ok: true });
   })
   .post("/:id/approve", async (c) => {
     const db = createDb(c.env.DB);
+
     const finding = await db.query.priceFinding.findFirst({
       where: and(
         eq(schema.priceFinding.id, c.req.param("id")),
         isNull(schema.priceFinding.dismissedAt),
       ),
     });
+
     if (!finding) throw new AppError("NOT_FOUND");
     const { provider, rate, usd, from, source } = finding;
     const row = await recordPrice(c, { provider, rate, usd, from, source });
+
     if (!row) throw new AppError("PRICE_EXISTS");
     await db.delete(schema.priceFinding).where(eq(schema.priceFinding.id, finding.id));
+
     return c.json({ price: row });
   })
   // Kept, so the check doesn't raise the same price again.
@@ -199,18 +216,24 @@ export const adminPriceRoutes = new Hono<AppEnv>()
         and(eq(schema.priceFinding.id, c.req.param("id")), isNull(schema.priceFinding.dismissedAt)),
       )
       .returning();
+
     if (!row) throw new AppError("NOT_FOUND");
     logPrice(c, "price finding dismissed", row);
+
     return c.json({ ok: true });
   })
   .post("/", async (c) => {
     const parsed = PriceBody.safeParse(await c.req.json().catch(() => null));
+
     if (!parsed.success) throw new AppError("PRICE_INVALID");
     const { provider, rate, usd, from, source } = parsed.data;
     const known = (await allRates(c)).some((r) => r.provider === provider && r.rate === rate);
+
     if (!known) throw new AppError("PRICE_INVALID");
     const row = await recordPrice(c, { provider, rate, usd, from, source: source || null });
+
     if (!row) throw new AppError("PRICE_EXISTS");
+
     return c.json({ price: row }, 201);
   })
   .delete("/:id", async (c) => {
@@ -218,8 +241,10 @@ export const adminPriceRoutes = new Hono<AppEnv>()
       .delete(schema.providerPrice)
       .where(eq(schema.providerPrice.id, c.req.param("id")))
       .returning();
+
     if (!row) throw new AppError("NOT_FOUND");
     forgetPriceBook();
     logPrice(c, "provider price removed", row);
+
     return c.json({ ok: true });
   });

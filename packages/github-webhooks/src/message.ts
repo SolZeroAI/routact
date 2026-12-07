@@ -209,6 +209,7 @@ export function toWebhookMessage(
   receivedAt = new Date().toISOString(),
 ): WebhookMessage | null {
   if (!isRecord(payload)) return null;
+
   const base: Base = {
     deliveryId,
     action: typeof payload.action === "string" ? payload.action : null,
@@ -223,6 +224,7 @@ export function toWebhookMessage(
     case "workflow_job": {
       const job = payload.workflow_job;
       const repo = payload.repository;
+
       if (
         !isRecord(job) ||
         !isRecord(repo) ||
@@ -230,10 +232,13 @@ export function toWebhookMessage(
         typeof repo.full_name !== "string"
       )
         return null;
+
       const labels = Array.isArray(job.labels)
         ? job.labels.filter((label): label is string => typeof label === "string")
         : [];
+
       if (skippedElsewhere(job, labels)) return null;
+
       return {
         ...base,
         event,
@@ -264,12 +269,15 @@ export function toWebhookMessage(
         },
       };
     }
+
     case "workflow_run": {
       const run = payload.workflow_run;
       const repo = payload.repository;
+
       // `in_progress` only says the run started, which its jobs say too (the Runs page reads it from
       // them), and GitHub sends it more than once per run.
       if (base.action === "in_progress") return null;
+
       if (
         !isRecord(run) ||
         !isRecord(repo) ||
@@ -278,9 +286,11 @@ export function toWebhookMessage(
       )
         return null;
       const actor = isRecord(run.triggering_actor) ? run.triggering_actor : run.actor;
+
       const pullRequests = Array.isArray(run.pull_requests)
         ? run.pull_requests.filter(isRecord)
         : [];
+
       return {
         ...base,
         event,
@@ -316,6 +326,7 @@ export function toWebhookMessage(
         },
       };
     }
+
     case "installation":
       return {
         ...base,
@@ -338,21 +349,27 @@ export function toWebhookMessage(
       };
     case "github_app_authorization": {
       if (!isRecord(payload.sender) || typeof payload.sender.id !== "number") return null;
+
       return { ...base, event, senderId: payload.sender.id };
     }
+
     case "repository": {
       const repo = payload.repository;
+
       if (!isRecord(repo) || typeof repo.id !== "number" || typeof repo.full_name !== "string")
         return null;
+
       return {
         ...base,
         event,
         repository: { id: repo.id, fullName: repo.full_name, private: repo.private === true },
       };
     }
+
     case "pull_request": {
       const pr = payload.pull_request;
       const repo = payload.repository;
+
       if (
         !base.action ||
         !PULL_REQUEST_ACTIONS.has(base.action) ||
@@ -365,12 +382,15 @@ export function toWebhookMessage(
         typeof repo.full_name !== "string"
       )
         return null;
+
       const changed =
         base.action === "edited"
           ? Object.keys(isRecord(payload.changes) ? payload.changes : {})
           : null;
+
       // The checks read only the title and description, so other edits (the base branch) are dropped.
       if (changed && !changed.includes("title") && !changed.includes("body")) return null;
+
       return {
         ...base,
         event,
@@ -395,9 +415,11 @@ export function toWebhookMessage(
         },
       };
     }
+
     case "check_suite": {
       const suite = payload.check_suite;
       const repo = payload.repository;
+
       if (
         !base.action ||
         !CHECK_SUITE_ACTIONS.has(base.action) ||
@@ -408,6 +430,7 @@ export function toWebhookMessage(
         typeof repo.full_name !== "string"
       )
         return null;
+
       return {
         ...base,
         event,
@@ -425,6 +448,7 @@ export function toWebhookMessage(
         },
       };
     }
+
     default:
       return null;
   }
@@ -432,6 +456,7 @@ export function toWebhookMessage(
 
 function installationSummary(value: unknown, selection?: unknown): InstallationSummary | null {
   if (!isRecord(value) || typeof value.id !== "number") return null;
+
   const account =
     isRecord(value.account) && typeof value.account.login === "string"
       ? {
@@ -440,7 +465,9 @@ function installationSummary(value: unknown, selection?: unknown): InstallationS
           type: String(value.account.type ?? "User"),
         }
       : null;
+
   const picked = selection ?? value.repository_selection;
+
   return {
     id: value.id,
     account,
@@ -458,6 +485,7 @@ function installationSummary(value: unknown, selection?: unknown): InstallationS
 
 function repos(value: unknown): InstallationRepo[] {
   if (!Array.isArray(value)) return [];
+
   return value.filter(isRecord).map((repo) => ({
     id: Number(repo.id),
     fullName: String(repo.full_name),
@@ -473,8 +501,10 @@ function repos(value: unknown): InstallationRepo[] {
 function skippedElsewhere(job: Record<string, any>, labels: string[]) {
   if (job.status !== "completed" || job.conclusion !== "skipped" || labels.length === 0)
     return false;
+
   return !labels.some((label) => {
     const lower = label.toLowerCase();
+
     return lower === "relayrunner" || lower.startsWith("relayrunner-") || lower.startsWith("rr-");
   });
 }
@@ -494,6 +524,7 @@ function isRecord(value: unknown): value is Record<string, any> {
 
 function githubActor(value: unknown): { id: number | null; login: string } | null {
   if (!isRecord(value) || typeof value.login !== "string" || !value.login) return null;
+
   return { id: typeof value.id === "number" ? value.id : null, login: value.login };
 }
 
@@ -505,6 +536,7 @@ const MAX_STEP_NAME = 200;
 /** A completed job's steps, compacted for the queue message. */
 function jobSteps(steps: unknown): JobStep[] {
   if (!Array.isArray(steps)) return [];
+
   return steps
     .filter(isRecord)
     .slice(0, MAX_STEPS)
@@ -526,6 +558,7 @@ const RUNNER_STEPS = new Set(["Set up job", "Complete job"]);
  */
 export function ranSteps(steps: unknown): boolean | null {
   if (!Array.isArray(steps) || steps.length === 0) return null;
+
   return steps.some(
     (step) =>
       isRecord(step) &&

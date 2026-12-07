@@ -41,7 +41,9 @@ export type RunnerSearch = {
 export function validateRunnerSearch(search: Record<string, unknown>): RunnerSearch {
   const text = (value: unknown) =>
     typeof value === "string" && value.trim() ? value.trim() : undefined;
+
   const runs = search.runs === "only_me" || search.runs === "anyone" ? search.runs : undefined;
+
   return {
     status: text(search.status),
     owner: text(search.owner),
@@ -65,6 +67,7 @@ export function filterCount(search: RunnerSearch) {
 export function matchesFilters(view: MachineView, owner: string, search: RunnerSearch) {
   const statuses = splitFilter(search.status);
   const owners = splitFilter(search.owner);
+
   return (
     (statuses.length === 0 || statuses.includes(view.tone)) &&
     (owners.length === 0 || owners.includes(owner)) &&
@@ -99,10 +102,13 @@ export function isInactive(
   now = Date.now(),
 ) {
   if (view.status.online || ranJobs) return false;
+
   if (view.isGithub && ranJobs === undefined) return false;
+
   const last = Math.max(
     Date.parse(machine.createdAt),
     machine.lastSeenAt ? Date.parse(machine.lastSeenAt) : 0,
   );
+
   return last < now - INACTIVE_DAYS * DAY_MS;
 }

@@ -10,6 +10,7 @@ import {
 } from "./workflow-runs";
 
 type Job = WorkflowRunPoint["jobs"][number];
+
 const job = (name: string, environment: string, startMs: number, endMs: number): Job => ({
   name,
   environment,
@@ -19,6 +20,7 @@ const job = (name: string, environment: string, startMs: number, endMs: number):
   waitMs: startMs,
   usd: null,
 });
+
 const run = (runId: number, jobs: Job[], evaluation = false): WorkflowRunPoint => ({
   runId,
   runAttempt: 1,

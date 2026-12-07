@@ -27,6 +27,7 @@ let ids = 0;
 // Each test reads its own day, far from the others and from now, so counts don't mix.
 function day(offset: number) {
   const since = new Date(Date.UTC(2031, 0, 1 + offset * 3, 5));
+
   return { since, until: new Date(since.getTime() + DAY_MS) };
 }
 
@@ -41,6 +42,7 @@ async function workspaceOn(name: string, at: Date) {
       workspace.id,
     ),
   ]);
+
   return { workspace, user };
 }
 
@@ -122,10 +124,12 @@ describe("digest periods", () => {
     expect(new Date(zoneMidnight(Date.parse("2026-11-02T13:00:00Z"), -1)).toISOString()).toBe(
       "2026-11-01T04:00:00.000Z",
     );
+
     const week = {
       since: new Date("2026-11-02T05:00:00Z"),
       until: new Date("2026-11-09T05:00:00Z"),
     };
+
     expect(previousPeriod(week).since.toISOString()).toBe("2026-10-26T04:00:00.000Z");
   });
 });
@@ -137,6 +141,7 @@ describe("collectDigest", () => {
     const { workspace } = await workspaceOn("Example Org", at);
     const { workspace: other } = await workspaceOn("Other Org", at);
     const ours = await testing.signInOperator(env);
+
     const { workspace: internal } = await testing.createWorkspace(
       env,
       ours.cookie,
@@ -167,6 +172,7 @@ describe("collectDigest", () => {
       period,
       await digestContext(createDb(env.DB)),
     );
+
     expect(counts).toMatchObject({
       signups: 2,
       installs: [workspace.slug, other.slug],
@@ -190,11 +196,13 @@ describe("collectDigest", () => {
     // The next day, a second run on a machine is no longer a first.
     const next = day(2);
     await decision(workspace.id, "machine", new Date(next.since.getTime() + 1_000));
+
     const later = await collectDigest(
       createDb(env.DB),
       next,
       await digestContext(createDb(env.DB)),
     );
+
     expect(later.firstMachineRuns).toEqual([]);
     expect(later.activeWorkspaces).toBe(1);
   });
@@ -211,11 +219,13 @@ describe("collectDigest", () => {
     await env.DB.prepare("update workspace set created_at = ? where slug = ?")
       .bind(at.getTime(), `digest-${ids}`)
       .run();
+
     const counts = await collectDigest(
       createDb(env.DB),
       period,
       await digestContext(createDb(env.DB), [githubId]),
     );
+
     expect(counts.signups).toBe(0);
     expect(counts.installs).toEqual([]);
   });
@@ -262,6 +272,7 @@ describe("formatDigest", () => {
         machineMinutes: 5_000,
       },
     );
+
     expect(text).toBe(
       [
         ":sunrise: *Daily digest* · Tue, Nov 24",
@@ -307,6 +318,7 @@ describe("formatDigest", () => {
       since: new Date("2026-11-23T05:00:00Z"),
       until: new Date("2026-11-30T05:00:00Z"),
     };
+
     const { text, blocks } = formatDigest("weekly", week, empty, empty);
     expect(text.split("\n").slice(0, 4)).toEqual([
       ":calendar: *Weekly digest* · Mon, Nov 23 to Sun, Nov 29",
@@ -325,13 +337,16 @@ describe("formatDigest", () => {
       day(40),
       await digestContext(createDb(env.DB)),
     );
+
     expect(text).toContain("Jobs routed                 0       0");
+
     const { text: many } = formatDigest(
       "daily",
       period,
       { ...empty, firstMachines: ["a", "b", "c", "d", "e", "f", "g"] },
       empty,
     );
+
     expect(many).toContain("• First machine: *a*, *b*, *c*, *d*, *e* and 2 more");
   });
 });
@@ -342,9 +357,11 @@ describe("sendOperatorDigests", () => {
     const withSlack = { ...env, OPERATOR_SLACK_WEBHOOK_URL: "https://hooks.example.com/x" };
     expect(await sendOperatorDigests(withSlack, new Date("2026-11-25T13:00:00Z"), fetcher)).toBe(1);
     expect(await sendOperatorDigests(withSlack, new Date("2026-11-30T13:00:00Z"), fetcher)).toBe(2);
+
     const texts = fetcher.mock.calls.map(
       (call) => JSON.parse((call as unknown as [string, RequestInit])[1].body as string).text,
     );
+
     expect(texts.map((text: string) => text.split("\n")[0])).toEqual([
       ":sunrise: *Daily digest* · Tue, Nov 24",
       ":sunrise: *Daily digest* · Sun, Nov 29",
@@ -354,11 +371,14 @@ describe("sendOperatorDigests", () => {
 
   test("falls back to the text when Slack refuses the blocks", async () => {
     const bodies: Record<string, unknown>[] = [];
+
     const fetcher = vi.fn(async (_url: string, init: RequestInit) => {
       const body = JSON.parse(init.body as string);
       bodies.push(body);
+
       return body.blocks ? new Response("invalid_blocks", { status: 400 }) : new Response("ok");
     });
+
     const withSlack = { ...env, OPERATOR_SLACK_WEBHOOK_URL: "https://hooks.example.com/x" };
     expect(
       await sendOperatorDigests(

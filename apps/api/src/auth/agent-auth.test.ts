@@ -67,6 +67,7 @@ function postForm(path: string, params: Record<string, string>) {
 // The session's active workspace, which the picker checks by default.
 async function activeWorkspace(cookie: string) {
   const current = await testing.call(env, "/workspaces/current", cookie);
+
   return ((await current.json()) as { workspace: { id: string } }).workspace.id;
 }
 
@@ -92,13 +93,16 @@ async function signInAgent(
     grant_types: ["authorization_code", "refresh_token"],
     response_types: ["code"],
   });
+
   expect(registered.status).toBe(201);
   const { client_id } = (await registered.json()) as { client_id: string };
 
   const verifier = base64url(crypto.getRandomValues(new Uint8Array(32)));
+
   const challenge = base64url(
     await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)),
   );
+
   const authorize = new URLSearchParams({
     response_type: "code",
     client_id,
@@ -109,11 +113,13 @@ async function signInAgent(
     code_challenge_method: "S256",
     resource: env.AGENTS_MCP_URL,
   });
+
   const authorized = await app.request(
     `/api/auth/oauth2/authorize?${authorize}`,
     { headers: { cookie } },
     env,
   );
+
   expect(authorized.status, await authorized.clone().text()).toBe(302);
   const workspacePage = authorized.headers.get("location")!;
   expect(new URL(workspacePage, env.BETTER_AUTH_URL).pathname).toBe(AGENT_WORKSPACE_PAGE);
@@ -124,12 +130,15 @@ async function signInAgent(
     { postLogin: true, oauth_query: oauthQuery(workspacePage) },
     cookie,
   );
+
   expect(new URL(((await early.json()) as { url: string }).url, env.BETTER_AUTH_URL).pathname).toBe(
     AGENT_WORKSPACE_PAGE,
   );
+
   const granted = await testing.call(env, "/agents/grants", cookie, {
     workspaceIds: workspaceIds ?? [await activeWorkspace(cookie)],
   });
+
   expect(granted.status, await granted.clone().text()).toBe(201);
 
   const continued = await post(
@@ -137,6 +146,7 @@ async function signInAgent(
     { postLogin: true, oauth_query: oauthQuery(workspacePage) },
     cookie,
   );
+
   expect(continued.status, await continued.clone().text()).toBe(200);
   const consentPage = ((await continued.json()) as { url: string }).url;
   expect(new URL(consentPage, env.BETTER_AUTH_URL).pathname).toBe(AGENT_CONSENT_PAGE);
@@ -146,6 +156,7 @@ async function signInAgent(
     { accept: true, oauth_query: oauthQuery(consentPage) },
     cookie,
   );
+
   expect(consented.status, await consented.clone().text()).toBe(200);
   const callback = new URL(((await consented.json()) as { url: string }).url);
   expect(callback.origin + callback.pathname).toBe(REDIRECT_URI);
@@ -159,8 +170,10 @@ async function signInAgent(
     code_verifier: verifier,
     resource: env.AGENTS_MCP_URL,
   });
+
   expect(tokens.status, await tokens.clone().text()).toBe(200);
   const body = (await tokens.json()) as { access_token: string; refresh_token: string };
+
   return { ...body, client_id };
 }
 
@@ -176,12 +189,14 @@ function refresh(client_id: string, refresh_token: string) {
 describe("agent sign-in", () => {
   test("an agent token reads its own workspace and nothing else", async () => {
     const { user, cookie } = await testing.signIn(env);
+
     const { workspace, cookie: jar } = await testing.createWorkspace(
       env,
       cookie,
       "Agents",
       "agents",
     );
+
     const { access_token } = await signInAgent(jar);
 
     const me = await asAgent("/me", access_token);
@@ -203,9 +218,11 @@ describe("agent sign-in", () => {
       const response = await asAgent(path, access_token);
       expect(response.status, path).toBe(200);
     }
+
     const current = (await (await asAgent("/workspaces/current", access_token)).json()) as {
       workspace: { id: string };
     };
+
     expect(current.workspace.id).toBe(workspace.id);
 
     // Writes, other workspaces and routes outside the read-only list are refused.
@@ -214,13 +231,16 @@ describe("agent sign-in", () => {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ steps: [{ key: "github" }] }),
     });
+
     expect(order.status).toBe(403);
+
     const { workspace: other, cookie: otherJar } = await testing.createWorkspace(
       env,
       jar,
       "Other",
       "agents-other",
     );
+
     expect(otherJar).toBeTruthy();
     expect((await asAgent(`/workspaces/${other.id}/runner-order`, access_token)).status).toBe(404);
     expect((await asAgent("/github/installations/unclaimed", access_token)).status).toBe(403);
@@ -230,6 +250,7 @@ describe("agent sign-in", () => {
     const after = (await (await asAgent("/workspaces/current", access_token)).json()) as {
       workspace: { id: string };
     };
+
     expect(after.workspace.id).toBe(workspace.id);
   });
 
@@ -241,9 +262,11 @@ describe("agent sign-in", () => {
     env.AGENT_LIMITER = {
       limit: async ({ key }) => {
         keys.push(key);
+
         return { success: keys.length <= 2 };
       },
     };
+
     try {
       expect((await asAgent("/me", access_token)).status).toBe(200);
       expect((await asAgent("/machines", access_token)).status).toBe(200);
@@ -260,24 +283,28 @@ describe("agent sign-in", () => {
 
   test("one token reads each workspace it was granted, one at a time", async () => {
     const { cookie } = await testing.signIn(env);
+
     const { workspace: first, cookie: jar } = await testing.createWorkspace(
       env,
       cookie,
       "First",
       "agents-multi-1",
     );
+
     const { workspace: second, cookie: jar2 } = await testing.createWorkspace(
       env,
       jar,
       "Second",
       "agents-multi-2",
     );
+
     const { workspace: third, cookie: jar3 } = await testing.createWorkspace(
       env,
       jar2,
       "Third",
       "agents-multi-3",
     );
+
     const { access_token, refresh_token, client_id } = await signInAgent(jar3, {
       workspaceIds: [first.id, second.id],
     });
@@ -286,11 +313,13 @@ describe("agent sign-in", () => {
     const pending = (await (await testing.call(env, "/agents/grants/pending", jar3)).json()) as {
       workspaces: { name: string }[];
     };
+
     expect(pending.workspaces.map((workspace) => workspace.name)).toEqual(["First", "Second"]);
 
     const me = (await (await asAgent("/me", access_token)).json()) as {
       agent: { workspaces: { id: string; name: string }[] };
     };
+
     expect(me.agent.workspaces).toEqual([
       { id: first.id, name: "First", canWrite: false },
       { id: second.id, name: "Second", canWrite: false },
@@ -300,6 +329,7 @@ describe("agent sign-in", () => {
     const unsaid = await asAgent("/workspaces/current", access_token);
     expect(unsaid.status).toBe(409);
     expect(await unsaid.json()).toMatchObject({ error: { code: "WORKSPACE_REQUIRED" } });
+
     for (const workspace of [first, second]) {
       const current = await asAgent("/workspaces/current", access_token, {}, workspace.id);
       expect(current.status).toBe(200);
@@ -309,6 +339,7 @@ describe("agent sign-in", () => {
       const order = await asAgent(`/workspaces/${workspace.id}/runner-order`, access_token);
       expect(order.status).toBe(200);
     }
+
     // The workspace it wasn't granted stays out of reach, by header or by path.
     expect((await asAgent("/workspaces/current", access_token, {}, third.id)).status).toBe(409);
     expect((await asAgent(`/workspaces/${third.id}/runner-order`, access_token)).status).toBe(404);
@@ -317,20 +348,27 @@ describe("agent sign-in", () => {
     const listed = (await (await testing.call(env, "/agents", jar3)).json()) as {
       agents: { id: string }[];
     };
+
     expect(listed.agents).toEqual([]);
+
     const switched = await testing.call(env, "/auth/organization/set-active", jar3, {
       organizationId: first.id,
     });
+
     const inFirstJar = testing.withSetCookies(jar3, switched);
+
     const inFirst = (await (await testing.call(env, "/agents", inFirstJar)).json()) as {
       agents: { id: string }[];
     };
+
     expect(inFirst.agents).toHaveLength(1);
+
     const removed = await app.request(
       `/api/agents/${inFirst.agents[0].id}`,
       { method: "DELETE", headers: { cookie: inFirstJar, origin: env.BETTER_AUTH_URL } },
       env,
     );
+
     expect(removed.status).toBe(200);
     expect((await asAgent("/workspaces/current", access_token, {}, first.id)).status).toBe(409);
     const only = await asAgent("/workspaces/current", access_token);
@@ -343,15 +381,18 @@ describe("agent sign-in", () => {
     const { cookie } = await testing.signIn(env);
     const { cookie: jar } = await testing.createWorkspace(env, cookie, "Mine", "agents-mine");
     const outsider = await testing.signIn(env);
+
     const { workspace: theirs } = await testing.createWorkspace(
       env,
       outsider.cookie,
       "Theirs",
       "agents-theirs",
     );
+
     const granted = await testing.call(env, "/agents/grants", jar, {
       workspaceIds: [await activeWorkspace(jar), theirs.id],
     });
+
     expect(granted.status).toBe(404);
   });
 
@@ -361,11 +402,13 @@ describe("agent sign-in", () => {
     const { access_token } = await signInAgent(jar);
     const [header, payload, signature] = access_token.split(".");
     const claims = JSON.parse(Buffer.from(payload, "base64url").toString());
+
     const forged = [
       header,
       Buffer.from(JSON.stringify({ ...claims, grant_id: "someone-else" })).toString("base64url"),
       signature,
     ].join(".");
+
     expect((await asAgent("/me", forged)).status).toBe(401);
   });
 
@@ -392,6 +435,7 @@ describe("agent sign-in", () => {
     const listed = (await (await testing.call(env, "/agents", jar)).json()) as {
       agents: { id: string; clientName: string }[];
     };
+
     expect(listed.agents).toEqual([expect.objectContaining({ clientName: "Test agent" })]);
     // An agent token can't see or change these.
     const refreshed = await refresh(client_id, refresh_token);
@@ -404,6 +448,7 @@ describe("agent sign-in", () => {
       { method: "DELETE", headers: { cookie: jar, origin: env.BETTER_AUTH_URL } },
       env,
     );
+
     expect(removed.status).toBe(200);
     expect((await refresh(client_id, next.refresh_token)).status).not.toBe(200);
     const after = (await (await testing.call(env, "/agents", jar)).json()) as { agents: [] };
@@ -415,6 +460,7 @@ describe("agent sign-in", () => {
       new Request(`${env.BETTER_AUTH_URL}/.well-known/oauth-authorization-server/api/auth`),
       env,
     );
+
     expect(response?.status).toBe(200);
     const metadata = (await response!.json()) as { issuer: string; registration_endpoint: string };
     expect(metadata.issuer).toBe(agentIssuer(env));
@@ -446,12 +492,14 @@ describe("agent feedback", () => {
 
   test("stores sanitized feedback, emails it, and never echoes it back", async () => {
     const { user, cookie } = await testing.signIn(env);
+
     const { workspace, cookie: jar } = await testing.createWorkspace(
       env,
       cookie,
       "Feedback",
       "agents-feedback",
     );
+
     const { access_token, client_id } = await signInAgent(jar);
     const send = vi.fn(async () => ({ messageId: "m1" }));
     const withEmail = { ...env, EMAIL: { send } as unknown as SendEmail };
@@ -466,6 +514,7 @@ describe("agent feedback", () => {
       },
       { env: withEmail, workspace: workspace.id },
     );
+
     expect(response.status, await response.clone().text()).toBe(201);
     const body = (await response.json()) as { id: string; redacted: number };
     expect(body).toEqual({ id: expect.any(String), redacted: 1 });
@@ -474,6 +523,7 @@ describe("agent feedback", () => {
     const row = await env.DB.prepare("SELECT * FROM feedback WHERE id = ?")
       .bind(body.id)
       .first<Record<string, unknown>>();
+
     expect(row).toMatchObject({
       user_id: user.id,
       workspace_id: workspace.id,
@@ -486,6 +536,7 @@ describe("agent feedback", () => {
     });
 
     expect(send).toHaveBeenCalledOnce();
+
     const message = (send.mock.calls[0] as unknown[])[0] as {
       to: string;
       replyTo: string;
@@ -493,6 +544,7 @@ describe("agent feedback", () => {
       text: string;
       html: string;
     };
+
     expect(message.to).toBe("feedback@relayrunner.app");
     expect(message.replyTo).toBe(user.email);
     expect(message.subject).toBe("[feedback] bug: list_runs drops queued runs");
@@ -540,8 +592,10 @@ describe("agent feedback", () => {
           env: noEmail,
         },
       );
+
       expect(ok.status).toBe(201);
     }
+
     const limited = await sendFeedback(
       access_token,
       { category: "other", summary: "one more" },
@@ -549,18 +603,21 @@ describe("agent feedback", () => {
         env: noEmail,
       },
     );
+
     expect(limited.status).toBe(429);
     expect(limited.headers.get("retry-after")).toBe("3600");
   });
 
   test("takes a person's message from the dashboard, with their page and workspace", async () => {
     const { user, cookie } = await testing.signIn(env);
+
     const { workspace, cookie: jar } = await testing.createWorkspace(
       env,
       cookie,
       "Dashboard feedback",
       "dashboard-feedback",
     );
+
     const send = vi.fn(async () => ({ messageId: "m2" }));
     const withEmail = { ...env, EMAIL: { send } as unknown as SendEmail };
 
@@ -568,6 +625,7 @@ describe("agent feedback", () => {
       message: "Love the router page.\nCould it show cost too? password=hunter22",
       page: "/router?tab=rules",
     });
+
     expect(response.status, await response.clone().text()).toBe(201);
     const body = (await response.json()) as { id: string; redacted: number };
     expect(body).toEqual({ id: expect.any(String), redacted: 1 });
@@ -575,6 +633,7 @@ describe("agent feedback", () => {
     const row = await env.DB.prepare("SELECT * FROM feedback WHERE id = ?")
       .bind(body.id)
       .first<Record<string, unknown>>();
+
     expect(row).toMatchObject({
       user_id: user.id,
       workspace_id: workspace.id,
@@ -586,12 +645,14 @@ describe("agent feedback", () => {
     });
 
     expect(send).toHaveBeenCalledOnce();
+
     const message = (send.mock.calls[0] as unknown[])[0] as {
       to: string;
       replyTo: string;
       subject: string;
       text: string;
     };
+
     expect(message.to).toBe("feedback@relayrunner.app");
     expect(message.replyTo).toBe(user.email);
     expect(message.subject).toBe("[feedback] Love the router page.");
@@ -614,6 +675,7 @@ describe("agent feedback", () => {
       },
       env,
     );
+
     expect(response.status).toBe(401);
   });
 });
@@ -629,9 +691,11 @@ describe("agent changes", () => {
     const { user, cookie } = await testing.signIn(env);
     const { workspace, cookie: jar } = await testing.createWorkspace(env, cookie, slug, slug);
     const { access_token } = await signInAgent(jar);
+
     const listed = (await (await testing.call(env, "/agents", jar)).json()) as {
       agents: { id: string; canWrite: boolean }[];
     };
+
     return { user, workspace, jar, access_token, listed, agentId: listed.agents[0].id };
   }
 
@@ -642,6 +706,7 @@ describe("agent changes", () => {
     const page = (await (await testing.call(env, "/activity?filter=settings", jar)).json()) as {
       items: { type: string; data: Record<string, unknown>; actor: { id: string } | null }[];
     };
+
     return page.items;
   }
 
@@ -656,23 +721,28 @@ describe("agent changes", () => {
 
     const pause = () =>
       asAgent("/machines/no-such-machine/pause", access_token, { method: "POST" });
+
     expect(await (await pause()).json()).toMatchObject({ error: { code: "AGENT_CHANGES_OFF" } });
 
     expect((await allowChanges(jar, agentId, true)).status).toBe(200);
     // Past the switch, pausing is the dashboard's route, with its own checks.
     expect((await pause()).status).toBe(404);
+
     const me = (await (await asAgent("/me", access_token)).json()) as {
       agent: { workspaces: { canWrite: boolean }[] };
     };
+
     expect(me.agent.workspaces).toEqual([expect.objectContaining({ canWrite: true })]);
 
     const read = (await (await asAgent(orderPath, access_token)).json()) as { version: string };
     expect(read.version).toBe("default");
+
     const stale = await asAgent(
       orderPath,
       access_token,
       json({ steps: [{ key: "github" }], version: "0123456789abcdef" }),
     );
+
     expect(stale.status).toBe(409);
     expect(await stale.json()).toMatchObject({ error: { code: "RUNNER_ORDER_CHANGED" } });
 
@@ -681,6 +751,7 @@ describe("agent changes", () => {
       access_token,
       json({ steps: [{ key: "github" }, { key: "machine" }], version: read.version }),
     );
+
     expect(saved.status, await saved.clone().text()).toBe(200);
     const body = (await saved.json()) as { version: string; previous: unknown };
     expect(body.previous).toEqual({ steps: [{ key: "machine" }, { key: "github" }] });
@@ -700,8 +771,10 @@ describe("agent changes", () => {
         access_token,
         json(change),
       );
+
       expect(response.status, route).toBe(200);
     }
+
     // Saving what's already set logs nothing.
     await asAgent(`/workspaces/${workspace.id}/auto-size`, access_token, json({ size: 8 }));
 
@@ -719,6 +792,7 @@ describe("agent changes", () => {
       "settings.auto_size",
       "settings.runner_order",
     ]);
+
     for (const item of items) {
       expect(item.actor?.id).toBe(user.id);
       expect(item.data).toMatchObject({ via: "agent", agent: "Test agent" });
@@ -731,32 +805,39 @@ describe("agent changes", () => {
       data: { via: "dashboard", size: 4 },
     });
     expect((await allowChanges(jar, agentId, false)).status).toBe(200);
+
     const off = await asAgent(
       `/workspaces/${workspace.id}/auto-size`,
       access_token,
       json({ size: 2 }),
     );
+
     expect(off.status).toBe(403);
   });
 
   test("change only their own person's emails, within the grant", async () => {
     const { cookie } = await testing.signIn(env);
+
     const { workspace: other, cookie: first } = await testing.createWorkspace(
       env,
       cookie,
       "emails-other",
       "emails-other",
     );
+
     const { workspace, cookie: jar } = await testing.createWorkspace(
       env,
       first,
       "emails",
       "emails",
     );
+
     const { access_token } = await signInAgent(jar, { workspaceIds: [workspace.id] });
+
     const listed = (await (await testing.call(env, "/agents", jar)).json()) as {
       agents: { id: string }[];
     };
+
     const path = "/me/notifications/weekly-digest";
     const put = (body: unknown) => asAgent(path, access_token, json(body));
 
@@ -764,6 +845,7 @@ describe("agent changes", () => {
     const read = (await (await asAgent("/me/notifications", access_token)).json()) as {
       notifications: { type: string; workspaces?: { id: string }[] }[];
     };
+
     const digest = read.notifications.find(({ type }) => type === "weekly-digest");
     expect(digest?.workspaces?.map(({ id }) => id)).toEqual([workspace.id]);
 
@@ -780,12 +862,14 @@ describe("agent changes", () => {
     // Not every workspace at once, and not one outside the grant.
     expect((await put({ enabled: false })).status).toBe(400);
     expect((await put({ enabled: false, workspaceId: other.id })).status).toBe(404);
+
     // An email about no workspace is the person's alone.
     const connected = await asAgent(
       "/me/notifications/machine-connected",
       access_token,
       json({ enabled: false }),
     );
+
     expect(connected.status).toBe(200);
 
     const after = (await (await testing.call(env, "/me/notifications", jar)).json()) as {
@@ -795,6 +879,7 @@ describe("agent changes", () => {
         workspaces?: { id: string; enabled: boolean }[];
       }[];
     };
+
     const byType = new Map(after.notifications.map((n) => [n.type, n]));
     expect(byType.get("machine-connected")?.enabled).toBe(false);
     expect(byType.get("weekly-digest")?.workspaces).toEqual(
@@ -809,9 +894,11 @@ describe("agent changes", () => {
     const { workspace, agentId } = await connected("changes-role");
     const member = await testing.joinWorkspace(env, workspace.id, "member");
     const { access_token } = await signInAgent(member.cookie, { workspaceIds: [workspace.id] });
+
     const listed = (await (await testing.call(env, "/agents", member.cookie)).json()) as {
       agents: { id: string }[];
     };
+
     const allowed = await allowChanges(member.cookie, listed.agents[0].id, true);
     expect(allowed.status).toBe(200);
     // Someone else's agent isn't theirs to change.
@@ -823,6 +910,7 @@ describe("agent changes", () => {
       access_token,
       json({ steps: [{ key: "github" }] }),
     );
+
     expect(order.status).toBe(403);
     expect(await order.json()).toMatchObject({ error: { code: "FORBIDDEN" } });
   });
@@ -841,7 +929,9 @@ describe("agent device sign-in", () => {
       grant_types: [DEVICE_GRANT, "refresh_token"],
       response_types: [],
     });
+
     expect(registered.status, await registered.clone().text()).toBe(201);
+
     return ((await registered.json()) as { client_id: string }).client_id;
   }
 
@@ -851,7 +941,9 @@ describe("agent device sign-in", () => {
       scope: "workspace:read offline_access",
       resource: env.AGENTS_MCP_URL,
     });
+
     expect(response.status, await response.clone().text()).toBe(200);
+
     return (await response.json()) as { device_code: string; user_code: string };
   }
 
@@ -862,6 +954,7 @@ describe("agent device sign-in", () => {
   async function signInCli(cookie: string, workspaceIds: string[], client_id?: string) {
     const client = client_id ?? (await registerCli());
     const { device_code, user_code } = await requestCode(client);
+
     const looked = await testing.call(
       env,
       `/machines/device?user_code=${user_code}`,
@@ -869,6 +962,7 @@ describe("agent device sign-in", () => {
       undefined,
       "GET",
     );
+
     expect(await looked.json()).toMatchObject({
       status: "pending",
       agent: { name: "RelayRunner CLI" },
@@ -878,21 +972,25 @@ describe("agent device sign-in", () => {
       userCode: user_code,
       workspaceIds,
     });
+
     expect(approved.status, await approved.clone().text()).toBe(200);
     const tokens = await poll(client, device_code);
     expect(tokens.status, await tokens.clone().text()).toBe(200);
     const body = (await tokens.json()) as { access_token: string; refresh_token: string };
+
     return { ...body, client_id: client, device_code, user_code };
   }
 
   test("an approved code gets agent tokens for the picked workspaces, refresh included", async () => {
     const { user, cookie } = await testing.signIn(env);
+
     const { workspace, cookie: jar } = await testing.createWorkspace(
       env,
       cookie,
       "Device",
       "agents-device",
     );
+
     const { access_token, refresh_token, client_id } = await signInCli(jar, [workspace.id]);
     expect(refresh_token).toBeTruthy();
 
@@ -913,25 +1011,30 @@ describe("agent device sign-in", () => {
 
   test("changes follow Allow changes, and disconnecting in Settings ends it", async () => {
     const { cookie } = await testing.signIn(env);
+
     const { workspace, cookie: jar } = await testing.createWorkspace(
       env,
       cookie,
       "Device order",
       "agents-device-order",
     );
+
     const { access_token, refresh_token, client_id } = await signInCli(jar, [workspace.id]);
     const orderPath = `/workspaces/${workspace.id}/runner-order`;
+
     const put = () =>
       asAgent(orderPath, access_token, {
         method: "PUT",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ steps: [{ key: "github" }] }),
       });
+
     expect(await (await put()).json()).toMatchObject({ error: { code: "AGENT_CHANGES_OFF" } });
 
     const listed = (await (await testing.call(env, "/agents", jar, undefined, "GET")).json()) as {
       agents: { id: string; clientName: string }[];
     };
+
     expect(listed.agents).toEqual([expect.objectContaining({ clientName: "RelayRunner CLI" })]);
     const agentId = listed.agents[0].id;
     expect(
@@ -944,6 +1047,7 @@ describe("agent device sign-in", () => {
       { method: "DELETE", headers: { cookie: jar, origin: env.BETTER_AUTH_URL } },
       env,
     );
+
     expect(removed.status).toBe(200);
     expect((await asAgent("/me", access_token)).status).toBe(401);
     expect((await refresh(client_id, refresh_token)).status).not.toBe(200);
@@ -953,16 +1057,19 @@ describe("agent device sign-in", () => {
   // back on the workspace's.
   test("a repo's own order: read, saved and removed with ?repo=", async () => {
     const { cookie } = await testing.signIn(env);
+
     const { workspace, cookie: jar } = await testing.createWorkspace(
       env,
       cookie,
       "Device repo",
       "agents-device-repo",
     );
+
     const repo = {
       id: Math.floor(Math.random() * 1e9),
       fullName: `acme/api-${crypto.randomUUID().slice(0, 8)}`,
     };
+
     await createDb(env.DB)
       .insert(schema.githubRepository)
       .values({
@@ -972,9 +1079,11 @@ describe("agent device sign-in", () => {
         githubStateAt: new Date(),
       });
     const { access_token } = await signInCli(jar, [workspace.id]);
+
     const listed = (await (await testing.call(env, "/agents", jar, undefined, "GET")).json()) as {
       agents: { id: string }[];
     };
+
     await testing.call(
       env,
       `/agents/${listed.agents[0].id}/changes`,
@@ -985,6 +1094,7 @@ describe("agent device sign-in", () => {
 
     const workspaceOrder = `/workspaces/${workspace.id}/runner-order`;
     const repoOrder = `${workspaceOrder}?repo=${encodeURIComponent(repo.fullName)}`;
+
     const send = (path: string, method: string, body?: unknown) =>
       asAgent(path, access_token, {
         method,
@@ -1031,31 +1141,37 @@ describe("agent device sign-in", () => {
 
   test("signing in again replaces the client's grant", async () => {
     const { cookie } = await testing.signIn(env);
+
     const { workspace, cookie: jar } = await testing.createWorkspace(
       env,
       cookie,
       "Again",
       "agents-device-again",
     );
+
     const first = await signInCli(jar, [workspace.id]);
     const second = await signInCli(jar, [workspace.id], first.client_id);
     expect((await asAgent("/me", second.access_token)).status).toBe(200);
     expect((await asAgent("/me", first.access_token)).status).toBe(401);
     expect((await refresh(first.client_id, first.refresh_token)).status).not.toBe(200);
+
     const listed = (await (await testing.call(env, "/agents", jar, undefined, "GET")).json()) as {
       agents: unknown[];
     };
+
     expect(listed.agents).toHaveLength(1);
   });
 
   test("codes go to the right approval, and only for the person's own workspaces", async () => {
     const { cookie } = await testing.signIn(env);
+
     const { workspace, cookie: jar } = await testing.createWorkspace(
       env,
       cookie,
       "Mixed",
       "agents-device-mixed",
     );
+
     const client_id = await registerCli();
     const { device_code, user_code } = await requestCode(client_id);
 
@@ -1064,7 +1180,9 @@ describe("agent device sign-in", () => {
       userCode: user_code,
       name: "laptop",
     });
+
     expect(await asMachine.json()).toMatchObject({ error: { code: "DEVICE_CODE_INVALID" } });
+
     const session = await app.request(
       "/api/auth/device/token",
       {
@@ -1074,19 +1192,23 @@ describe("agent device sign-in", () => {
       },
       env,
     );
+
     expect(session.status).not.toBe(200);
 
     const other = await testing.signIn(env);
+
     const { workspace: theirs } = await testing.createWorkspace(
       env,
       other.cookie,
       "Theirs",
       "agents-device-theirs",
     );
+
     const foreign = await testing.call(env, "/agents/device/approve", jar, {
       userCode: user_code,
       workspaceIds: [workspace.id, theirs.id],
     });
+
     expect(foreign.status).toBe(404);
     expect(await (await poll(client_id, device_code)).json()).toMatchObject({
       error: "authorization_pending",

@@ -26,6 +26,7 @@ export function renderMachineTakenOverEmail(ctx: {
   const was = place(ctx.was);
   const now = place(ctx.now);
   const ips = ctx.was.ip && ctx.now.ip ? ` (${ctx.was.ip} → ${ctx.now.ip})` : "";
+
   return renderEmailCard({
     subject: `${ctx.machineName} connected from another address`,
     preheader: `A new connection from ${now} took over ${ctx.machineName}.`,

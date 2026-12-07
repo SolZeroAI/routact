@@ -55,6 +55,7 @@ import type { HistorySearch } from "@/routes/_authed/_workspace/history";
 import { PublicRepoMark } from "@/components/public-repo";
 
 const ranges = rangeSearch(HISTORY_RANGES, HISTORY_DEFAULT_RANGE);
+
 // The range and filters live in the History page's URL.
 const history = getRouteApi("/_authed/_workspace/history");
 
@@ -85,20 +86,25 @@ function groupRows(rows: Row[]): Row[] {
   return pinDefaultBranch(groupByBranch(rows)).map((group) => {
     if (group.items.length === 1) return group.items[0]!;
     const runs = new Map<string, Row[]>();
+
     for (const job of group.items) {
       const key = `${job.runId}:${job.runAttempt}`;
       const jobs = runs.get(key);
+
       if (jobs) jobs.push(job);
       else runs.set(key, [job]);
     }
+
     // A PR's runs nearly all come from one person, so a run line names only someone else.
     const author = group.items[0]!.actor;
+
     const subRows = [...runs.values()].map((jobs): Row => ({
       ...jobs[0]!,
       runHead: true,
       byline: jobs[0]!.actor !== author,
       subRows: jobs,
     }));
+
     return { ...group.items[0]!, group, subRows };
   });
 }
@@ -108,9 +114,11 @@ function groupedRowClass(
   around: { previous?: DataTableRow<Row>; next?: DataTableRow<Row> },
 ) {
   if (row.original.group) return "[&>td]:py-3";
+
   if (row.depth === 0) return undefined;
   // A group's rows run together; a border only closes the group.
   const endsGroup = !around.next || around.next.depth === 0;
+
   return cn(
     "bg-secondary/20 hover:bg-secondary/30",
     row.original.runHead
@@ -125,7 +133,9 @@ const daySection = (row: Row) => dayHeading(row.completedAt);
 
 function rowId(row: Row) {
   if (row.group) return `group:${row.group.key}`;
+
   if (row.runHead) return `run:${row.runId}:${row.runAttempt}`;
+
   return String(row.id);
 }
 
@@ -151,6 +161,7 @@ const EXPORT_COLUMNS: ExportColumn<Row>[] = [
 ];
 
 const column = dataTableColumns<Row>();
+
 const columns = column.columns([
   // Job and workflow together, so search finds either.
   column.accessor((job) => `${job.name} ${job.workflow ?? ""}`, {
@@ -229,9 +240,11 @@ const usageColumn = (
     meta: { align: "end", hideOnPhone: true, info: <p>{info}</p> },
     cell: ({ getValue }) => {
       const value = getValue();
+
       return value === undefined ? "—" : format(value);
     },
   });
+
 const usageColumns = column.columns([
   usageColumn(
     "cpu",
@@ -242,6 +255,7 @@ const usageColumns = column.columns([
   ),
   usageColumn("memory", "Memory", "The p95 of the job's memory use.", "memoryP95Mb", formatMemory),
 ]);
+
 // Between Run and Result.
 const result = columns.findIndex((def) => def.id === "result");
 const columnsWithUsage = [...columns.slice(0, result), ...usageColumns, ...columns.slice(result)];
@@ -249,6 +263,7 @@ const columnsWithUsage = [...columns.slice(0, result), ...usageColumns, ...colum
 /** A job's name over its workflow and commit; under its run's line, the name alone. */
 function JobCell({ job, inRun }: { job: Row; inRun: boolean }) {
   const { showRepository } = useListContext();
+
   return (
     <>
       <RunLink
@@ -334,10 +349,12 @@ function ConclusionText({ conclusion }: { conclusion: string | null }) {
 export const JobList = memo(function JobList({ report: first }: { report: JobsReport }) {
   const range = history.useSearch({ select: ranges.rangeOf });
   const repository = history.useSearch({ select: (search) => search.repo ?? "all" });
+
   const result = history.useSearch({
     select: (search): ResultFilter =>
       search.result === undefined || search.result === "running" ? "all" : search.result,
   });
+
   const query = history.useSearch({ select: (search) => search.q ?? "" });
   const chart = history.useSearch({ select: (search) => search.chart });
   const [grouping, setGrouping] = useGrouped();
@@ -351,13 +368,16 @@ export const JobList = memo(function JobList({ report: first }: { report: JobsRe
     () => [...new Set(report.jobs.map((job) => job.repository))].sort(),
     [report],
   );
+
   const rows = useMemo(() => {
     const environments = new Map(report.environments.map((env) => [env.key, env]));
+
     return report.jobs.map((job): Row => {
       const env = environments.get(job.environment) ?? {
         key: job.environment,
         label: job.environment,
       };
+
       return {
         ...job,
         env,
@@ -367,27 +387,33 @@ export const JobList = memo(function JobList({ report: first }: { report: JobsRe
       };
     });
   }, [report]);
+
   const inRepo = useMemo(
     () => rows.filter((job) => repository === "all" || job.repository === repository),
     [rows, repository],
   );
+
   const shown = useMemo(
     () => (result === "all" ? inRepo : inRepo.filter((job) => resultOf(job.conclusion) === result)),
     [inRepo, result],
   );
+
   const setResult = (next: ResultFilter) => setSearch({ result: unlessDefault(next, "all") });
   // The prior stretch's jobs, for the chart's change, in the same repo. A capped list isn't the
   // whole stretch, so it has none.
   const prior = useQuery({ ...priorJobsQuery(range, filters), enabled: !report.truncated }).data;
+
   const priorPoints = useMemo(
     () =>
       prior?.jobs &&
       jobPoints(prior.jobs.filter((job) => repository === "all" || job.repository === repository)),
     [prior, repository],
   );
+
   // A search looks for jobs, so it lists them on their own.
   const grouped = grouping && !query.trim();
   const tableRows = useMemo(() => (grouped ? groupRows(shown) : shown), [grouped, shown]);
+
   const expanded = useMemo(
     () =>
       Object.fromEntries(
@@ -400,6 +426,7 @@ export const JobList = memo(function JobList({ report: first }: { report: JobsRe
       ),
     [tableRows, opened],
   );
+
   const chartPoints = useMemo(() => jobPoints(inRepo), [inRepo]);
   const hasUsage = useMemo(() => shown.some((job) => job.usage), [shown]);
   const showRepository = repository === "all" && repositories.length > 1;
@@ -496,7 +523,9 @@ export const JobList = memo(function JobList({ report: first }: { report: JobsRe
                 fullRow={(row) => {
                   if (row.runHead) return <RunHeading job={row} />;
                   const group = row.group;
+
                   if (!group) return null;
+
                   return (
                     <GroupSummary
                       group={group}

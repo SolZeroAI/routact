@@ -20,6 +20,7 @@ interface Element {
   getAttribute(name: string): string | null;
   setAttribute(name: string, value: string): Element;
 }
+
 declare class HTMLRewriter {
   on(selector: string, handlers: { element(element: Element): void }): HTMLRewriter;
   transform(response: Response): Response;
@@ -45,15 +46,20 @@ const SHARE_IMAGES = new Map<string, { path: string; alt: string }>([
  */
 export function wantsMarkdown(request: Request): boolean {
   const accept = (request.headers.get("Accept") ?? "").toLowerCase();
+
   if (!accept.includes("text/markdown")) return false;
+
   if (request.method !== "GET" && request.method !== "HEAD") return false;
   const quality = new Map<string, number>();
+
   for (const part of accept.split(",")) {
     const [type = "", ...params] = part.split(";").map((p) => p.trim());
     const q = params.find((p) => p.startsWith("q="));
     quality.set(type, q ? Number(q.slice(2)) || 0 : 1);
   }
+
   const markdown = quality.get("text/markdown") ?? 0;
+
   return markdown > 0 && markdown >= (quality.get("text/html") ?? 0);
 }
 
@@ -63,15 +69,19 @@ export function wantsMarkdown(request: Request): boolean {
  */
 function markdownUrl(url: URL): URL | null {
   const path = url.pathname.replace(/\/$/, "") || "/index";
+
   if (/\.[a-z0-9]+$/i.test(path)) return null;
+
   return new URL(`${path}.md`, url);
 }
 
 /** A copy of the response with Vary: Accept, and the status and Content-Type given. */
 function withVary(response: Response, status = response.status, type?: string) {
   const headers = new Headers(response.headers);
+
   if (type) headers.set("Content-Type", type);
   headers.append("Vary", "Accept");
+
   return new Response(response.body, { status, headers });
 }
 
@@ -83,9 +93,12 @@ const MARKDOWN = "text/markdown; charset=utf-8";
  */
 export function agentCopyHeaders(url: URL): Record<string, string> | null {
   const match = url.pathname.match(/^(\/docs\/.+)\.(md|txt)$/);
+
   if (!match) return null;
   const page = match[1]!;
+
   if (page === "/docs/llms") return { "X-Robots-Tag": "noindex" };
+
   // Always the https URL, even when the copy was fetched over http.
   return {
     "X-Robots-Tag": "noindex",
@@ -96,6 +109,7 @@ export function agentCopyHeaders(url: URL): Record<string, string> | null {
 /** The 404 answer agents get: what happened and where to look instead. */
 function notFoundMarkdown(url: URL): string {
   const abs = (path: string) => new URL(path, url).href;
+
   return [
     "# Page not found",
     "",
@@ -116,6 +130,7 @@ async function notFound(request: Request, url: URL, env: Env): Promise<Response>
       headers: { "Content-Type": MARKDOWN, Vary: "Accept" },
     });
   }
+
   return withVary(await env.ASSETS.fetch(new URL("/404", url)), 404);
 }
 
@@ -124,11 +139,14 @@ function withShareImage(response: Response, image: { path: string; alt: string }
   // Keep the origin the build wrote into the tag (the canonical site), only swap the path.
   const src = (element: Element) => {
     const current = element.getAttribute("content");
+
     if (current) element.setAttribute("content", new URL(image.path, current).href);
   };
+
   const alt = (element: Element) => {
     element.setAttribute("content", image.alt);
   };
+
   return new HTMLRewriter()
     .on('meta[property="og:image"]', { element: src })
     .on('meta[name="twitter:image"]', { element: src })
@@ -140,25 +158,35 @@ function withShareImage(response: Response, image: { path: string; alt: string }
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
+
     if (isPostHogPath(url.pathname)) return proxyPostHog(request);
 
     const md = wantsMarkdown(request) && markdownUrl(url);
+
     if (md) {
       const response = await env.ASSETS.fetch(new Request(md, request));
+
       if (response.ok) return withVary(response, response.status, MARKDOWN);
     }
 
     const response = await env.ASSETS.fetch(request);
+
     if (response.status === 404) return notFound(request, url, env);
     const copy = response.ok && agentCopyHeaders(url);
+
     if (copy) {
       const out = withVary(response);
+
       for (const [name, value] of Object.entries(copy)) out.headers.set(name, value);
+
       return out;
     }
+
     const image =
       url.pathname === "/" && SHARE_IMAGES.get(url.searchParams.get("utm_content") ?? "");
+
     const isHtml = response.headers.get("Content-Type")?.includes("text/html");
+
     return withVary(image && response.ok && isHtml ? withShareImage(response, image) : response);
   },
 };

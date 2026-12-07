@@ -24,13 +24,16 @@ export async function gateAdmin(
   options?: VerifyOptions,
 ): Promise<{ response: Response } | { identity: AccessIdentity }> {
   const config = accessConfig(env);
+
   if (!config) return { response: errorResponse(new AppError("NOT_FOUND")) };
   const result = await verifyAccessRequest(request, config, options);
+
   if (!result.ok) {
     return {
       response: errorResponse(new AppError("FORBIDDEN", { details: { reason: result.reason } })),
     };
   }
+
   return { identity: result.identity };
 }
 

@@ -13,6 +13,7 @@ export const dollars = (usd: number) => `$${Math.round(usd).toLocaleString("en-U
 export function spendText(provider: string, spend: SpendUsage | undefined): string {
   if (!spend) return `${provider} is past its spend limit`;
   const { account, spentUsd, limitUsd } = spend;
+
   return `${account} has spent ${dollars(spentUsd)} on ${provider} this month, past its ${dollars(limitUsd)} limit`;
 }
 
@@ -25,6 +26,7 @@ export const startsPerWindow = ({ window, limit }: StartLimit) =>
 /** "Boat has used all the job starts its plan allows (60 an hour)", for a start_limit skip. */
 export function startLimitText(provider: string, starts: StartLimit | undefined): string {
   if (!starts) return `${provider} has used all the job starts its plan allows`;
+
   return `${provider} has used all the job starts its plan allows (${startsPerWindow(starts)})`;
 }
 
@@ -47,6 +49,7 @@ export function heldText(provider: string, held: ProviderHeld | undefined): stri
 export function accessText(provider: string, access: ProviderAccess | undefined): string {
   if (access?.cause === "not_installed")
     return `${provider}'s GitHub App isn't installed on this account`;
+
   return `${provider} didn't pick up this repo's last job, so its GitHub App may not have access to the repo`;
 }
 
@@ -66,11 +69,14 @@ export const unhealthyCauseText = ({
  */
 export function unhealthyMachinesText(machines: MachineUnhealthy[], short = false): string {
   const [only] = machines;
+
   if (machines.length === 1 && only)
     return short
       ? `${only.machine} skipped`
       : `${only.machine} is skipped because ${unhealthyCauseText(only)}`;
+
   if (short || machines.length === 0) return "machines keep failing jobs in setup";
   const names = machines.map((m) => m.machine).join(", ");
+
   return `every machine that fits keeps failing jobs in setup (${names})`;
 }

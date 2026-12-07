@@ -21,6 +21,7 @@ import { errorMessage } from "../../errors.ts";
 import { log } from "../../log.ts";
 
 const DAY_MS = 86_400_000;
+
 // The connection list sums this much recent usage.
 const SUMMARY_DAYS = 30;
 
@@ -52,6 +53,7 @@ export async function listConnections(
 ): Promise<ProviderConnectionView[]> {
   const since = new Date(now.getTime() - SUMMARY_DAYS * DAY_MS);
   const ofProvider = (column: SQLiteColumn) => (only ? eq(column, only) : undefined);
+
   const [rows, totals] = await Promise.all([
     db
       .select()
@@ -79,9 +81,11 @@ export async function listConnections(
       )
       .groupBy(schema.providerJobUsage.provider),
   ]);
+
   return (only ? [only] : BILLING_PROVIDER_IDS).map((provider) => {
     const row = rows.find((r) => r.provider === provider);
     const total = totals.find((t) => t.provider === provider);
+
     return present(provider, row, {
       jobs: total?.jobs ?? 0,
       billableMinutes: Math.round(Number(total?.billableSeconds ?? 0) / 60),
@@ -123,18 +127,24 @@ export function parseOptions(
 ): Record<string, string> | null {
   const info = BILLING_PROVIDERS[provider];
   const options = defaultBillingOptions(provider);
+
   for (const [key, raw] of Object.entries(given ?? {})) {
     if (key === "organization" && info.githubOrganization) {
       const value = raw.trim();
+
       if (!value) continue;
+
       if (!GITHUB_LOGIN.test(value)) return null;
       options[key] = value;
       continue;
     }
+
     const option = info.options?.find((o) => o.key === key);
+
     if (!option?.choices.some((choice) => choice.value === raw)) return null;
     options[key] = raw;
   }
+
   return options;
 }
 
@@ -149,6 +159,7 @@ export async function workspaceLogin(db: Db, workspaceId: string): Promise<strin
     )
     .where(eq(schema.workspace.id, workspaceId))
     .limit(1);
+
   return row?.login ?? null;
 }
 
@@ -179,9 +190,11 @@ export async function verifyToken(
 ): Promise<VerifyResult> {
   try {
     const { accountName } = await ADAPTERS[provider].verify({ token, options, ...tools });
+
     return { ok: true, accountName };
   } catch (error) {
     const message = errorMessage(error);
+
     return error instanceof ProviderAuthError
       ? { ok: false, error: "PROVIDER_TOKEN_REJECTED", message }
       : { ok: false, error: "PROVIDER_UNREACHABLE", message };
@@ -190,6 +203,7 @@ export async function verifyToken(
 
 async function connectionView(db: Db, workspaceId: string, provider: BillingProviderId) {
   const [view] = await listConnections(db, workspaceId, new Date(), provider);
+
   return view!;
 }
 
@@ -222,15 +236,20 @@ export async function connectProvider(
   const login = BILLING_PROVIDERS[provider].githubOrganization
     ? await workspaceLogin(db, workspaceId)
     : null;
+
   if (login) {
     if (options.organization && !sameLogin(options.organization, login))
       return organizationMismatch(options.organization, login);
     options = { ...options, organization: login };
   }
+
   const verified = await verifyToken(provider, token, options, adapterTools(env, workspaceId));
+
   if (!verified.ok) return verified;
+
   if (login && verified.accountName && !sameLogin(verified.accountName, login))
     return organizationMismatch(verified.accountName, login);
+
   const values = {
     token: await sealToken(env, workspaceId, provider, token),
     tokenHint: tokenHint(token),
@@ -241,6 +260,7 @@ export async function connectProvider(
     lastSyncedAt: null,
     ...NO_FAILURE,
   };
+
   await db
     .insert(schema.providerConnection)
     .values({ workspaceId, provider, ...values })
@@ -252,6 +272,7 @@ export async function connectProvider(
   await enqueueInstallationTasks(env, [syncTask(workspaceId, provider)]).catch((error) =>
     log.warn("provider.sync_not_queued", "couldn't queue provider sync", { error }),
   );
+
   return { ok: true, connection: await connectionView(db, workspaceId, provider) };
 }
 
@@ -267,15 +288,19 @@ export async function testConnection(
 ): Promise<(VerifyResult & { connection: ProviderConnectionView }) | null> {
   const where = byConnection(schema.providerConnection, workspaceId, provider);
   const [row] = await db.select().from(schema.providerConnection).where(where).limit(1);
+
   if (!row) return null;
   const token = await connectionBearer(env, db, workspaceId, provider, row.token);
   const verified = await verifyToken(provider, token, row.options, adapterTools(env, workspaceId));
+
   const update = verified.ok
     ? { accountName: verified.accountName, ...NO_FAILURE }
     : verified.error === "PROVIDER_TOKEN_REJECTED"
       ? { failure: "token_rejected", error: verified.message, failedAt: new Date() }
       : null;
+
   if (update) await db.update(schema.providerConnection).set(update).where(where);
+
   return { ...verified, connection: await connectionView(db, workspaceId, provider) };
 }
 
@@ -292,6 +317,7 @@ export async function disconnectProvider(db: Db, workspaceId: string, provider: 
       .delete(schema.providerDailyUsage)
       .where(byConnection(schema.providerDailyUsage, workspaceId, provider)),
   ]);
+
   return present(provider, undefined, { jobs: 0, billableMinutes: 0, costUsd: null });
 }
 
@@ -321,6 +347,7 @@ export async function managedWorkspaces(db: Db, userId: string): Promise<Managed
     )
     .where(eq(schema.workspaceMember.userId, userId))
     .orderBy(schema.workspaceMember.createdAt, schema.workspace.id);
+
   return rows
     .filter((row) => canManage(row.role))
     .map(({ id, name, slug, accountLogin }) => ({ id, name, slug, accountLogin }));
@@ -339,6 +366,7 @@ export function chooseWorkspace(
 ): ManagedWorkspace | null {
   if (wanted) {
     const named = wanted.toLowerCase();
+
     return (
       workspaces.find((w) => w.id === wanted) ??
       workspaces.find((w) => w.slug.toLowerCase() === named) ??
@@ -346,8 +374,10 @@ export function chooseWorkspace(
       null
     );
   }
+
   if (!organization) return workspaces.length === 1 ? workspaces[0]! : null;
   const only = (matches: ManagedWorkspace[]) => (matches.length === 1 ? matches[0]! : null);
+
   return (
     only(workspaces.filter((w) => w.accountLogin && sameLogin(w.accountLogin, organization))) ??
     only(

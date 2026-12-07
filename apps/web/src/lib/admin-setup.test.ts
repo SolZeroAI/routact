@@ -11,6 +11,7 @@ describe("setupSteps", () => {
       { signedUpAt: ago(50), installedAt: ago(30), machineAt: null, firstMachineJobAt: null },
       now,
     );
+
     expect(steps.map((s) => [s.label, !!s.at, s.stuck])).toEqual([
       ["Signed up", true, false],
       ["App installed", true, false],
@@ -26,6 +27,7 @@ describe("setupSteps", () => {
       { signedUpAt: ago(5), installedAt: ago(5), machineAt: ago(2), firstMachineJobAt: null },
       now,
     );
+
     expect(steps.map((s) => s.stuck)).toEqual([false, false, false, false]);
   });
 });

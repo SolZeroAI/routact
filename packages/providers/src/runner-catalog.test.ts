@@ -36,6 +36,7 @@ describe("runnerCatalog", () => {
           const what = `${id} ${runner.label}`;
           expect(runner.usd, what).toBeGreaterThan(0);
           expect(runner.size?.vcpus, what).toBeGreaterThan(0);
+
           if (hasListPrices(id))
             expect(labelRate(id, runner.label)?.vcpus, what).toBe(runner.size!.vcpus);
         }
@@ -46,6 +47,7 @@ describe("runnerCatalog", () => {
       ...BASE_PRICES,
       { provider: "depot", rate: "linux", usd: 0.004, from: "2026-11-15" },
     ]);
+
     const linux = runnerCatalog(book, "depot", Date.parse("2026-11-16"))[0]!.runners;
     expect(linux.map((runner) => runner.size?.vcpus)).toEqual([2, 4, 8, 16, 32, 64]);
     expect(linux[1]).toMatchObject({ label: "depot-ubuntu-24.04-4", usd: 0.016 });

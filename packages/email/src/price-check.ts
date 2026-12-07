@@ -18,26 +18,34 @@ export function renderPriceCheckEmail(ctx: {
   pricesUrl: string;
 }): RenderedEmail {
   const { applied } = ctx;
+
   const failures = ctx.failures.map(
     ({ name, error }) => `${name}: couldn't read prices (${error})`,
   );
+
   const sections: string[][] = [];
+
   if (ctx.changes.length)
     sections.push([
       "Waiting for your approval. Jobs keep their current price until you approve these:",
       ...ctx.changes.map(changeLine),
     ]);
+
   if (applied.length)
     sections.push(["Applied from the providers' own price files:", ...applied.map(changeLine)]);
+
   if (failures.length) sections.push(failures);
 
   const count = ctx.changes.length + applied.length;
+
   const title = count
     ? `${count === 1 ? "1 price" : `${count} prices`} changed`
     : "A price page stopped reading";
+
   const intro = count
     ? "The daily price check found new prices."
     : "The daily price check couldn't read a provider's prices, so changes there go unnoticed until it's fixed.";
+
   return renderEmailCard({
     subject: `[prices] ${title}`,
     preheader: intro,

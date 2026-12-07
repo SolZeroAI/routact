@@ -393,6 +393,7 @@ export const isProviderLabel = (provider: HostedProviderId, label: string) =>
 /** The hosted provider whose runners a label asks for, or null. */
 export function hostedProviderOf(label: string): HostedProviderId | null {
   const lower = label.toLowerCase();
+
   return HOSTED_PROVIDER_IDS.find((id) => matches(id, lower)) ?? null;
 }
 
@@ -451,6 +452,7 @@ export const SKIPS_PERSONAL_ACCOUNTS: readonly HostedProviderId[] = [
 /** The hosted providers whose GitHub App is among these installed app slugs. */
 export function providersOfAppSlugs(slugs: string[]): HostedProviderId[] {
   const lower = slugs.map((slug) => slug.toLowerCase());
+
   return HOSTED_PROVIDER_IDS.filter((id) => lower.some((slug) => APP_SLUG_PATTERNS[id].test(slug)));
 }
 
@@ -468,13 +470,16 @@ export function providerOfEnvironment(
   known: (id: string) => boolean = isProviderId,
 ): string {
   if (key === "container") return "cloudflare";
+
   if (key.startsWith("machine:") || key.startsWith("self-hosted:")) return "machine";
   const id = key.slice(0, key.indexOf(":"));
+
   return known(id) ? id : "other";
 }
 
 /** The runner label in an environment key: `linux-2-core` for `github:linux-2-core`. */
 export const labelOfEnvironment = (key: string) => key.slice(key.indexOf(":") + 1);
+
 export {
   AUTO_SIZE_MESSAGE,
   AUTO_SIZES,
@@ -492,6 +497,7 @@ export {
   sellsPlatform,
   shapePlatform,
 } from "./auto-sizes.ts";
+
 export {
   ADDED_RATE,
   BASE_BOOK,
@@ -524,9 +530,13 @@ export {
   runnerSize,
   sizeText,
 } from "./prices.ts";
+
 export { type CatalogRow, type CatalogRunner, runnerCatalog } from "./runner-catalog.ts";
+
 export { type FoundPrice, PRICE_SOURCES, type PriceSource } from "./price-sources.ts";
+
 export { parsePriceFile, PRICE_FILE_PATH, priceFileSource } from "./price-file.ts";
+
 export {
   BILLING_PROVIDER_IDS,
   BILLING_PROVIDERS,
@@ -536,6 +546,7 @@ export {
   defaultBillingOptions,
   isBillingProvider,
 } from "./billing.ts";
+
 export {
   type Platform,
   PLATFORMS,

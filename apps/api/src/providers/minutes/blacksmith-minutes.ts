@@ -60,6 +60,7 @@ export async function blacksmithMinutes(
 ): Promise<BlacksmithMinutes> {
   const month = cycleStart(new Date(now));
   const connections = schema.providerConnection;
+
   const [connection] = await db
     .select({
       options: connections.options,
@@ -70,6 +71,7 @@ export async function blacksmithMinutes(
     .from(connections)
     .where(and(eq(connections.workspaceId, workspaceId), eq(connections.provider, "blacksmith")))
     .limit(1);
+
   const base = {
     accountLogin: connection?.options.organization ?? connection?.accountName ?? "",
     quotaMinutes: BLACKSMITH_FREE_MINUTES,
@@ -78,14 +80,18 @@ export async function blacksmithMinutes(
     cycleStart: month.toISOString(),
     syncedAt: connection?.lastSyncedAt?.toISOString() ?? null,
   };
+
   if (!connection) return { ...base, status: "not_available", reason: "not_connected" };
+
   if (connection.failure === "token_rejected")
     return { ...base, status: "not_available", reason: "token_rejected" };
+
   if (!connection.lastSyncedAt) return { ...base, status: "not_available", reason: "not_synced" };
 
   const days = schema.providerDailyUsage;
   const jobs = schema.providerJobUsage;
   const syncedAt = connection.lastSyncedAt.getTime();
+
   const [[billed], [recent]] = await Promise.all([
     db
       .select({ minutes: sql<number>`coalesce(sum(${days.quantity}), 0)` })
@@ -110,8 +116,10 @@ export async function blacksmithMinutes(
         ),
       ),
   ]);
+
   const hours = Math.min(BURN_WINDOW_MS, syncedAt - month.getTime()) / 3_600_000;
   const burned = freeMinutes(recent?.seconds ?? 0);
+
   return {
     ...base,
     // A sync that failed for another reason keeps the count it last read: still the best there
@@ -137,6 +145,7 @@ export async function blacksmithDirectMinutes(
   const jobs = schema.providerJobUsage;
   const decisions = schema.routeDecision;
   const timing = schema.jobTiming;
+
   // The busiest jobs, each with every job's total beside it, and the workflow looked up for just
   // those. The routed runs are read once, not per job.
   const rows = await db.all<{
@@ -163,6 +172,7 @@ export async function blacksmithDirectMinutes(
     select top.repository, ${timing.workflowName} as workflow, top.job, top.seconds, top.total
     from top left join ${timing} on ${timing.id} = cast(top.job_id as integer)
     order by top.seconds desc`);
+
   return {
     minutes: freeMinutes(rows[0]?.total ?? 0),
     jobs: rows.map(({ repository, workflow, job, seconds }) => ({

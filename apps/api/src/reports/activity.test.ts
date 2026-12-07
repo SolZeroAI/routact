@@ -20,22 +20,26 @@ let ids = 0;
 async function workspaceWithMachine() {
   ids += 1;
   const { cookie: signedIn } = await testing.signIn(env);
+
   const { workspace, cookie } = await testing.createWorkspace(
     env,
     signedIn,
     `Log ${ids}`,
     `log-${ids}`,
   );
+
   const machineId = `log-machine-${ids}`;
   await createDb(env.DB)
     .insert(schema.machine)
     .values({ id: machineId, workspaceId: workspace.id, name: "laptop" });
+
   return { cookie, workspaceId: workspace.id, machineId };
 }
 
 async function activity(cookie: string, query = "") {
   const res = await testing.call(env, `/activity${query}`, cookie);
   expect(res.status).toBe(200);
+
   return (await res.json()) as ActivityPage;
 }
 
@@ -125,6 +129,7 @@ describe("Activity log", () => {
       accountType: "Organization",
     });
     await testing.useInstallation(env, workspaceId, installationId);
+
     const job = async (id: number, repo: string, conclusion: string | null, onMachine = false) => {
       await db.insert(schema.workflowJob).values({
         id,
@@ -143,6 +148,7 @@ describe("Activity log", () => {
         githubCreatedAt: new Date(),
       });
     };
+
     const base = 880_000 + ids * 10;
     await job(base, "org/app", "success", true);
     await job(base + 1, "org/app", "failure");
@@ -170,6 +176,7 @@ describe("Activity log", () => {
 
     const names = async (query: string) =>
       (await activity(cookie, query)).items.map((item) => (item.job ? item.job.name : item.type));
+
     expect(await names("?repository=org/site")).toEqual(["check.completed", `job ${base + 2}`]);
     expect(await names("?result=failed")).toEqual(["check.completed", `job ${base + 1}`]);
     expect(await names("?result=passed")).toEqual([`job ${base}`]);

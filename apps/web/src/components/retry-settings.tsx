@@ -33,10 +33,12 @@ export function RetrySettingsCard({
       (loaded) => live && setSettings(loaded),
       () => undefined,
     );
+
     return () => {
       live = false;
     };
   }, [workspaceId]);
+
   if (!settings) return null;
 
   async function save(next: RetrySettings) {
@@ -44,6 +46,7 @@ export function RetrySettingsCard({
     setSettings(next);
     setSaving(true);
     setFailed(false);
+
     try {
       await setRetrySettings(workspaceId, next);
     } catch {
@@ -55,6 +58,7 @@ export function RetrySettingsCard({
   }
 
   const disabled = !editable || saving;
+
   return (
     <div className="grid gap-3 rounded-xl border px-4 py-3 text-sm">
       <label className={cn("flex gap-3", editable && "cursor-pointer")}>

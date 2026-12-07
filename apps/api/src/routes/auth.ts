@@ -18,11 +18,14 @@ const LIMITED_PATHS = [
 const limitAuth = createMiddleware<AppEnv>(async (c, next) => {
   const limiter = c.env.AUTH_LIMITER;
   const path = new URL(c.req.url).pathname;
+
   if (limiter && c.req.method === "POST" && LIMITED_PATHS.some((pattern) => pattern.test(path))) {
     const ip = c.req.header("cf-connecting-ip") ?? "unknown";
     const { success } = await limiter.limit({ key: `${ip}:${path}` });
+
     if (!success) throw new AppError("RATE_LIMITED", { retryAfter: 60 });
   }
+
   await next();
 });
 

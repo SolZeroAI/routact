@@ -87,7 +87,9 @@ function AppSetup({
   const loaded = apps.value !== undefined || apps.error !== null;
   const unknown = apps.value === null || (apps.value === undefined && apps.error !== null);
   const connected = unknown ? confirmed : !!apps.value?.includes(provider as never);
+
   if (!loaded) return <EvaluateStepper at={EVALUATE_STEP.provider} provider={provider} />;
+
   return (
     <>
       <EvaluateStepper
@@ -129,6 +131,7 @@ function Connect({
 }) {
   const { name } = providerInfo(provider);
   const connectUrl = providerPlans(provider)?.connectUrl ?? providerInfo(provider).docsUrl;
+
   return (
     <div className="grid max-w-3xl gap-6">
       <div className="grid gap-4 rounded-xl border bg-card p-5">
@@ -225,9 +228,11 @@ function Choose({
     if (history.value !== undefined || history.error) setHistoryPolling(importing);
   }, [history.value, history.error, importing]);
   const workflows = usePolled(getEvaluationWorkflows, true, []);
+
   const active = usePolled(() => listEvaluations(provider), false, [provider]).value?.filter((e) =>
     ACTIVE_STATES.includes(e.state),
   );
+
   const list = workflows.value ?? [];
   const repos = [...new Map(list.map((w) => [w.repositoryId, w.repository])).entries()];
   const [repoId, setRepoId] = useState<number | null>(null);
@@ -235,9 +240,11 @@ function Choose({
   const inRepo = list.filter((w) => w.repositoryId === repositoryId);
   const [picked, setPicked] = useState<string | null>(null);
   const workflow = inRepo.find((w) => workflowKey(w) === picked) ?? inRepo[0] ?? null;
+
   const [vcpus, setVcpus] = useState<number>(
     sizes.find((size) => size.vcpus === 4)?.vcpus ?? sizes[0]!.vcpus,
   );
+
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const repository = repos.find(([id]) => id === repositoryId)?.[1] ?? null;
@@ -247,6 +254,7 @@ function Choose({
     if (!workflow) return;
     setStarting(true);
     setError(null);
+
     try {
       const { id } = await startEvaluation({
         repositoryId: workflow.repositoryId,
@@ -255,6 +263,7 @@ function Choose({
         provider,
         vcpus,
       });
+
       await navigate({
         to: "/providers/$provider/evaluate",
         params: { provider },
@@ -272,6 +281,7 @@ function Choose({
     ) : (
       <p className="text-sm text-muted-foreground">Loading your workflows…</p>
     );
+
   if (list.length === 0 && !importing)
     return (
       <p className="max-w-3xl rounded-xl border border-dashed bg-card px-4 py-6 text-sm text-muted-foreground">
@@ -349,6 +359,7 @@ function Choose({
         <div role="radiogroup" className="overflow-hidden rounded-xl border bg-card">
           {inRepo.map((w) => {
             const on = workflow && workflowKey(w) === workflowKey(workflow);
+
             return (
               <button
                 key={workflowKey(w)}
@@ -438,6 +449,7 @@ function Field({ label, children, hint }: { label: string; children: ReactNode; 
 
 function Plan({ provider, workflow }: { provider: string; workflow: EvaluationWorkflow }) {
   const { name } = providerInfo(provider);
+
   return (
     <div className="grid gap-3 rounded-xl border bg-card p-4 text-sm">
       {workflow.medianMs !== null && (
@@ -485,6 +497,7 @@ function RouteFirst({ provider, workflow }: { provider: string; workflow: Evalua
   const command = `npx relayrunner benchmark ${provider} --workflow ${workflowFile(workflow.path)}`;
   const { copied, copy } = useCopy(routePrompt(workflow.repository, null, false));
   const { copied: copiedCommand, copy: copyCommand } = useCopy(command);
+
   return (
     <div className="grid gap-3 rounded-xl border border-run-edge bg-run/10 p-4 text-sm">
       <div className="flex items-start gap-2">

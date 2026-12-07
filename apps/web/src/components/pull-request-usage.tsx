@@ -68,10 +68,12 @@ export function PullRequestUsage({
 }) {
   const { summary, pullRequests } = report;
   const showRepository = report.repositories.length > 1 && repository === "all";
+
   const table = useMemo(
     () => ({ most: Math.max(0, ...pullRequests.map((pr) => pr.minutes)), showRepository }),
     [pullRequests, showRepository],
   );
+
   const sorting = useMemo(() => [sort], [sort]);
   const left = summary.count - pullRequests.length;
 
@@ -161,7 +163,9 @@ const FEW = 3;
 /** The typical pull request with coding agents and without, in one quiet line. */
 function WithAgents({ summary }: { summary: PullRequestReport["summary"] }) {
   const { with: withAgent, without } = summary.agents;
+
   if (withAgent.count < FEW || without.count < FEW) return null;
+
   return (
     <p className="-mt-3 text-sm text-muted-foreground">
       Typical with coding agents {min(withAgent.median)} over <Count value={withAgent.count} /> pull
@@ -181,6 +185,7 @@ function Spread({ summary }: { summary: PullRequestReport["summary"] }) {
   if (summary.count < 5) return null;
   const { buckets } = summary;
   const { median, p90, total } = summary.minutes;
+
   return (
     <ChartCard
       title="Minutes per pull request"
@@ -224,6 +229,7 @@ const [TableContext, useTableContext] = createCellContext<{
 function MinutesBar({ pr }: { pr: PullRequestMinutes }) {
   const { most } = useTableContext();
   const width = (minutes: number) => `${most ? (minutes / most) * 100 : 0}%`;
+
   return (
     <span aria-hidden className="hidden h-1.5 w-14 overflow-hidden rounded-full bg-muted sm:flex">
       <span
@@ -275,6 +281,7 @@ const STATE_ICON = {
 // What the Date column shows for a pull request, for its hover text.
 function dateTitle(pr: PullRequestMinutes) {
   const { label, at } = pullRequestDate(pr);
+
   return `${label} ${formatDate(at)}`;
 }
 
@@ -282,6 +289,7 @@ function dateTitle(pr: PullRequestMinutes) {
 function SizeCell({ pr }: { pr: PullRequestMinutes }) {
   if (!pr.size) return "–";
   const { additions, deletions, files } = pr.size;
+
   return (
     <span
       className="whitespace-nowrap"
@@ -297,6 +305,7 @@ function SizeCell({ pr }: { pr: PullRequestMinutes }) {
 function PullRequestCell({ pr }: { pr: PullRequestMinutes }) {
   const { showRepository } = useTableContext();
   const Icon = STATE_ICON[stateOf(pr)];
+
   return (
     <a
       href={pullRequestUrl(pr.repository, pr.number)}
@@ -331,6 +340,7 @@ function PullRequestCell({ pr }: { pr: PullRequestMinutes }) {
 }
 
 const column = dataTableColumns<PullRequestMinutes>();
+
 const columns = column.columns([
   column.accessor("number", {
     id: "number",

@@ -80,10 +80,13 @@ export function TimeRangePicker<V extends TimeRange>({
   const rolling = presets.filter((preset) => !isCalendar(preset));
   const calendar = presets.filter(isCalendar);
   const customValue = isCustom(value);
+
   const choose = (range: V) => {
     setOpen(false);
+
     if (range !== value) onChange(range);
   };
+
   const item = (preset: V & RangePreset) => (
     <RangeItem
       key={preset}
@@ -100,6 +103,7 @@ export function TimeRangePicker<V extends TimeRange>({
       open={open}
       onOpenChange={(next) => {
         setOpen(next);
+
         if (!next) setCustom(false);
       }}
     >
@@ -196,11 +200,13 @@ function CustomForm({
   const min = dateText(customRangeStart(customDays, now));
   const max = dateText(now);
   const valid = Boolean(from && to) && from >= min && to <= max;
+
   return (
     <form
       className="grid gap-3 p-2"
       onSubmit={(event) => {
         event.preventDefault();
+
         if (valid) onApply(customRange(from, to));
       }}
     >

@@ -10,15 +10,14 @@ export type Api = <T>(
  * Api for one workspace: which of the token's workspaces the request reads. A body is sent as JSON,
  * by POST unless `method` says PUT. A DELETE has no body.
  */
-export type WorkspaceApi = <T>(
-  path: string,
-  options?: {
-    query?: Record<string, string | number | undefined>;
-    workspaceId?: string;
-    body?: unknown;
-    method?: "POST" | "PUT" | "DELETE";
-  },
-) => Promise<T>;
+type WorkspaceApiOptions = {
+  query?: Record<string, string | number | undefined>;
+  workspaceId?: string;
+  body?: unknown;
+  method?: "POST" | "PUT" | "DELETE";
+};
+
+export type WorkspaceApi = <T>(path: string, options?: WorkspaceApiOptions) => Promise<T>;
 
 // apps/api/src/auth/agent-auth.ts: AGENT_WORKSPACE_HEADER.
 const WORKSPACE_HEADER = "x-relayrunner-workspace";
@@ -29,14 +28,21 @@ const WORKSPACE_HEADER = "x-relayrunner-workspace";
  * binding ignores it.
  */
 export function apiClient(env: Env, token: string): WorkspaceApi {
-  return async (path, { query = {}, workspaceId, body, method } = {}) => {
+  return async (
+    path: string,
+    { query = {}, workspaceId, body, method }: WorkspaceApiOptions = {},
+  ) => {
     const url = new URL(`/api${path}`, "https://relayrunner-api");
+
     for (const [key, value] of Object.entries(query)) {
       if (value !== undefined) url.searchParams.set(key, String(value));
     }
+
     const headers: Record<string, string> = { authorization: `Bearer ${token}` };
+
     if (workspaceId) headers[WORKSPACE_HEADER] = workspaceId;
     const verb = method ?? (body === undefined ? undefined : "POST");
+
     const response = await env.API.fetch(url, {
       ...(verb && { method: verb }),
       ...(body === undefined
@@ -46,9 +52,11 @@ export function apiClient(env: Env, token: string): WorkspaceApi {
             body: JSON.stringify(body),
           }),
     });
+
     if (!response.ok) {
       throw parseError(await response.json().catch(() => null), response.status);
     }
+
     return response.json();
   };
 }

@@ -17,6 +17,7 @@ const { privateKey, publicKey } = (await crypto.subtle.generateKey(
   true,
   ["sign", "verify"],
 )) as CryptoKeyPair;
+
 // Each load of this module makes a new key, so each gets its own kid. Test files can share
 // packages/access's key cache, and a reused kid would find the last load's key there.
 const kid = crypto.randomUUID();
@@ -24,6 +25,7 @@ const jwk = { ...(await crypto.subtle.exportKey("jwk", publicKey)), kid };
 
 function b64url(value: string | Uint8Array) {
   const bytes = typeof value === "string" ? new TextEncoder().encode(value) : value;
+
   return btoa(String.fromCharCode(...bytes))
     .replace(/\+/g, "-")
     .replace(/\//g, "_")
@@ -34,18 +36,22 @@ function b64url(value: string | Uint8Array) {
 export async function accessJwt() {
   serveCerts();
   const now = Math.floor(Date.now() / 1000);
+
   const claims = {
     iss: `https://${ACCESS_TEAM}`,
     aud: [ACCESS_AUD],
     exp: now + 300,
     common_name: "agent",
   };
+
   const body = `${b64url(JSON.stringify({ alg: "RS256", kid }))}.${b64url(JSON.stringify(claims))}`;
+
   const sig = await crypto.subtle.sign(
     "RSASSA-PKCS1-v1_5",
     privateKey,
     new TextEncoder().encode(body),
   );
+
   return `${body}.${b64url(new Uint8Array(sig))}`;
 }
 
@@ -58,10 +64,14 @@ function serveCerts() {
   const realFetch = globalThis.fetch;
   certsFetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = input instanceof Request ? input.url : String(input);
+
     if (url === `https://${ACCESS_TEAM}/cdn-cgi/access/certs`)
       return Response.json({ keys: [jwk] });
+
     return realFetch(input, init);
   };
+
   vi.stubGlobal("fetch", certsFetch);
 }
+
 serveCerts();

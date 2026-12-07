@@ -2,7 +2,9 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { FLAG_KEYS } from "@relayrunner/api-types";
 
 const api = vi.fn();
+
 vi.mock("@/lib/api", () => ({ api: (path: string) => api(path) }));
+
 vi.mock("@/lib/auth-client", () => ({ authDisabled: false }));
 
 const { forgetFlags, loadFlags } = await import("./flags.tsx");

@@ -28,6 +28,7 @@ import { cn, percent } from "@/lib/utils";
 
 const HATCH =
   "repeating-linear-gradient(135deg, var(--setup-stripe) 0 2px, var(--setup-ground) 2px 5px)";
+
 const CACHED = "var(--setup-cached)";
 
 type Format = (ms: number) => string;
@@ -35,6 +36,7 @@ type Format = (ms: number) => string;
 /** The bar's pieces in stack order: setup without a cache, setup under one, then work. */
 function segments(inside: Inside): (Series & { ms: number })[] {
   const cached = cachedTotal(inside);
+
   return [
     { key: "setup", label: "Setup", ms: setupTotal(inside) - cached, color: HATCH },
     { key: "cached", label: "Setup with a cache step", ms: cached, color: CACHED },
@@ -51,8 +53,11 @@ function segments(inside: Inside): (Series & { ms: number })[] {
 function cacheState(inside: Inside, item: SetupItem) {
   const cached = inside.cache[item] ?? 0;
   const all = inside.setup[item] ?? 0;
+
   if (cached >= all) return { fill: CACHED, note: "Cache step" };
+
   if (cached > 0) return { fill: HATCH, note: "Cache step in some jobs" };
+
   return { fill: HATCH, note: isCacheable(item) ? "No cache we can see" : null };
 }
 
@@ -102,6 +107,7 @@ function DetailGroup({
 function InsideDetails({ inside, format }: { inside: Inside; format: Format }) {
   const items = SETUP_ORDER.filter((item) => inside.setup[item]);
   const work = WORK_ORDER.filter((kind) => inside.work[kind]);
+
   return (
     <div className="grid gap-3 text-xs">
       {items.length > 0 && (
@@ -155,7 +161,9 @@ function InsideBar({
 }) {
   const pieces = segments(inside);
   const total = insideTotal(inside);
+
   if (!total) return null;
+
   return (
     <HoverCard openDelay={150}>
       <HoverCardTrigger asChild>
@@ -186,6 +194,7 @@ function InsideBar({
 
 const setupText = (inside: Inside) => {
   const share = setupShare(inside);
+
   return share === null ? "–" : `${percent(share)} setup`;
 };
 
@@ -193,6 +202,7 @@ const setupText = (inside: Inside) => {
 export function TypeInside({ summary }: { summary: TypeSummary }) {
   const types = summary.types.filter((type) => type.stepped);
   const longest = Math.max(...types.map((type) => insideTotal(type.inside)), 1);
+
   // All jobs on its own scale, then each type against the biggest.
   const rows = [
     { key: "all", label: "All jobs", inside: summary.inside, width: 1, minutes: false },

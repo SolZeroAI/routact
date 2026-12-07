@@ -9,15 +9,18 @@ function november(until: number, weekday: number, weekend = weekday): DayUsage[]
   return Array.from({ length: until - 1 }, (_, i) => {
     const day = `2026-11-${String(i + 1).padStart(2, "0")}`;
     const weekdayOf = new Date(`${day}T00:00:00Z`).getUTCDay();
+
     return { day, usedMinutes: weekdayOf === 0 || weekdayOf === 6 ? weekend : weekday };
   });
 }
+
 const total = (days: DayUsage[]) => days.reduce((sum, d) => sum + d.usedMinutes, 0);
 
 describe("projectMinutes", () => {
   test("says when the minutes run out at a steady pace", () => {
     // 100 a day for 15 days, 1,500 of 2,000 used at midnight on the 16th: 5 more days.
     const days = november(16, 100);
+
     const projection = projectMinutes({
       days,
       usedMinutes: total(days),
@@ -25,6 +28,7 @@ describe("projectMinutes", () => {
       cycleStart,
       now: new Date("2026-11-16T00:00:00Z"),
     });
+
     expect(projection).toEqual({
       outlook: "runs_out",
       minutesPerDay: 100,
@@ -38,6 +42,7 @@ describe("projectMinutes", () => {
     // Weekdays 150, weekends 0. Nov 16 is a Monday: 1,500 used, 500 left = Mon to Wed, then
     // a third of Thursday.
     const days = november(16, 150, 0);
+
     const projection = projectMinutes({
       days,
       usedMinutes: total(days),
@@ -45,6 +50,7 @@ describe("projectMinutes", () => {
       cycleStart,
       now: new Date("2026-11-16T00:00:00Z"),
     });
+
     expect(projection?.outlook).toBe("runs_out");
     expect(projection?.runsOutAt).toBe("2026-11-19T08:00:00.000Z");
     expect(projection?.minutesPerDay).toBeCloseTo(107.1, 1);
@@ -55,6 +61,7 @@ describe("projectMinutes", () => {
     const days = november(23, 20).map((d) =>
       d.day <= "2026-11-07" ? { ...d, usedMinutes: 200 } : d,
     );
+
     const projection = projectMinutes({
       days,
       usedMinutes: total(days),
@@ -62,12 +69,14 @@ describe("projectMinutes", () => {
       cycleStart,
       now: new Date("2026-11-23T00:00:00Z"),
     });
+
     expect(projection).toMatchObject({ outlook: "surplus", minutesPerDay: 20, runsOutAt: null });
     expect(projection?.projectedMinutes).toBe(total(days) + 8 * 20);
   });
 
   test("on track when most of the minutes get used and they last", () => {
     const days = november(16, 85);
+
     const projection = projectMinutes({
       days,
       usedMinutes: total(days),
@@ -75,6 +84,7 @@ describe("projectMinutes", () => {
       cycleStart,
       now: new Date("2026-11-16T00:00:00Z"),
     });
+
     expect(projection).toMatchObject({ outlook: "on_track", projectedMinutes: 2550 });
   });
 
@@ -99,6 +109,7 @@ describe("projectMinutes", () => {
       cycleStart,
       now: new Date("2026-11-11T00:00:00Z"),
     });
+
     expect(projection).toMatchObject({ outlook: "on_track", minutesPerDay: 100 });
     // 1,000 + 20 days x 100 lands right on the quota at the reset: they last.
     expect(projection?.projectedMinutes).toBe(3000);

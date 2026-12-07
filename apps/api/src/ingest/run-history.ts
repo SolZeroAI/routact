@@ -37,14 +37,17 @@ const table = schema.runHistoryImport;
 export const MAX_REPOS = 30;
 export const MAX_PAGES = 3;
 export const MAX_JOB_READS = 200;
+
 /** Rows per D1 batch. */
 const WRITE_BATCH = 50;
+
 /** Jobs calls at once. */
 const JOB_READS_AT_ONCE = 6;
 
 export type RunHistoryState = "queued" | "running" | "done" | "failed";
 
 type RunMessage = Extract<WebhookMessage, { event: "workflow_run" }>;
+
 type JobMessage = Extract<WebhookMessage, { event: "workflow_job" }>;
 
 /** Queues the import for a new installation, once. */
@@ -54,6 +57,7 @@ export async function queueRunHistory(env: Env, db: Db, installationId: number) 
     .values({ installationId, state: "queued" })
     .onConflictDoNothing()
     .returning({ installationId: table.installationId });
+
   if (queued) await enqueueInstallationTasks(env, [{ kind: "run-history", installationId }]);
 }
 
@@ -64,6 +68,7 @@ export async function runHistoryState(db: Db, installationId: number) {
     .from(table)
     .where(eq(table.installationId, installationId))
     .get();
+
   return row ? { state: row.state as RunHistoryState, runs: row.runs } : null;
 }
 
@@ -81,6 +86,7 @@ export const importing = (history: { state: RunHistoryState } | null) =>
 export async function importRunHistory(env: Env, installationId: number, now = Date.now()) {
   const db = createDb(env.DB);
   await setState(db, installationId, { state: "running", error: null });
+
   try {
     const runs = await importRuns(env, db, installationId, now);
     await setState(db, installationId, { state: "done", runs, finishedAt: new Date() });
@@ -116,7 +122,9 @@ export async function withGitHubWorkflows(
     )
     .orderBy(desc(schema.githubRepository.updatedAt))
     .limit(MAX_REPOS);
+
   const token = await appInstallationToken(env, installationId);
+
   const listed = await Promise.all(
     repos.map((repo) =>
       repoWorkflows(token, repo.fullName).then(
@@ -125,7 +133,9 @@ export async function withGitHubWorkflows(
       ),
     ),
   );
+
   const seen = new Set(known.map((w) => `${w.repositoryId}:${w.path}`));
+
   const added = listed
     .flat()
     .filter(
@@ -145,6 +155,7 @@ export async function withGitHubWorkflows(
       relayed: null,
       dispatched: false,
     }));
+
   return [...known.map((w) => ({ ...w, relayed: w.relayed || null })), ...added];
 }
 
@@ -160,6 +171,7 @@ async function importRuns(env: Env, db: Db, installationId: number, now: number)
     )
     .orderBy(desc(schema.githubRepository.updatedAt))
     .limit(MAX_REPOS);
+
   const token = await appInstallationToken(env, installationId);
   const sinceDay = new Date(now - BASELINE_DAYS * DAY_MS).toISOString().slice(0, 10);
   const receivedAt = new Date(now).toISOString();
@@ -168,14 +180,18 @@ async function importRuns(env: Env, db: Db, installationId: number, now: number)
 
   for (const repo of repos) {
     const raw: unknown[] = [];
+
     for (let page = 1; page <= MAX_PAGES; page++) {
       const batch = await recentRuns(token, repo.fullName, sinceDay, page);
       raw.push(...batch);
+
       if (batch.length < 100) break;
     }
+
     if (raw.length === 0) continue;
     const defaultBranch = await repoDefaultBranch(token, repo.fullName);
     const repository = { id: repo.id, full_name: repo.fullName, default_branch: defaultBranch };
+
     const runs = raw.flatMap((run) => {
       const message = toWebhookMessage(
         "workflow_run",
@@ -188,8 +204,10 @@ async function importRuns(env: Env, db: Db, installationId: number, now: number)
         },
         receivedAt,
       ) as RunMessage | null;
+
       return message ? [message] : [];
     });
+
     await writeInBatches(
       db,
       runs.map((message) =>
@@ -208,12 +226,14 @@ async function importRuns(env: Env, db: Db, installationId: number, now: number)
     const wanted = baselineRuns(runs).slice(0, jobReads);
     jobReads -= wanted.length;
     const jobs: JobMessage[] = [];
+
     for (let i = 0; i < wanted.length; i += JOB_READS_AT_ONCE) {
       const read = await Promise.all(
         wanted
           .slice(i, i + JOB_READS_AT_ONCE)
           .map((run) => attemptJobs(token, repo.fullName, run.id, run.runAttempt)),
       );
+
       for (const job of read.flat()) {
         const message = toWebhookMessage(
           "workflow_job",
@@ -226,10 +246,12 @@ async function importRuns(env: Env, db: Db, installationId: number, now: number)
           },
           receivedAt,
         ) as JobMessage | null;
+
         // Skipped jobs never ran, and reports leave them out (as recordJobTiming does).
         if (message && message.job.conclusion !== "skipped") jobs.push(message);
       }
     }
+
     await writeInBatches(
       db,
       jobs.map((message) =>
@@ -241,6 +263,7 @@ async function importRuns(env: Env, db: Db, installationId: number, now: number)
     );
     await setState(db, installationId, { runs: written });
   }
+
   return written;
 }
 
@@ -259,12 +282,14 @@ export function baselineRuns(runs: RunMessage[]) {
       .sort((a, b) => Date.parse(b.runStartedAt ?? "") - Date.parse(a.runStartedAt ?? "")),
     (run) => run.workflowPath,
   );
+
   return [...byWorkflow.values()].flatMap((each) => each.slice(0, BASELINE_RUNS));
 }
 
 async function writeInBatches(db: Db, statements: { run: () => unknown }[]) {
   for (let i = 0; i < statements.length; i += WRITE_BATCH) {
     const chunk = statements.slice(i, i + WRITE_BATCH);
+
     if (chunk.length) await db.batch(chunk as unknown as Parameters<Db["batch"]>[0]);
   }
 }

@@ -62,9 +62,11 @@ const jobType = defineClassifier({
 // big workspace fills in over a few hours instead of spending its budget at once.
 const RECENT_DAYS = 7;
 const PER_RUN = 25;
+
 // An unsure answer is asked again after this long, once the job's steps or the questions may
 // have changed. The same question again is answered from the cache.
 const RECHECK_DAYS = 7;
+
 // The job's own steps the model sees: enough to tell a test job from a build, at a few tokens each.
 const MAX_STEPS = 12;
 const WORK = new Set<Part>(["test", "build", "other"]);
@@ -106,16 +108,20 @@ export async function readJobTypes(db: Db, workspaceId: string) {
     aiTurnedOff(db, workspaceId),
     readAnswers(db, workspaceId),
   ]);
+
   const answers = new Map(
     (off ? [] : rows).map((row) => [
       jobTypeKey(row.repositoryId, row.workflow, row.job),
       row.confidence >= SHOWN ? (row.kind as JobType) : null,
     ]),
   );
+
   const seen = new Map<string, JobType | null>();
+
   return (repositoryId: number, workflow: string | null, job: string): JobType | null => {
     const raw = `${repositoryId}\0${workflow ?? ""}\0${job}`;
     let type = seen.get(raw);
+
     if (type === undefined) {
       type =
         nameType(matrixName(job) ?? job) ??
@@ -123,6 +129,7 @@ export async function readJobTypes(db: Db, workspaceId: string) {
         null;
       seen.set(raw, type);
     }
+
     return type;
   };
 }
@@ -148,13 +155,16 @@ const readAnswers = (db: Db, workspaceId: string) =>
  */
 export async function classifyJobTypes(env: Env, installationId: number, now = Date.now()) {
   const db = createDb(env.DB);
+
   const [workspace] = await db
     .select({ id: schema.workspace.id })
     .from(schema.workspace)
     .where(eq(schema.workspace.installationId, installationId));
+
   if (!workspace || !(await aiAccess(db, workspace.id, "job_type", now))) return 0;
 
   const timing = schema.jobTiming;
+
   const [seen, answers] = await Promise.all([
     // Each job's latest run, for its labels and steps (SQLite takes the bare columns from the
     // row max() picks).
@@ -179,42 +189,53 @@ export async function classifyJobTypes(env: Env, installationId: number, now = D
       .groupBy(timing.repositoryId, timing.workflowName, timing.name),
     readAnswers(db, workspace.id),
   ]);
+
   const known = new Map(
     answers.map((row) => [jobTypeKey(row.repositoryId, row.workflow, row.job), row]),
   );
+
   // New jobs first, then unsure answers that are due again.
   const todo = new Map<string, { row: (typeof seen)[number]; job: string; saved?: string }>();
+
   for (const row of seen) {
     const key = jobTypeKey(row.repositoryId, row.workflow, row.name);
     const job = matrixName(row.name) ?? row.name;
+
     if (todo.has(key) || nameType(job)) continue;
     const answer = known.get(key);
+
     if (
       answer &&
       (answer.confidence >= SURE || answer.classifiedAt.getTime() >= now - RECHECK_DAYS * DAY_MS)
     ) {
       continue;
     }
+
     todo.set(key, { row, job, saved: answer?.workflow });
   }
+
   const picked = [...todo.values()]
     .sort((a, b) => Number(a.saved !== undefined) - Number(b.saved !== undefined))
     .slice(0, PER_RUN);
 
   let classified = 0;
+
   for (const { row, job, saved } of picked) {
     const workflow = stableWorkflowName(row.workflow);
     const input = { workflow, job, labels: row.labels ?? [], steps: workSteps(row.steps) };
     const result = await classify(env, jobType, workspace.id, input, now);
+
     if (!result.ok) {
       if (result.reason === "failed") continue;
       break;
     }
+
     const answer = {
       kind: result.answers.kind.choice,
       confidence: result.answers.kind.confidence,
       classifiedAt: new Date(now),
     };
+
     await db
       .insert(schema.jobType)
       .values({
@@ -236,15 +257,19 @@ export async function classifyJobTypes(env: Env, installationId: number, now = D
       });
     classified += 1;
   }
+
   return classified;
 }
 
 /** The names of a job's own steps, setup and cleanup left out. */
 function workSteps(steps: StepTime[] | null) {
   const names = new Set<string>();
+
   for (const [name] of steps ?? []) {
     if (names.size >= MAX_STEPS) break;
+
     if (WORK.has(partOf(name))) names.add(name.slice(0, 80));
   }
+
   return [...names];
 }

@@ -22,5 +22,6 @@ const workspaceSetupQuery = queryOptions({
 /** Whether `step` is still to do. False until the status loads, or when it can't be read. */
 export function useAwaitingSetup(step: SetupStep | undefined) {
   const { data } = useQuery({ ...workspaceSetupQuery, enabled: step !== undefined });
+
   return step !== undefined && data !== undefined && !data[step];
 }

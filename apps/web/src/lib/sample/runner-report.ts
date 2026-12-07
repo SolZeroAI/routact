@@ -15,6 +15,7 @@ export function sampleRunnerReport(
   const days = Math.max(1, Math.round((to - from) / DAY_MS));
   const sample = sampleJobTimes(days);
   const env = sample.environments.find((each) => each.key === key);
+
   const {
     missed = 0,
     stat,
@@ -25,6 +26,7 @@ export function sampleRunnerReport(
     detail: "",
     stat: sample.environments[0]!.stat,
   };
+
   const random = seededRandom(key.length * 7 + 3);
   const median = stat.medianMs ?? 60_000;
   const span = to - from;
@@ -32,6 +34,7 @@ export function sampleRunnerReport(
   const bucketMs = span <= 6 * HOUR_MS ? 900_000 : span <= 2 * DAY_MS + HOUR_MS ? HOUR_MS : DAY_MS;
   const offsetMs = utcOffset() * 60_000;
   const buckets: RunnerBucket[] = [];
+
   for (
     let start = Math.floor((from + offsetMs) / bucketMs) * bucketMs - offsetMs;
     start < to;
@@ -39,20 +42,25 @@ export function sampleRunnerReport(
   ) {
     // Busy in working hours on weekdays, quiet at night and at weekends.
     const { hour, weekday } = zoneParts(start);
+
     const busy =
       (weekday % 6 === 0 ? 0.5 : 1) *
       (bucketMs === DAY_MS ? 14 : hour >= 9 && hour < 19 ? (bucketMs === HOUR_MS ? 6 : 2) : 0.4);
+
     const jobs = Math.round(random() * busy);
     const failures = jobs && random() > 0.8 ? 1 : 0;
     buckets.push({ start, jobs, failures, busyMs: jobs * median });
   }
+
   const names = ["lint", "test (node 24)", "build", "typecheck", "e2e"];
+
   const recent = Array.from({ length: 12 }, (_, index) => {
     const completedAt = to - (index * span) / 14 - random() * (span / 14);
     const runMs = median * (0.7 + random() * 0.6);
     const startedAt = completedAt - runMs;
     // A few jobs to a run, as a workflow's jobs share one.
     const runId = 500 + Math.floor(index / 3);
+
     return {
       id: 1000 + index,
       runId,
@@ -69,6 +77,7 @@ export function sampleRunnerReport(
       name: names[index % names.length]!,
     };
   });
+
   const connections = key.startsWith("machine:sample")
     ? [
         { at: from + span * 0.1, online: true },
@@ -78,6 +87,7 @@ export function sampleRunnerReport(
         { at: from + span * 0.78, online: true },
       ]
     : null;
+
   return {
     from,
     to,

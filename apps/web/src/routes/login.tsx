@@ -40,17 +40,20 @@ function LoginPage() {
   usePageTitle("Sign in");
   const { redirect: next, error: errorCode } = Route.useSearch();
   const [retrying, setRetrying] = useState(() => canAutoRetry(errorCode));
+
   const [error, setError] = useState<string | null>(() =>
     retrying ? null : describeSignInError(errorCode),
   );
 
   async function signInWithGitHub() {
     setError(null);
+
     const { error } = await signIn.social({
       provider: "github",
       callbackURL: next ?? "/runners",
       errorCallbackURL: signInErrorURL(),
     });
+
     if (error) {
       setRetrying(false);
       setError(error.message ?? "Sign-in failed");
@@ -60,10 +63,12 @@ function LoginPage() {
   // GitHub was briefly rate-limiting sign-ins (lib/sign-in.ts): try once more on our own.
   useEffect(() => {
     if (!retrying) return;
+
     const timer = setTimeout(() => {
       markAutoRetry();
       void signInWithGitHub();
     }, AUTO_RETRY_DELAY_MS);
+
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on arrival
   }, []);

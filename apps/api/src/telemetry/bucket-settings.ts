@@ -44,6 +44,7 @@ const NOT_CONFIGURED: BucketView = {
 
 function present(row: Row | undefined): BucketView {
   if (!row) return NOT_CONFIGURED;
+
   return {
     ...statusView(row),
     configured: true,
@@ -71,24 +72,31 @@ export function bucketProblem(
   input: Pick<BucketInput, "endpoint" | "bucket" | "region" | "prefix">,
 ) {
   const endpoint = endpointProblem(input.endpoint, "in the access key fields");
+
   if (endpoint) return endpoint;
   const url = new URL(input.endpoint);
+
   // The R2 dashboard shows the endpoint with the bucket on the end, and S3 can show it in the host.
   if (url.pathname !== "/" || url.hostname.startsWith(`${input.bucket}.`))
     return "Enter the endpoint without the bucket, like https://<account id>.r2.cloudflarestorage.com";
+
   if (!BUCKET_NAME.test(input.bucket) || input.bucket.includes(".."))
     return "Bucket names are 3 to 63 lowercase letters, numbers, dots and dashes";
+
   if (!REGION.test(input.region)) return "Enter the bucket's region, or auto";
   const segments = normalizePrefix(input.prefix).split("/").slice(0, -1);
+
   // S3's safe key characters, and no "." or ".." parts, which a URL would collapse.
   if (segments.some((s) => !SAFE_SEGMENT.test(s) || s === "." || s === ".."))
     return "Use a folder like github/ or ci/logs/, with letters, numbers, dashes, dots and underscores";
+
   return null;
 }
 
 /** A prefix as keys use it: no leading slash, and ending in one unless it's empty. */
 export function normalizePrefix(prefix: string) {
   const trimmed = prefix.trim().replace(/^\/+|\/+$/g, "");
+
   return trimmed ? `${trimmed}/` : "";
 }
 
@@ -124,20 +132,26 @@ export async function saveBucket(
   const bucket = input.bucket;
   const region = input.region.toLowerCase() || "auto";
   const problem = bucketProblem({ endpoint, bucket, region, prefix: input.prefix });
+
   if (problem) return { ok: false, error: "BUCKET_INVALID", message: problem };
   const existing = await load(db, workspaceId);
   const saved = existing ? await openCredentials(env, existing) : null;
   const accessKeyId = input.accessKeyId || saved?.accessKeyId;
+
   const secretAccessKey =
     input.secretAccessKey ||
     (saved?.accessKeyId === accessKeyId ? saved?.secretAccessKey : undefined);
+
   if (!accessKeyId)
     return { ok: false, error: "BUCKET_INVALID", message: "Enter the access key ID." };
+
   if (!secretAccessKey)
     return { ok: false, error: "BUCKET_SECRET_MISSING", message: "Enter the secret access key." };
   const prefix = normalizePrefix(input.prefix);
+
   const place = (row: Pick<Row, "endpoint" | "bucket" | "region" | "prefix">) =>
     JSON.stringify([row.endpoint, row.bucket, row.region, row.prefix]);
+
   const changes = destinationChanges(
     existing && saved && { place: place(existing), key: JSON.stringify(saved) },
     {
@@ -145,6 +159,7 @@ export async function saveBucket(
       key: JSON.stringify({ accessKeyId, secretAccessKey }),
     },
   );
+
   const values = {
     endpoint,
     bucket,
@@ -160,11 +175,13 @@ export async function saveBucket(
     logs: input.logs,
     ...RESET_STATUS,
   };
+
   await db
     .insert(schema.logBucket)
     .values({ workspaceId, createdBy: userId, ...values })
     .onConflictDoUpdate({ target: schema.logBucket.workspaceId, set: values });
   exportingInstallations.forget();
+
   return {
     ok: true,
     bucket: await bucketView(db, workspaceId),
@@ -179,7 +196,9 @@ export async function deleteBucket(db: Db, workspaceId: string) {
     .delete(schema.logBucket)
     .where(eq(schema.logBucket.workspaceId, workspaceId))
     .returning({ logs: schema.logBucket.logs });
+
   exportingInstallations.forget();
+
   return { bucket: NOT_CONFIGURED, previousLogs: removed?.logs ?? "off" };
 }
 
@@ -190,8 +209,10 @@ export async function testBucketSettings(
   workspaceId: string,
 ): Promise<{ sent: SendResult; bucket: BucketView } | null> {
   const row = await load(db, workspaceId);
+
   if (!row) return null;
   const sent = await testBucket(row, await openCredentials(env, row));
   await recordSend(db, workspaceId, sent, schema.logBucket);
+
   return { sent, bucket: await bucketView(db, workspaceId) };
 }

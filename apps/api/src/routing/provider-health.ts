@@ -19,11 +19,14 @@ import { log } from "../log.ts";
 
 // This many jobs in a row not picked up trips a runner type.
 export const TRIP_AFTER = 3;
+
 // Only jobs whose outcome is this recent count toward a trip.
 export const WINDOW_MS = 30 * 60_000;
+
 // The first wait before a trial job, doubled after each failed trial up to MAX_BACKOFF_MS.
 export const FIRST_BACKOFF_MS = 10 * 60_000;
 export const MAX_BACKOFF_MS = 60 * 60_000;
+
 // A trial job with no outcome after this long (cancelled before GitHub queued it, say) lets
 // another one through.
 export const TRIAL_TIMEOUT_MS = 30 * 60_000;
@@ -69,6 +72,7 @@ export const cleared = (state: LabelHealth, now: number): LabelHealth => ({
 // Appends `value` to the list at `key`.
 function append<K, V>(map: Map<K, V[]>, key: K, value: V) {
   const list = map.get(key);
+
   if (list) list.push(value);
   else map.set(key, [value]);
 }
@@ -87,26 +91,34 @@ export function updateHealth(
   now: number,
 ): Map<string, LabelHealth | null> {
   const byLabel = new Map<string, JobSignal[]>();
+
   for (const job of jobs) append(byLabel, healthId(job.key, job.label), job);
   const changes = new Map<string, LabelHealth | null>();
+
   for (const id of new Set([...states.keys(), ...byLabel.keys()])) {
     const state = states.get(id);
+
     const outcomes = (byLabel.get(id) ?? [])
       .filter((job) => job.startedAt !== null || job.missed)
       .sort((a, b) => outcomeAt(a) - outcomeAt(b));
+
     if (state?.trippedAt != null) {
       const { trippedAt, trialAt } = state;
+
       if (outcomes.some((job) => job.startedAt !== null && job.startedAt >= trippedAt))
         changes.set(id, cleared(state, now));
       else if (trialAt !== null && outcomes.some((job) => job.missed && job.queuedAt >= trialAt)) {
         const backoffMs = Math.min(state.backoffMs * 2, MAX_BACKOFF_MS);
         changes.set(id, { ...state, backoffMs, retryAt: now + backoffMs, trialAt: null });
       }
+
       continue;
     }
+
     const since = Math.max(now - WINDOW_MS, state?.clearedAt ?? 0);
     const recent = outcomes.filter((job) => outcomeAt(job) > since);
     const last = recent.slice(-TRIP_AFTER);
+
     if (last.length === TRIP_AFTER && last.every((job) => job.missed)) {
       const [first] = last;
       changes.set(id, {
@@ -121,6 +133,7 @@ export function updateHealth(
       });
     } else if (state && (state.clearedAt ?? 0) < now - WINDOW_MS) changes.set(id, null);
   }
+
   return changes;
 }
 
@@ -136,7 +149,9 @@ export const trialDue = (
 
 export function healthGate(state: LabelHealth | undefined, now: number): HealthGate {
   if (state?.trippedAt == null) return "ok";
+
   if (trialDue(state, now)) return "trial";
+
   return { misses: state.misses, retryAt: state.retryAt };
 }
 
@@ -153,13 +168,16 @@ type SweepRow = {
 /** The sweep's rows as signals: single-label jobs on a hosted provider's label. */
 export function jobSignals(rows: SweepRow[], now: number): Map<string, JobSignal[]> {
   const byWorkspace = new Map<string, JobSignal[]>();
+
   for (const row of rows) {
     if (row.labels.length !== 1 || !row.queuedAt || row.conclusion === "skipped") continue;
     const [label] = row.labels;
     const key = hostedProviderOf(label);
+
     if (!key) continue;
     const queuedAt = row.queuedAt.getTime();
     const started = row.startedAt !== null && row.runnerName !== null;
+
     const signal: JobSignal = {
       key,
       label,
@@ -167,8 +185,10 @@ export function jobSignals(rows: SweepRow[], now: number): Map<string, JobSignal
       startedAt: started ? row.startedAt!.getTime() : null,
       missed: !started && (row.completedAt?.getTime() ?? now) - queuedAt >= MISSED_AFTER_MS,
     };
+
     append(byWorkspace, row.workspaceId, signal);
   }
+
   return byWorkspace;
 }
 
@@ -180,6 +200,7 @@ export async function sweepProviderHealth(env: Env, now = Date.now()) {
   const db = createDb(env.DB);
   const table = schema.jobTiming;
   const since = new Date(now - WINDOW_MS - MISSED_AFTER_MS);
+
   const rows = await db
     .select({
       workspaceId: schema.workspace.id,
@@ -200,12 +221,15 @@ export async function sweepProviderHealth(env: Env, now = Date.now()) {
         sql`json_array_length(${table.labels}) = 1`,
       ),
     );
+
   const byWorkspace = jobSignals(rows, now);
+
   const results = await Promise.allSettled(
     [...byWorkspace].map(([workspaceId, jobs]) =>
       env.ROUTER.getByName(workspaceId).updateHealth(jobs, now),
     ),
   );
+
   for (const result of results)
     if (result.status === "rejected")
       log.warn("provider.health_update_failed", "provider health update failed", {

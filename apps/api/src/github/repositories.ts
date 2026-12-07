@@ -44,6 +44,7 @@ async function writeRepositories(
 ) {
   if (!repos.length || !(await findInstallation(db, installationId))) return;
   const table = schema.githubRepository;
+
   for (let i = 0; i < repos.length; i += CHUNK) {
     const rows = repos.slice(i, i + CHUNK).map((repo) => ({
       id: repo.id,
@@ -53,6 +54,7 @@ async function writeRepositories(
       removedAt,
       githubStateAt: observedAt,
     }));
+
     await db
       .insert(table)
       .values(rows)
@@ -87,12 +89,15 @@ export async function recordRepositoryEvent(
   observedAt: Date,
 ) {
   if (action === "deleted") return removeRepositories(db, installationId, [repo], observedAt);
+
   if (action === "transferred") {
     const installation = await findInstallation(db, installationId);
     const owner = repo.fullName.split("/")[0]?.toLowerCase();
+
     if (installation && owner !== installation.accountLogin.toLowerCase())
       return removeRepositories(db, installationId, [repo], observedAt);
   }
+
   await upsertRepositories(db, installationId, [repo], observedAt);
 }
 
@@ -137,6 +142,7 @@ export async function findRepo(
   fullName: string,
 ) {
   const repo = schema.githubRepository;
+
   const [found] = await db
     .select({ id: repo.id, fullName: repo.fullName, private: repo.private })
     .from(repo)
@@ -150,17 +156,20 @@ export async function findRepo(
       ),
     )
     .limit(1);
+
   return found;
 }
 
 /** The public repos a workspace's installation still sees, by owner/name. */
 export async function publicRepos(db: Db, workspaceId: string) {
   const repo = schema.githubRepository;
+
   const rows = await db
     .select({ fullName: repo.fullName })
     .from(repo)
     .where(and(ofWorkspace(workspaceId), eq(repo.private, false), isNull(repo.removedAt)))
     .orderBy(asc(repo.fullName));
+
   return rows.map((row) => row.fullName);
 }
 

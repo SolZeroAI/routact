@@ -2,6 +2,7 @@ import type { JobLogChoice as LogChoice } from "@relayrunner/activity";
 import { api } from "@/lib/api";
 
 export type { LogChoice };
+
 /** Whose logs a choice sends, for status lines: "failed jobs' logs". */
 export const LOGS_OF: Record<Exclude<LogChoice, "off">, string> = {
   failed: "failed jobs' logs",

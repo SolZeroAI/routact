@@ -46,6 +46,7 @@ describe("readStatusPage", () => {
         starts_at: "2026-11-25T15:30:00Z",
       },
     ]);
+
     expect(readStatusPage(body, NOW)).toEqual({
       state: "degraded",
       incident: "Delayed job routing",
@@ -68,6 +69,7 @@ describe("readStatusPage", () => {
         ends_at: "2026-11-25T16:30:00Z",
       },
     ]);
+
     expect(readStatusPage(body, NOW).incident).toBe("Database maintenance");
   });
 
@@ -94,6 +96,7 @@ describe("readStatusPage", () => {
         row("Cloudflare", "ThirdPartyService", "operational"),
       ],
     );
+
     expect(readStatusPage(body, NOW)).toEqual({
       state: "operational",
       incident: null,
@@ -110,6 +113,7 @@ describe("readStatusPage", () => {
       [],
       [row("GitHub Actions", "ThirdPartyService", "degraded", "2026-11-25T15:00:00Z")],
     );
+
     expect(readStatusPage(body, NOW).upstream).toEqual([]);
   });
 

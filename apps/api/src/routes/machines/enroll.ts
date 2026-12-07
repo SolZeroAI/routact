@@ -66,6 +66,7 @@ export const enrollRoutes = new Hono<AppEnv>()
   .get("/device", requireUser, async (c) => {
     const userCode = normalizeUserCode(c.req.query("user_code") ?? "");
     const db = createDb(c.env.DB);
+
     const [code] = await db
       .select({
         status: schema.deviceCode.status,
@@ -78,12 +79,16 @@ export const enrollRoutes = new Hono<AppEnv>()
       .from(schema.deviceCode)
       .where(eq(schema.deviceCode.userCode, userCode))
       .limit(1);
+
     if (!code) throw new AppError("DEVICE_CODE_INVALID");
+
     if (code.expiresAt < new Date()) throw new AppError("DEVICE_CODE_EXPIRED");
+
     const [agentName, workspaces] = await Promise.all([
       code.oauthClientId ? agentClientName(db, code.oauthClientId) : null,
       userWorkspaces(db, c.var.user!.id),
     ]);
+
     return c.json({
       user_code: userCode,
       status: code.status,
@@ -105,8 +110,10 @@ export const enrollRoutes = new Hono<AppEnv>()
 
   .post("/deny", requireUser, async (c) => {
     const parsed = DenyBody.safeParse(await c.req.json().catch(() => null));
+
     if (!parsed.success) throw new AppError("INVALID_REQUEST");
     const userCode = normalizeUserCode(parsed.data.userCode);
+
     try {
       // Claim it first (a no-op if this user already has), then deny.
       await c.var.auth.api.deviceVerify({
@@ -117,11 +124,13 @@ export const enrollRoutes = new Hono<AppEnv>()
     } catch (error) {
       throw deviceError(error);
     }
+
     return c.json({ success: true });
   })
 
   .post("/approve", requireUser, async (c) => {
     const parsed = ApproveBody.safeParse(await c.req.json().catch(() => null));
+
     if (!parsed.success) throw new AppError("INVALID_REQUEST");
     const { name } = parsed.data;
     const userCode = normalizeUserCode(parsed.data.userCode);
@@ -131,11 +140,14 @@ export const enrollRoutes = new Hono<AppEnv>()
     const code = await claimDeviceCode(c, userCode, "machine");
 
     const mine = await userWorkspaces(db, user.id);
+
     const picked = parsed.data.workspaceIds
       ? [...new Set(parsed.data.workspaceIds)]
       : mine.filter((workspace) => !workspace.joined).map((workspace) => workspace.id);
+
     if (picked.some((id) => !mine.some((workspace) => workspace.id === id)))
       throw new AppError("NOT_A_MEMBER");
+
     if (parsed.data.workspaceIds && picked.length === 0 && mine.length > 0)
       throw new AppError("INVALID_REQUEST", { message: "Choose at least one workspace." });
 
@@ -146,6 +158,7 @@ export const enrollRoutes = new Hono<AppEnv>()
       enrollmentHash: await sha256Hex(code.deviceCode),
       userId: user.id,
     });
+
     if (picked.length > 0)
       await db
         .insert(schema.machineWorkspace)
@@ -157,16 +170,19 @@ export const enrollRoutes = new Hono<AppEnv>()
       await db.delete(schema.machine).where(eq(schema.machine.id, machineId));
       throw error;
     }
+
     return c.json({ machineId });
   })
   // Called by the CLI with the device-flow session as `Authorization: Bearer <token>`.
   .post("/claim", requireUser, async (c) => {
     const parsed = ClaimBody.safeParse(await c.req.json().catch(() => null));
+
     if (!parsed.success) throw new AppError("INVALID_REQUEST");
     const { deviceCode, os, arch } = parsed.data;
     const db = createDb(c.env.DB);
 
     const token = generateMachineToken();
+
     // The enrollment hash is cleared in the same statement, so a code claims at most once.
     const [machine] = await db
       .update(schema.machine)
@@ -179,6 +195,7 @@ export const enrollRoutes = new Hono<AppEnv>()
         ),
       )
       .returning();
+
     if (!machine) throw new AppError("NOT_FOUND");
     await recordMachineEvents(db, machine, {
       type: "machine.enrolled",
@@ -206,7 +223,9 @@ export const enrollRoutes = new Hono<AppEnv>()
         connectedAt: new Date(),
       },
     });
+
     await inBackground(c, notice);
+
     // memberCount tells the CLI whether to ask who can run jobs here (#244): alone in every
     // workspace, there's nobody else's jobs to take. `workspace` is for CLI 0.5.0, which reads
     // only that one; `workspaces` is every workspace the machine is now in.

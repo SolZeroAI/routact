@@ -52,6 +52,7 @@ const timing = schema.jobTiming;
 
 /** The Runs list's default window. A workflow's usual time is the p90 of its successful runs in it. */
 const USUAL_DAYS = 14;
+
 /** Most runs one list returns. */
 const RUN_LIMIT = 200;
 
@@ -61,8 +62,10 @@ const RUN_LIMIT = 200;
  */
 export async function recordWorkflowRun(db: Db, message: WorkflowRunMessage): Promise<boolean> {
   const { installationId, run } = message;
+
   if (!installationId || !(await findInstallation(db, installationId))) return false;
   const values = workflowRunValues(message);
+
   // What an attempt never changes stays out of the update: those columns are indexed, and D1 bills
   // a write to each index an update names.
   const {
@@ -73,6 +76,7 @@ export async function recordWorkflowRun(db: Db, message: WorkflowRunMessage): Pr
     runStartedAt: _started,
     ...changing
   } = values;
+
   await db
     .insert(table)
     .values({ id: run.id, runAttempt: run.runAttempt, ...values })
@@ -81,12 +85,14 @@ export async function recordWorkflowRun(db: Db, message: WorkflowRunMessage): Pr
       set: { ...changing, updatedAt: new Date() },
       setWhere: sql`excluded.github_updated_at >= ${table.githubUpdatedAt}`,
     });
+
   return true;
 }
 
 /** A workflow_run delivery's row, but its id and attempt. Also how imported runs are written. */
 export function workflowRunValues(message: WorkflowRunMessage) {
   const { installationId, run, repository } = message;
+
   return {
     installationId: installationId!,
     repositoryId: repository.id,
@@ -130,6 +136,7 @@ export function purgeOldWorkflowRuns(
   archive: ArchiveStreams = {},
 ): Promise<number> {
   const cutoff = new Date(now - RAW_RETENTION_DAYS * DAY_MS);
+
   return archive.runs
     ? archiveOldRuns(db, archive.runs, cutoff)
     : purgeBefore(db, table, table.githubUpdatedAt, cutoff);
@@ -236,6 +243,7 @@ function jobGroupsQuery(workspaceId: string, { from, to }: Window) {
 /** `labels␟group␟machine␞,...` → each environment's raw `labels␟group␟machine`. */
 export function splitEnvs(text: string | null): string[] {
   if (!text) return [];
+
   return text
     .split("\u001e")
     .map((part) => part.replace(/^,/, ""))
@@ -253,13 +261,16 @@ export function waitingMs(start: number, end: number, spans: string | null): num
     .map(([from, to]) => [Math.max(start, from), Math.min(end, to)])
     .filter(([from, to]) => to > from)
     .sort((a, b) => a[0] - b[0]);
+
   let running = 0;
   let reach = start;
+
   for (const [from, to] of intervals) {
     if (to <= reach) continue;
     running += to - Math.max(from, reach);
     reach = to;
   }
+
   return Math.max(0, end - start - running);
 }
 
@@ -267,8 +278,11 @@ type JobConclusions = Pick<JobGroup, "failed" | "timed_out" | "cancelled">;
 
 function conclusionOfJobs(group: JobConclusions) {
   if (Number(group.failed)) return "failure";
+
   if (Number(group.timed_out)) return "timed_out";
+
   if (Number(group.cancelled)) return "cancelled";
+
   return "success";
 }
 
@@ -278,6 +292,7 @@ function conclusionOfJobs(group: JobConclusions) {
  */
 function runConclusion(github: string | null | undefined, jobs: JobConclusions | undefined) {
   if (github === "cancelled" && Number(jobs?.timed_out)) return "timed_out";
+
   return github ?? (jobs ? conclusionOfJobs(jobs) : null);
 }
 
@@ -286,6 +301,7 @@ function runConclusion(github: string | null | undefined, jobs: JobConclusions |
 // completed is in progress once a job started. Rows stored before that can still say in_progress.
 function runStatus(status: string | undefined, jobStarted: boolean): RunStatus {
   if (status === undefined || status === "completed") return "completed";
+
   return status === "in_progress" || jobStarted ? "in_progress" : "queued";
 }
 
@@ -396,27 +412,35 @@ async function runSummaries(db: Db, workspaceId: string, window: Window, filters
         ),
       ),
   ]);
+
   const running = new Set(going.map((run) => runKey(run.repositoryId, run.runId, run.runAttempt)));
 
   // First the cheap parts of every run: enough for the usual times and the order.
   const sources = new Map<string, { group?: JobGroup; row?: SummaryRow }>();
+
   for (const group of groups)
     sources.set(runKey(group.repository_id, group.run_id, group.run_attempt), { group });
+
   for (const row of rows) {
     const key = runKey(row.repositoryId, row.id, row.runAttempt);
     sources.set(key, { ...sources.get(key), row });
   }
+
   const summaries = [];
+
   for (const [key, { group, row }] of sources) {
     // A run seen only as a pick (its jobs still running, no workflow_run yet) has nothing to show.
     if (!row && !Number(group?.jobs)) continue;
+
     if (!rowMatches(filters, row, row?.workflowName ?? group?.workflow_name ?? null)) continue;
     const status = runStatus(row?.status, Number(group?.jobs) > 0 || running.has(key));
     const startedAt = row?.runStartedAt?.getTime() ?? group?.first_queued ?? null;
+
     const completedAt =
       status === "completed"
         ? (group?.last_completed ?? row?.githubUpdatedAt.getTime() ?? null)
         : null;
+
     const summary = {
       group,
       row,
@@ -437,12 +461,15 @@ async function runSummaries(db: Db, workspaceId: string, window: Window, filters
         row?.workflowName ?? group?.workflow_name ?? null,
       ),
     };
+
     summaries.push(summary);
   }
+
   return summaries.sort((a, b) => b.updatedAt - a.updatedAt);
 }
 
 type RunSummary = Awaited<ReturnType<typeof runSummaries>>[number];
+
 type SummaryRow = { [K in keyof typeof summaryColumns]: WorkflowRunRow[K] };
 
 /** The rest of each run's workflow_run row (detailColumns), by runKey. */
@@ -450,6 +477,7 @@ async function runDetails(db: Db, workspaceId: string, rows: SummaryRow[]) {
   if (rows.length === 0) return new Map<string, DetailOf>();
   // One bound value for every run: D1 takes at most 100.
   const keys = JSON.stringify(rows.map((row) => [row.id, row.runAttempt]));
+
   const details = await db
     .select(detailColumns)
     .from(table)
@@ -457,10 +485,12 @@ async function runDetails(db: Db, workspaceId: string, rows: SummaryRow[]) {
       sql`(${table.id}, ${table.runAttempt}) in (select value ->> 0, value ->> 1 from json_each(${keys}))
         and ${inWorkspace(workspaceId, table.installationId)}`,
     );
+
   return new Map(
     details.map((detail) => [runKey(detail.repositoryId, detail.id, detail.runAttempt), detail]),
   );
 }
+
 type DetailOf = { [K in keyof typeof detailColumns]: WorkflowRunRow[K] };
 
 // How long after a run ended a newer run's start still counts as what cancelled it, for clock skew
@@ -474,44 +504,58 @@ const SUPERSEDE_SLACK_MS = 60_000;
  */
 export function supersedingRuns(summaries: RunSummary[], targets: RunSummary[]) {
   const started = (summary: RunSummary) => summary.row?.runStartedAt?.getTime() ?? null;
+
   const branchKey = (summary: RunSummary) =>
     summary.row?.headBranch && started(summary) !== null
       ? `${summary.workflow}\u001f${summary.row.headBranch}`
       : null;
+
   const byBranch = Map.groupBy(summaries, branchKey);
   const found = new Map<RunSummary, { runId: number; runAttempt: number }>();
+
   for (const summary of targets) {
     const key = branchKey(summary);
     const start = started(summary);
+
     if (summary.conclusion !== "cancelled" || key === null || start === null) continue;
+
     if (summary.completedAt === null) continue;
     const ended = summary.completedAt + SUPERSEDE_SLACK_MS;
     let newer: RunSummary | undefined;
+
     for (const other of byBranch.get(key) ?? []) {
       const at = started(other)!;
+
       if (other.row!.id === summary.row!.id || at <= start || at > ended) continue;
+
       if (!newer || at < started(newer)!) newer = other;
     }
+
     if (newer) found.set(summary, { runId: newer.row!.id, runAttempt: newer.row!.runAttempt });
   }
+
   return found;
 }
 
 /** Each workflow's successful run times, by workflowKey, newest first. */
 function successfulWalls(summaries: RunSummary[]) {
   const walls = new Map<string, RunSummary[]>();
+
   for (const summary of summaries) {
     if (summary.conclusion !== "success" || summary.wallMs === null) continue;
     const runs = walls.get(summary.workflow);
+
     if (runs) runs.push(summary);
     else walls.set(summary.workflow, [summary]);
   }
+
   return walls;
 }
 
 /** Each workflow's usual time: the p90 of its successful runs, with at least FEW_RUNS of them. */
 function usualTimes(summaries: RunSummary[]) {
   const usual = new Map<string, number | null>();
+
   for (const [workflow, runs] of successfulWalls(summaries))
     if (runs.length >= FEW_RUNS)
       usual.set(
@@ -521,6 +565,7 @@ function usualTimes(summaries: RunSummary[]) {
           0.9,
         ),
       );
+
   return usual;
 }
 
@@ -530,6 +575,7 @@ const USUAL_KEPT_MS = 10 * 60_000;
 /** Usual times' cache key: windows on the same 10-minute marks share them. */
 function usualKey(workspaceId: string, read: Window) {
   const { from, to } = settledWindow(read);
+
   return JSON.stringify(["usual-times", workspaceId, from, to]);
 }
 
@@ -549,13 +595,17 @@ export async function listRuns(
   // only its own window. One that doesn't reads the longer range once, for both.
   const read = { from: Math.min(window.from, window.to - USUAL_DAYS * DAY_MS), to: window.to };
   let all: RunSummary[] | undefined;
+
   const usual = new Map(
     await cached(usualKey(workspaceId, read), USUAL_KEPT_MS, async () => {
       all = await runSummaries(db, workspaceId, read);
+
       return [...usualTimes(all)];
     }),
   );
+
   all ??= await runSummaries(db, workspaceId, window);
+
   const summaries = all.filter(
     ({ updatedAt, row, group }) =>
       updatedAt >= window.from &&
@@ -564,27 +614,35 @@ export async function listRuns(
         ((row?.repositoryFullName ?? group?.repository) === only.repository &&
           (row?.workflowName ?? group?.workflow_name) === only.workflow)),
   );
+
   // Then the whole run, for the newest RUN_LIMIT only.
   const shown = summaries.slice(0, RUN_LIMIT);
   const superseded = supersedingRuns(summaries, shown);
   const envs = new Map<string, Environment>();
   const envUse = new Map<string, number>();
   const parsed = new Map<string, Environment>();
+
   const envKeys = shown.map(({ group }) => {
     const keys = new Set<string>();
+
     for (const raw of splitEnvs(group?.envs ?? null)) {
       let env = parsed.get(raw);
+
       if (!env) {
         const [labels, runnerGroup, machine] = raw.split("\u001f");
         env = environmentFor(JSON.parse(labels) as string[], runnerGroup || null, machine || null);
         parsed.set(raw, env);
       }
+
       envs.set(env.key, env);
       keys.add(env.key);
     }
+
     for (const key of keys) envUse.set(key, (envUse.get(key) ?? 0) + 1);
+
     return keys;
   });
+
   const [details] = await Promise.all([
     runDetails(
       db,
@@ -593,12 +651,14 @@ export async function listRuns(
     ),
     nameMachines(db, workspaceId, envs),
   ]);
+
   const runs = shown.map((summary, i): Run => {
     const { group, row } = summary;
     const keys = envKeys[i]!;
     const repository = row?.repositoryFullName ?? group?.repository ?? "";
     const runId = row?.id ?? group?.run_id ?? 0;
     const runAttempt = row?.runAttempt ?? group?.run_attempt ?? 1;
+
     return {
       ...runFields(
         row && { ...row, ...details.get(runKey(row.repositoryId, row.id, row.runAttempt)) },
@@ -624,6 +684,7 @@ export async function listRuns(
       supersededBy: superseded.get(summary) ?? null,
     };
   });
+
   return {
     days: windowDays(read),
     environments: [...envs.values()].sort(
@@ -711,9 +772,11 @@ export async function runJobs(
       .limit(1),
     picksForJobs(db, [run]),
   ]);
+
   const first = rows[0];
   const repository = row?.repositoryFullName ?? first?.repositoryFullName;
   let header: RunHeader | null = null;
+
   if (repository) {
     // Without a workflow_run row, the run is going while any of its jobs is.
     const status = row
@@ -724,8 +787,10 @@ export async function runJobs(
       : rows.some((each) => !each.completedAt)
         ? "in_progress"
         : "completed";
+
     const count = (conclusion: string) =>
       rows.filter((each) => each.conclusion === conclusion).length;
+
     header = {
       ...runFields(row, { repository, ...run }),
       workflow: row?.workflowName ?? first?.workflowName ?? null,
@@ -742,13 +807,17 @@ export async function runJobs(
   }
 
   const envs = new Map<string, Environment>();
+
   const envOf = (row: (typeof rows)[number]) => {
     const env = environmentFor(row.labels, row.runnerGroupName, row.machineId);
     envs.set(env.key, env);
+
     return env.key;
   };
+
   const jobs = rows.map((row): RunJob => {
     const status = row.completedAt ? "completed" : row.startedAt ? "in_progress" : "queued";
+
     return {
       id: row.id,
       name: row.name,
@@ -761,12 +830,14 @@ export async function runJobs(
       typical: null,
     };
   });
+
   const keyOf = (job: RunJob, environment: string) => ({
     repositoryId: run.repositoryId,
     workflow: header?.workflow ?? null,
     name: job.name,
     environment,
   });
+
   const [typical] = await Promise.all([
     header
       ? typicalJobTimes(
@@ -777,8 +848,10 @@ export async function runJobs(
       : Promise.resolve(new Map<string, TypicalTime>()),
     nameMachines(db, workspaceId, envs),
   ]);
+
   for (const job of jobs)
     if (job.environment) job.typical = typical.get(typicalKey(keyOf(job, job.environment))) ?? null;
+
   return {
     run: header,
     // Only once the run is known to be the workspace's: decisions aren't scoped to one.
@@ -822,6 +895,7 @@ export interface LiveJobs {
 
 /** Jobs left unfinished longer than this are left out: GitHub never said they ended. */
 const LIVE_MS = DAY_MS;
+
 /** Most jobs the live list returns. */
 const LIVE_LIMIT = 200;
 
@@ -831,6 +905,7 @@ const LIVE_LIMIT = 200;
  */
 export async function liveJobs(db: Db, workspaceId: string, now = Date.now()): Promise<LiveJobs> {
   const since = sql`coalesce(${timing.startedAt}, ${timing.queuedAt}, ${timing.createdAt})`;
+
   const rows = await db
     .select({
       id: timing.id,
@@ -856,12 +931,15 @@ export async function liveJobs(db: Db, workspaceId: string, now = Date.now()): P
     // Running jobs by when they started, queued ones by when they were queued: oldest first.
     .orderBy(since)
     .limit(LIVE_LIMIT);
+
   const envs = new Map<string, Environment>();
   const running: LiveJob[] = [];
   const queued: LiveJob[] = [];
+
   for (const { runnerGroupName, machineId, ...row } of rows) {
     const env = environmentFor(row.labels, runnerGroupName, machineId);
     envs.set(env.key, env);
+
     const job: LiveJob = {
       ...row,
       environment: env.key,
@@ -869,14 +947,19 @@ export async function liveJobs(db: Db, workspaceId: string, now = Date.now()): P
       startedAt: row.startedAt?.getTime() ?? null,
       typical: null,
     };
+
     (job.startedAt === null ? queued : running).push(job);
   }
+
   const all = [...running, ...queued];
+
   const [typical] = await Promise.all([
     typicalJobTimes(db, workspaceId, all, now),
     nameMachines(db, workspaceId, envs),
   ]);
+
   for (const job of all) job.typical = typical.get(typicalKey(job)) ?? null;
+
   return { environments: [...envs.values()], running, queued };
 }
 
@@ -887,6 +970,7 @@ export async function jobSource(db: Db, workspaceId: string, jobId: number) {
     .from(timing)
     .where(and(eq(timing.id, jobId), inWorkspace(workspaceId)))
     .limit(1);
+
   return row ?? null;
 }
 
@@ -903,14 +987,18 @@ export async function workflowTimes(
   now = Date.now(),
 ): Promise<Map<string, Stat>> {
   const trend = hasTrend(window, now);
+
   const [current, prior] = await Promise.all([
     runSummaries(db, workspaceId, window, filters),
     trend ? priorWalls(db, workspaceId, window.prior, filters) : new Map<string, Wall[]>(),
   ]);
+
   const finished = new Map<string, number>();
+
   for (const summary of current)
     if (summary.status === "completed" && summary.conclusion !== "cancelled")
       finished.set(summary.workflow, (finished.get(summary.workflow) ?? 0) + 1);
+
   const bucket = (runs: Wall[] = [], total = runs.length) => ({
     runs: total,
     successes: runs.length,
@@ -920,7 +1008,9 @@ export async function workflowTimes(
       waitMs: run.waitMs,
     })),
   });
+
   const walls = successfulWalls(current);
+
   return new Map(
     [...finished].map(([key, total]) => [
       key,
@@ -939,6 +1029,7 @@ type Wall = Pick<RunSummary, "updatedAt" | "wallMs" | "waitMs">;
 async function priorWalls(db: Db, workspaceId: string, prior: Window, filters: RunFilters) {
   const window = settledWindow(prior);
   const key = JSON.stringify(["prior-walls", workspaceId, window.from, window.to, filters]);
+
   const entries = await cached(key, SETTLED_MS, async () =>
     [...successfulWalls(await runSummaries(db, workspaceId, window, filters))].map(
       ([workflow, runs]) =>
@@ -948,6 +1039,7 @@ async function priorWalls(db: Db, workspaceId: string, prior: Window, filters: R
         ] as const,
     ),
   );
+
   return new Map<string, Wall[]>(entries);
 }
 
@@ -970,10 +1062,12 @@ export async function performanceReport(
     workflowTimes(db, workspaceId, window, filters),
     workflowCosts(db, workspaceId, window, filters),
   ]);
+
   return {
     ...report,
     workflows: report.workflows.map((row) => {
       const key = workflowKey(row.repositoryId, row.workflow);
+
       return {
         ...row,
         wall: walls.get(key) ?? null,

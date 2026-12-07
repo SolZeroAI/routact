@@ -23,6 +23,7 @@ import { Byline } from "@/components/commit";
  */
 function groupByline(items: Resulted[]) {
   const person = items.findLast((item) => isPersonLogin(item.actor))?.actor ?? null;
+
   return { login: person, agent: mergeAgents(items.map((item) => item.agent ?? null)) };
 }
 
@@ -37,6 +38,7 @@ type Resulted = {
   actor?: string | null;
   agent?: RunAgent | null;
 };
+
 type Result = { status: string; conclusion: string | null };
 
 /**
@@ -46,10 +48,12 @@ type Result = { status: string; conclusion: string | null };
 export function latestResult(items: Resulted[]): Result {
   const [first] = items;
   const newest = items.filter((item) => item.sha === first?.sha);
+
   const shown =
     newest.find((item) => (item.status ?? "completed") !== "completed") ??
     newest.find((item) => isFailure(item.conclusion)) ??
     first;
+
   return { status: shown?.status ?? "completed", conclusion: shown?.conclusion ?? null };
 }
 
@@ -81,16 +85,19 @@ export function GroupSummary<Item extends Resulted>({
   className?: string;
 }) {
   const pr = group.pullRequest;
+
   const meta: ReactNode[] = [
     showRepository && group.repository,
     workflow,
     plural(group.items.length, noun),
     `updated ${timeAgo(updatedAt)}`,
   ].filter(Boolean);
+
   const result = latestResult(group.items);
   const name = pr ? (pr.title ?? group.branch) : group.branch;
   // A pull request's people; a branch's, like main's, are too many to name one.
   const byline = pr ? groupByline(group.items) : null;
+
   return (
     <div
       className={cn(
@@ -164,13 +171,16 @@ export function GroupSummary<Item extends Resulted>({
 export function useOpenGroups() {
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
   const toggle = useCallback((key: string) => setOpened((keys) => toggleKey(keys, key)), []);
+
   return [opened, toggle] as const;
 }
 
 /** The keys with `key` added, or taken out if it was in. */
 export function toggleKey(keys: ReadonlySet<string>, key: string) {
   const next = new Set(keys);
+
   if (!next.delete(key)) next.add(key);
+
   return next;
 }
 
@@ -180,10 +190,12 @@ const UNGROUPED_KEY = "relayrunner:history:ungrouped";
 /** Whether History's lists group by pull request or branch, kept per browser. */
 export function useGrouped() {
   const [ungrouped, setUngrouped] = useState(() => readFlag(UNGROUPED_KEY));
+
   const setGrouped = (grouped: boolean) => {
     saveFlag(UNGROUPED_KEY, !grouped);
     setUngrouped(!grouped);
   };
+
   return [!ungrouped, setGrouped] as const;
 }
 

@@ -73,6 +73,7 @@ describe("arguments", () => {
 
 describe("nextCursor", () => {
   const start = new Date("2026-11-19T00:00:00Z");
+
   const page = (createdAt: string[], cursor: string | null) => ({
     jobs: createdAt.map((created_at) => ({ created_at })),
     next_cursor: cursor,

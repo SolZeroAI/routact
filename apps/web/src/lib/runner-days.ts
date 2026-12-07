@@ -24,15 +24,20 @@ export function onlineSpans(
   until = now,
 ): [number, number][] {
   const spans: [number, number][] = [];
+
   const add = (from: number, to: number) => {
     const start = Math.max(from, since);
     const end = Math.min(to, until);
+
     if (end > start) spans.push([start, end]);
   };
+
   const first = connections[0];
   let from: number | null = null;
+
   if (first ? !first.online : live.online)
     from = first ? -Infinity : (live.connectedAt ?? -Infinity);
+
   for (const { at, online } of connections) {
     if (online && from === null) from = at;
     else if (!online && from !== null) {
@@ -40,8 +45,10 @@ export function onlineSpans(
       from = null;
     }
   }
+
   // Still connected, or a lost disconnect: the machine reads offline now, so it went at its last
   // sighting.
   if (from !== null) add(from, live.online ? now : (live.lastSeenAt ?? from));
+
   return spans;
 }

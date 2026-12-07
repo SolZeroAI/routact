@@ -21,6 +21,7 @@ export function QuotaMeter({
 }) {
   const width = (minutes: number) => `${Math.min(100, (minutes / quota) * 100)}%`;
   const share = quota > 0 ? used / quota : 0;
+
   return (
     <div
       role="meter"

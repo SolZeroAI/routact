@@ -5,18 +5,21 @@ import worker, { agentCopyHeaders, wantsMarkdown } from "./index.ts";
 // rest are empty 404s. Records each path asked.
 function fakeEnv(files: Record<string, { body: string; type: string }>) {
   const asked: string[] = [];
+
   const env = {
     ASSETS: {
       fetch: async (input: Request | URL) => {
         const { pathname } = new URL(input instanceof Request ? input.url : input);
         asked.push(pathname);
         const file = files[pathname];
+
         return file
           ? new Response(file.body, { headers: { "Content-Type": file.type } })
           : new Response(null, { status: 404 });
       },
     },
   };
+
   return { env, asked };
 }
 
@@ -48,6 +51,7 @@ describe("site worker", () => {
       get("/", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"),
       env,
     );
+
     expect(html.headers.get("Content-Type")).toBe("text/html");
     expect(html.headers.get("Vary")).toBe("Accept");
     expect(await html.text()).toBe("<h1>One router</h1>");
@@ -89,6 +93,7 @@ describe("site worker", () => {
 describe("agent copies of docs pages", () => {
   test("are noindex with the HTML page as canonical, and still readable", async () => {
     const { env } = fakeEnv(FILES);
+
     for (const path of ["/docs/concepts/routing.md", "/docs/concepts/routing.txt"]) {
       const res = await worker.fetch(get(path), env);
       expect(res.status).toBe(200);
@@ -114,6 +119,7 @@ describe("agent copies of docs pages", () => {
     ["https://relayrunner.dev/llms.txt", undefined],
   ])("%s", (url, canonical) => {
     const headers = agentCopyHeaders(new URL(url));
+
     if (canonical === undefined) return expect(headers).toBeNull();
     expect(headers?.["X-Robots-Tag"]).toBe("noindex");
     expect(headers?.Link).toBe(canonical ? `<${canonical}>; rel="canonical"` : undefined);

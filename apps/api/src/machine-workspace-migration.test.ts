@@ -65,6 +65,7 @@ describe("machine workspaces (#363)", () => {
     const { results } = await env.DB.prepare(
       "select machine_id, workspace_id from machine_workspace order by machine_id, workspace_id",
     ).all();
+
     expect(results).toEqual([
       { machine_id: "ma", workspace_id: "w1" },
       { machine_id: "ma", workspace_id: "w2" },

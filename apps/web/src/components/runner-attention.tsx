@@ -25,6 +25,7 @@ export function NeedsAttention({
   onChanged: () => unknown;
 }) {
   if (!items.length) return null;
+
   return (
     <section aria-label="Needs attention" className="grid content-start gap-3">
       <h2 className="flex items-center gap-2 text-sm font-semibold">
@@ -56,6 +57,7 @@ function Fix({
   onChanged: () => unknown;
 }) {
   const link = "text-sm text-muted-foreground underline underline-offset-2 hover:text-foreground";
+
   switch (fix.kind) {
     case "unpause":
       return (
@@ -76,6 +78,7 @@ function Fix({
       );
     case "github": {
       const href = githubRunnerUrl(fix.machine.github);
+
       return href ? (
         <a
           href={href}
@@ -88,6 +91,7 @@ function Fix({
         </a>
       ) : null;
     }
+
     case "add-runner":
       return onAddRunner ? (
         <Button size="xs" variant="outline" onClick={onAddRunner}>
@@ -155,6 +159,7 @@ function ActionButton({
   onChanged: () => unknown;
 }) {
   const [pending, setPending] = useState(false);
+
   return (
     <Button
       size="xs"
@@ -162,6 +167,7 @@ function ActionButton({
       disabled={pending}
       onClick={async () => {
         setPending(true);
+
         try {
           await run();
           await onChanged();

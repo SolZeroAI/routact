@@ -30,6 +30,7 @@ export const minutesLimitSchema = z.object({
     .min(1, "Pick a limit from 1 to 100%.")
     .max(100, "Pick a limit from 1 to 100%."),
 });
+
 export type MinutesLimit = z.infer<typeof minutesLimitSchema>;
 
 /**
@@ -45,9 +46,11 @@ export const spendLimitSchema = z.object({
     .min(1, "Pick a limit from $1 to $100,000.")
     .max(100_000, "Pick a limit from $1 to $100,000."),
 });
+
 export type SpendLimit = z.infer<typeof spendLimitSchema>;
 
 type OtherHostedId = Exclude<HostedProviderId, FreeMinutesProvider>;
+
 const OTHER_HOSTED_IDS = HOSTED_PROVIDER_IDS.filter(
   (id): id is OtherHostedId => !isFreeMinutesProvider(id),
 ) as [OtherHostedId, ...OtherHostedId[]];
@@ -83,6 +86,7 @@ export const runnerStepSchema = z.discriminatedUnion("key", [
     skipped,
   }),
 ]);
+
 export type RunnerStep = z.infer<typeof runnerStepSchema>;
 
 export const runnerOrderSchema = z.object({
@@ -101,6 +105,7 @@ export const runnerOrderSchema = z.object({
         if (step.key === "machine") {
           const kinds = stepMachineRunners(step);
           const repeated = kinds.filter((kind) => machines.has(kind));
+
           if (repeated.length > 0)
             ctx.addIssue({
               code: "custom",
@@ -110,14 +115,17 @@ export const runnerOrderSchema = z.object({
                   ? `${RUNNER_LABELS.machine} is already in the order.`
                   : `${MACHINE_RUNNER_LABELS[repeated[0]!]} are already in the order.`,
             });
+
           for (const kind of kinds) machines.add(kind);
         }
+
         if ("limit" in step && step.limit && "spendLimit" in step && step.spendLimit)
           ctx.addIssue({
             code: "custom",
             path: [index, "spendLimit"],
             message: "Pick a minutes limit or a spend limit, not both.",
           });
+
         // GitHub's spend comes from its own billing; other providers' from list prices.
         if (
           "spendLimit" in step &&
@@ -133,6 +141,7 @@ export const runnerOrderSchema = z.object({
       });
     }),
 });
+
 export type RunnerOrder = z.infer<typeof runnerOrderSchema>;
 
 /**
@@ -141,8 +150,10 @@ export type RunnerOrder = z.infer<typeof runnerOrderSchema>;
  */
 export function readRunnerOrder(stored: string | null | undefined): RunnerOrder {
   if (!stored) return DEFAULT_RUNNER_ORDER;
+
   try {
     const parsed = runnerOrderSchema.safeParse(JSON.parse(stored));
+
     return parsed.success ? parsed.data : DEFAULT_RUNNER_ORDER;
   } catch {
     return DEFAULT_RUNNER_ORDER;
@@ -155,13 +166,16 @@ export const retrySettingsSchema = z.object({
   runner: z.enum(RETRY_RUNNERS),
   max: z.number().int().min(1).max(2),
 });
+
 export type RetrySettings = z.infer<typeof retrySettingsSchema>;
 
 /** The stored column's value as settings. Missing or unreadable reads as off. */
 export function readRetrySettings(stored: string | null | undefined): RetrySettings {
   if (!stored) return DEFAULT_RETRY_SETTINGS;
+
   try {
     const parsed = retrySettingsSchema.safeParse(JSON.parse(stored));
+
     return parsed.success ? parsed.data : DEFAULT_RETRY_SETTINGS;
   } catch {
     return DEFAULT_RETRY_SETTINGS;

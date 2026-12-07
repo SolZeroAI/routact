@@ -25,11 +25,14 @@ import { log } from "../../log.ts";
 
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
+
 // A first sync reads this far back.
 const FIRST_SYNC_MS = 30 * DAY_MS;
+
 // GitHub stops a job after 6 hours, so a job that started before the last sync ended has finished
 // by the time this much more has passed.
 const OVERLAP_MS = 7 * HOUR_MS;
+
 // Every provider answers at least this far back (Depot's limit is 90 days).
 const MAX_WINDOW_MS = 89 * DAY_MS;
 export const USAGE_RETENTION_MS = 90 * DAY_MS;
@@ -55,10 +58,12 @@ export function byConnection(
  */
 export async function syncProviderConnections(env: Env) {
   const { workspaceId, provider, failure } = schema.providerConnection;
+
   const connections = await createDb(env.DB)
     .select({ workspaceId, provider })
     .from(schema.providerConnection)
     .where(or(isNull(failure), ne(failure, "token_rejected")));
+
   await enqueueInstallationTasks(
     env,
     connections.map((row) => syncTask(row.workspaceId, row.provider)),
@@ -77,6 +82,7 @@ export function syncWindow(syncedThrough: Date | null, now: Date): UsageWindow {
   const start = syncedThrough
     ? syncedThrough.getTime() - OVERLAP_MS
     : now.getTime() - FIRST_SYNC_MS;
+
   return { start: new Date(Math.max(start, now.getTime() - MAX_WINDOW_MS)), end: now };
 }
 
@@ -100,16 +106,19 @@ export async function syncConnection(
   const db = createDb(env.DB);
   const key = byConnection(schema.providerConnection, workspaceId, provider);
   const [connection] = await db.select().from(schema.providerConnection).where(key).limit(1);
+
   // Removed since the task was queued, or a provider this version doesn't know.
   if (!connection || !isBillingProvider(provider)) return;
 
   try {
     const token = await connectionBearer(env, db, workspaceId, provider, connection.token, fetcher);
     const window = syncWindow(connection.syncedThrough, now);
+
     const usage = await ADAPTERS[provider].usage(
       { token, options: connection.options, ...adapterTools(env, workspaceId, fetcher) },
       window,
     );
+
     // The cursor moves in the same batch as the last rows it covers.
     await saveUsage(db, workspaceId, provider, usage, now, [
       db
@@ -149,6 +158,7 @@ export async function saveUsage(
   const statements = [
     ...jobs.map((job) => {
       const { jobId, ...values } = job;
+
       return db
         .insert(schema.providerJobUsage)
         .values({ workspaceId, provider, jobId, ...values, syncedAt: now })
@@ -177,8 +187,10 @@ export async function saveUsage(
     ),
     ...after,
   ];
+
   for (let i = 0; i < statements.length; i += BATCH) {
     const [first, ...rest] = statements.slice(i, i + BATCH);
+
     if (first) await db.batch([first, ...rest]);
   }
 }

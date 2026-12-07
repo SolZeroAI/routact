@@ -16,5 +16,6 @@ export const GET: APIRoute = async ({ props }) => {
   const { id, name } = (props as { integration: Integration }).integration;
   const url = evaluateHref(id).replace(/^https:\/\//, "");
   const png = await renderPng(evaluateCard({ id, name, url, runs: sampleRuns(id) }));
+
   return new Response(png, { headers: { "Content-Type": "image/png" } });
 };

@@ -72,31 +72,40 @@ export const adminProviderRoutes = new Hono<AppEnv>()
   .get("/", async (c) => {
     const db = createDb(c.env.DB);
     const [providers, workspaces] = await Promise.all([readCatalog(db), providerWorkspaces(db)]);
+
     return c.json({ providers, workspaces });
   })
   // Links a provider to the workspace that speaks for it, by the workspace's slug, or unlinks it.
   .put("/:id/workspace", async (c) => {
     const id = c.req.param("id");
     const parsed = WorkspaceBody.safeParse(await c.req.json().catch(() => null));
+
     if (!parsed.success) throw new AppError("INVALID_REQUEST");
     const db = createDb(c.env.DB);
+
     if (!(await readCatalog(db)).some((p) => p.id === id)) throw new AppError("NOT_FOUND");
     const link = schema.providerWorkspace;
     const slug = parsed.data.workspace;
+
     if (!slug) {
       await db.delete(link).where(eq(link.provider, id));
       audit(c, "provider unlinked", { id });
+
       return c.json({ ok: true });
     }
+
     const [workspace] = await db
       .select({ id: schema.workspace.id })
       .from(schema.workspace)
       .where(eq(schema.workspace.slug, slug));
+
     if (!workspace) throw new AppError("WORKSPACE_UNKNOWN");
+
     const [taken] = await db
       .select({ provider: link.provider })
       .from(link)
       .where(and(eq(link.workspaceId, workspace.id), ne(link.provider, id)));
+
     if (taken) throw new AppError("PROVIDER_WORKSPACE_TAKEN");
     const values = { workspaceId: workspace.id, linkedBy: c.var.user!.email, linkedAt: new Date() };
     await db
@@ -104,40 +113,52 @@ export const adminProviderRoutes = new Hono<AppEnv>()
       .values({ provider: id, ...values })
       .onConflictDoUpdate({ target: link.provider, set: values });
     audit(c, "provider linked", { id, workspaceId: workspace.id });
+
     return c.json({ ok: true });
   })
   .post("/", async (c) => {
     const parsed = NewProviderBody.safeParse(await c.req.json().catch(() => null));
+
     if (!parsed.success) throw new AppError("PROVIDER_INVALID");
     const { id, status = "hidden", featured = false, ...fields } = parsed.data;
     const catalog = await readCatalog(createDb(c.env.DB));
     const problem = providerIdProblem(catalog, id) ?? prefixProblem(catalog, id, fields.prefixes);
+
     if (problem) throw new AppError(problem);
     await save(c, id, { ...fields, status, featured }, "provider added");
+
     return c.json({ ok: true }, 201);
   })
   .put("/:id", async (c) => {
     const id = c.req.param("id");
     const parsed = ProviderBody.safeParse(await c.req.json().catch(() => null));
+
     if (!parsed.success) throw new AppError("PROVIDER_INVALID");
     const catalog = await readCatalog(createDb(c.env.DB));
     const provider = catalog.find((p) => p.id === id);
+
     if (!provider) throw new AppError("NOT_FOUND");
+
     if (!isProviderId(id)) {
       const problem = prefixProblem(catalog, id, parsed.data.prefixes);
+
       if (problem) throw new AppError(problem);
     }
+
     const kept = fieldsOf(provider);
     const { status = kept.status, featured = kept.featured, ...fields } = parsed.data;
     await save(c, id, { ...fields, status, featured }, "provider saved");
+
     return c.json({ ok: true });
   })
   // Status and Featured, from the table.
   .patch("/:id", async (c) => {
     const id = c.req.param("id");
     const parsed = ProviderFlags.safeParse(await c.req.json().catch(() => null));
+
     if (!parsed.success) throw new AppError("PROVIDER_INVALID");
     const provider = (await readCatalog(createDb(c.env.DB))).find((p) => p.id === id);
+
     if (!provider) throw new AppError("NOT_FOUND");
     const { status, featured } = parsed.data;
     const fields = fieldsOf(provider);
@@ -147,16 +168,20 @@ export const adminProviderRoutes = new Hono<AppEnv>()
       { ...fields, status: status ?? fields.status, featured: featured ?? fields.featured },
       status ? `provider ${status}` : featured ? "provider featured" : "provider unfeatured",
     );
+
     return c.json({ ok: true });
   })
   .delete("/:id", async (c) => {
     const id = c.req.param("id");
+
     const [row] = await createDb(c.env.DB)
       .delete(schema.provider)
       .where(eq(schema.provider.id, id))
       .returning();
+
     if (!row) throw new AppError("NOT_FOUND");
     forgetCatalog();
     audit(c, isProviderId(id) ? "provider reset" : "provider removed", { id });
+
     return c.json({ ok: true });
   });

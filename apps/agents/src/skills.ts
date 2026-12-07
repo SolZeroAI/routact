@@ -33,5 +33,6 @@ export function skillCatalog() {
     // The files change only when this Worker deploys.
     cacheHint: { ttlMs: 60 * 60 * 1000, cacheScope: "public" },
   });
+
   return catalog;
 }

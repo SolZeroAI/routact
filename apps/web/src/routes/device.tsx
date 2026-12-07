@@ -101,7 +101,9 @@ export const Route = createFileRoute("/device")({
   }),
   loader: async ({ deps, context }): Promise<Loaded> => {
     if (leavingForGitHub) return leaving();
+
     if (!deps.userCode) return { kind: "enter" };
+
     if (authDisabled)
       return {
         kind: "review",
@@ -114,19 +116,24 @@ export const Route = createFileRoute("/device")({
         ],
         agent: null,
       };
+
     if (!context.session) return { kind: "signin" };
     let status: DeviceCodeStatus;
+
     try {
       status = await openDeviceCode(deps.userCode);
     } catch (error) {
       return { kind: "error", message: describeDeviceError(error) };
     }
+
     if (status.status !== "pending") return { kind: "done", status: status.status };
+
     const workspaces = (status.workspaces ?? []).map(({ id, name, joined }) => ({
       id,
       name,
       joined,
     }));
+
     // No workspace yet: installing the App makes one, so go straight to GitHub.
     if (
       shouldOpenInstall({
@@ -136,6 +143,7 @@ export const Route = createFileRoute("/device")({
       })
     )
       return openInstall(returnPath(deps));
+
     return {
       kind: "review",
       userCode: deps.userCode,
@@ -150,6 +158,7 @@ export const Route = createFileRoute("/device")({
 function DevicePage() {
   const loaded = Route.useLoaderData();
   usePageTitle(loaded.kind === "review" && loaded.agent ? "Connect an agent" : "Connect a machine");
+
   return (
     <main className="grid min-h-screen place-items-center p-4">
       <div className="flex w-full max-w-sm flex-col items-center gap-6">
@@ -186,10 +195,13 @@ function DevicePage() {
 function EnterCode() {
   const navigate = useNavigate();
   const [code, setCode] = useState("");
+
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
+
     if (code.trim()) void navigate({ to: "/device", search: { user_code: code.trim() } });
   }
+
   return (
     <Card className="w-full">
       <CardHeader>
@@ -225,9 +237,11 @@ const steps: { key: Step; label: string }[] = [
 // Picks the first step that still needs doing.
 function Onboarding({ loaded }: { loaded: Extract<Loaded, { kind: "review" }> }) {
   const { github } = Route.useSearch();
+
   const [result, setResult] = useState<{ action: "approved" | "denied"; name: string } | null>(
     null,
   );
+
   const step = onboardingStep({ hasWorkspace: loaded.workspaces.length > 0, outcome: github });
 
   if (result?.action === "approved")
@@ -237,6 +251,7 @@ function Onboarding({ loaded }: { loaded: Extract<Loaded, { kind: "review" }> })
         body={`${result.name} is ${loaded.agent ? "signed in" : "enrolled"}. Head back to your terminal; it finishes on its own. You can close this tab.`}
       />
     );
+
   if (result?.action === "denied")
     return <Message title="Request denied" body="Nothing was connected. You can close this tab." />;
 
@@ -261,11 +276,13 @@ function Onboarding({ loaded }: { loaded: Extract<Loaded, { kind: "review" }> })
 function Steps({ current }: { current: Step }) {
   const shown = steps;
   const at = shown.findIndex((step) => step.key === current);
+
   return (
     <ol className="flex items-center justify-center gap-2 text-xs" aria-label="Setup steps">
       {shown.map((step, index) => {
         const done = index < at;
         const active = index === at;
+
         return (
           <li key={step.key} className="flex items-center gap-2">
             {index > 0 && <span aria-hidden className="h-px w-5 bg-border" />}
@@ -297,13 +314,17 @@ function Steps({ current }: { current: Step }) {
 /** This page, as a path to come back to, without a stale ?github= outcome. */
 function returnPath({ userCode, name }: { userCode?: string; name?: string }) {
   const search = new URLSearchParams();
+
   if (userCode) search.set("user_code", userCode);
+
   if (name) search.set("name", name);
+
   return `/device?${search}`;
 }
 
 function useReturnPath() {
   const { user_code, name } = Route.useSearch();
+
   return returnPath({ userCode: user_code, name });
 }
 
@@ -329,6 +350,7 @@ function openInstall(back: string): Promise<never> {
     if (event.persisted) window.location.reload();
   });
   window.location.assign(githubInstallHref(back));
+
   return leaving();
 }
 
@@ -346,12 +368,14 @@ function SignInStep() {
   async function signInOnly() {
     setError(null);
     setPending(true);
+
     const { error } = await signIn.social({
       provider: "github",
       callbackURL: back,
       // A failed sign-in shows on the sign-in page, which then returns here.
       errorCallbackURL: `/login?redirect=${encodeURIComponent(back)}`,
     });
+
     if (error) {
       setError(error.message ?? "Sign-in failed");
       setPending(false);
@@ -394,6 +418,7 @@ function SignInStep() {
 // No workspace yet. Installing the App on an account makes that account's workspace (#316).
 function ConnectGitHubStep({ outcome }: { outcome?: GitHubOutcome }) {
   const back = useReturnPath();
+
   return (
     <Card className="w-full">
       <CardHeader>
@@ -445,16 +470,21 @@ function ApproveStep({
   const [error, setError] = useState<string | null>(null);
   // Only reachable with no workspace after a request to an org's owners (onboardingStep).
   const awaitingOwner = !agent && workspaces.length === 0;
+
   const [picked, setPicked] = useState(
     () => new Set(workspaces.filter((workspace) => agent || !workspace.joined).map((w) => w.id)),
   );
+
   // The API needs at least one workspace whenever the user has any (always, for an agent).
   const nonePicked = !awaitingOwner && picked.size === 0;
+
   function toggle(id: string) {
     setPicked((current) => {
       const next = new Set(current);
+
       if (next.has(id)) next.delete(id);
       else next.add(id);
+
       return next;
     });
   }
@@ -462,6 +492,7 @@ function ApproveStep({
   async function act(action: "approve" | "deny") {
     setError(null);
     setPending(action);
+
     try {
       if (action === "approve" && agent)
         await approveAgentDevice({ userCode, workspaceIds: [...picked] });
@@ -640,11 +671,13 @@ function RequestOrigin({
   if (!origin?.requested_at && !origin?.requested_from) return null;
   const from = origin.requested_from;
   const place = from ? describePlace(from.country, from.city) : null;
+
   const parts = [
     place && `Requested from ${place}`,
     origin.requested_at &&
       (place ? timeAgo(origin.requested_at) : `Requested ${timeAgo(origin.requested_at)}`),
   ].filter(Boolean);
+
   return (
     <>
       <p className="text-center text-sm text-muted-foreground">{parts.join(" · ")}</p>

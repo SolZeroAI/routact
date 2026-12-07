@@ -52,6 +52,7 @@ describe("card data", () => {
       },
       { from: 0, to: 1 },
     );
+
     expect(data).toMatchObject({ from: 0, to: 1, minutes: 600, jobs: 100, passed: 0.96 });
     expect(data.daily).toEqual([
       { day: "2026-11-01", minutes: 150 },

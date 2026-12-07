@@ -23,6 +23,7 @@ const paths = schema.pullRequestPaths;
 // Pull requests read per installation and run, and at once.
 const MAX_READS = 60;
 const PARALLEL_READS = 4;
+
 // Areas kept per pull request.
 const MAX_AREAS = 50;
 
@@ -47,8 +48,10 @@ const CONTAINERS = new Set([
 /** The area a file belongs to: its top folder, or two levels down inside a folder of projects. */
 export function areaOf(file: string) {
   const parts = file.split("/");
+
   if (parts.length === 1) return ROOT_AREA;
   const depth = CONTAINERS.has(parts[0]!) && parts.length > 2 ? 2 : 1;
+
   return parts.slice(0, depth).join("/");
 }
 
@@ -67,6 +70,7 @@ export function isDocs(file: string) {
  */
 export function summarize(names: string[] | null) {
   if (names === null) return { areas: [], docsOnly: false };
+
   return {
     areas: [...new Set(names.map(areaOf))].sort().slice(0, MAX_AREAS),
     docsOnly: names.length > 0 && names.every(isDocs),
@@ -86,6 +90,7 @@ export async function syncPullRequestPaths(
 ) {
   // The days the rollup counts single jobs over.
   const since = new Date(now - LIVE_DAYS * DAY_MS);
+
   // Each pull request's newest run: SQLite takes the bare columns from the max() row.
   const newest = db
     .select({
@@ -105,6 +110,7 @@ export async function syncPullRequestPaths(
     )
     .groupBy(run.repositoryId, run.pullRequestNumber)
     .as("newest");
+
   const due = await db
     .select({
       repositoryId: newest.repositoryId,
@@ -123,35 +129,43 @@ export async function syncPullRequestPaths(
     .where(sql`${paths.headSha} is null or ${paths.headSha} != ${newest.headSha}`)
     .orderBy(desc(newest.at))
     .limit(MAX_READS);
+
   if (!due.length) return 0;
 
   const token = await appInstallationToken(env, installationId);
   const rows: (typeof paths.$inferInsert)[] = [];
   let stopped = false;
+
   async function worker() {
     for (let next = due.shift(); next && !stopped; next = due.shift()) {
       const pullRequestNumber = next.pullRequestNumber!;
       let names: string[] | null;
+
       try {
         const files = await pullRequestFiles(token, next.repository, pullRequestNumber, {
           cache: false,
         });
+
         names = files && files.map((file) => file.filename);
       } catch (error) {
         // A missing pull request (deleted, or the repo left the installation) is stored without
         // areas, so it waits for a new commit; a refusal or rate limit stops the run.
         if (!(error instanceof GitHubAccessError || error instanceof GitHubRateLimitError))
           throw error;
+
         if (!(error instanceof GitHubAccessError && error.status === 404)) {
           stopped = true;
           log.warn("checks.pr_files_stopped", "pull request files stopped", {
             installationId,
             error,
           });
+
           return;
         }
+
         names = null;
       }
+
       rows.push({
         installationId,
         repositoryId: next.repositoryId,
@@ -162,7 +176,9 @@ export async function syncPullRequestPaths(
       });
     }
   }
+
   await Promise.all(Array.from({ length: PARALLEL_READS }, worker));
+
   // Written together once the reads are done: what was read before a stop still goes in.
   const [first, ...rest] = rows.map((row) =>
     db
@@ -170,6 +186,8 @@ export async function syncPullRequestPaths(
       .values(row)
       .onConflictDoUpdate({ target: [paths.repositoryId, paths.pullRequestNumber], set: row }),
   );
+
   if (first) await db.batch([first, ...rest]);
+
   return rows.length;
 }

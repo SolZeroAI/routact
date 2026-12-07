@@ -9,8 +9,10 @@ const route = {
   repo: "acme/app",
   installationId: 42,
 };
+
 const jit = { runnerId: 9, labels: ["rr-a1b2c3d4e5f6"], encodedJitConfig: "e30=" };
 const org: RunnerScope = { kind: "org", org: "acme" };
+
 const refused = (status: number) =>
   Object.assign(new Error(`POST failed with ${status}`), { status });
 
@@ -35,10 +37,12 @@ describe("mintMachineRunner", () => {
 
   test("falls back to the org, and logs it, when GitHub refuses the repo endpoint", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+
     const mint = vi
       .fn<typeof generateJitConfig>()
       .mockRejectedValueOnce(refused(403))
       .mockResolvedValueOnce(jit);
+
     await expect(mintMachineRunner("ghs_x", route, async () => org, mint)).resolves.toEqual({
       jit,
       scope: org,

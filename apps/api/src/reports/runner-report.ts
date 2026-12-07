@@ -43,7 +43,9 @@ export const MAX_RANGE_MS = 30 * DAY_MS;
  */
 export function bucketFor(spanMs: number) {
   if (spanMs <= 6 * HOUR_MS) return 15 * 60_000;
+
   if (spanMs <= 2 * DAY_MS + HOUR_MS) return HOUR_MS;
+
   return DAY_MS;
 }
 
@@ -112,6 +114,7 @@ export async function runnerReport(
   const bucketMs = bucketFor(to - from);
   const offsetMs = utcOffset * 60_000;
   const machineId = key.startsWith(MACHINE) ? key.slice(MACHINE.length) : null;
+
   // Only a machine in this workspace: another's id reads nothing.
   const scope = machineId
     ? machineWindowWhere(
@@ -122,8 +125,10 @@ export async function runnerReport(
         to,
       )
     : sql`${windowWhere(workspaceId, since, to)} and ${table.machineId} is null`;
+
   // Cast, since D1 may bind the numbers as reals.
   const bucket = sql`cast((${table.completedAt} + ${offsetMs}) / ${bucketMs} as integer)`;
+
   const groupBy = machineId
     ? sql`${bucket}`
     : sql`${table.labels}, ${table.runnerGroupName}, ${bucket}`;
@@ -146,32 +151,41 @@ export async function runnerReport(
 
   // Label sets repeat across days, so each is worked out once.
   const envs = new Map<string, Environment>();
+
   const envOf = (labels: string, group: string | null, machine: string | null) => {
     const combo = `${comboOf(labels, group)}\u001f${machine ?? ""}`;
     let env = envs.get(combo);
+
     if (!env) {
       env = environmentFor(JSON.parse(labels) as string[], group, machine);
       envs.set(combo, env);
     }
+
     return env;
   };
+
   let environment: Environment | null = machineId ? { key, label: "Machine", detail: "" } : null;
   const combos = new Set<string>();
   const stats = emptyBucket();
   // Every bar from the one `from` falls in, so the panel draws them as they come.
   const buckets = new Map<number, RunnerBucket>();
   const first = Math.floor((from + offsetMs) / bucketMs) * bucketMs - offsetMs;
+
   for (let start = first; start < to; start += bucketMs)
     buckets.set(start, { start, jobs: 0, failures: 0, busyMs: 0 });
+
   for (const row of rows) {
     if (!machineId) {
       const env = envOf(row.labels, row.runner_group_name, null);
+
       if (env.key !== key) continue;
       environment ??= env;
       combos.add(comboOf(row.labels, row.runner_group_name));
     }
+
     mergeInto(stats, bucketOf(row));
     const into = buckets.get(Number(row.bucket) * bucketMs - offsetMs);
+
     if (!into) continue;
     into.jobs += Number(row.runs);
     into.failures += Number(row.failures);
@@ -179,23 +193,29 @@ export async function runnerReport(
   }
 
   let missed = 0;
+
   for (const row of missedRows) {
     if (!machineId) {
       const env = envOf(row.labels, row.runner_group_name, row.machine_id);
+
       if (env.key !== key) continue;
       environment ??= env;
     }
+
     missed += Number(row.missed);
   }
 
   let recent = machineRecent ?? [];
+
   if (combos.size) {
     const sets = sql.join([...combos], sql`, `);
     recent = await runnerJobs(db, sql`${scope} and ${COMBO} in (${sets})`, key);
   }
 
   environment ??= { key, label: key.slice(key.indexOf(":") + 1) || key, detail: "" };
+
   if (machineId) await nameMachines(db, workspaceId, new Map([[key, environment]]));
+
   return {
     from,
     to,
@@ -232,8 +252,10 @@ function machineMissed(db: Db, workspaceId: string, machineId: string, since: Da
 
 async function runnerJobs(db: Db, where: SQL, key: string): Promise<RunnerJob[]> {
   const rows = await jobListQuery(db, where, RECENT_LIMIT);
+
   return rows.flatMap((row) => {
     const job = historyJobOf(row, { key, label: "", detail: "" });
+
     return job ? [job] : [];
   });
 }
@@ -254,7 +276,9 @@ async function machineConnections(
     .from(schema.machine)
     .where(and(machineInWorkspace(db, workspaceId), eq(schema.machine.id, machineId)))
     .limit(1);
+
   if (!machine || machine.source === "github") return null;
+
   const rows = await db
     .select({ type: events.type, at: events.occurredAt })
     .from(events)
@@ -268,5 +292,6 @@ async function machineConnections(
       ),
     )
     .orderBy(asc(events.occurredAt), asc(events.id));
+
   return rows.map((row) => ({ at: row.at.getTime(), online: row.type === "machine.connected" }));
 }

@@ -15,20 +15,25 @@ import { annotate } from "../tracing.ts";
 // and changes it only where it's allowed changes.
 export const requireWorkspace = createMiddleware<AppEnv>(async (c, next) => {
   const { agent } = c.var;
+
   const workspaceId = agent
     ? agentWorkspaceId(agent, c.req.header(AGENT_WORKSPACE_HEADER), c.req.method)
     : c.var.session?.activeOrganizationId;
+
   if (!workspaceId) {
     throw new AppError(agent ? "WORKSPACE_REQUIRED" : "NO_ACTIVE_WORKSPACE");
   }
+
   annotate({ "relayrunner.workspace_id": workspaceId });
 
   const userId = c.var.user!.id;
   await requireCurrentMemberships(c, userId);
+
   // A workspace an install made a moment ago may not be on a replica yet, so a miss asks the primary.
   const row =
     (await membership(c.var.db, workspaceId, userId)) ??
     (await membership(createDb(c.env.DB), workspaceId, userId));
+
   // A stale active id (workspace deleted, or membership removed) reads as no workspace.
   if (!row) throw new AppError("NO_ACTIVE_WORKSPACE");
 
@@ -50,6 +55,7 @@ export async function membership(db: Db, workspaceId: string, userId: string) {
       ),
     )
     .limit(1);
+
   return row ?? null;
 }
 
@@ -60,14 +66,18 @@ export async function membership(db: Db, workspaceId: string, userId: string) {
  */
 export async function requireCurrentMemberships(c: Context<AppEnv>, userId: string) {
   const recheck = await recheckMemberships(c.var.auth, c.var.db, userId);
+
   if (recheck !== "unverified") return;
+
   if (c.var.session) {
     // Sign out, clearing the cookies too, so the dashboard goes straight to its sign-in page.
     const response = await c.var.auth.api
       .signOut({ headers: c.req.raw.headers, asResponse: true })
       .catch(() => null);
+
     for (const cookie of response?.headers.getSetCookie() ?? [])
       c.header("set-cookie", cookie, { append: true });
   }
+
   throw new AppError("GITHUB_ACCESS_UNVERIFIED");
 }

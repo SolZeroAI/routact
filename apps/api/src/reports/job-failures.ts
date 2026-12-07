@@ -25,6 +25,7 @@ const timing = schema.jobTiming;
 
 // Failed jobs read per call: each costs a log and an annotations request to GitHub.
 export const MAX_JOBS = 5;
+
 // Bytes of each log read from its end, then the excerpt's own limits.
 const TAIL_BYTES = 256 * 1024;
 export const MAX_LINES = 50;
@@ -70,12 +71,15 @@ export function logExcerpt(text: string): string[] {
   const lines = text
     .split(/\r?\n/)
     .map((line) => line.replace(TIMESTAMP, "").replace(ANSI, "").slice(0, MAX_LINE_CHARS));
+
   while (lines.length && !lines.at(-1)!.trim()) lines.pop();
   const lastError = lines.findLastIndex((line) => line.includes("##[error]"));
   const end = lastError === -1 ? lines.length : lastError + 1;
   const excerpt = lines.slice(Math.max(0, end - MAX_LINES), end);
   let chars = excerpt.reduce((sum, line) => sum + line.length + 1, 0);
+
   while (chars > MAX_EXCERPT_CHARS && excerpt.length > 1) chars -= excerpt.shift()!.length + 1;
+
   return excerpt;
 }
 
@@ -99,6 +103,7 @@ function failedJobs(db: Db, scope: SQL, ...where: SQL[]) {
     .from(timing)
     .where(and(...where, inArray(timing.conclusion, FAILED_CONCLUSIONS), scope));
 }
+
 type FailedRow = Awaited<ReturnType<typeof failedJobs>>[number];
 
 // What was read lately, reused so opening the same failed job again doesn't ask GitHub again.
@@ -125,11 +130,13 @@ function installation(env: Env, installationId: number) {
   let token: Promise<string> | undefined;
   let headroom: Promise<void> | undefined;
   const tokenOnce = () => (token ??= appInstallationToken(env, installationId));
+
   return {
     token: tokenOnce,
     headroom: () =>
       (headroom ??= (async () => {
         const { core } = await rateLimits(await tokenOnce());
+
         if (core && core.remaining < core.limit * RESERVE)
           throw new AppError("GITHUB_RATE_LIMITED", {
             retryAfter: Math.max(1, Math.ceil((core.reset.getTime() - Date.now()) / 1000)),
@@ -137,6 +144,7 @@ function installation(env: Env, installationId: number) {
       })()),
   };
 }
+
 type Installation = ReturnType<typeof installation>;
 
 /**
@@ -145,12 +153,15 @@ type Installation = ReturnType<typeof installation>;
  */
 async function requireRepoAccess(db: Db, userId: string, row: FailedRow, github: Installation) {
   const key = `${row.installationId}:${row.repositoryId}:${userId}`;
+
   const allowed = await access.get(key, RECENT_MS, async () => {
     const githubId = await userGitHubId(db, userId);
+
     return (
       githubId !== null && userCanReadRepo(await github.token(), row.repositoryFullName, githubId)
     );
   });
+
   if (!allowed) throw new AppError("FORBIDDEN");
 }
 
@@ -166,6 +177,7 @@ async function readFailure(
   await github.headroom();
   const details = await failureDetails(await github.token(), row.repositoryFullName, row.id);
   const where = row.startedAt ? environmentFor(row.labels, row.runnerGroupName, null) : null;
+
   return {
     id: row.id,
     name: row.name,
@@ -183,6 +195,7 @@ export async function failureDetails(token: string, repo: string, jobId: number)
     jobAnnotations(token, repo, jobId).catch(() => []),
     jobLogTail(token, repo, jobId, TAIL_BYTES).catch(() => null),
   ]);
+
   return {
     annotations: annotations
       .filter((message) => !IMAGE_NOTICE.test(message))
@@ -206,7 +219,9 @@ async function failureRead(
     () => readFailure(github, row),
     (read) => read.log !== null,
   );
+
   const cause = workspaceId ? await failureCauseOf(env, workspaceId, failure) : null;
+
   return { ...failure, cause };
 }
 
@@ -226,11 +241,14 @@ export async function runFailures(
     eq(timing.repositoryId, run.repositoryId),
     sql`not ${PICK}`,
   ).orderBy(timing.completedAt);
+
   const read = rows.slice(0, MAX_JOBS);
+
   if (read.length === 0) return { jobs: [], more: 0 };
   const github = installation(env, read[0]!.installationId);
   await requireRepoAccess(db, userId, read[0]!, github);
   const jobs = await Promise.all(read.map((row) => failureRead(env, workspaceId, github, row)));
+
   return { jobs, more: rows.length - read.length };
 }
 
@@ -246,9 +264,11 @@ export async function jobFailure(
   jobId: number,
 ): Promise<JobFailure | null> {
   const [row] = await failedJobs(db, inWorkspace(workspaceId), eq(timing.id, jobId)).limit(1);
+
   if (!row) return null;
   const github = installation(env, row.installationId);
   await requireRepoAccess(db, userId, row, github);
+
   return failureRead(env, workspaceId, github, row);
 }
 
@@ -268,6 +288,8 @@ export async function machineJobFailure(
   const [row] = await failedJobs(db, eq(timing.machineId, machineId), eq(timing.id, jobId)).limit(
     1,
   );
+
   if (!row) return null;
+
   return failureRead(env, workspaceId, installation(env, row.installationId), row);
 }

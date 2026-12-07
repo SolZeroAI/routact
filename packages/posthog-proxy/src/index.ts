@@ -25,6 +25,7 @@ export function postHogUrl(url: URL): URL {
   const upstream = new URL(`https://${host}`);
   upstream.pathname = path;
   upstream.search = url.search;
+
   return upstream;
 }
 
@@ -37,8 +38,10 @@ export function proxyPostHog(request: Request, fetcher: typeof fetch = fetch): P
   headers.delete("cookie");
   headers.delete("host");
   const ip = request.headers.get("cf-connecting-ip");
+
   if (ip) headers.set("x-forwarded-for", ip);
   const hasBody = request.method !== "GET" && request.method !== "HEAD";
+
   return fetcher(postHogUrl(new URL(request.url)), {
     method: request.method,
     headers,

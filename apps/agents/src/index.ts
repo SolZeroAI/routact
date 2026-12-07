@@ -31,9 +31,13 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const mcpPath = new URL(env.MCP_URL).pathname;
+
     if (url.pathname.startsWith(RESOURCE_METADATA_PATH)) return resourceMetadata(env);
+
     if (url.pathname === `${mcpPath}/server-card`) return card(request, env);
+
     if (url.pathname !== mcpPath) return errorResponse(new AppError("NOT_FOUND"));
+
     // Stateless: no sessions to resume or end, and no server-initiated stream.
     if (request.method !== "POST") {
       return errorResponse(new AppError("METHOD_NOT_ALLOWED"), { allow: "POST" });
@@ -42,36 +46,44 @@ export default {
     // Built once per isolate; start it while the API checks the token.
     const catalog = skillCatalog();
     const token = /^Bearer\s+(\S+)$/i.exec(request.headers.get("authorization") ?? "")?.[1];
+
     if (!token) return unauthorized(env);
     const api = apiClient(env, token);
     let me: Me;
+
     try {
       me = await api<Me>("/me");
     } catch (error) {
       if (error instanceof AppError && error.status === 401) return unauthorized(env, true);
       throw error;
     }
+
     // Ids only, so traces and Workers Issues can be filtered by who made the call.
     tracing.getActiveSpan()?.setAttributes({
       "user.id": me.user.id,
       "relayrunner.agent_grant_id": me.agent.grantId,
     });
+
     const { success } = await env.LIMITER.limit({
       key: `${me.user.id}:${me.agent.grantId}`,
     });
+
     if (!success) return jsonRpcError(429, "Rate limited. Try again in a minute.");
 
     const skills = await catalog;
+
     const createServer = () => {
       const server = new McpServer(
         { name: "relayrunner", version: SERVER_VERSION },
         { instructions: INSTRUCTIONS },
       );
+
       const context = toolContext(api, me.agent.workspaces);
       registerTools(server, context);
       registerWriteTools(server, context);
       registerPrompts(server);
       skills.attach(server);
+
       return server;
     };
 
@@ -81,9 +93,12 @@ export default {
         sessionIdGenerator: undefined,
         enableJsonResponse: true,
       });
+
       await createServer().connect(transport);
+
       return transport.handleRequest(request);
     }
+
     return createMcpHandler(createServer, { legacy: "reject" }).fetch(request);
   },
 } satisfies ExportedHandler<Env>;
@@ -116,12 +131,14 @@ const CARD_CORS = {
 
 function card(request: Request, env: Env) {
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CARD_CORS });
+
   if (request.method !== "GET" && request.method !== "HEAD") {
     return errorResponse(new AppError("METHOD_NOT_ALLOWED"), {
       ...CARD_CORS,
       allow: "GET, HEAD, OPTIONS",
     });
   }
+
   return new Response(JSON.stringify(serverCard(env.MCP_URL)), {
     headers: {
       ...CARD_CORS,
@@ -137,11 +154,13 @@ function unauthorized(env: Env, invalid = false) {
     `${RESOURCE_METADATA_PATH}${new URL(env.MCP_URL).pathname}`,
     env.MCP_URL,
   );
+
   const challenge = [
     `Bearer resource_metadata="${metadata}"`,
     'scope="workspace:read"',
     ...(invalid ? ['error="invalid_token"'] : []),
   ].join(", ");
+
   return jsonRpcError(401, "Sign in to RelayRunner to use this server.", {
     "www-authenticate": challenge,
   });

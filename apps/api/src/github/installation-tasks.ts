@@ -73,13 +73,17 @@ export async function handleInstallationTaskBatch(
       const issue = healthIssue(msg.body);
       // A task nothing repeats has a `lost` issue: it gets more tries, and only its last failure counts.
       const oneOff = issue?.kind === "lost";
+
       try {
         await runInstallationTask(env, msg.body);
         msg.ack();
+
         if (issue) outcomes.push(issue);
       } catch (error) {
         const lastTry = msg.attempts >= (oneOff ? ONE_OFF_ATTEMPTS : REPEATED_ATTEMPTS);
+
         if (issue && (lastTry || !oneOff)) outcomes.push({ ...issue, error });
+
         if (lastTry) {
           log.error("installation_task.dropped", "installation task dropped after its last try", {
             kind: msg.body.kind,
@@ -87,8 +91,10 @@ export async function handleInstallationTaskBatch(
             error,
           });
           msg.ack();
+
           return;
         }
+
         log.warn("installation_task.retrying", "installation task failed; retrying", {
           kind: msg.body.kind,
           attempts: msg.attempts,
@@ -104,6 +110,7 @@ export async function handleInstallationTaskBatch(
 
 // Tries for a task the next cron run repeats anyway.
 const REPEATED_ATTEMPTS = 2;
+
 // Tries for one that runs only once: with retryDelaySeconds' backoff, about a quarter of an hour.
 // The queue's max_retries in wrangler.jsonc allows this many deliveries.
 export const ONE_OFF_ATTEMPTS = 6;
@@ -114,8 +121,10 @@ export const ONE_OFF_ATTEMPTS = 6;
 function healthIssue(task: InstallationTask): Omit<Outcome, "error"> | null {
   if (task.kind === "weekly-digest")
     return { key: `lost:weekly-digest:${task.workspaceId}`, kind: "lost" };
+
   if (task.kind === "run-history")
     return { key: `lost:run-history:${task.installationId}`, kind: "lost" };
+
   return "installationId" in task
     ? { key: `task:${task.kind}:${task.installationId}`, kind: "task" }
     : null;

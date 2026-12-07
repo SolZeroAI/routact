@@ -42,10 +42,15 @@ const FILTER_NAMES: Record<RunFilterKey, string> = {
 /** What a filter's value reads as: `pull_request` is "Pull request", `bots` is "Bots". */
 function valueLabel(key: RunFilterKey, value: string) {
   if (key === "trigger") return triggerName(value);
+
   if (key === "person" && value === BOTS) return "Bots";
+
   if (key === "agent" && value === "any") return "Any agent";
+
   if (key === "agent" && value === "none") return "No agent";
+
   if (key === "agent") return agentName(value);
+
   return value;
 }
 
@@ -61,6 +66,7 @@ const sum = (choices: RunFilterChoice[]) => choices.reduce((total, each) => tota
 function withGroups(options: RunFilterOptions): RunFilterOptions {
   const bots = sum(options.person.filter((each) => isBotLogin(each.value)));
   const agents = sum(options.agent);
+
   return {
     ...options,
     person: bots ? [{ value: BOTS, runs: bots }, ...options.person] : options.person,
@@ -91,13 +97,16 @@ export function RunFilterBar({
 }) {
   // Read once the menu first opens, since most visits never open it.
   const [opened, setOpened] = useState(false);
+
   const { data } = useQuery({
     ...runFilterOptionsQuery(range),
     enabled: opened,
     placeholderData: keepPreviousData,
   });
+
   const choices = data ? withGroups(data) : null;
   const active = keys.filter((key) => value[key]);
+
   return (
     <>
       <DropdownMenu onOpenChange={(open) => open && setOpened(true)}>
@@ -110,8 +119,10 @@ export function RunFilterBar({
         <DropdownMenuContent align="start">
           {keys.map((key) => {
             const items = choices?.[key] ?? [];
+
             // A filter with one choice and nothing set narrows nothing.
             if (items.length < (value[key] ? 1 : 2)) return null;
+
             return (
               <DropdownMenuSub key={key}>
                 <DropdownMenuSubTrigger>{FILTER_NAMES[key]}</DropdownMenuSubTrigger>

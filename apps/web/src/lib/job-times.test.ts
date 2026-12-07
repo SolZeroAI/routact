@@ -1,6 +1,7 @@
 import { describe, expect, test, vi } from "vitest";
 
 vi.mock("@/lib/api", () => ({ api: {} }));
+
 vi.mock("@/lib/utils", () => ({ count: String }));
 
 const { isSlow, progressOf, progressText } = await import("./job-times.ts");

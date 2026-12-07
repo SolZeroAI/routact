@@ -41,10 +41,13 @@ beforeEach(() => {
   const realFetch = globalThis.fetch;
   vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => {
     const url = input instanceof Request ? input.url : String(input);
+
     if (!url.startsWith("https://api.github.com/user/installations")) return realFetch(input, init);
     const token = new Headers(init?.headers).get("authorization")?.replace("Bearer ", "") ?? "";
+
     if (revoked.has(token)) return Promise.resolve(new Response("{}", { status: 401 }));
     const installations = visibleTo.get(token) ?? [];
+
     return Promise.resolve(Response.json({ total_count: installations.length, installations }));
   });
 });
@@ -57,6 +60,7 @@ let nextId = 100;
 
 function installation(overrides: Partial<GitHubInstallation> = {}): GitHubInstallation {
   nextId += 1;
+
   return {
     id: nextId,
     account: { id: nextId + 5000, login: `org-${nextId}`, type: "Organization" },
@@ -72,12 +76,14 @@ let workspaces = 0;
 async function owner() {
   const { user, githubToken, cookie } = await testing.signIn(env);
   workspaces += 1;
+
   const { workspace, cookie: jar } = await testing.createWorkspace(
     env,
     cookie,
     `Workspace ${workspaces}`,
     `github-test-${workspaces}`,
   );
+
   return { user, githubToken, workspace, cookie: jar };
 }
 
@@ -90,7 +96,9 @@ async function installState(cookie: string, next?: string) {
     `/github/install${next ? `?next=${encodeURIComponent(next)}` : ""}`,
     cookie,
   );
+
   expect(response.status).toBe(302);
+
   return new URL(response.headers.get("location")!).searchParams.get("state")!;
 }
 
@@ -106,9 +114,11 @@ async function setupWith(
     installation_id: String(installationId),
     setup_action: action,
   });
+
   if (state) query.set("state", state);
   const response = await call(`/github/setup?${query}`, cookie);
   expect(response.status).toBe(302);
+
   return {
     location: response.headers.get("location"),
     cookie: testing.withSetCookies(cookie, response),
@@ -135,6 +145,7 @@ const installed = (github: GitHubInstallation, installerId?: number) =>
 async function current(cookie: string) {
   const response = await call("/workspaces/current", cookie);
   expect(response.status).toBe(200);
+
   return (await response.json()) as {
     workspace: { id: string; name: string; slug: string; logo: string | null };
     role: string;
@@ -182,10 +193,12 @@ describe("installing the GitHub App makes a workspace (#316)", () => {
     expect(`${location.origin}${location.pathname}`).toBe(
       "https://github.com/apps/relayrunner-test/installations/new",
     );
+
     const state = await verifyInstallState(
       env.BETTER_AUTH_SECRET,
       location.searchParams.get("state")!,
     );
+
     expect(state).toMatchObject({ userId: user.id });
   });
 
@@ -359,13 +372,16 @@ describe("installing the GitHub App makes a workspace (#316)", () => {
     nextId += 1;
     const id = nextId;
     const reads: string[] = [];
+
     const pem = generateKeyPairSync("rsa", { modulusLength: 2048 })
       .privateKey.export({ type: "pkcs8", format: "pem" })
       .toString();
+
     const keyed = { ...env, GITHUB_APP_ID: "1", GITHUB_APP_PRIVATE_KEY: { get: async () => pem } };
     const stubbed = globalThis.fetch;
     vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => {
       const url = input instanceof Request ? input.url : String(input);
+
       if (url === `https://api.github.com/app/installations/${id}`)
         return Promise.resolve(
           Response.json({
@@ -375,10 +391,13 @@ describe("installing the GitHub App makes a workspace (#316)", () => {
             suspended_at: null,
           }),
         );
+
       if (url === `https://api.github.com/app/installations/${id}/access_tokens`)
         return Promise.resolve(Response.json({ token: "ent-token" }, { status: 201 }));
+
       if (url.startsWith("https://api.github.com/enterprises/acme-ent/")) {
         reads.push(new URL(url).pathname);
+
         return Promise.resolve(
           Response.json({
             budgets: [],
@@ -398,21 +417,26 @@ describe("installing the GitHub App makes a workspace (#316)", () => {
           }),
         );
       }
+
       return stubbed(input, init);
     });
+
     const response = await app.request(
       `/api/github/setup?installation_id=${id}&setup_action=install`,
       { headers: { cookie } },
       keyed as Env,
     );
+
     expect(response.headers.get("location")).toBe("/settings/github?github=enterprise");
     expect(await row(id)).toMatchObject({ account_login: "acme-ent", workspace_id: null });
     expect(reads).toContain("/enterprises/acme-ent/settings/billing/usage");
+
     const link = await env.DB.prepare(
       "select enterprise_installation_id from github_enterprise_organization where organization_id = ?",
     )
       .bind(org.account!.id)
       .first<{ enterprise_installation_id: number }>();
+
     expect(link?.enterprise_installation_id).toBe(id);
   });
 
@@ -444,6 +468,7 @@ describe("installing the GitHub App makes a workspace (#316)", () => {
     )
       .bind(github.id)
       .first();
+
     expect(workspace).toEqual({ name: `Renamed-${github.id}`, slug: `renamed-${github.id}` });
   });
 
@@ -509,10 +534,12 @@ describe("coming back to a dashboard page after the install (next)", () => {
 
   test("/install carries next in the signed state", async () => {
     const { cookie } = await testing.signIn(env);
+
     const state = await verifyInstallState(
       env.BETTER_AUTH_SECRET,
       await installState(cookie, device),
     );
+
     expect(state?.next).toBe(device);
   });
 
@@ -530,21 +557,25 @@ describe("coming back to a dashboard page after the install (next)", () => {
   test("an install request from a non-admin also returns to next", async () => {
     const { cookie } = await testing.signIn(env);
     const state = await installState(cookie, device);
+
     const response = await call(
       `/github/setup?setup_action=request&state=${encodeURIComponent(state)}`,
       cookie,
     );
+
     expect(response.headers.get("location")).toBe(`${device}&github=requested`);
   });
 
   test("signed out on the way back, it signs in with GitHub", async () => {
     const { cookie } = await testing.signIn(env);
     const state = await installState(cookie, device);
+
     const response = await app.request(
       `/api/github/setup?installation_id=1&state=${encodeURIComponent(state)}`,
       {},
       env,
     );
+
     expect(response.status).toBe(302);
     const location = new URL(response.headers.get("location")!);
     expect(`${location.origin}${location.pathname}`).toBe(
@@ -573,21 +604,26 @@ describe("coming back to a dashboard page after the install (next)", () => {
     const { githubToken, cookie } = await testing.signIn(env);
     const github = installation();
     visibleTo.set(githubToken, [github]);
+
     const back = await call(
       `/github/setup?installation_id=${github.id}&next=${encodeURIComponent(device)}`,
       cookie,
     );
+
     expect(back.headers.get("location")).toBe(`${device}&github=connected`);
+
     const evil = await call(
       `/github/setup?installation_id=${github.id}&next=${encodeURIComponent("https://evil.example/")}`,
       cookie,
     );
+
     expect(evil.headers.get("location")).toBe("/settings/github?github=updated");
   });
 
   // What /signup leaves behind: a state for GitHub to send back, and this browser's cookies.
   const signupCookies = (signup: string) =>
     `rr_signup_next=${encodeURIComponent(device)}; rr_signup=${signup}`;
+
   const signupState = (signup: string) =>
     signInstallState(env.BETTER_AUTH_SECRET, null, { next: device, signup });
 
@@ -597,14 +633,17 @@ describe("coming back to a dashboard page after the install (next)", () => {
       {},
       env,
     );
+
     const location = new URL(response.headers.get("location")!);
     expect(`${location.origin}${location.pathname}`).toBe(
       "https://github.com/apps/relayrunner-test/installations/new",
     );
+
     const state = await verifyInstallState(
       env.BETTER_AUTH_SECRET,
       location.searchParams.get("state")!,
     );
+
     expect(state?.next).toBe(device);
     expect(state?.userId).toBeUndefined();
     const cookies = response.headers.getSetCookie();
@@ -621,6 +660,7 @@ describe("coming back to a dashboard page after the install (next)", () => {
       {},
       env,
     );
+
     expect(response.headers.get("location")).toBe(
       `${new URL(env.BETTER_AUTH_URL).origin}/api/github/signup?next=${encodeURIComponent(device)}`,
     );
@@ -632,40 +672,50 @@ describe("coming back to a dashboard page after the install (next)", () => {
     const github = installation();
     vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => {
       const url = input instanceof Request ? input.url : String(input);
+
       if (url === "https://github.com/login/oauth/access_token") {
         exchanged.push(String(init?.body));
+
         return Promise.resolve(Response.json({ access_token: "gho_new", token_type: "bearer" }));
       }
+
       if (url === "https://api.github.com/user")
         return Promise.resolve(
           Response.json({ id: 424242, login: "newbie", name: "New Bie", email: null }),
         );
+
       if (url === "https://api.github.com/user/emails")
         return Promise.resolve(
           Response.json([{ email: "newbie@example.com", primary: true, verified: true }]),
         );
+
       if (url.startsWith("https://api.github.com/user/installations"))
         return Promise.resolve(Response.json({ total_count: 1, installations: [github] }));
+
       return realFetch(input, init);
     });
     // GitHub's webhook for the install usually beats the new user's sign-in: it names them as
     // the installer before they have an account.
     await installed(github, 424242);
     const state = encodeURIComponent(await signupState("browser-1"));
+
     const response = await app.request(
       `${env.BETTER_AUTH_URL}/api/github/setup?code=abc&installation_id=${github.id}&setup_action=install&state=${state}`,
       { headers: { cookie: signupCookies("browser-1") } },
       env,
     );
+
     const back = response.headers.get("location")!;
     expect(back).toBe(
       `/api/github/setup?installation_id=${github.id}&setup_action=install&next=${encodeURIComponent(device)}`,
     );
     // The code is exchanged for the callback URL GitHub sent it to.
     expect(exchanged[0]).toContain(encodeURIComponent(`${env.BETTER_AUTH_URL}/api/github/setup`));
+
     const session = response.headers
       .getSetCookie()
       .find((c) => c.startsWith("better-auth.session_token="));
+
     expect(session).toBeTruthy();
     const cookie = session!.split(";")[0]!;
     const me = await app.request("/api/auth/get-session", { headers: { cookie } }, env);
@@ -689,18 +739,23 @@ describe("coming back to a dashboard page after the install (next)", () => {
     const exchanged: string[] = [];
     vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => {
       const url = input instanceof Request ? input.url : String(input);
+
       if (url === "https://github.com/login/oauth/access_token") {
         exchanged.push(url);
+
         return Promise.resolve(Response.json({ error: "bad_verification_code" }));
       }
+
       return realFetch(input, init);
     });
     const state = encodeURIComponent(await signupState("browser-1"));
+
     const response = await app.request(
       `${env.BETTER_AUTH_URL}/api/github/setup?code=abc&installation_id=5&setup_action=install&state=${state}`,
       { headers: { cookie: signupCookies("browser-1") } },
       env,
     );
+
     expect(exchanged).toHaveLength(1);
     expect(new URL(response.headers.get("location")!).pathname).toBe("/login/oauth/authorize");
   });
@@ -710,13 +765,17 @@ describe("coming back to a dashboard page after the install (next)", () => {
     const exchanged: string[] = [];
     vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => {
       const url = input instanceof Request ? input.url : String(input);
+
       if (url === "https://github.com/login/oauth/access_token") {
         exchanged.push(url);
+
         return Promise.resolve(Response.json({ access_token: "gho_other", token_type: "bearer" }));
       }
+
       return realFetch(input, init);
     });
     const otherState = encodeURIComponent(await signupState("browser-2"));
+
     for (const query of [
       // GitHub dropped the state: the cookies alone, which any page linking to /signup can set.
       "",
@@ -728,11 +787,13 @@ describe("coming back to a dashboard page after the install (next)", () => {
         { headers: { cookie: signupCookies("browser-1") } },
         env,
       );
+
       expect(new URL(response.headers.get("location")!).pathname).toBe("/login/oauth/authorize");
       expect(
         response.headers.getSetCookie().some((c) => c.startsWith("better-auth.session_token=")),
       ).toBe(false);
     }
+
     expect(exchanged).toHaveLength(0);
   });
 
@@ -740,10 +801,12 @@ describe("coming back to a dashboard page after the install (next)", () => {
     const { githubToken, cookie } = await testing.signIn(env);
     const github = installation();
     visibleTo.set(githubToken, [github]);
+
     const response = await call(
       `/github/setup?code=abc&installation_id=${github.id}&setup_action=install`,
       `${cookie}; rr_signup_next=${encodeURIComponent(device)}`,
     );
+
     expect(response.headers.get("location")).toBe(`${device}&github=connected`);
   });
 
@@ -752,10 +815,12 @@ describe("coming back to a dashboard page after the install (next)", () => {
     const github = installation();
     visibleTo.set(githubToken, [github]);
     const state = await installState(cookie, device);
+
     const response = await call(
       `/github/setup?code=abc&installation_id=${github.id}&setup_action=install`,
       `${cookie}; rr_install_state=${encodeURIComponent(state)}`,
     );
+
     expect(response.headers.get("location")).toBe(`${device}&github=connected`);
     expect((await row(github.id))!.workspace_id).toBeTruthy();
   });
@@ -774,6 +839,7 @@ describe("coming back to a dashboard page after the install (next)", () => {
 
   test("next only ever points inside the dashboard", async () => {
     const { cookie } = await testing.signIn(env);
+
     for (const next of [
       "https://evil.example/x",
       "//evil.example/x",
@@ -784,8 +850,10 @@ describe("coming back to a dashboard page after the install (next)", () => {
         env.BETTER_AUTH_SECRET,
         await installState(cookie, next),
       );
+
       expect(state?.next).toBeUndefined();
     }
+
     expect(dashboardPath("/device?user_code=A#frag")).toBe("/device?user_code=A");
     expect(dashboardPath("/.//evil.example/x")).toBeNull();
     expect(dashboardPath("/a/..//evil.example/x")).toBeNull();
@@ -869,6 +937,7 @@ describe("installation webhooks (queue consumer)", () => {
       action: "deleted",
       installation: github,
     });
+
     await processWebhook(env, { ...message!, installation: null } as NonNullable<typeof message>);
 
     expect(await row(github.id)).toBeNull();
@@ -916,6 +985,7 @@ describe("repository webhooks (queue consumer)", () => {
     overrides: Partial<{ id: number; full_name: string; private: boolean }> = {},
   ) {
     nextRepoId += 1;
+
     return {
       id: nextRepoId,
       name: `repo-${nextRepoId}`,
@@ -932,6 +1002,7 @@ describe("repository webhooks (queue consumer)", () => {
     )
       .bind(installationId)
       .all<{ id: number; full_name: string; private: number; removed_at: number | null }>();
+
     return results.map((row) => ({
       id: row.id,
       fullName: row.full_name,
@@ -953,11 +1024,13 @@ describe("repository webhooks (queue consumer)", () => {
 
   test("installation_repositories adds and removes repos", async () => {
     const github = installation();
+
     const [a, b, c] = [
       repo(github.account!.login),
       repo(github.account!.login),
       repo(github.account!.login, { private: false }),
     ];
+
     await webhook(
       "installation",
       {
@@ -1172,9 +1245,11 @@ describe("repository webhooks (queue consumer)", () => {
   test("a repository event for an installation we have no row for is skipped", async () => {
     const a = repo("nobody");
     await webhook("repository", { action: "created", installation: { id: 424242 }, repository: a });
+
     const stored = await env.DB.prepare("select id from github_repository where id = ?")
       .bind(a.id)
       .first();
+
     expect(stored).toBeNull();
   });
 
@@ -1194,12 +1269,14 @@ describe("installation rate limits (#166)", () => {
   const pem = generateKeyPairSync("rsa", { modulusLength: 2048 })
     .privateKey.export({ type: "pkcs8", format: "pem" })
     .toString();
+
   const appEnv = () =>
     ({
       ...env,
       GITHUB_APP_ID: "5605512",
       GITHUB_APP_PRIVATE_KEY: { get: async () => pem },
     }) as Env;
+
   const get = (path: string, cookie: string) =>
     app.request(`/api${path}`, { headers: { cookie } }, appEnv());
 
@@ -1212,17 +1289,23 @@ describe("installation rate limits (#166)", () => {
     const realFetch = globalThis.fetch;
     vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => {
       const url = input instanceof Request ? input.url : String(input);
+
       const minted = url.match(
         /^https:\/\/api\.github\.com\/app\/installations\/(\d+)\/access_tokens$/,
       );
+
       if (minted) {
         tokenRequests.push(Number(minted[1]));
+
         return Promise.resolve(Response.json({ token: `ghs_${minted[1]}` }, { status: 201 }));
       }
+
       if (url === "https://api.github.com/rate_limit") {
         const auth = new Headers(init?.headers).get("authorization");
+
         if (rateLimitStatus !== 200 || !auth?.startsWith("Bearer ghs_"))
           return Promise.resolve(new Response("{}", { status: rateLimitStatus }));
+
         return Promise.resolve(
           Response.json({
             resources: {
@@ -1233,6 +1316,7 @@ describe("installation rate limits (#166)", () => {
           }),
         );
       }
+
       return realFetch(input, init);
     });
   });
@@ -1245,7 +1329,9 @@ describe("installation rate limits (#166)", () => {
     )
       .bind(github.id, github.account!.id, github.account!.login, "Organization", now, now)
       .run();
+
     if (workspaceId) await testing.useInstallation(env, workspaceId, github.id);
+
     return github.id;
   }
 
@@ -1279,10 +1365,12 @@ describe("installation rate limits (#166)", () => {
     const other = await owner();
     const theirs = await connected(workspace.id);
     const orphan = await connected(null);
+
     for (const id of [theirs, orphan, 0]) {
       const response = await get(`/github/installations/${id}/rate-limit`, other.cookie);
       expect(response.status).toBe(404);
     }
+
     expect(tokenRequests).toEqual([]);
   });
 

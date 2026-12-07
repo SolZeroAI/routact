@@ -9,10 +9,13 @@ const table = schema.jobTiming;
 
 /** A finished job's run time, start to finish, in SQL. */
 export const DURATION_MS = sql`max(0, ${table.completedAt} - ${table.startedAt})`;
+
 /** The minutes GitHub bills a job: its run time rounded up, at least one. */
 export const BILLED_MINUTES = sql`max(1, (${DURATION_MS} + 59999) / 60000)`;
+
 /** How long a job waited for a runner, queued to started. Null when either is unknown. */
 export const WAIT_MS = sql`(${table.startedAt} - ${table.queuedAt})`;
+
 /** A failed job whose runner gave up before any of its steps ran. */
 export const RUNNER_FAILED = sql`(${table.conclusion} = 'failure' and ${table.ranSteps} = 0)`;
 
@@ -28,6 +31,7 @@ export const RAN_ON_RUNNER = sql`${table.startedAt} is not null and ${table.runn
 export const RAN = sql`${RAN_ON_RUNNER} and not ${PICK}`;
 
 export const OK = sql`coalesce(${table.conclusion} = 'success', 0)`;
+
 /** A job that failed or timed out. Cancelled jobs are neither this nor OK. */
 export const FAILED = sql`coalesce(${table.conclusion} in ('failure', 'timed_out'), 0)`;
 
@@ -71,5 +75,6 @@ export const windowWhere = (workspaceId: string, since: Date, until?: number) =>
 // `test (node 24)` is a leg of matrix job `test`.
 export function matrixName(name: string) {
   const at = name.indexOf(" (");
+
   return at > 0 && name.endsWith(")") ? name.slice(0, at) : null;
 }

@@ -20,6 +20,7 @@ const machine = (
   status,
   ...extra,
 });
+
 const idle = { online: true, state: "idle" as const, connectedAt: 0 };
 const busy = { online: true, state: "busy" as const, connectedAt: 0 };
 const offline = { online: false, state: null, connectedAt: null };
@@ -36,6 +37,7 @@ describe("previewRoute", () => {
       [machine("mbp", idle)],
       [],
     );
+
     expect(preview.next).toEqual({ title: "Self-hosted · mbp", why: "mbp is idle" });
     expect(preview.steps.map((step) => step.state)).toEqual(["next", "unreached"]);
   });
@@ -63,6 +65,7 @@ describe("previewRoute", () => {
       { key: "machine" as const },
       { key: "github" as const },
     ];
+
     expect(previewRoute(steps, [machine("mini", idle)], used(1500)).next?.title).toBe(
       "GitHub-hosted",
     );
@@ -105,6 +108,7 @@ describe("previewRoute", () => {
       [],
       sampleRouterAccounts("enterprise"),
     );
+
     expect(preview.next?.title).toBe("GitHub-hosted");
   });
 
@@ -118,6 +122,7 @@ describe("previewRoute", () => {
       { key: "machine" },
       { key: "github" },
     ] as const;
+
     const preview = previewRoute([...steps], null, used(2520));
     expect(preview.steps.map((step) => step.state)).toEqual(["skipped", "unknown", "unknown"]);
     expect(preview.next).toBeNull();
@@ -128,6 +133,7 @@ describe("previewRoute", () => {
       { key: "blacksmith" as const, limit: { percent: 70 } },
       { key: "github" as const },
     ];
+
     const minutes = { blacksmith: sampleFreeMinutes("blacksmith", true) }; // 2,140 of 3,000: 71%.
     const past = previewRoute(steps, [], [], minutes, { now });
     expect(past.steps[0]).toEqual({
@@ -135,9 +141,11 @@ describe("previewRoute", () => {
       reason: "Used 71% of the free minutes, past the 70% limit",
       skip: "Skipped until Dec 1",
     });
+
     const unknown = previewRoute(steps, [], [], {
       blacksmith: sampleFreeMinutes("blacksmith", false),
     });
+
     expect(unknown.steps[0]).toEqual({
       state: "next",
       reason: "Blacksmith's free minutes aren't counted yet, so Blacksmith takes it",
@@ -149,6 +157,7 @@ describe("previewRoute", () => {
       { key: "groundbox" as const, limit: { percent: 40 } },
       { key: "github" as const },
     ];
+
     const groundbox = sampleFreeMinutes("groundbox", true); // 1,260 of 3,000: 42%.
     expect(previewRoute(steps, [], [], { groundbox }, { now }).steps[0]).toEqual({
       state: "skipped",
@@ -194,8 +203,10 @@ describe("previewRoute", () => {
 
   test("a step below the one that takes the job still says when its own cap or app skips it", () => {
     const steps = [{ key: "github" as const }, { key: "depot" as const, spendLimit: { usd: 20 } }];
+
     const below = (context: Parameters<typeof previewRoute>[4]) =>
       previewRoute(steps, [], [], {}, { now, ...context }).steps[1];
+
     expect(below({ spend: { depot: 24 } })).toEqual({
       state: "unreached",
       reason: "",
@@ -211,6 +222,7 @@ describe("previewRoute", () => {
       { key: "github" as const },
       { key: "depot" as const, skipped: true as const },
     ];
+
     const preview = previewRoute(steps, null, []);
     expect(preview.steps[0]).toEqual({
       state: "skipped",

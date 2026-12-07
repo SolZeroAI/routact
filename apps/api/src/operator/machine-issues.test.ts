@@ -8,17 +8,21 @@ import * as testing from "../testing.ts";
 
 test("emails a workspace's owners while the Router skips one of its machines, and not once it's back", async () => {
   const base = await testing.createTestEnv();
+
   const send = vi.fn(async (_message: { to: string; subject: string; text: string }) => ({
     messageId: "m",
   }));
+
   const unhealthyMachines = vi.fn(async (): Promise<Record<string, unknown>> => ({
     m1: { cause: "disk_full", failures: 1, retryAt: 0 },
   }));
+
   const env = {
     ...base,
     EMAIL: { send } as unknown as SendEmail,
     ROUTER: { getByName: () => ({ unhealthyMachines }) },
   } as unknown as Env;
+
   const { cookie } = await testing.signIn(env);
   const { workspace } = await testing.createWorkspace(env, cookie, "Acme", "acme-machine");
   await env.DB.prepare(

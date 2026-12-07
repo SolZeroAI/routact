@@ -41,8 +41,10 @@ export function userCanEditRepo(env: Env, db: Db, userId: string, repositoryId: 
         )
         .limit(1),
     ]);
+
     if (githubId === null || !repo) return false;
     const token = await appInstallationToken(env, repo.installationId);
+
     return userCanWriteRepo(token, repo.fullName, githubId);
   });
 }
@@ -50,15 +52,18 @@ export function userCanEditRepo(env: Env, db: Db, userId: string, repositoryId: 
 /** For the Router page: which of these repos the user can push to. One that GitHub can't answer for is no. */
 export async function editableRepos(env: Env, db: Db, userId: string, repositoryIds: number[]) {
   const ids = [...new Set(repositoryIds)];
+
   const allowed = await Promise.all(
     ids.map((id) => userCanEditRepo(env, db, userId, id).catch(() => false)),
   );
+
   return new Set(ids.filter((_, i) => allowed[i]));
 }
 
 /** Whether the user is an owner or admin, or can push to the repo. Throws when GitHub can't be asked. */
 export async function canEditRepo(c: Context<AppEnv>, repo: { id: number }) {
   const { db, role, user } = c.var;
+
   return canManage(role) || (await userCanEditRepo(c.env, db, user!.id, repo.id));
 }
 

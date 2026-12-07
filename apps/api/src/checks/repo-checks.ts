@@ -13,6 +13,7 @@ import { loadRepoConfig, type ConfigResult, type LintConfig } from "./repo-confi
 // first ones by name, a few at a time.
 const MAX_REPOS = 100;
 const BATCH = 10;
+
 // One view per workspace is reused for this long per isolate, so reloading the page doesn't
 // read every repo again.
 const CACHE_MS = 60_000;
@@ -51,17 +52,21 @@ export async function repoChecks(
   now = Date.now(),
 ): Promise<RepoChecksView> {
   const cached = cache.get(workspaceId);
+
   if (cached && now < cached.until) return cached.view;
 
   const repo = schema.githubRepository;
+
   const rows = await db
     .select({ fullName: repo.fullName })
     .from(repo)
     .where(and(eq(repo.installationId, installation.id), isNull(repo.removedAt)))
     .orderBy(asc(repo.fullName));
+
   const names = rows.slice(0, MAX_REPOS).map((row) => row.fullName);
   const token = names.length ? await appInstallationToken(env, installation.id) : "";
   const configs: [string, ConfigResult][] = [];
+
   for (let i = 0; i < names.length; i += BATCH) {
     const batch = names.slice(i, i + BATCH);
     const loaded = await Promise.all(batch.map((name) => loadRepoConfig(token, name)));
@@ -71,19 +76,23 @@ export async function repoChecks(
   const view: RepoChecksView = {
     repositories: configs.flatMap(([repository, config]) => {
       const found = repoChecksOf(repository, config);
+
       return found ? [found] : [];
     }),
     checked: names.length,
     total: rows.length,
     lintAvailable: containerRunnerAllowed(env.CONTAINER_RUNNER_ORGS, installation.login),
   };
+
   cache.set(workspaceId, { view, until: now + CACHE_MS });
+
   return view;
 }
 
 /** One repo's row, or null when it has no relayrunner.yml. */
 export function repoChecksOf(repository: string, config: ConfigResult): RepoChecks | null {
   if (config.kind === "none") return null;
+
   if (config.kind === "invalid")
     return {
       repository,
@@ -95,5 +104,6 @@ export function repoChecksOf(repository: string, config: ConfigResult): RepoChec
       failingTestsComment: true,
     };
   const { path, prTitle, prDescription, lint, failingTestsComment } = config;
+
   return { repository, path, error: null, prTitle, prDescription, lint, failingTestsComment };
 }

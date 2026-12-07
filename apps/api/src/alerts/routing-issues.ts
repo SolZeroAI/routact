@@ -22,22 +22,28 @@ const PREFIX = "unroutable:";
 /** Each workspace's relays that couldn't route since `from`, leaving out a paused App's. */
 async function unroutableCounts(db: Db, from: Date) {
   const event = schema.activityEvent;
+
   const rows = await db
     .select({ workspaceId: event.workspaceId, data: event.data })
     .from(event)
     .where(and(eq(event.type, "job.unroutable"), gte(event.occurredAt, from)));
+
   const counts = new Map<string, number>();
+
   for (const { workspaceId, data } of rows) {
     const reason = leadReason(data);
+
     if (!reason || reason.reason === "install_suspended") continue;
     counts.set(workspaceId, (counts.get(workspaceId) ?? 0) + 1);
   }
+
   return counts;
 }
 
 /** The 15-minute check: opens or keeps an issue per workspace over the threshold, clears the rest. */
 export async function sweepUnroutable(db: Db, now = new Date()) {
   const counts = await unroutableCounts(db, new Date(now.getTime() - HOUR_MS));
+
   const failing = [...counts]
     .filter(([, count]) => count >= UNROUTABLE_THRESHOLD)
     .map(([workspaceId, count]) => ({
@@ -45,6 +51,7 @@ export async function sweepUnroutable(db: Db, now = new Date()) {
       kind: "unroutable" as const,
       error: String(count),
     }));
+
   await recordSweep(db, ["unroutable"], failing, new Set(), now);
 }
 

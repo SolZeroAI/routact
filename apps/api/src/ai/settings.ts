@@ -15,7 +15,9 @@ export const AI_FEATURES = {
     "Let failure causes decide automatic retries: retry flaky jobs, skip broken setups",
   test: "Test calls from Admin › AI",
 } as const;
+
 export type AiFeature = keyof typeof AI_FEATURES;
+
 export const AI_FEATURE_IDS = Object.keys(AI_FEATURES) as AiFeature[];
 
 export type AiGlobalSettings = {
@@ -48,6 +50,7 @@ const featuresOf = (global: AiGlobalSettings, override?: Override): AiFeature[] 
     : global.features.filter((id) => !override?.features || override.features.includes(id));
 
 type WorkspaceOverride = Override & { dailyTokens: number | null };
+
 type AiSettings = {
   global: AiGlobalSettings;
   /** Workspaces whose owner or admin turned AI off. */
@@ -70,6 +73,7 @@ const settings = cachedRead(
         .where(isNotNull(schema.workspace.aiOffAt)),
       db.select().from(schema.workspaceAiSetting),
     ]);
+
     return {
       global: row
         ? {
@@ -141,6 +145,7 @@ export async function hasAiAnswers(db: Db, workspaceId: string, now = Date.now()
       )
       .limit(1),
   ]);
+
   return types.length > 0 || cached.length > 0;
 }
 
@@ -168,7 +173,9 @@ export async function aiAccess(
 ): Promise<AiLimits | null> {
   const { global, off, overrides } = await settings.load(db, now);
   const override = overrides.get(workspaceId);
+
   if (off.has(workspaceId) || !featuresOf(global, override).includes(feature)) return null;
+
   return {
     workspace: override?.dailyTokens ?? global.workspaceDailyTokens,
     all: global.dailyTokens,
@@ -179,6 +186,7 @@ export async function aiAccess(
 export async function withinBudget(db: Db, workspaceId: string, limits: AiLimits, now: number) {
   const usage = schema.aiUsageDay;
   const tokens = sql`${usage.inputTokens} + ${usage.outputTokens}`;
+
   const [row] = await db
     .select({
       mine: sql<number>`coalesce(sum(case when ${usage.workspaceId} = ${workspaceId} then ${tokens} end), 0)`,
@@ -186,5 +194,6 @@ export async function withinBudget(db: Db, workspaceId: string, limits: AiLimits
     })
     .from(usage)
     .where(eq(usage.day, new Date(utcDay(now))));
+
   return Number(row?.mine ?? 0) < limits.workspace && Number(row?.total ?? 0) < limits.all;
 }

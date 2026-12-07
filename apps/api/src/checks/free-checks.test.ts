@@ -22,12 +22,14 @@ let ids = 0;
 async function connectedWorkspace() {
   ids += 1;
   const { cookie: signedIn } = await testing.signIn(env);
+
   const { workspace, cookie } = await testing.createWorkspace(
     env,
     signedIn,
     `Checks ${ids}`,
     `checks-${ids}`,
   );
+
   const installationId = 7000 + ids;
   const db = createDb(env.DB);
   await db.insert(schema.githubInstallation).values({
@@ -37,6 +39,7 @@ async function connectedWorkspace() {
     accountType: "Organization",
   });
   await testing.useInstallation(env, workspace.id, installationId);
+
   const repo = (offset: number, name: string, isPrivate: boolean) => ({
     id: installationId * 10 + offset,
     installationId,
@@ -44,14 +47,17 @@ async function connectedWorkspace() {
     private: isPrivate,
     githubStateAt: new Date(),
   });
+
   await db
     .insert(schema.githubRepository)
     .values([repo(0, "private", true), repo(1, "public", false)]);
+
   return { cookie, installationId };
 }
 
 function check(installationId: number, repo: "private" | "public" | "unmirrored"): FreeCheck {
   const offset = { private: 0, public: 1, unmirrored: 2 }[repo];
+
   return {
     check: "PR title",
     repository: `acme/${repo}`,
@@ -66,6 +72,7 @@ function check(installationId: number, repo: "private" | "public" | "unmirrored"
 async function get<T>(path: string, cookie: string) {
   const res = await testing.call(env, path, cookie);
   expect(res.status).toBe(200);
+
   return (await res.json()) as T;
 }
 

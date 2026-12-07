@@ -19,9 +19,12 @@ import { evaluationHandlers } from "../evaluations.ts";
 /** Sets c.var.user, c.var.workspace and c.var.role for the machine's owner. */
 const asOwner = createMiddleware<MachineEnv>(async (c, next) => {
   const { machine, machineDb: db } = c.var;
+
   if (!machine.userId) throw new AppError("MACHINE_NOT_OWNED");
   const [user] = await db.select().from(schema.user).where(eq(schema.user.id, machine.userId));
+
   if (!user) throw new AppError("MACHINE_NOT_OWNED");
+
   const rows = await db
     .select({
       workspace: schema.workspace,
@@ -36,17 +39,22 @@ const asOwner = createMiddleware<MachineEnv>(async (c, next) => {
     )
     .where(eq(schema.workspaceMember.userId, machine.userId))
     .orderBy(schema.workspaceMember.createdAt, schema.workspace.id);
+
   const choices = rows.map((row) => ({
     id: row.workspace.id,
     name: row.workspace.name,
     slug: row.workspace.slug,
     accountLogin: row.accountLogin,
   }));
+
   const wanted = c.req.query("workspace") || undefined;
+
   const chosen =
     chooseWorkspace(choices, c.req.query("owner") || undefined, wanted) ??
     (!wanted && choices.length === 1 ? choices[0]! : null);
+
   const row = chosen && rows.find((r) => r.workspace.id === chosen.id);
+
   if (!row)
     throw new AppError(wanted ? "NOT_FOUND" : "EVALUATION_WORKSPACE_UNCLEAR", {
       details: { workspaces: choices.map(({ id, name, slug }) => ({ id, name, slug })) },

@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 // Where a job goes when no self-hosted runner can take it: the first step after self-hosted.
 export function fallbackAfterMachine(steps: RunnerStep[]): RunnerKey | null {
   const at = steps.findIndex((step) => step.key === "machine");
+
   return steps.slice(at + 1).find((step) => step.key !== "machine" && !step.skipped)?.key ?? null;
 }
 
@@ -32,6 +33,7 @@ export function ConnectLanding({
   onAddExisting?: () => void;
 }) {
   const [copied, setCopied] = useState(false);
+
   async function copy() {
     try {
       await navigator.clipboard.writeText(CONNECT_COMMAND);
@@ -41,6 +43,7 @@ export function ConnectLanding({
       // Clipboard can be blocked; the command is still there to select.
     }
   }
+
   const elsewhere =
     fallback === "github"
       ? {

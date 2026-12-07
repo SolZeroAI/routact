@@ -33,11 +33,14 @@ function SheetContent({
   const [width, setWidth] = React.useState(() => (widthKey ? readNumber(widthKey) : null));
   const [scrolled, setScrolled] = React.useState(false);
   const ref = React.useRef<HTMLDivElement>(null);
+
   const resize = (next: number | null, save = true) => {
     const value = next === null ? null : clampWidth(next);
     setWidth(value);
+
     if (save && widthKey) saveNumber(widthKey, value);
   };
+
   const current = () => width ?? ref.current?.getBoundingClientRect().width ?? MIN_WIDTH;
 
   return (
@@ -95,6 +98,7 @@ function SheetContent({
             onDoubleClick={() => resize(null)}
             onKeyDown={(event) => {
               const step = { ArrowLeft: KEY_STEP, ArrowRight: -KEY_STEP }[event.key];
+
               if (step === undefined) return;
               event.preventDefault();
               resize(current() + step);

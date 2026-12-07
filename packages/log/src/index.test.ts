@@ -5,6 +5,7 @@ afterEach(() => vi.restoreAllMocks());
 
 function lines(method: "debug" | "info" | "warn" | "error") {
   const spy = vi.spyOn(console, method).mockImplementation(() => {});
+
   return () => spy.mock.calls.map(([line]) => JSON.parse(String(line)));
 }
 

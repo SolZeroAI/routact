@@ -40,15 +40,19 @@ export const Route = createFileRoute("/evaluate/$provider")({
   beforeLoad: async ({ params, search }) => {
     if (!isKnownProvider(params.provider) || evaluationSizes(params.provider).length === 0)
       throw notFound();
+
     if (authDisabled) return { state: search.as ?? "signedout", login: "octocat" };
     const session = await getSession();
+
     if (!session) return { state: "signedout" as const, login: null };
     const { data } = await organization.list();
+
     if (data?.length)
       throw redirect({
         to: "/providers/$provider/evaluate",
         params: { provider: params.provider },
       });
+
     return { state: "install" as const, login: session.user.name };
   },
   component: StartPage,
@@ -60,6 +64,7 @@ function StartPage() {
   const info = providerInfo(provider);
   usePageTitle(`Evaluate ${info.name}`);
   const { icon, tile } = providerStyle(provider);
+
   return (
     <div className="min-h-screen">
       <header className="border-b">
@@ -149,11 +154,13 @@ function GitHubStep({
   async function signInOnly() {
     setError(null);
     setPending(true);
+
     const { error } = await signIn.social({
       provider: "github",
       callbackURL: back,
       errorCallbackURL: `/login?redirect=${encodeURIComponent(back)}`,
     });
+
     if (error) {
       setError(error.message ?? "Sign-in failed");
       setPending(false);
@@ -239,6 +246,7 @@ function GitHubStep({
 
 function WhatHappens({ provider }: { provider: string }) {
   const { name } = providerInfo(provider);
+
   return (
     <div className="grid gap-3">
       <h2 className="text-sm font-medium">What happens</h2>

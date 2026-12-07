@@ -26,6 +26,7 @@ function run(
 ) {
   runIds += 1;
   const at = NOW - hoursAgo * HOUR;
+
   return {
     installationId: 1,
     repositoryId: 10,
@@ -60,16 +61,19 @@ describe("stickinessOf", () => {
       run(16, "main", false),
       run(15, "relayrunner", true),
     ]);
+
     expect(state).toMatchObject({ state: "trying", branch: "relayrunner" });
     expect(state?.since).toBe(new Date(NOW - 20 * HOUR).toISOString());
   });
 
   test("a trial idle for 7 days is abandoned", () => {
     const relayAt = NOW - TRIAL_IDLE_MS - HOUR;
+
     const state = stateOf([
       { ...run(0, "relayrunner", true), startedAt: relayAt, seenAt: relayAt },
       run(2, "main", false),
     ]);
+
     expect(state).toMatchObject({ state: "trial_abandoned", branch: "relayrunner" });
     expect(state?.since).toBe(new Date(relayAt + TRIAL_IDLE_MS).toISOString());
   });
@@ -121,6 +125,7 @@ describe("stickinessOf", () => {
       run(6, "fresh-2", false),
       run(5, "fresh-3", false),
     ]);
+
     expect(state?.state).toBe("adopted");
   });
 
@@ -133,17 +138,20 @@ describe("stickinessOf", () => {
       run(7, "main", false),
       run(6, "main", false),
     ]);
+
     expect(state).toMatchObject({ state: "adopted" });
   });
 
   test("a run that finishes long after we stored it tips the state when it finishes", () => {
     const third = run(8, "main", false, { finishedAt: NOW - 2 * HOUR });
+
     const state = stateOf([
       run(20, "main", true),
       run(10, "main", false),
       run(9, "main", false),
       third,
     ]);
+
     expect(state).toMatchObject({ state: "removed", runsWithout: 3 });
     expect(state?.since).toBe(new Date(NOW - 2 * HOUR + SETTLE_MS).toISOString());
   });
@@ -156,6 +164,7 @@ describe("stickinessOf", () => {
       run(8, "main", false, { finishedAt: null }),
       run(7, "main", false),
     ];
+
     const flipped = stateOf(runs)?.since;
     expect(flipped).toBe(new Date(NOW - 7 * HOUR + SETTLE_MS).toISOString());
     runs[3] = { ...runs[3]!, finishedAt: NOW - HOUR };
@@ -171,6 +180,7 @@ describe("stickinessOf", () => {
       run(9, "old-feature", false),
       run(8, "old-feature", false),
     ]);
+
     expect(state?.state).toBe("adopted");
   });
 
@@ -184,6 +194,7 @@ describe("stickinessOf", () => {
       run(8, "fresh-3", false),
       run(7, "fresh-3", false),
     ]);
+
     expect(state?.state).toBe("adopted");
   });
 
@@ -195,11 +206,13 @@ describe("stickinessOf", () => {
       run(8, "main", false),
       run(2, "main", true),
     ]);
+
     expect(state?.state).toBe("adopted");
   });
 
   test("dropping one workflow while another still relays stays adopted", () => {
     const deploy = { workflowPath: ".github/workflows/deploy.yml", workflowName: "Deploy" };
+
     const state = stateOf([
       run(20, "main", true),
       run(19, "main", true, deploy),
@@ -208,11 +221,13 @@ describe("stickinessOf", () => {
       run(8, "main", false, deploy),
       run(7, "main", true),
     ]);
+
     expect(state).toMatchObject({ state: "adopted", workflow: "CI" });
   });
 
   test("the workspace is removed only once every adopted workflow is", () => {
     const deploy = { workflowPath: ".github/workflows/deploy.yml", workflowName: "Deploy" };
+
     const state = stateOf([
       run(30, "main", true),
       run(29, "main", true, deploy),
@@ -223,16 +238,19 @@ describe("stickinessOf", () => {
       run(9, "main", false, deploy),
       run(8, "main", false, deploy),
     ]);
+
     expect(state).toMatchObject({ state: "removed", workflow: "Deploy" });
   });
 
   test("each pilot workflow on its own validation branch is still trying", () => {
     const ios = { workflowPath: ".github/workflows/ios.yml", workflowName: "iOS pilot" };
+
     const state = stateOf([
       run(20, "ci-validation", true),
       run(10, "validation/ios", true, ios),
       run(9, "validation/ios", true, ios),
     ]);
+
     expect(state?.state).toBe("trying");
   });
 
@@ -241,6 +259,7 @@ describe("stickinessOf", () => {
       run(20, "relayrunner", true, { workflowPath: null }),
       run(10, "main", true),
     ]);
+
     expect(state?.state).toBe("adopted");
   });
 
@@ -249,6 +268,7 @@ describe("stickinessOf", () => {
       run(20, "relayrunner", true, { defaultBranch: null }),
       run(10, "master", true, { defaultBranch: null }),
     ]);
+
     expect(state?.state).toBe("adopted");
   });
 
@@ -270,17 +290,21 @@ describe("workspaceStickiness", () => {
     const { cookie } = await testing.signIn(env);
     const { workspace } = await testing.createWorkspace(env, cookie, "Sticky", "sticky");
     const db = createDb(env.DB);
+
     const [row] = await db
       .select({ installationId: schema.workspace.installationId })
       .from(schema.workspace)
       .where(eq(schema.workspace.id, workspace.id));
+
     const installationId = row!.installationId;
     const now = Date.now();
     const at = (hoursAgo: number) => new Date(now - hoursAgo * HOUR);
+
     const runs = [
       { id: 501, branch: "relayrunner", hoursAgo: 20 },
       { id: 502, branch: "main", hoursAgo: 10 },
     ];
+
     for (const r of runs) {
       await db.insert(schema.workflowRun).values({
         id: r.id,
@@ -314,6 +338,7 @@ describe("workspaceStickiness", () => {
         githubCreatedAt: at(r.hoursAgo),
       });
     }
+
     // Runs on main without a pick whose jobs never ran: none of them counts.
     const unrun = [
       { id: 503, status: "completed", conclusion: "skipped", hoursAgo: 5 },
@@ -322,6 +347,7 @@ describe("workspaceStickiness", () => {
       { id: 506, status: "completed", conclusion: "startup_failure", hoursAgo: 2 },
       { id: 507, status: "completed", conclusion: "action_required", hoursAgo: 1 },
     ];
+
     for (const r of unrun) {
       await db.insert(schema.workflowRun).values({
         id: r.id,
@@ -342,6 +368,7 @@ describe("workspaceStickiness", () => {
         createdAt: at(r.hoursAgo),
       });
     }
+
     const states = await workspaceStickiness(db, now);
     expect(states.get(workspace.id)).toMatchObject({
       state: "adopted",

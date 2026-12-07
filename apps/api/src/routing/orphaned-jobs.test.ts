@@ -28,6 +28,7 @@ beforeEach(async () => {
   now = Date.now();
   nextId = 1000;
   const testEnv = await createTestEnv();
+
   for (const query of [
     "insert into github_installation (id, account_id, account_login, account_type, created_at, updated_at) values (7, 10, 'octo', 'User', ?1, ?1)",
     "insert into workspace (id, installation_id, name, slug, created_at) values ('w1', 7, 'W', 'w', ?1)",
@@ -40,8 +41,10 @@ beforeEach(async () => {
       getByName: (name: string) => ({
         start: async (work: unknown) => {
           start(name, work);
+
           if (alreadyStarted.has(name)) return false;
           alreadyStarted.add(name);
+
           return true;
         },
       }),
@@ -93,6 +96,7 @@ async function queuedJob(
       status,
       githubCreatedAt: new Date(now - ageMs),
     });
+
   return id;
 }
 
@@ -149,12 +153,14 @@ describe("sweepOrphanedJobs", () => {
   test("looks at no more than MAX_ORPHANED jobs, newest first", async () => {
     await pick(9, "rr-aaaaaaaaaaaa");
     const ids: number[] = [];
+
     for (let i = 0; i < MAX_ORPHANED + 5; i++)
       ids.push(await queuedJob(9, ["rr-aaaaaaaaaaaa"], 20 * MIN + i * 1000));
     const counts = await sweepOrphanedJobs(env, now);
     expect(counts.ended).toBe(MAX_ORPHANED);
     expect(start).toHaveBeenCalledTimes(MAX_ORPHANED);
     const ended = new Set(start.mock.calls.map(([, work]) => (work as { jobId: number }).jobId));
+
     // The oldest five wait for the next sweep.
     for (const id of ids.slice(-5)) expect(ended.has(id)).toBe(false);
   });

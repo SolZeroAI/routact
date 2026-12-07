@@ -7,6 +7,7 @@ export function LegalNotice({ action }: { action: string }) {
       {LEGAL_LINKS[document].label}
     </a>
   );
+
   return (
     <p className="text-center text-xs text-muted-foreground">
       By {action}, you agree to the {link("terms")} and {link("privacy")}.

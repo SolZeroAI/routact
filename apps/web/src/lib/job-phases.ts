@@ -57,6 +57,7 @@ function add<K extends string>(into: Partial<Record<K, number>>, key: K, ms: num
 function addPart(inside: Inside, part: Part, ms: number, cached: boolean) {
   if (!isSetup(part)) return add(inside.work, part, ms);
   add(inside.setup, part, ms);
+
   if (cached) add(inside.cache, part, ms);
 }
 
@@ -64,6 +65,7 @@ function addPart(inside: Inside, part: Part, ms: number, cached: boolean) {
 export function addParts(into: Inside, parts: PartTimes, cached: readonly SetupItem[]) {
   for (const [part, ms] of Object.entries(parts) as [Part, number][])
     addPart(into, part, ms, cached.includes(part as SetupItem));
+
   return into;
 }
 
@@ -73,14 +75,18 @@ export function addInside(into: Inside, from: Inside) {
     add(into.setup, item, from.setup[item] ?? 0);
     add(into.cache, item, from.cache[item] ?? 0);
   }
+
   for (const work of WORK_ORDER) add(into.work, work, from.work[work] ?? 0);
+
   return into;
 }
 
 /** One run's steps, added up the same way. */
 export function insideOfSteps(steps: { part: Part; ms: number; cache?: true }[]) {
   const inside = emptyInside();
+
   for (const step of steps) addPart(inside, step.part, step.ms, Boolean(step.cache));
+
   return inside;
 }
 
@@ -95,5 +101,6 @@ export const insideTotal = (inside: Inside) => sum(inside.setup) + sum(inside.wo
 /** The share of step time that is setup, 0 to 1; null without step time. */
 export function setupShare(inside: Inside) {
   const total = insideTotal(inside);
+
   return total ? setupTotal(inside) / total : null;
 }

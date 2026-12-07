@@ -35,12 +35,14 @@ interface RawLimits {
 
 function windowStarts(raw: RawWindow): WindowStarts | null {
   const remaining = num(raw?.remaining);
+
   return remaining === null ? null : { remaining, limit: num(raw?.limit) };
 }
 
 /** Boat's /limits answer as starts left per window. */
 export function parseLimits(body: RawLimits): StartsLeft {
   const starts = body.starts;
+
   return {
     minute: windowStarts(starts?.minute),
     hour: windowStarts(starts?.hour),
@@ -55,7 +57,9 @@ export async function boatLimits(ctx: AdapterContext): Promise<StartsLeft> {
 export const boat: BillingAdapter = {
   async verify(ctx) {
     const body = await requestJson<RawLimits & { ok?: unknown }>(ctx, `${BASE}/limits`);
+
     if (body.ok !== true) throw new ProviderApiError("Boat's /limits answer wasn't ok");
+
     return { accountName: null };
   },
 
@@ -93,6 +97,7 @@ export function parsePlan(body: RawPlan): BoatPlan {
   const dollars = num(body.sandboxPlanDollars);
   const canStart = body.canStart !== false;
   const paid = body.unlimited === true || (key !== "trial" && (dollars ?? 0) >= 20);
+
   return {
     key,
     dollars,
@@ -104,6 +109,7 @@ export function parsePlan(body: RawPlan): BoatPlan {
 /** The plan of `org`'s wallet (a Boat organization id, or `personal`), else the active one. */
 export async function boatPlan(ctx: AdapterContext, org?: string | null): Promise<BoatPlan> {
   const query = org ? `?${new URLSearchParams({ org })}` : "";
+
   return parsePlan(await requestJson<RawPlan>(ctx, `${BASE}/limits${query}`));
 }
 
@@ -138,7 +144,9 @@ interface RawCi {
 export function parseCi(body: RawCi): BoatCiInstall[] {
   return (body.installations ?? []).flatMap((install) => {
     const account = text(install.accountLogin);
+
     if (!account) return [];
+
     return [
       {
         account,
@@ -147,6 +155,7 @@ export function parseCi(body: RawCi): BoatCiInstall[] {
         manageUrl: text(install.manageUrl),
         repositories: (install.repositories ?? []).flatMap((repo) => {
           const fullName = text(repo.fullName);
+
           return fullName
             ? [{ fullName, private: repo.private !== false, status: text(repo.status) ?? "ok" }]
             : [];
@@ -163,6 +172,7 @@ export async function boatCiInstalls(
 ): Promise<BoatCiInstall[]> {
   const query = new URLSearchParams({ account, limit: "1" });
   const installs = parseCi(await requestJson<RawCi>(ctx, `${BASE}/ci?${query}`));
+
   // `account` narrows Boat's answer already; matching again keeps a looser server honest.
   return installs.filter((i) => i.account.toLowerCase() === account.toLowerCase());
 }
@@ -173,5 +183,6 @@ export async function boatAccountName(ctx: AdapterContext): Promise<string | nul
     ctx,
     `${BASE}/me`,
   );
+
   return text(body.user?.login) ?? text(body.user?.displayName);
 }

@@ -7,6 +7,7 @@ const read = (path: string) =>
     vars: { ACCESS_AUD: string };
     previews?: { vars: { ACCESS_AUD: string } };
   };
+
 const audiences = (value: string) => value.split(",").map((aud) => aud.trim());
 
 describe("/api/admin audiences", () => {
@@ -16,6 +17,7 @@ describe("/api/admin audiences", () => {
     const api = audiences(read("../../wrangler.jsonc").vars.ACCESS_AUD);
     const previews = audiences(read("../../../web/wrangler.jsonc").previews!.vars.ACCESS_AUD);
     expect(api.length).toBeGreaterThan(0);
+
     for (const aud of previews) expect(api).not.toContain(aud);
   });
 });

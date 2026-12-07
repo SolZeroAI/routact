@@ -30,6 +30,7 @@ const LIST_MAX_AGE_MS = 5 * 60_000;
 const ALWAYS_ON = new Set(["server", "desktop", "vm"]);
 
 const RUNNER_KINDS = ["offline", "low-disk", "removed"] as const satisfies HealthIssueKind[];
+
 type RunnerKind = (typeof RUNNER_KINDS)[number];
 
 const issueKey = (kind: RunnerKind, workspaceId: string, machineId: string) =>
@@ -37,6 +38,7 @@ const issueKey = (kind: RunnerKind, workspaceId: string, machineId: string) =>
 
 function parseKey(key: string) {
   const [kind, workspaceId, machineId] = key.split(":");
+
   return kind && workspaceId && machineId ? { workspaceId, machineId } : null;
 }
 
@@ -53,6 +55,7 @@ type SharedRunner = {
 /** Every shared runner, once per workspace it takes jobs in. */
 async function sharedRunners(db: Db): Promise<SharedRunner[]> {
   const live = and(isNotNull(m.os), isNull(m.revokedAt), eq(m.sharing, "anyone"));
+
   const [added, connected] = await Promise.all([
     db
       .select({
@@ -79,6 +82,7 @@ async function sharedRunners(db: Db): Promise<SharedRunner[]> {
       )
       .where(and(live, eq(m.source, "connect"))),
   ]);
+
   return [
     ...added.map((row) => ({ ...row, workspaceId: row.workspaceId! })),
     ...connected.map((row) => ({ ...row, org: null, repo: null })),
@@ -96,32 +100,43 @@ type Seen = { online: true; freeMb?: number } | { online: false } | { removed: t
 async function statuses(env: Env, runners: SharedRunner[]): Promise<Seen[]> {
   // Each read once, however many runners share it.
   const reads = new Map<string, Promise<unknown>>();
+
   const once = <T>(key: string, read: () => Promise<T>): Promise<T | null> => {
     if (!reads.has(key))
       reads.set(
         key,
         read().catch(() => null),
       );
+
     return reads.get(key) as Promise<T | null>;
   };
+
   return Promise.all(
     runners.map(async ({ workspaceId, machine, org, repo }): Promise<Seen> => {
       if (machine.source !== "github") {
         const status = await once(machine.id, async () =>
           env.MACHINE_LINK.getByName(machine.id).status(),
         );
+
         if (!status) return null;
+
         return status.online ? { online: true, freeMb: status.disk?.freeMb } : { online: false };
       }
+
       const installationId = machine.installationId;
       const scope = installationId && org ? addedRunnerScope(machine, org, repo) : null;
+
       if (!scope || !installationId) return null;
+
       const list = await once(`${workspaceId}:${runnerListKey(installationId, scope)}`, async () =>
         env.ROUTER.getByName(workspaceId).githubRunners(installationId, scope, LIST_MAX_AGE_MS),
       );
+
       if (!list) return null;
       const runner = list.runners.find((r) => r.id === machine.githubRunnerId);
+
       if (!runner) return { removed: true };
+
       return runner.status === "online" ? { online: true } : { online: false };
     }),
   );
@@ -134,6 +149,7 @@ async function statuses(env: Env, runners: SharedRunner[]): Promise<Seen[]> {
 function runnerOutcomes({ workspaceId, machine }: SharedRunner, seen: Seen): Outcome[] {
   if (!seen) return [];
   let found: Partial<Record<RunnerKind, string | null>>;
+
   if ("removed" in seen) found = { removed: "removed on GitHub", offline: null, "low-disk": null };
   else if (!seen.online) {
     const counts = machine.source === "github" || ALWAYS_ON.has(machine.deviceKind ?? "");
@@ -147,10 +163,13 @@ function runnerOutcomes({ workspaceId, machine }: SharedRunner, seen: Seen): Out
       "low-disk": low ? `${Math.floor(freeMb / 1024)} GB free` : null,
     };
   }
+
   return RUNNER_KINDS.flatMap((kind) => {
     const error = found[kind];
+
     if (error === undefined) return [];
     const key = issueKey(kind, workspaceId, machine.id);
+
     return [error === null ? { key, kind } : { key, kind, error }];
   });
 }
@@ -162,12 +181,14 @@ function runnerOutcomes({ workspaceId, machine }: SharedRunner, seen: Seen): Out
 export async function sweepRunners(env: Env, db: Db, now = new Date()) {
   const runners = await sharedRunners(db);
   const seen = await statuses(env, runners);
+
   // A runner whose status couldn't be read still counts, so its issues stay as they are.
   const checked = new Set(
     runners.flatMap(({ workspaceId, machine }) =>
       RUNNER_KINDS.map((kind) => issueKey(kind, workspaceId, machine.id)),
     ),
   );
+
   const outcomes = runners.flatMap((runner, i) => runnerOutcomes(runner, seen[i]!));
   await recordSweep(db, [...RUNNER_KINDS], outcomes, checked, now);
 }
@@ -181,9 +202,12 @@ export async function runnerAlerts(db: Db, alerts: HealthAlert[]): Promise<Works
     if (alert.state !== "failing" || !(RUNNER_KINDS as readonly string[]).includes(alert.kind))
       return [];
     const named = parseKey(alert.key);
+
     return named ? [{ ...alert, ...named, kind: alert.kind as RunnerKind }] : [];
   });
+
   if (!due.length) return [];
+
   const machines = await db
     .select({ id: m.id, name: m.name, lastSeenAt: m.lastSeenAt, source: m.source })
     .from(m)
@@ -197,12 +221,16 @@ export async function runnerAlerts(db: Db, alerts: HealthAlert[]): Promise<Works
         or(eq(m.sharing, "anyone"), eq(m.source, "github")),
       ),
     );
+
   const byId = new Map(machines.map((machine) => [machine.id, machine]));
+
   return due.flatMap(({ workspaceId, machineId, kind, reminder, since, error }) => {
     const machine = byId.get(machineId);
+
     if (!machine) return [];
     let problem: WorkspaceProblem;
     const runner = { machine: machine.name, machineId };
+
     switch (kind) {
       case "offline":
         // A connected machine's last connection is when it went; a GitHub runner's status is
@@ -219,6 +247,7 @@ export async function runnerAlerts(db: Db, alerts: HealthAlert[]): Promise<Works
       case "removed":
         problem = { kind: "runner-removed", ...runner };
     }
+
     return [{ workspaceId, reminder, problem }];
   });
 }

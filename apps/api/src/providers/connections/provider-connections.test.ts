@@ -51,17 +51,22 @@ function stubDepot() {
   vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     const auth = new Headers(init?.headers).get("authorization");
+
     if (!url.startsWith("https://api.depot.dev/")) throw new Error(`unexpected ${url}`);
+
     if (auth !== "Bearer good-token-1234") return json({ code: "unauthenticated" }, 401);
+
     if (url.endsWith("/ListGithubActionsConnections"))
       return json(fixture("depot-connections.json"));
     const body = JSON.parse(String(init?.body)) as { pageToken?: string };
+
     return json(fixture(body.pageToken ? "depot-jobs-page-2.json" : "depot-jobs-page-1.json"));
   });
 }
 
 async function owner() {
   const { cookie } = await testing.signIn(env);
+
   return testing.createWorkspace(env, cookie, "Acme", `acme-${crypto.randomUUID().slice(0, 8)}`);
 }
 
@@ -75,6 +80,7 @@ describe("choosing the workspace for a CLI connection", () => {
     slug,
     accountLogin,
   });
+
   const installed = workspace("acme-ci", "acme");
   const named = workspace("acme", null);
   const other = workspace("other", "other");
@@ -164,6 +170,7 @@ describe("connecting a provider", () => {
     )
       .bind(workspace.id)
       .first<{ token: string }>();
+
     expect(row!.token).not.toContain("good-token");
     expect(await openToken(env, workspace.id, "depot", row!.token)).toBe("good-token-1234");
     expect(sent).toEqual([{ kind: "provider-sync", workspaceId: workspace.id, provider: "depot" }]);
@@ -175,9 +182,11 @@ describe("connecting a provider", () => {
     const response = await connect(cookie, "depot", { token: "wrong-token-0000" });
     expect(response.status).toBe(400);
     expect(await response.json()).toMatchObject({ error: { code: "PROVIDER_TOKEN_REJECTED" } });
+
     const row = await env.DB.prepare("select 1 from provider_connection where workspace_id = ?")
       .bind(workspace.id)
       .first();
+
     expect(row).toBeNull();
   });
 
@@ -185,10 +194,12 @@ describe("connecting a provider", () => {
     vi.stubGlobal("fetch", async () => new Response("down", { status: 503 }));
     const { cookie } = await owner();
     expect((await connect(cookie, "depot", { token: "good-token-1234" })).status).toBe(502);
+
     const badRegion = await connect(cookie, "namespace", {
       token: "good-token-1234",
       options: { region: "mars" },
     });
+
     expect(await badRegion.json()).toMatchObject({ error: { code: "INVALID_REQUEST" } });
     expect((await connect(cookie, "buildjet", { token: "good-token-1234" })).status).toBe(404);
     expect((await connect(cookie, "depot", { token: "short" })).status).toBe(400);
@@ -198,6 +209,7 @@ describe("connecting a provider", () => {
     stubDepot();
     const noKey = { ...env, PROVIDER_TOKEN_KEY: undefined };
     const { cookie } = await owner();
+
     const response = await testing.call(
       noKey,
       "/providers/depot/connection",
@@ -205,6 +217,7 @@ describe("connecting a provider", () => {
       { token: "good-token-1234" },
       "PUT",
     );
+
     expect(response.status).toBe(503);
     expect(await response.json()).toMatchObject({ error: { code: "TOKEN_STORAGE_UNAVAILABLE" } });
   });
@@ -239,12 +252,14 @@ describe("connecting a provider", () => {
       error: "PROVIDER_TOKEN_REJECTED",
       connection: { failure: "token_rejected" },
     });
+
     const notConnected = await testing.call(
       env,
       "/providers/warpbuild/connection/test",
       cookie,
       {},
     );
+
     expect(notConnected.status).toBe(404);
   });
 
@@ -255,10 +270,12 @@ describe("connecting a provider", () => {
     await syncConnection(env, workspace.id, "depot");
     const removed = await testing.call(env, "/providers/depot/connection", cookie, {}, "DELETE");
     expect(await removed.json()).toMatchObject({ connected: false, recent: { jobs: 0 } });
+
     for (const table of ["provider_connection", "provider_job_usage"]) {
       const row = await env.DB.prepare(`select 1 from ${table} where workspace_id = ?`)
         .bind(workspace.id)
         .first();
+
       expect(row).toBeNull();
     }
   });
@@ -272,14 +289,17 @@ describe("Blacksmith", () => {
   function withBlacksmith(installedOn?: string) {
     const requests: CliRequest[] = [];
     const ran: string[] = [];
+
     const namespace = {
       idFromName: (name: string) => name,
       get: (workspaceId: string) => ({
         run: async (request: CliRequest): Promise<CliResponse> => {
           requests.push(request);
           ran.push(workspaceId);
+
           if (request.token !== "1234|good-secret")
             return { ok: false, reason: "auth", message: "401 Unauthorized" };
+
           return {
             ok: true,
             usage: {
@@ -291,6 +311,7 @@ describe("Blacksmith", () => {
         },
       }),
     };
+
     return {
       env: { ...env, BLACKSMITH_SYNCER: namespace as unknown as Env["BLACKSMITH_SYNCER"] },
       requests,
@@ -301,8 +322,10 @@ describe("Blacksmith", () => {
   test("connecting checks the org token in the container, defaulting to the workspace's org", async () => {
     const blacksmith = withBlacksmith();
     const { workspace, cookie } = await owner();
+
     const put = (body: unknown) =>
       testing.call(blacksmith.env, "/providers/blacksmith/connection", cookie, body, "PUT");
+
     const response = await put({ token: "1234|good-secret" });
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({
@@ -325,10 +348,12 @@ describe("Blacksmith", () => {
     const bad = await put({ token: "1234|good-secret", options: { organization: "no spaces" } });
     expect(await bad.json()).toMatchObject({ error: { code: "INVALID_REQUEST" } });
     expect(blacksmith.requests).toHaveLength(1);
+
     const same = await put({
       token: "1234|good-secret",
       options: { organization: workspace.slug.toUpperCase() },
     });
+
     expect(same.status).toBe(200);
 
     const refused = await put({ token: "1234|wrong-secret" });
@@ -338,6 +363,7 @@ describe("Blacksmith", () => {
   test("a token Blacksmith says is for another organization isn't saved", async () => {
     const blacksmith = withBlacksmith("someone-else");
     const { workspace, cookie } = await owner();
+
     const response = await testing.call(
       blacksmith.env,
       "/providers/blacksmith/connection",
@@ -345,13 +371,16 @@ describe("Blacksmith", () => {
       { token: "1234|good-secret" },
       "PUT",
     );
+
     expect(response.status).toBe(400);
     expect(await response.json()).toMatchObject({
       error: { code: "PROVIDER_ORGANIZATION_MISMATCH" },
     });
+
     const row = await env.DB.prepare("select 1 from provider_connection where workspace_id = ?")
       .bind(workspace.id)
       .first();
+
     expect(row).toBeNull();
   });
 
@@ -375,15 +404,19 @@ describe("Blacksmith", () => {
       end: "2026-11-20T19:00:00.000Z",
     });
     const db = createDb(env.DB);
+
     const jobs = await db
       .select()
       .from(schema.providerJobUsage)
       .where(eq(schema.providerJobUsage.workspaceId, workspace.id));
+
     expect(jobs).toHaveLength(5);
+
     const days = await db
       .select()
       .from(schema.providerDailyUsage)
       .where(eq(schema.providerDailyUsage.workspaceId, workspace.id));
+
     expect(new Set(days.map((day) => day.unit))).toEqual(
       new Set(["billable_minutes", "runtime_minutes"]),
     );
@@ -425,6 +458,7 @@ describe("syncing", () => {
       .select()
       .from(schema.providerJobUsage)
       .where(eq(schema.providerJobUsage.workspaceId, workspace.id));
+
     expect(jobs.map((j) => j.jobId).sort()).toEqual(["41000000001", "41000000002"]);
 
     // The fixture's jobs finished on 2026-11-12: 186 + 38 billable seconds, and Depot gives no cost.
@@ -433,6 +467,7 @@ describe("syncing", () => {
       workspace.id,
       new Date("2026-11-13T00:00:00Z"),
     );
+
     expect(connections.find((c) => c.provider === "depot")).toMatchObject({
       lastSyncedAt: now.toISOString(),
       recent: { jobs: 2, billableMinutes: 4, costUsd: null },
@@ -445,11 +480,13 @@ describe("syncing", () => {
     await connect(cookie, "depot", { token: "good-token-1234" });
     vi.stubGlobal("fetch", async () => json({ code: "unauthenticated" }, 401));
     await syncConnection(env, workspace.id, "depot");
+
     const row = await env.DB.prepare(
       "select failure, synced_through from provider_connection where workspace_id = ?",
     )
       .bind(workspace.id)
       .first<{ failure: string; synced_through: number | null }>();
+
     expect(row).toEqual({ failure: "token_rejected", synced_through: null });
   });
 
@@ -501,11 +538,13 @@ describe("syncing", () => {
     expect(sent).not.toContainEqual(queued);
 
     await purgeOldProviderUsage(db, now);
+
     const left = await env.DB.prepare(
       "select (select count(*) from provider_job_usage where workspace_id = ?1) as jobs, (select count(*) from provider_daily_usage where workspace_id = ?1) as days",
     )
       .bind(workspace.id)
       .first<{ jobs: number; days: number }>();
+
     expect(left).toEqual({ jobs: 0, days: 1 });
   });
 });

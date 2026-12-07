@@ -24,6 +24,7 @@ const CONFIRM_TEXT = "delete my account";
 /** Settings › Profile: deletes the signed-in account after a type-to-confirm dialog. */
 export function DeleteAccountCard() {
   const [open, setOpen] = useState(false);
+
   return (
     <Card className="py-4">
       <CardHeader className="px-4">
@@ -57,8 +58,10 @@ function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
   function toggle(id: string, deleteIt: boolean) {
     setKeep((current) => {
       const next = new Set(current);
+
       if (deleteIt) next.delete(id);
       else next.add(id);
+
       return next;
     });
   }
@@ -67,6 +70,7 @@ function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
     if (pending || !ready) return;
     setPending(true);
     setError(null);
+
     try {
       await deleteAccount(plan.data.lastMember.filter((w) => !keep.has(w.id)).map((w) => w.id));
       await router.navigate({ to: "/login" });
@@ -171,6 +175,7 @@ const names = (list: { name: string }[]) =>
 /** The last member of workspaces they don't manage on GitHub: someone else has to act first. */
 function Blocked({ plan }: { plan: AccountDeletionPlan }) {
   const stuck = plan.lastMember.filter((workspace) => !workspace.canDelete);
+
   return (
     <p className="text-sm">
       You're the only member of {names(stuck)}, and only an owner of the GitHub organization can

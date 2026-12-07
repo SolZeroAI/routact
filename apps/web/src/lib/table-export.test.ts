@@ -2,10 +2,12 @@ import { describe, expect, test } from "vitest";
 import { type ExportColumn, isoTime, seconds, toCsv, toJson, toMarkdown } from "./table-export";
 
 type Row = { name: string; minutes: number; tags?: string[]; at?: number };
+
 const rows: Row[] = [
   { name: 'Fix "flaky" test, again', minutes: 12.5, tags: ["ci", "tests"], at: 0 },
   { name: "Split | shards\nnow", minutes: 3 },
 ];
+
 const columns: ExportColumn<Row>[] = [
   { header: "Name", value: (row) => row.name },
   { header: "Minutes", value: (row) => row.minutes },

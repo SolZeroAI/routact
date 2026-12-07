@@ -84,10 +84,12 @@ export async function jobTypeTimes(
   const days = Math.max(1, localDay(window.to - 1) - first + 1);
   const compare = hasTrend(window, now);
   const since = new Date(compare ? Math.min(window.prior.from, start) : start);
+
   // Not the days between the prior window and the window, such as the end of last month.
   const gap = compare
     ? sql` and (${table.completedAt} < ${window.prior.to} or ${table.completedAt} >= ${start})`
     : sql``;
+
   // The local day, or one bucket for all of the prior window (its days aren't shown). Cast, since
   // D1 may bind the numbers as reals.
   const day = sql`case when ${table.completedAt} < ${start} then -1
@@ -113,9 +115,11 @@ export async function jobTypeTimes(
   ]);
 
   const jobs = new Map<string, JobTypeTime>();
+
   for (const row of rows) {
     const key = jobTypeKey(row.repository_id, row.workflow_name, row.name);
     let job = jobs.get(key);
+
     if (!job) {
       job = {
         repository: row.repository,
@@ -132,12 +136,16 @@ export async function jobTypeTimes(
       };
       jobs.set(key, job);
     }
+
     const ms = Math.max(0, Number(row.run_ms));
+
     if (Number(row.day) === -1) {
       job.priorMs = (job.priorMs ?? 0) + ms;
       continue;
     }
+
     const index = Number(row.day) - first;
+
     if (index < 0 || index >= days) continue;
     job.runs += Number(row.runs);
     job.stepped += Number(row.stepped);
@@ -149,17 +157,22 @@ export async function jobTypeTimes(
   const stepsByJob = Map.groupBy(steps, (row) =>
     jobTypeKey(row.repository_id, row.workflow_name, row.name),
   );
+
   for (const [key, rows] of stepsByJob) {
     const job = jobs.get(key);
+
     if (!job) continue;
+
     const { parts, cached } = sortSteps(
       rows.map((row) => row.step),
       job.type,
     );
+
     for (const row of rows) {
       const part = parts.get(row.step)!;
       job.parts[part] = (job.parts[part] ?? 0) + Number(row.seconds) * 1000;
     }
+
     job.cached = [...cached];
   }
 

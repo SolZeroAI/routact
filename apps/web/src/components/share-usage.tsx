@@ -30,7 +30,9 @@ import { downloadBlob } from "@/lib/table-export";
 import type { TimeRange } from "@/lib/time-range";
 
 type Format = "wide" | "tall";
+
 type ShareAction = "copy" | "download" | "download all";
+
 const FORMATS = [
   { value: "wide", label: "Single image" },
   { value: "tall", label: "Tall carousel" },
@@ -58,10 +60,13 @@ async function copyImage(png: Promise<Blob>, name: string) {
 /** An image as a data URL, or null when there's none or it won't load (or allow reading). */
 async function imageData(url: string | null) {
   if (!url) return null;
+
   try {
     const response = await fetch(url);
+
     if (!response.ok) return null;
     const blob = await response.blob();
+
     return await new Promise<string | null>((resolve) => {
       const reader = new FileReader();
       reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : null);
@@ -113,6 +118,7 @@ function TallPreview({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const image = () => draw(ref.current!, TALL);
+
   return (
     <div className="grid justify-items-center gap-1">
       <Preview size={TALL} scale={PREVIEW.tall} capture={ref}>
@@ -124,6 +130,7 @@ function TallPreview({
           icon={<CopyIcon aria-hidden />}
           run={() => {
             onShare("copy");
+
             return copyImage(image(), name);
           }}
         />
@@ -146,22 +153,26 @@ function ShareDialog({ range: pageRange }: { range: TimeRange }) {
   const [range, setRange] = useState(() => cardRange(pageRange));
   const [scope, setScope] = useState(WORKSPACE);
   const repo = scope === WORKSPACE || scope === BY_REPO ? undefined : scope;
+
   const data = useQuery({
     queryKey: ["share-card", range, repo ?? null],
     queryFn: () => getCardData(range, repo),
     staleTime: 5 * 60_000,
   });
+
   const repos = useQuery({
     queryKey: ["share-card-repos", range],
     queryFn: () => getCardRepos(range),
     staleTime: 5 * 60_000,
   });
+
   // The logo as data, so the image carries it; null (the letter mark) when it can't be read.
   const logo = useQuery({
     queryKey: ["share-card-logo", current.workspace.logo],
     queryFn: () => imageData(current.workspace.logo),
     staleTime: Infinity,
   });
+
   const wide = useRef<HTMLDivElement>(null);
   const tall = useRef<HTMLDivElement>(null);
 
@@ -170,8 +181,10 @@ function ShareDialog({ range: pageRange }: { range: TimeRange }) {
     repo,
     byRepo: scope === BY_REPO,
   };
+
   const name = `ci-usage-${repo?.split("/")[1] ?? current.workspace.slug}`;
   const cards = data.data ? tallCards(data.data, context) : [];
+
   // What was shared and how, never which repo.
   const shared = (action: ShareAction, card?: string) =>
     track("usage_image_shared", {
@@ -257,6 +270,7 @@ function ShareDialog({ range: pageRange }: { range: TimeRange }) {
                 icon={<CopyIcon aria-hidden />}
                 run={() => {
                   shared("copy");
+
                   return copyImage(draw(wide.current!, WIDE), name);
                 }}
               >
@@ -279,6 +293,7 @@ function ShareDialog({ range: pageRange }: { range: TimeRange }) {
                 shared("download all");
                 // One file per card, in carousel order.
                 const nodes = tall.current!.querySelectorAll<HTMLElement>("[data-card]");
+
                 for (const [i, node] of [...nodes].entries())
                   downloadBlob(await draw(node, TALL), `${name}-${i + 1}-${cards[i]!.key}`, "png");
               }}
@@ -303,6 +318,7 @@ function ActionButton({
   children: ReactNode;
 }) {
   const [busy, setBusy] = useState(false);
+
   return (
     <Button
       variant="outline"
@@ -310,6 +326,7 @@ function ActionButton({
       disabled={busy}
       onClick={async () => {
         setBusy(true);
+
         try {
           await run();
         } finally {

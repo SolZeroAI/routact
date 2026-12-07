@@ -22,15 +22,19 @@ export const POSTHOG_TOKEN = "phc_rKhrH8DbYLh3TKrdXtZjP5agS5a8xmj8tsEn6EJhQpCE";
 /** The dashboard's link text for a click on a sign-up link, or null for any other link. */
 function dashboardLink(target: EventTarget | null): HTMLAnchorElement | null {
   const link = (target as Element | null)?.closest?.("a[href]");
+
   if (!(link instanceof HTMLAnchorElement)) return null;
   const { hostname, pathname } = new URL(link.href);
+
   // app.<this site's root>, and only its front door: API reference links don't count as sign-ups.
   if (!hostname.startsWith("app.") || pathname.startsWith("/api")) return null;
+
   return link;
 }
 
 export function startAnalytics() {
   if (!analyticsEnabled(location.hostname, import.meta.env.PROD)) return;
+
   if ((navigator as { globalPrivacyControl?: boolean }).globalPrivacyControl === true) return;
   posthog.init(POSTHOG_TOKEN, {
     api_host: "/ingest",
@@ -47,6 +51,7 @@ export function startAnalytics() {
   // The conversion: a click through to the dashboard, with which button and where it was.
   document.addEventListener("click", (event) => {
     const link = dashboardLink(event.target);
+
     if (!link) return;
     posthog.capture("cta_clicked", {
       label: link.textContent?.trim().replace(/\s+/g, " ") ?? "",
@@ -59,6 +64,7 @@ export function startAnalytics() {
     const button = (event.target as Element | null)?.closest?.<HTMLElement>(
       "[data-copy], [data-copy-inline]",
     );
+
     if (!button) return;
     posthog.capture("copy_clicked", {
       text: button.dataset.copy ?? button.dataset.copyInline ?? "",

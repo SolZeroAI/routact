@@ -41,8 +41,10 @@ export async function githubFetch(
     },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
+
   if (!response.ok && allow !== "any" && !allow.includes(response.status))
     throw await githubError(method, path, response);
+
   return response;
 }
 
@@ -53,6 +55,7 @@ export async function getJson<T>(token: string, path: string): Promise<T> {
 /** A GET's body, or null when GitHub answers 404. */
 export async function getJsonOrNull<T>(token: string, path: string) {
   const response = await githubFetch(token, path, { allow: [404] });
+
   return response.status === 404 ? null : readJson<T>("GET", path, response);
 }
 
@@ -64,6 +67,7 @@ export async function sendJson<T>(token: string, method: string, path: string, b
 // reads as a GitHubError rather than a SyntaxError from deep in a caller.
 async function readJson<T>(method: string, path: string, response: Response): Promise<T> {
   const text = await response.text();
+
   try {
     return JSON.parse(text) as T;
   } catch {
@@ -79,6 +83,7 @@ export async function refusalMessage(response: Response, fallback: string) {
   const body = (await response.json().catch(() => null)) as {
     message?: unknown;
   } | null;
+
   return typeof body?.message === "string" ? body.message : fallback;
 }
 
@@ -102,17 +107,22 @@ export async function listAll<T>(
   { cache = true, max = MAX_LISTED } = {},
 ): Promise<T[]> {
   const items: T[] = [];
+
   for (let page = 1; page <= max / 100; page++) {
     const separator = path.includes("?") ? "&" : "?";
     const pagePath = `${path}${separator}per_page=100&page=${page}`;
+
     const body = (await (cache ? getPage(token, pagePath) : getJson(token, pagePath))) as Record<
       string,
       unknown
     >;
+
     const batch = ((key ? body[key] : body) ?? []) as T[];
     items.push(...batch);
+
     if (batch.length < 100) break;
   }
+
   return items;
 }
 
@@ -131,18 +141,23 @@ export function clearListedPages() {
 // One page of a list, reusing the cached body when GitHub says it hasn't changed.
 async function getPage(token: string, path: string): Promise<unknown> {
   const cached = listedPages.get(path);
+
   const response = await githubFetch(token, path, {
     etag: cached?.etag,
     allow: cached ? [304] : [],
   });
+
   if (response.status === 304 && cached) return cached.body;
   const body = await readJson<unknown>("GET", path, response);
   const etag = response.headers.get("etag");
   listedPages.delete(path);
+
   if (etag) {
     listedPages.set(path, { etag, body });
+
     if (listedPages.size > MAX_CACHED_PAGES) listedPages.delete(listedPages.keys().next().value!);
   }
+
   return body;
 }
 
@@ -181,18 +196,24 @@ export class GitHubRateLimitError extends AppError {
 // `x-ratelimit-reset` (the hourly limit).
 function retryAfterSeconds(response: Response): number | undefined {
   const retryAfter = Number(response.headers.get("retry-after"));
+
   if (Number.isFinite(retryAfter) && retryAfter > 0) return Math.ceil(retryAfter);
   const reset = Number(response.headers.get("x-ratelimit-reset"));
+
   if (!Number.isFinite(reset) || reset <= 0) return undefined;
+
   return Math.max(1, Math.ceil(reset - Date.now() / 1000));
 }
 
 /** The error for a failed GitHub call: rate limited, refused (403 or 404), or any other. */
 async function githubError(method: string, path: string, response: Response) {
   const message = `${method} ${pathPattern(path)} failed with ${response.status}: ${(await response.text()).slice(0, 300)}`;
+
   if (isRateLimited(response)) return new GitHubRateLimitError(message, response);
+
   if (response.status === 403 || response.status === 404)
     return new GitHubAccessError(message, response.status);
+
   return new GitHubError(response.status, message);
 }
 
@@ -216,6 +237,7 @@ export function pathPattern(path: string) {
 // `retry-after` (a secondary limit). A 403 without either is a missing permission.
 function isRateLimited(response: Response) {
   if (response.status === 429) return true;
+
   return (
     response.status === 403 &&
     (response.headers.get("x-ratelimit-remaining") === "0" || response.headers.has("retry-after"))

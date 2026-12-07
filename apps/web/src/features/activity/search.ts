@@ -49,6 +49,7 @@ export const text = (value: unknown) =>
 // machine; a check runs on no machine; a machine event has no repo or result.
 export function appliesTo(type: ActivityFilter | undefined) {
   const jobOrCheck = type === undefined || type === "job" || type === "check";
+
   return {
     repo: jobOrCheck,
     result: jobOrCheck,

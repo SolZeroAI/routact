@@ -8,7 +8,7 @@
 import { minutesLimitOf, readRunnerOrder, type RunnerOrder } from "@relayrunner/runner-order";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { type Db, schema } from "../db/index.ts";
-import { sha256Hex } from "../machines/machines.ts";
+import { sha256Hex } from "../hash.ts";
 
 /** Where an order came from: the workspace's, or the repository's own. */
 export type RunnerOrderScope = "workspace" | "repository";
@@ -44,10 +44,13 @@ export async function resolveRunnerOrder(
     )
     .where(eq(schema.workspace.id, workspaceId))
     .limit(1);
+
   if (row?.repository) {
     return { order: readRunnerOrder(row.repository), scope: "repository", stored: row.repository };
   }
+
   const stored = row?.workspace ?? null;
+
   return { order: readRunnerOrder(stored), scope: "workspace", stored };
 }
 
@@ -59,6 +62,7 @@ export async function resolveRunnerOrder(
  */
 export async function presentRunnerOrder({ order, scope, stored }: ResolvedRunnerOrder) {
   const hashed = scope === "repository" ? `repository:${stored}` : stored;
+
   return {
     order,
     scope,
@@ -90,6 +94,7 @@ export function saveRepoRunnerOrder(
     updatedBy: userId,
     updatedAt: new Date(),
   };
+
   return db
     .insert(own)
     .values({ workspaceId, repositoryId: repo.id, ...values })
@@ -115,6 +120,7 @@ const limitsGitHubMinutes = (stored: string | null) =>
  */
 export async function workspacesLimitingGitHubMinutes(db: Db, workspaceIds: string[]) {
   if (!workspaceIds.length) return new Set<string>();
+
   const [workspaces, repos] = await Promise.all([
     db
       .select({ id: schema.workspace.id, order: schema.workspace.runnerOrder })
@@ -125,6 +131,7 @@ export async function workspacesLimitingGitHubMinutes(db: Db, workspaceIds: stri
       .from(own)
       .where(inArray(own.workspaceId, workspaceIds)),
   ]);
+
   return new Set(
     [...workspaces, ...repos].filter((row) => limitsGitHubMinutes(row.order)).map((row) => row.id),
   );

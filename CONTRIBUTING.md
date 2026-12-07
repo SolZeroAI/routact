@@ -4,7 +4,7 @@ This guide covers how the repository is laid out, how to run it locally and the 
 
 ## Repository layout
 
-This is a pnpm workspace. The apps are deployed as Cloudflare Workers, except the CLI, which is published to npm.
+This is a nub workspace. The apps are deployed as Cloudflare Workers, except the CLI, which is published to npm.
 
 | App                              | What it is                                                                                  |
 | -------------------------------- | ------------------------------------------------------------------------------------------- |
@@ -30,23 +30,23 @@ Each app and package has its own README. Longer write-ups live in [`docs/`](docs
 
 ## Development
 
-Use the Node.js version in `.nvmrc` (24.x) and pnpm 11 (pinned by `packageManager`, so Corepack picks it up). Then, from the repository root:
+Use the Node.js version in `.nvmrc` (24.15.0) and nub (pinned by `packageManager` and `devEngines`). Then, from the repository root:
 
 ```sh
-pnpm install
-pnpm check
+nub install
+nub run check
 ```
 
-`pnpm check` runs everything CI runs:
+`nub run check` runs everything CI runs:
 
-- `pnpm lint` runs Oxlint.
-- `pnpm format` formats with oxfmt; `pnpm format:check` verifies it.
-- `pnpm typecheck` checks types without emitting JavaScript.
-- `pnpm test` runs the Vitest suite once; `pnpm test:watch` reruns affected tests as files change.
+- `nub run lint` runs Oxlint with the solzero rules.
+- `nub run format` formats with oxfmt; `nub run format:check` verifies it.
+- `nub run typecheck` checks types with tsrs (the native TypeScript 7 checker) without emitting JavaScript.
+- `nub run test` runs the Vitest suite once; `nub run test:watch` reruns affected tests as files change.
 
-Write code in TypeScript and put tests next to the code they cover, as `*.test.ts` or `*.test.mts`. `pnpm install` sets up a Husky pre-commit hook that runs Oxlint and oxfmt on staged files and then type checks. In VS Code or Cursor, install the recommended Oxc extension to format on save.
+Write code in TypeScript and put tests next to the code they cover, as `*.test.ts` or `*.test.mts`. `nub install` sets up a lefthook pre-push hook that runs the type check, Oxlint, and oxfmt before each push. In VS Code or Cursor, install the recommended Oxc extension to format on save.
 
-The CLI (`apps/cli`) needs Rust (rustup); `cargo test` there runs its tests, and `pnpm relayrunner` runs it.
+The CLI (`apps/cli`) needs Rust (rustup); `cargo test` there runs its tests, and `nub run relayrunner` runs it.
 
 To run the stack locally, start the API and the dashboard (see [`apps/api`](apps/api#run-it-locally) and [`apps/web`](apps/web#develop)).
 

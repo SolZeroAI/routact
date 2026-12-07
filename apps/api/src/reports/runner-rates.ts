@@ -33,6 +33,7 @@ export const RUNNER_LABELS: Record<RunnerClass, string> = {
 /** What a minute cost on a runner class in a private repo at `at` (epoch ms, now by default). */
 export function classRate(book: PriceBook, cls: RunnerClass, at = Date.now()) {
   if (cls === "self-hosted") return 0;
+
   return githubRate(book, cls === "other" ? "linux-2-core" : cls, at) ?? 0;
 }
 
@@ -57,12 +58,14 @@ export function rateFor(
  */
 export function pricePeriods(book: PriceBook, column: SQLiteColumn, since: number, now: number) {
   const changes = book.changes.filter((change) => change > since && change <= now);
+
   const period = changes.length
     ? sql<number>`(${sql.join(
         changes.map((change) => sql`(${column} >= ${change})`),
         sql` + `,
       )})`
     : sql<number>`0`;
+
   return {
     period,
     groupBy: changes.length ? [period] : [],
@@ -78,20 +81,28 @@ export const GITHUB_HOSTED_GROUP = "GitHub Actions";
  */
 export function runnerClass(labels: string[], runnerGroupName?: string | null): RunnerClass {
   const lower = labels.map((label) => label.toLowerCase());
+
   if (asksForSelfHosted(labels)) return "self-hosted";
   // A runner group other than GitHub's own means the org's runners, unless the labels name a hosted
   // image (larger hosted runners can sit in custom groups).
   const hosted = lower.find((label) => /^(ubuntu|windows|macos|xcode)-/.test(label));
+
   if (!hosted)
     return runnerGroupName && runnerGroupName !== GITHUB_HOSTED_GROUP ? "self-hosted" : "other";
+
   // macos-latest, macos-15-intel, xcode-27: GitHub prices every macOS image the same.
   if (hosted.startsWith("macos") || hosted.startsWith("xcode")) return "macos";
+
   if (/^windows-11(-vs\d{4})?-arm$/.test(hosted)) return "windows-arm-2-core";
+
   if (hosted.startsWith("windows"))
     return /^windows-(latest|\d{4}(-vs\d{4})?)$/.test(hosted) ? "windows-2-core" : "other";
+
   if (hosted === "ubuntu-slim") return "linux-1-core";
   const ubuntu = /^ubuntu-(latest|\d{2}\.\d{2})(-arm)?$/.exec(hosted);
+
   if (ubuntu) return ubuntu[2] ? "linux-arm-2-core" : "linux-2-core";
+
   return "other";
 }
 
@@ -105,9 +116,12 @@ export type JobOs = "linux" | "macos" | "windows";
  */
 export function jobOs(labels: string[]): JobOs {
   const words = labels.flatMap((label) => label.toLowerCase().split(/[^a-z0-9]+/));
+
   if (words.some((word) => word === "osx" || word === "xcode" || word.startsWith("macos")))
     return "macos";
+
   if (words.some((word) => word.startsWith("windows"))) return "windows";
+
   return "linux";
 }
 

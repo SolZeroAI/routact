@@ -4,6 +4,7 @@ import { cached, forgetReportCache, settledWindow } from "./report-cache.ts";
 // A stand-in for the Workers Cache API: what was put, by URL.
 function fakeEdge() {
   const stored = new Map<string, Response>();
+
   return {
     stored,
     match: async (request: Request) => stored.get(request.url)?.clone(),

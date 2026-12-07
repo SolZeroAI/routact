@@ -41,8 +41,10 @@ export function openCredentials(env: Env, row: Pick<BucketRow, "workspaceId" | "
 export function objectUrl(row: Pick<BucketRow, "endpoint" | "bucket">, key: string) {
   const path = key.split("/").map(encodeURIComponent).join("/");
   const { hostname } = new URL(row.endpoint);
+
   if (/^s3[.-]([a-z0-9-]+\.)?amazonaws\.com$/.test(hostname) && !row.bucket.includes("."))
     return `https://${row.bucket}.${hostname}/${path}`;
+
   return `${row.endpoint.replace(/\/+$/, "")}/${encodeURIComponent(row.bucket)}/${path}`;
 }
 
@@ -55,6 +57,7 @@ export function objectKey(
 ) {
   const at = job.completedAt ? new Date(job.completedAt) : now;
   const day = (Number.isNaN(at.getTime()) ? now : at).toISOString().slice(0, 10).replace(/-/g, "/");
+
   return `${prefix}${repository.fullName}/${day}/${job.runId}-${job.runAttempt}/${job.id}.ndjson.gz`;
 }
 
@@ -62,6 +65,7 @@ export function objectKey(
 export function isoTime(timeUnixNano: string) {
   const seconds = Number(timeUnixNano.slice(0, -9) || "0");
   const fraction = timeUnixNano.slice(-9).padStart(9, "0");
+
   return new Date(seconds * 1000).toISOString().replace(/\.\d{3}Z$/, `.${fraction}Z`);
 }
 
@@ -74,9 +78,11 @@ export async function ndjson(repository: Repository, job: Job, chunks: AsyncIter
   const compressed = new Response(compressor.readable).arrayBuffer();
   const writer = compressor.writable.getWriter();
   const encoder = new TextEncoder();
+
   // One write per chunk of records rather than per line, since a log can have 200,000 lines.
   const write = (values: object[]) =>
     writer.write(encoder.encode(values.map((value) => `${JSON.stringify(value)}\n`).join("")));
+
   await write([
     {
       type: "job",
@@ -90,6 +96,7 @@ export async function ndjson(repository: Repository, job: Job, chunks: AsyncIter
       url: jobUrl(repository.fullName, job.runId, job.id),
     },
   ]);
+
   for await (const chunk of chunks)
     await write(
       chunk.map((record) => ({
@@ -102,6 +109,7 @@ export async function ndjson(repository: Repository, job: Job, chunks: AsyncIter
       })),
     );
   await writer.close();
+
   return new Uint8Array(await compressed);
 }
 
@@ -113,7 +121,9 @@ export function s3Error(error: string) {
   const code = /<Code>([^<]*)<\/Code>/.exec(error)?.[1];
   const message = /<Message>([^<]*)<\/Message>/.exec(error)?.[1];
   const status = error.split(":")[0]!;
+
   if (code) return `${status}: ${code}${message ? ` (${message})` : ""}`;
+
   return error.includes("<") ? status : error;
 }
 
@@ -128,6 +138,7 @@ export async function putObject(
   body: Uint8Array<ArrayBuffer>,
 ): Promise<SendResult> {
   const client = new AwsClient({ ...credentials, service: "s3", region: row.region, retries: 0 });
+
   try {
     const response = await client.fetch(objectUrl(row, key), {
       method: "PUT",
@@ -136,7 +147,9 @@ export async function putObject(
       redirect: "manual",
       signal: AbortSignal.timeout(PUT_TIMEOUT_MS),
     });
+
     const sent = await resultOf(response);
+
     return sent.ok ? sent : { ...sent, error: s3Error(sent.error) };
   } catch (error) {
     return { ok: false, retry: true, error: errorMessage(error) };
@@ -150,5 +163,6 @@ export async function testBucket(
   now = new Date(),
 ) {
   const body = await gzip(`${JSON.stringify({ type: "test", time: now.toISOString() })}\n`);
+
   return putObject(row, credentials, `${row.prefix}relayrunner-test.ndjson.gz`, body);
 }

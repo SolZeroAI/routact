@@ -18,12 +18,14 @@ const DAY = 24 * HOUR;
 async function connectedWorkspace() {
   workspaces += 1;
   const { cookie: signedIn } = await testing.signIn(env);
+
   const { workspace, cookie } = await testing.createWorkspace(
     env,
     signedIn,
     `Runner ${workspaces}`,
     `runner-${workspaces}`,
   );
+
   const installationId = 8100 + workspaces;
   await createDb(env.DB)
     .insert(schema.githubInstallation)
@@ -34,6 +36,7 @@ async function connectedWorkspace() {
       accountType: "Organization",
     });
   await testing.useInstallation(env, workspace.id, installationId);
+
   return { cookie, installationId, workspaceId: workspace.id };
 }
 
@@ -46,6 +49,7 @@ function timing(
 ): Timing {
   jobIds += 1;
   const completed = Date.now() - hoursAgo * HOUR;
+
   return {
     id: jobIds,
     installationId,
@@ -68,18 +72,22 @@ function timing(
 
 async function insert(rows: Timing[]) {
   const db = createDb(env.DB);
+
   for (let i = 0; i < rows.length; i += 5)
     await db.insert(schema.jobTiming).values(rows.slice(i, i + 5));
 }
 
 async function report(cookie: string, key: string, query = "") {
   const from = query.includes("from=") ? "" : `&from=${Date.now() - 14 * DAY}`;
+
   const res = await testing.call(
     env,
     `/job-times/runner?key=${encodeURIComponent(key)}${from}${query}`,
     cookie,
   );
+
   if (res.status !== 200) throw new Error(await res.text());
+
   return (await res.json()) as RunnerReport;
 }
 
@@ -135,11 +143,13 @@ describe("runner report", () => {
       timing(installationId, 60, at(hour - 30 * HOUR)),
       timing(installationId, 60, at(hour - 1_200_000)),
     ]);
+
     const result = await report(
       cookie,
       "github:linux-2-core",
       `&from=${hour - 24 * HOUR}&to=${hour - HOUR}`,
     );
+
     expect(result.bucketMs).toBe(HOUR);
     expect(result.stat.runs).toBe(3);
     expect(result.buckets).toHaveLength(23);
@@ -150,12 +160,14 @@ describe("runner report", () => {
   test("turns down a window that's backwards or longer than 30 days", async () => {
     const { cookie } = await connectedWorkspace();
     const now = Date.now();
+
     for (const query of [`&from=${now}&to=${now - HOUR}`, `&from=${now - 31 * DAY}`]) {
       const res = await testing.call(
         env,
         `/job-times/runner?key=github:linux-2-core${query}`,
         cookie,
       );
+
       expect(res.status).toBe(400);
     }
   });

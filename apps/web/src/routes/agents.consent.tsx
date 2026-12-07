@@ -20,10 +20,12 @@ export const Route = createFileRoute("/agents/consent")({
     if (!(await agreedSession(location.href))) return { signedIn: false as const };
     const query = new URLSearchParams(window.location.search);
     const clientId = query.get("client_id") ?? "";
+
     const [client, picked] = await Promise.all([
       authClient.oauth2.publicClient({ query: { client_id: clientId } }),
       pendingAgentWorkspaces(),
     ]);
+
     return {
       signedIn: true as const,
       clientName: client.data?.client_name || "An MCP client",
@@ -38,6 +40,7 @@ export const Route = createFileRoute("/agents/consent")({
 function AgentConsentPage() {
   usePageTitle("Connect an agent");
   const loaded = Route.useLoaderData();
+
   return <BrandedPage>{loaded.signedIn ? <Consent {...loaded} /> : <SignedOut />}</BrandedPage>;
 }
 
@@ -60,6 +63,7 @@ function Consent({
     setPending(accept ? "allow" : "deny");
     // The auth client sends the browser back to the agent with the result.
     const { error } = await authClient.oauth2.consent({ accept });
+
     if (error) {
       setError(error.message ?? "Something went wrong. Start again from your agent.");
       setPending(null);
@@ -146,6 +150,7 @@ function ReturnsTo({ redirect }: { redirect: AgentRedirect }) {
       </div>
     );
   }
+
   return (
     <p className="text-sm text-muted-foreground">
       Allowing sends you to{" "}

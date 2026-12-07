@@ -14,12 +14,14 @@ beforeAll(async () => {
 let jobIds = 970_000;
 
 type Timing = typeof schema.jobTiming.$inferInsert;
+
 type Decision = typeof schema.routeDecision.$inferInsert;
 
 // A two-minute job in run `runId`, ending an hour ago.
 function timing(installationId: number, runId: number, job: Partial<Timing> = {}): Timing {
   jobIds += 1;
   const completed = Date.now() - 3_600_000;
+
   return {
     id: jobIds,
     installationId,
@@ -95,6 +97,7 @@ describe("router flow", () => {
         skipped: [{ key: "blacksmith", reason: "minutes_limit" }],
       }),
     ]);
+
     // One at a time: D1 binds at most 100 values a statement.
     const jobs = [
       // The pick itself: left out.
@@ -111,6 +114,7 @@ describe("router flow", () => {
       // No pick, in a public repo: free on GitHub.
       timing(installationId, 5, { repositoryId: 802, repositoryFullName: "acme/oss" }),
     ];
+
     for (const row of jobs) await db.insert(schema.jobTiming).values(row);
     await db.insert(schema.machine).values({
       id: "m2",
@@ -123,12 +127,14 @@ describe("router flow", () => {
     const res = await testing.call(env, "/usage/flow?days=7", cookie);
     expect(res.status).toBe(200);
     const body = (await res.json()) as RouterFlow;
+
     const links = Object.fromEntries(
       body.links.map(({ repository, route, provider, ...sums }) => [
         `${repository} ${route} ${provider}`,
         sums,
       ]),
     );
+
     expect(Object.keys(links).sort()).toEqual([
       "acme/app direct github",
       "acme/app direct machine",

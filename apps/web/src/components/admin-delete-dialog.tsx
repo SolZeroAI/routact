@@ -46,18 +46,21 @@ export function AdminDeleteDialog({
 
   function change(next: boolean) {
     if (pending) return;
+
     if (!next) {
       setTyped("");
       setUninstall(true);
       setCopied(false);
       setError(null);
     }
+
     onOpenChange(next);
   }
 
   useEffect(() => {
     if (!copied) return;
     const t = setTimeout(() => setCopied(false), 1500);
+
     return () => clearTimeout(t);
   }, [copied]);
 
@@ -76,6 +79,7 @@ export function AdminDeleteDialog({
     if (pending || blocked || !matches) return;
     setPending(true);
     setError(null);
+
     try {
       await onConfirm(uninstall);
       setPending(false);

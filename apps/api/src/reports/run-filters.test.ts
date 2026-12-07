@@ -89,6 +89,7 @@ const HOUR = 3_600_000;
 let ids = 900_000;
 
 type RunMessage = Extract<WebhookMessage, { event: "workflow_run" }>;
+
 type Run = Partial<RunMessage["run"]>;
 
 async function workspaceWithRuns() {
@@ -108,6 +109,7 @@ async function workspaceWithRuns() {
   const addRun = async (login: string, run: Run = {}) => {
     ids += 1;
     const completed = Date.now() - HOUR;
+
     const message: RunMessage = {
       event: "workflow_run",
       deliveryId: `d-${ids}`,
@@ -139,6 +141,7 @@ async function workspaceWithRuns() {
         ...run,
       },
     };
+
     await recordWorkflowRun(db, message);
     await db.insert(schema.jobTiming).values({
       id: ids,
@@ -166,6 +169,7 @@ async function workspaceWithRuns() {
   await addRun("ada", { headBranch: "codex/tidy" });
   await addRun("grace", { event: "push", headBranch: "main" });
   await addRun("dependabot[bot]", { headBranch: "dependabot/npm/vite", workflowName: "Deps" });
+
   return { db, workspaceId: workspace.id };
 }
 
@@ -185,20 +189,25 @@ describe("run filters", () => {
   test("narrows History, Performance and Usage the same way", async () => {
     const { db, workspaceId } = await workspaceWithRuns();
     const window = lastDays(1);
+
     const count = async (query: Record<string, string>) => {
       const filters = parseRunFilters(query);
+
       const [runs, jobs, performance, usage] = await Promise.all([
         listRuns(db, workspaceId, window, undefined, filters),
         recentJobs(db, workspaceId, window, filters),
         performanceReport(db, workspaceId, withPrior(window), filters),
         usageReport(db, workspaceId, window, filters),
       ]);
+
       const wallRuns = performance.workflows.reduce((sum, row) => sum + (row.wall?.runs ?? 0), 0);
       expect(jobs.jobs).toHaveLength(runs.runs.length);
       expect(wallRuns).toBe(runs.runs.length);
       expect(usage.totals.jobs).toBe(runs.runs.length);
+
       return runs.runs.length;
     };
+
     expect(await count({})).toBe(4);
     expect(await count({ person: "ada" })).toBe(2);
     expect(await count({ person: "bots" })).toBe(1);
@@ -236,13 +245,16 @@ describe("breakdown", () => {
   test("cuts jobs by person, agent, workflow and provider, with the run filters", async () => {
     const { db, workspaceId } = await workspaceWithRuns();
     const window = lastDays(1);
+
     const keys = async (by: Parameters<typeof breakdown>[3]["by"], query = {}) => {
       const report = await breakdown(db, workspaceId, window, {
         by,
         filters: parseRunFilters(query),
       });
+
       return Object.fromEntries(report.rows.map((row) => [row.key, row.runs ?? row.jobs]));
     };
+
     expect(await keys("person")).toEqual({ ada: 2, grace: 1, "dependabot[bot]": 1 });
     expect(await keys("agent")).toEqual({ claude: 1, codex: 1, none: 2 });
     expect(await keys("workflow")).toEqual({ CI: 3, Deps: 1 });
@@ -254,19 +266,23 @@ describe("breakdown", () => {
 
   test("narrows to one repo", async () => {
     const { db, workspaceId } = await workspaceWithRuns();
+
     const jobs = async (repo?: string) =>
       (await breakdown(db, workspaceId, lastDays(1), { by: "os", repo })).total.jobs;
+
     expect(await jobs("acme/app")).toBe(await jobs());
     expect(await jobs("acme/elsewhere")).toBe(0);
   });
 
   test("adds up minutes, cost and waits, a day at a time", async () => {
     const { db, workspaceId } = await workspaceWithRuns();
+
     const report = await breakdown(db, workspaceId, lastDays(2), {
       by: "workflow",
       perDay: true,
       limit: 1,
     });
+
     expect(report.days).toHaveLength(3);
     expect(report.total).toMatchObject({ runs: 4, jobs: 4, minutes: 6, billedMinutes: 8 });
     expect(report.total.waitSeconds).toBe(5);

@@ -32,10 +32,12 @@ export async function createTestEnv({
     } as unknown as Env["INSTALLATION_TASKS"],
     ...overrides,
   };
+
   for (const file of readdirSync(migrations)
     .filter((name) => name.endsWith(".sql") && (!before || name < before))
     .sort())
     await applyMigration(env, file);
+
   return env;
 }
 
@@ -57,10 +59,12 @@ let users = 0;
 export async function signIn(env: Env) {
   const ctx = await createAuth(env).$context;
   users += 1;
+
   const user = await ctx.internalAdapter.createUser(
     { name: `User ${users}`, email: `user${users}@example.com`, emailVerified: true },
     { method: "admin" },
   );
+
   const githubToken = `gho_user${users}`;
   const githubId = 1000 + users;
   await ctx.internalAdapter.createAccount({
@@ -76,6 +80,7 @@ export async function signIn(env: Env) {
     .run();
   const session = await ctx.internalAdapter.createSession(user.id);
   const signed = `${session.token}.${await makeSignature(session.token, env.BETTER_AUTH_SECRET)}`;
+
   return {
     user,
     githubId,
@@ -90,6 +95,7 @@ export async function signInOperator(env: Env) {
   await env.DB.prepare("update user set role = 'operator' where id = ?")
     .bind(signedIn.user.id)
     .run();
+
   return signedIn;
 }
 
@@ -103,6 +109,7 @@ export function call(env: Env, path: string, cookie: string, body?: unknown, met
           headers: { cookie, "content-type": "application/json", origin: env.BETTER_AUTH_URL },
           ...(body !== undefined && { body: JSON.stringify(body) }),
         };
+
   return app.request(`/api${path}`, init, env);
 }
 
@@ -134,6 +141,7 @@ export async function createWorkspace(env: Env, cookie: string, name: string, sl
   ]);
   const active = await call(env, "/auth/organization/set-active", cookie, { organizationId: id });
   expect(active.status).toBe(200);
+
   return {
     workspace: { id, name, slug, installationId, members: [{ userId, role: "owner" }] },
     cookie: withSetCookies(cookie, active),
@@ -146,9 +154,11 @@ export async function useInstallation(env: Env, workspaceId: string, installatio
   const row = await env.DB.prepare("select installation_id from workspace where id = ?")
     .bind(workspaceId)
     .first<{ installation_id: number }>();
+
   await env.DB.prepare("update workspace set installation_id = ? where id = ?")
     .bind(installationId, workspaceId)
     .run();
+
   if (row && row.installation_id !== installationId)
     await env.DB.prepare("delete from github_installation where id = ?")
       .bind(row.installation_id)
@@ -158,11 +168,13 @@ export async function useInstallation(env: Env, workspaceId: string, installatio
 // Keeps the cookies a response sets, like a browser would.
 export function withSetCookies(cookie: string, response: Response) {
   const jar = new Map(cookie.split("; ").map((pair) => pair.split("=", 2) as [string, string]));
+
   for (const line of response.headers.getSetCookie()) {
     const [pair] = line.split(";");
     const index = pair.indexOf("=");
     jar.set(pair.slice(0, index), pair.slice(index + 1));
   }
+
   return [...jar].map(([name, value]) => `${name}=${value}`).join("; ");
 }
 
@@ -173,10 +185,13 @@ export async function joinWorkspace(env: Env, workspaceId: string, role: "admin"
   await createAuth(env).api.addMember({
     body: { organizationId: workspaceId, userId: user.id, role },
   });
+
   const active = await call(env, "/auth/organization/set-active", cookie, {
     organizationId: workspaceId,
   });
+
   expect(active.status).toBe(200);
+
   return { user, githubId, githubToken, cookie: withSetCookies(cookie, active) };
 }
 
@@ -184,5 +199,6 @@ export async function joinWorkspace(env: Env, workspaceId: string, role: "admin"
 export function archiveFields(name: "ci_jobs" | "ci_runs"): string[] {
   const file = new URL(`../archive/${name}.schema.json`, import.meta.url);
   const { fields } = JSON.parse(readFileSync(file, "utf8")) as { fields: { name: string }[] };
+
   return fields.map((field) => field.name);
 }

@@ -31,7 +31,9 @@ export async function jobName(
     .from(table)
     .where(eq(table.id, jobId))
     .limit(1);
+
   if (!row) return undefined;
+
   return { name: row.name, ...(row.workflow ? { workflow: row.workflow } : {}) };
 }
 
@@ -43,6 +45,7 @@ export async function runJob(
   now = Date.now(),
 ): Promise<RunJob | undefined> {
   const run = schema.workflowRun;
+
   const [row] = await db
     .select({
       repositoryId: table.repositoryId,
@@ -60,7 +63,9 @@ export async function runJob(
     .leftJoin(run, and(eq(run.id, table.runId), eq(run.runAttempt, table.runAttempt)))
     .where(eq(table.id, job.jobId))
     .limit(1);
+
   if (!row) return undefined;
+
   const typical = await typicalJobTime(
     db,
     workspaceId,
@@ -72,6 +77,7 @@ export async function runJob(
     },
     now,
   );
+
   return {
     name: row.name,
     workflow: row.workflow,

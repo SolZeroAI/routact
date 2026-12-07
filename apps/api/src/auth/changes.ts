@@ -18,7 +18,9 @@ export interface ChangeActor {
 
 export async function changeActor(c: Context<AppEnv>): Promise<ChangeActor> {
   const { agent, user, db } = c.var;
+
   if (!agent) return { userId: user!.id, via: "dashboard" };
+
   return {
     userId: user!.id,
     via: "agent",

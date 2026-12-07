@@ -11,11 +11,14 @@ import type { Env } from "../env.ts";
 // dashboard Worker forwards /.well-known/* here. Null for any other path.
 export function wellKnown(request: Request, env: Env) {
   const { pathname } = new URL(request.url);
+
   if (pathname.startsWith("/.well-known/oauth-authorization-server")) {
     return oauthProviderAuthServerMetadata(createAuth(env))(request);
   }
+
   if (pathname.startsWith("/.well-known/openid-configuration")) {
     return oauthProviderOpenIdConfigMetadata(createAuth(env))(request);
   }
+
   return null;
 }

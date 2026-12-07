@@ -40,12 +40,14 @@ let ids = 500_000;
 async function connectedWorkspace() {
   workspaces += 1;
   const { cookie: signedIn } = await testing.signIn(env);
+
   const { workspace, cookie } = await testing.createWorkspace(
     env,
     signedIn,
     `Runs ${workspaces}`,
     `runs-${workspaces}`,
   );
+
   const installationId = 8000 + workspaces;
   await createDb(env.DB)
     .insert(schema.githubInstallation)
@@ -56,6 +58,7 @@ async function connectedWorkspace() {
       accountType: "Organization",
     });
   await testing.useInstallation(env, workspace.id, installationId);
+
   return { cookie, installationId, workspaceId: workspace.id, repositoryId: installationId * 10 };
 }
 
@@ -69,6 +72,7 @@ function timing(
 ): Timing {
   ids += 1;
   const completed = Date.now() - hoursAgo * HOUR;
+
   return {
     id: ids,
     installationId,
@@ -91,6 +95,7 @@ function timing(
 
 async function insert(rows: Timing[]) {
   const db = createDb(env.DB);
+
   for (let i = 0; i < rows.length; i += 5)
     await db.insert(schema.jobTiming).values(rows.slice(i, i + 5));
 }
@@ -133,7 +138,9 @@ function runMessage(
 
 async function list(cookie: string, query = "") {
   const res = await testing.call(env, `/runs${query}`, cookie);
+
   if (res.status !== 200) throw new Error(await res.text());
+
   return (await res.json()) as RunsReport;
 }
 
@@ -191,6 +198,7 @@ describe("recordWorkflowRun", () => {
         updatedAt: new Date(Date.now() - 100 * 24 * HOUR).toISOString(),
       }),
     );
+
     const stored = async () =>
       (await db.select().from(schema.workflowRun)).some((row) => row.id === old);
 
@@ -211,11 +219,14 @@ describe("runs list", () => {
   test("joins run details to their jobs, times whole runs and works out the usual time", async () => {
     const { cookie, installationId, workspaceId } = await connectedWorkspace();
     const db = createDb(env.DB);
+
     const [machine] = await db
       .insert(schema.machine)
       .values({ id: `runs-mac-${installationId}`, workspaceId, name: "Zach's MacBook Pro" })
       .returning();
+
     const rows: Timing[] = [];
+
     // Five earlier successful CI runs of 60s each, days ago: they set the usual time.
     for (let i = 0; i < 5; i += 1)
       rows.push(timing(installationId, 60, { runId: 100 + i, hoursAgo: 48 + i }));
@@ -312,11 +323,13 @@ describe("runs list", () => {
 
     const res = await testing.call(env, `/runs/${installationId * 10}/200/1/jobs`, cookie);
     expect(res.status).toBe(200);
+
     const { run, jobs, walk } = (await res.json()) as {
       run: RunHeader;
       jobs: RunJob[];
       walk: RouteWalk | null;
     };
+
     expect(walk).toMatchObject({
       step: "github",
       skipped: [{ key: "machine", reason: "machine_full" }],
@@ -337,6 +350,7 @@ describe("runs list", () => {
     const requested: string[] = [];
     vi.stubGlobal("fetch", async (url: string) => {
       requested.push(url);
+
       return Response.json({
         steps: [
           {
@@ -425,6 +439,7 @@ describe("runs that ended early", () => {
       timing(installationId, 60, { runId: 402, conclusion: "cancelled", hoursAgo: 1.5 }),
       timing(installationId, 60, { runId: 403, hoursAgo: 0.1 }),
     ]);
+
     for (const [id, conclusion, startedHoursAgo, branch] of [
       [400, "cancelled", 3, "runs-page"],
       [401, "success", 2.01, "runs-page"],
@@ -467,6 +482,7 @@ describe("workflow times and the job list", () => {
   test("times whole workflow runs from their newest successful runs", async () => {
     const { cookie, installationId } = await connectedWorkspace();
     const rows: Timing[] = [];
+
     // Five CI runs: lint then test, one after the other. Each run is 5s of queue, then 20s + 40s.
     for (let i = 0; i < 5; i++) {
       const runId = (ids += 1);
@@ -475,6 +491,7 @@ describe("workflow times and the job list", () => {
         timing(installationId, 40, { runId, name: "test", hoursAgo: i + 1 }),
       );
     }
+
     // A failed run counts as a run, not in the times.
     rows.push(timing(installationId, 5, { conclusion: "failure" }));
     await insert(rows);
@@ -505,6 +522,7 @@ describe("workflow times and the job list", () => {
   test("lists finished jobs newest first, picks and other workspaces left out", async () => {
     const { cookie, installationId } = await connectedWorkspace();
     const other = await connectedWorkspace();
+
     const usage = {
       cpuP95: 0.6,
       cpuPeak: 0.9,
@@ -514,6 +532,7 @@ describe("workflow times and the job list", () => {
       memoryMb: 8192,
       samples: 12,
     };
+
     await insert([
       timing(other.installationId, 10, { name: "theirs", hoursAgo: 2 }),
       timing(installationId, 10, { name: "older", hoursAgo: 3 }),
@@ -567,6 +586,7 @@ describe("run failures", () => {
       "2026-11-14T10:00:03.0000000Z Post job cleanup.",
       "",
     ].join("\n");
+
     const excerpt = logExcerpt(log);
     expect(excerpt).toHaveLength(MAX_LINES);
     expect(excerpt.at(-1)).toBe("##[error]Process completed with exit code 1.");
@@ -592,19 +612,25 @@ describe("run failures", () => {
     const requested: string[] = [];
     vi.stubGlobal("fetch", async (url: string) => {
       requested.push(url);
+
       if (url.endsWith("/rate_limit"))
         return Response.json({
           resources: { core: { limit: 5000, used: 5000 - remaining, remaining, reset: 2e9 } },
         });
+
       if (/\/user\/\d+$/.test(url)) return Response.json({ login: "octo" });
+
       if (url.endsWith("/permission")) return Response.json({ permission: access });
       const job = Number(url.match(/\/(\d+)\/(annotations|logs)$/)?.[1]);
+
       if (url.endsWith("/annotations"))
         return Response.json((annotations[job] ?? []).map((message) => ({ message })));
+
       return (
         logs[job] ?? new Response("2026-11-14T10:00:00Z ok\n2026-11-14T10:00:01Z ##[error]boom\n")
       );
     });
+
     return requested;
   }
 
@@ -612,6 +638,7 @@ describe("run failures", () => {
 
   test("lists a run's failed jobs with their step, annotations and log excerpt", async () => {
     const { cookie, installationId } = await connectedWorkspace();
+
     const failed = timing(installationId, 30, {
       runId: 300,
       name: "test",
@@ -619,6 +646,7 @@ describe("run failures", () => {
       ranSteps: true,
       failedStep: "3. Run tests",
     });
+
     const lost = timing(installationId, 1, {
       runId: 300,
       name: "e2e",
@@ -627,7 +655,9 @@ describe("run failures", () => {
       // Finished last, so it's listed second.
       hoursAgo: 0.5,
     });
+
     await insert([timing(installationId, 20, { runId: 300 }), failed, lost]);
+
     const requested = stubGitHub({
       logs: { [lost.id!]: new Response("gone", { status: 410 }) },
       annotations: {
@@ -716,12 +746,15 @@ describe("live jobs", () => {
   test("lists the workspace's running and queued jobs, picks and finished jobs left out", async () => {
     const { cookie, installationId, workspaceId } = await connectedWorkspace();
     const db = createDb(env.DB);
+
     const [machine] = await db
       .insert(schema.machine)
       .values({ id: `live-mac-${installationId}`, workspaceId, name: "studio" })
       .returning();
+
     const now = Date.now();
     const going = { conclusion: null, completedAt: null } as const;
+
     const rows = [
       // Running on the machine, started 2 minutes ago.
       timing(installationId, 0, {
@@ -763,6 +796,7 @@ describe("live jobs", () => {
         startedAt: null,
       }),
     ];
+
     await insert(rows);
     const other = await connectedWorkspace();
     await insert([timing(other.installationId, 0, { ...going, name: "theirs" })]);

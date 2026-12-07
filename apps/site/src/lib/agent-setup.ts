@@ -29,7 +29,9 @@ const onSite = (text: string, site: URL) =>
 /** The setup guide, with its skill links on the site. */
 export function setupGuide(site: URL): string {
   const [text] = Object.values(guide);
+
   if (!text) throw new Error("docs/agent-install.md is missing");
+
   return onSite(text, site);
 }
 

@@ -19,6 +19,7 @@ afterEach(() => {
 });
 
 let env: Env;
+
 beforeAll(async () => {
   env = await testing.createTestEnv();
 });
@@ -31,12 +32,14 @@ let ids = 900_000;
 async function machineInWorkspace() {
   count += 1;
   const { cookie } = await testing.signIn(env);
+
   const { workspace } = await testing.createWorkspace(
     env,
     cookie,
     `Jobs ${count}`,
     `jobs-${count}`,
   );
+
   const installationId = 9100 + count;
   const db = createDb(env.DB);
   await db.insert(schema.githubInstallation).values({
@@ -54,16 +57,19 @@ async function machineInWorkspace() {
     tokenHash: await sha256Hex(token),
   });
   await db.insert(schema.machineWorkspace).values({ machineId, workspaceId: workspace.id });
+
   return { token, machineId, installationId, workspaceId: workspace.id };
 }
 
 type Timing = typeof schema.jobTiming.$inferInsert;
+
 function job(
   installationId: number,
   { hoursAgo = 1, ...rest }: Partial<Timing> & { hoursAgo?: number },
 ) {
   ids += 1;
   const completed = Date.now() - hoursAgo * HOUR;
+
   return {
     id: ids,
     installationId,
@@ -132,6 +138,7 @@ describe("a machine's own jobs", () => {
     const { token, machineId, installationId } = await machineInWorkspace();
     const done = job(installationId, { machineId, hoursAgo: 2 });
     const started = Date.now() - 60_000;
+
     const running = job(installationId, {
       machineId,
       repositoryFullName: "acme/api",
@@ -140,6 +147,7 @@ describe("a machine's own jobs", () => {
       startedAt: new Date(started),
       completedAt: null,
     });
+
     const waiting = job(installationId, {
       machineId,
       conclusion: null,
@@ -147,6 +155,7 @@ describe("a machine's own jobs", () => {
       startedAt: null,
       completedAt: null,
     });
+
     // Lost its `completed` webhook two days ago.
     const stuck = job(installationId, {
       machineId,
@@ -156,6 +165,7 @@ describe("a machine's own jobs", () => {
       completedAt: null,
       createdAt: new Date(Date.now() - 49 * HOUR),
     });
+
     await createDb(env.DB).insert(schema.jobTiming).values([done, running, waiting, stuck]);
 
     const page = (await (await get("/jobs", token)).json()) as {
@@ -164,6 +174,7 @@ describe("a machine's own jobs", () => {
       repos: string[];
       workflows: string[];
     };
+
     expect(page.jobs.map((row) => row.id)).toEqual([done.id]);
     expect(page.active.map((row) => row.id)).toEqual([running.id, waiting.id]);
     expect(page.repos).toEqual(["acme/app"]);
@@ -180,14 +191,17 @@ describe("a machine's own jobs", () => {
     const passed = job(installationId, { machineId, hoursAgo: 1 });
     const failed = job(installationId, { machineId, hoursAgo: 2, conclusion: "timed_out" });
     const canceled = job(installationId, { machineId, hoursAgo: 3, conclusion: "cancelled" });
+
     const api = job(installationId, {
       machineId,
       hoursAgo: 4,
       repositoryFullName: "acme/api",
       workflowName: "Deploy",
     });
+
     const old = job(installationId, { machineId, hoursAgo: 30 });
     await createDb(env.DB).insert(schema.jobTiming).values([passed, failed, canceled, api, old]);
+
     const ids = async (query: string) =>
       ((await (await get(`/jobs?${query}`, token)).json()) as { jobs: { id: number }[] }).jobs.map(
         (row) => row.id,
@@ -216,6 +230,7 @@ describe("a machine's own jobs", () => {
     const requested: string[] = [];
     vi.stubGlobal("fetch", async (url: string) => {
       requested.push(url);
+
       return Response.json({
         steps: [
           {
@@ -255,12 +270,14 @@ describe("a machine's own jobs", () => {
 
   test("says why one of them failed", async () => {
     const { token, machineId, installationId } = await machineInWorkspace();
+
     const failed = job(installationId, {
       machineId,
       conclusion: "failure",
       failedStep: "3. Run tests",
       ranSteps: true,
     });
+
     const passed = job(installationId, { machineId });
     await createDb(env.DB).insert(schema.jobTiming).values([failed, passed]);
     vi.stubGlobal("fetch", async (url: string) => {
@@ -268,8 +285,11 @@ describe("a machine's own jobs", () => {
         return Response.json({
           resources: { core: { limit: 5000, used: 0, remaining: 5000, reset: 2e9 } },
         });
+
       if (url.endsWith("/annotations")) return Response.json([{ message: "exit code 1" }]);
+
       if (/\/jobs\/\d+$/.test(url)) return Response.json({ steps: [] });
+
       return new Response("2026-11-18T10:00:00Z ok\n2026-11-18T10:00:01Z ##[error]boom\n");
     });
 

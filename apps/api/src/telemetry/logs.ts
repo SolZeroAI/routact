@@ -61,15 +61,19 @@ export interface JobLogMessage {
 }
 
 type WorkflowJobMessage = Extract<WebhookMessage, { event: "workflow_job" }>;
+
 type ExportRow = typeof schema.telemetryExport.$inferSelect;
+
 type BucketRow = typeof schema.logBucket.$inferSelect;
 
 // GitHub can answer 404 for a few seconds after a job finishes, so the read waits a little.
 const FIRST_DELAY_SECONDS = 30;
+
 // Tries for one job, about an hour with retryDelaySeconds. A log GitHub still doesn't have after
 // NOT_FOUND_TRIES is gone (or never existed, when the runner failed before any step).
 const MAX_TRIES = 8;
 const NOT_FOUND_TRIES = 3;
+
 // Of the installation's hourly API calls, the share log reads leave for routing and the dashboard.
 // Higher than the 10% failure reads in History keep, since these are background work.
 const RESERVE = 0.25;
@@ -78,25 +82,31 @@ const LIMITS_MS = 30_000;
 /** Whether a finished job's log goes out under a setting. */
 export function sendsLog(logs: ExportRow["logs"], job: WorkflowJob) {
   if (logs === "off" || !job.startedAt) return false;
+
   return logs === "all" || FAILED_CONCLUSIONS.includes(job.conclusion ?? "");
 }
 
 /** Queue a finished job's log once for each place its workspace sends it. Never throws. */
 export async function queueJobLog(env: Env, exporting: Exporting, message: WorkflowJobMessage) {
   const { job, repository, installationId } = message;
+
   if (!installationId) return;
   const { id, runId, runAttempt, name, workflowName, conclusion, steps, completedAt } = job;
+
   const body: JobLogMessage = {
     workspaceId: exporting.workspaceId,
     installationId,
     repository: { id: repository.id, fullName: repository.fullName },
     job: { id, runId, runAttempt, name, workflowName, conclusion, steps, completedAt },
   };
+
   const messages = [
     ...(sendsLog(exporting.logs, job) ? [{ body }] : []),
     ...(sendsLog(exporting.bucket, job) ? [{ body: { ...body, to: "bucket" as const } }] : []),
   ];
+
   if (!messages.length) return;
+
   try {
     await env.JOB_LOG_QUEUE.sendBatch(messages, { delaySeconds: FIRST_DELAY_SECONDS });
   } catch (error) {
@@ -120,7 +130,9 @@ async function waitForCalls(token: string, installationId: number, now = Date.no
     LIMITS_MS,
     async () => (await rateLimits(token)).core,
   );
+
   if (!core || core.remaining >= core.limit * RESERVE) return 0;
+
   return Math.max(60, Math.ceil((core.reset.getTime() - now) / 1000));
 }
 
@@ -180,7 +192,9 @@ type Outcome =
 /** A finished send's outcome: done, worth another try from request `from`, or given up on. */
 function afterSend(sent: SendResult, from: number, tries: number): Outcome {
   if (sent.ok) return { done: true };
+
   if (!sent.retry || tries >= MAX_TRIES) return { skipped: `It was refused: ${sent.error}` };
+
   return { done: false, from, delaySeconds: retryDelaySeconds(tries) };
 }
 
@@ -194,15 +208,21 @@ async function withLog(
   const from = body.from ?? 0;
   const token = await appInstallationToken(env, body.installationId);
   const wait = await waitForCalls(token, body.installationId);
+
   if (wait) {
     if (tries >= MAX_TRIES) return { skipped: "GitHub's API limit for the App was nearly used up" };
+
     return { done: false, from, delaySeconds: Math.min(wait, 15 * 60) };
   }
+
   const log = await jobLog(token, body.repository.fullName, body.job.id);
+
   if (!log) {
     if (tries >= NOT_FOUND_TRIES) return { skipped: "GitHub doesn't have the job's log" };
+
     return { done: false, from, delaySeconds: 60 };
   }
+
   try {
     return await send(log);
   } finally {
@@ -213,6 +233,7 @@ async function withLog(
 /** A log's records, read from GitHub's stream, in requests. */
 async function recordChunks(body: JobLogMessage, log: ReadableStream<Uint8Array>) {
   const { repository, job } = body;
+
   return chunks(lines(log), await logRecords(job), jobUrl(repository.fullName, job.runId, job.id));
 }
 
@@ -229,24 +250,31 @@ async function toEndpoint(
   const from = body.from ?? 0;
   const url = otlpUrl(row.endpoint, "logs");
   const resource = jobResource(row, repository, job);
+
   const [headers, { traceId }, jobSpan, records] = await Promise.all([
     openHeaders(env, row),
     runIds(repository.id, job.runId, job.runAttempt),
     jobSpanId(job.id),
     recordChunks(body, log),
   ]);
+
   const trace = { traceId, jobSpanId: jobSpan };
   let index = 0;
   let sent: SendResult | null = null;
+
   for await (const chunk of records) {
     if (index >= from) {
       const request = logsRequest(resource, chunk, trace);
       sent = await postOtlp(url, headers, await gzip(JSON.stringify(request)));
+
       if (!sent.ok) break;
     }
+
     index++;
   }
+
   if (sent) await recordSend(db, row.workspaceId, sent, schema.telemetryExport);
+
   return sent ? afterSend(sent, index, tries) : { done: true };
 }
 
@@ -260,13 +288,16 @@ async function toBucket(
   tries: number,
 ): Promise<Outcome> {
   const { repository, job } = body;
+
   const [credentials, records] = await Promise.all([
     openCredentials(env, row),
     recordChunks(body, log),
   ]);
+
   const object = await ndjson(repository, job, records);
   const sent = await putObject(row, credentials, objectKey(row.prefix, repository, job), object);
   await recordSend(db, row.workspaceId, sent, schema.logBucket);
+
   return afterSend(sent, 0, tries);
 }
 
@@ -275,19 +306,24 @@ async function deliver(env: Env, db: Db, body: JobLogMessage, tries: number) {
   // Turned off, paused or removed since it was queued.
   const takesLogs = (row?: { pausedAt: Date | null; logs: string }) =>
     !!row && !row.pausedAt && row.logs !== "off";
+
   let table;
   let outcome: Outcome;
+
   if (body.to === "bucket") {
     const row = await bucketRow(db, body.workspaceId);
+
     if (!takesLogs(row)) return;
     table = schema.logBucket;
     outcome = await withLog(env, body, tries, (log) => toBucket(env, db, row!, body, log, tries));
   } else {
     const row = await exportRow(db, body.workspaceId);
+
     if (!takesLogs(row)) return;
     table = schema.telemetryExport;
     outcome = await withLog(env, body, tries, (log) => toEndpoint(env, db, row!, body, log, tries));
   }
+
   if ("skipped" in outcome) await recordSkip(db, body.workspaceId, outcome.skipped, table);
   else if (!outcome.done)
     await env.JOB_LOG_QUEUE.send(
@@ -303,6 +339,7 @@ export async function handleJobLogBatch(batch: MessageBatch<JobLogMessage>, env:
     batch.messages.map(async (msg) => {
       const body = msg.body;
       const tries = (body.tries ?? 0) + 1;
+
       try {
         await deliver(env, db, body, tries);
         msg.ack();
@@ -313,14 +350,17 @@ export async function handleJobLogBatch(batch: MessageBatch<JobLogMessage>, env:
           jobId: body.job.id,
           error,
         });
+
         if (tries >= MAX_TRIES) {
           // Say so in Settings, which would otherwise look healthy.
           const table = body.to === "bucket" ? schema.logBucket : schema.telemetryExport;
           await recordSkip(db, body.workspaceId, `It failed: ${errorMessage(error)}`, table).catch(
             () => {},
           );
+
           return msg.ack();
         }
+
         // A resend keeps the count; the queue's own retry wouldn't.
         await env.JOB_LOG_QUEUE.send({ ...body, tries }, { delaySeconds: retryDelaySeconds(tries) })
           .then(() => msg.ack())
@@ -340,5 +380,6 @@ export function testLogs(
   const request = logsRequest({ "service.name": row.serviceName, "relayrunner.test": true }, [
     { timeUnixNano: nanos(now), severity: "info", body: "RelayRunner test log", step: null },
   ]);
+
   return postOtlp(otlpUrl(row.endpoint, "logs"), headers, JSON.stringify(request), fetcher);
 }

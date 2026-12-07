@@ -73,6 +73,7 @@ describe("recordPullRequest", () => {
 
   test("keeps who opened it, its branches and size", async () => {
     const db = createDb(env.DB);
+
     const details = {
       author: "ada",
       assignee: null,
@@ -82,6 +83,7 @@ describe("recordPullRequest", () => {
       deletions: 2,
       changedFiles: 3,
     };
+
     await recordPullRequest(
       db,
       delivery("synchronize", { updatedAt: at(23) }, INSTALLATION, details),

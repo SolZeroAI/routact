@@ -34,17 +34,21 @@ let loading: { workspaceId: string; promise: Promise<Flags> } | undefined;
 export function loadFlags(workspaceId: string): Promise<Flags> {
   if (cached?.workspaceId === workspaceId) {
     if (Date.now() - cached.at >= REVALIDATE_MS) void read(workspaceId);
+
     return Promise.resolve(cached.flags);
   }
+
   return read(workspaceId);
 }
 
 function read(workspaceId: string): Promise<Flags> {
   if (loading?.workspaceId === workspaceId) return loading.promise;
+
   const promise = api<Flags>("/flags")
     .then(
       (flags) => {
         cached = { workspaceId, flags, at: Date.now() };
+
         return flags;
       },
       () => cached?.flags ?? allFlags(false),
@@ -52,7 +56,9 @@ function read(workspaceId: string): Promise<Flags> {
     .finally(() => {
       if (loading?.promise === promise) loading = undefined;
     });
+
   loading = { workspaceId, promise };
+
   return promise;
 }
 

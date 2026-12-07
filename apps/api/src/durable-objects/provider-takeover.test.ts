@@ -8,10 +8,12 @@ const github = vi.hoisted(() => ({
   rerunJob: vi.fn(),
   deleteRunner: vi.fn(),
 }));
+
 vi.mock("../github/github-app.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../github/github-app.ts")>()),
   appInstallationToken: async () => "ghs_test",
 }));
+
 vi.mock("../github/actions-api.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../github/actions-api.ts")>()),
   runAttemptTriggeringActor: async () => ({ id: 1, login: "atticoos" }),
@@ -19,21 +21,25 @@ vi.mock("../github/actions-api.ts", async (importOriginal) => ({
   runAttemptStatus: github.runAttemptStatus,
   rerunJob: github.rerunJob,
 }));
+
 vi.mock("../github/runners-api.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../github/runners-api.ts")>()),
   deleteRunner: github.deleteRunner,
 }));
+
 const runner = vi.hoisted(() => ({
   request: {} as unknown,
   complete: vi.fn(),
   message: {} as Record<string, unknown>,
 }));
+
 vi.mock("../routing/repo-runner.ts", () => ({
   mintRepoFirst: vi.fn(async () => ({
     jit: { encodedJitConfig: "jit", runnerId: 5 },
     scope: { kind: "repo", repo: "acme/app" },
   })),
 }));
+
 vi.mock("../routing/runner-protocol.ts", () => ({
   decodeJitConfig: () => ({}),
   latestRunnerVersion: async () => "2.338.2",
@@ -51,6 +57,7 @@ const { ProviderTakeover } = await import("./provider-takeover.ts");
 function memoryState() {
   const data = new Map<string, unknown>();
   let alarm: number | null = null;
+
   const storage = {
     get: async (key: string) => data.get(key),
     put: async (key: string | Record<string, unknown>, value?: unknown) => {
@@ -61,6 +68,7 @@ function memoryState() {
       alarm = at;
     },
   };
+
   return { data, alarm: () => alarm, ctx: { storage } };
 }
 
@@ -89,6 +97,7 @@ describe("ProviderTakeover", () => {
 
   beforeEach(async () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
+
     for (const fn of [
       ...Object.values(github),
       runner.complete,
@@ -102,6 +111,7 @@ describe("ProviderTakeover", () => {
     providerSeen.mockResolvedValue(false);
     const testEnv = await createTestEnv();
     const now = Date.now();
+
     for (const sql of [
       "insert into github_installation (id, account_id, account_login, account_type, created_at, updated_at) values (7, 10, 'acme', 'Organization', ?1, ?1)",
       "insert into workspace (id, installation_id, name, slug, created_at) values ('w1', 7, 'W', 'w', ?1)",

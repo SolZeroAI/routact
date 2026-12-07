@@ -27,12 +27,15 @@ beforeEach(() => {
   const realFetch = globalThis.fetch;
   vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => {
     const url = input instanceof Request ? input.url : String(input);
+
     if (!url.startsWith("https://api.github.com/user/installations")) return realFetch(input, init);
     reads += 1;
     const token = new Headers(init?.headers).get("authorization")?.replace("Bearer ", "") ?? "";
     const status = failing.get(token);
+
     if (status) return Promise.resolve(new Response("{}", { status }));
     const installations = visibleTo.get(token) ?? [];
+
     return Promise.resolve(Response.json({ total_count: installations.length, installations }));
   });
 });
@@ -45,6 +48,7 @@ let nextId = 7000;
 
 function installation(overrides: Partial<GitHubInstallation> = {}): GitHubInstallation {
   nextId += 1;
+
   return {
     id: nextId,
     account: { id: nextId + 5000, login: `team-${nextId}`, type: "Organization" },
@@ -120,9 +124,11 @@ describe("membership from GitHub (#317)", () => {
   test("whoever installed it, or owns the personal account, joins as owner", async () => {
     const { user, githubId, githubToken } = await testing.signIn(env);
     const org = installation();
+
     const personal = installation({
       account: { id: githubId, login: `me-${githubId}`, type: "User" },
     });
+
     const someoneElses = installation();
     await installed(org, githubId);
     await installed(personal);
@@ -179,9 +185,11 @@ describe("membership from GitHub (#317)", () => {
     visibleTo.set(githubToken, [missed]);
 
     await sync(user.id);
+
     const workspace = await env.DB.prepare("select name from workspace where installation_id = ?")
       .bind(missed.id)
       .first();
+
     expect(workspace).toEqual({ name: missed.account!.login });
     expect(await roles(user.id)).toEqual([{ installation_id: missed.id, role: "member" }]);
   });
@@ -211,12 +219,15 @@ describe("membership from GitHub (#317)", () => {
         .bind(signedIn.user.id)
         .run();
       const workspaceId = await workspaceOf(github.id);
+
       const read = () =>
         testing.call(env, `/workspaces/${workspaceId}/runner-order`, signedIn.cookie);
+
       const age = (ms: number) =>
         env.DB.prepare("update user set installations_synced_at = ? where id = ?")
           .bind(Date.now() - ms, signedIn.user.id)
           .run();
+
       return { ...signedIn, github, read, age };
     };
 
@@ -243,10 +254,12 @@ describe("membership from GitHub (#317)", () => {
       const response = await read();
       expect(response.status).toBe(401);
       expect(await response.json()).toMatchObject({ error: { code: "GITHUB_ACCESS_UNVERIFIED" } });
+
       // The session is gone, so the dashboard signs in again (which syncs).
       const sessions = await env.DB.prepare("select count(*) as n from session where user_id = ?")
         .bind(user.id)
         .first<{ n: number }>();
+
       expect(sessions?.n).toBe(0);
       expect(response.headers.getSetCookie().some((c) => c.includes("session_token=;"))).toBe(true);
     });
@@ -267,9 +280,11 @@ describe("membership from GitHub (#317)", () => {
     const github = installation();
     await installed(github);
     visibleTo.set(githubToken, [github]);
+
     const list = async () => {
       const response = await testing.call(env, "/auth/organization/list", cookie);
       expect(response.status).toBe(200);
+
       return ((await response.json()) as { id: string }[]).map((workspace) => workspace.id);
     };
 
@@ -295,11 +310,13 @@ describe("membership from GitHub (#317)", () => {
       .bind(Date.now() - 10 * 60 * 1000, user.id)
       .run();
     const pending: Promise<unknown>[] = [];
+
     const ctx = {
       waitUntil: (promise: Promise<unknown>) => void pending.push(promise),
       passThroughOnException: () => undefined,
       props: {},
     } as unknown as ExecutionContext;
+
     const list = async () => {
       const response = await app.request(
         "/api/auth/organization/list",
@@ -307,7 +324,9 @@ describe("membership from GitHub (#317)", () => {
         env,
         ctx,
       );
+
       expect(response.status).toBe(200);
+
       return ((await response.json()) as { id: string }[]).map((workspace) => workspace.id);
     };
 
@@ -328,6 +347,7 @@ describe("machine workspaces follow membership (#363)", () => {
     )
       .bind(id, userId, id, `hash-${id}`)
       .run();
+
   const listed = async (machineId: string) =>
     (
       await env.DB.prepare(

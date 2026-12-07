@@ -42,24 +42,31 @@ const SAFE_PARAMS = new Set([
 /** A dashboard URL with only SAFE_PARAMS' values kept, so no repo or people names leave it. */
 export function scrubUrl(href: string): string {
   let url: URL;
+
   try {
     url = new URL(href);
   } catch {
     return href;
   }
+
   for (const key of new Set(url.searchParams.keys())) {
     if (!SAFE_PARAMS.has(key)) url.searchParams.set(key, "");
   }
+
   url.hash = "";
+
   return url.toString();
 }
 
 function scrub(event: CaptureResult | null): CaptureResult | null {
   if (!event) return event;
+
   for (const key of ["$current_url", "$referrer", "$prev_pageview_url"]) {
     const value = event.properties[key];
+
     if (typeof value === "string") event.properties[key] = scrubUrl(value);
   }
+
   return event;
 }
 
@@ -68,10 +75,12 @@ function scrub(event: CaptureResult | null): CaptureResult | null {
 // order once it's ready.
 let ready: Promise<PostHog> | undefined;
 let identified: string | undefined;
+
 // Global Privacy Control, or a signed-in operator or person who turned analytics off.
 const gpc = () =>
   typeof navigator !== "undefined" &&
   (navigator as { globalPrivacyControl?: boolean }).globalPrivacyControl === true;
+
 let blocked = gpc();
 let grouped: string | undefined;
 
@@ -104,6 +113,7 @@ export function startAnalytics() {
         before_send: (event) => (blocked ? null : scrub(event)),
       });
       posthog.register({ app: "dashboard" });
+
       return posthog;
     });
 }
@@ -116,12 +126,16 @@ export function startAnalytics() {
 export function identifyUser(user: Session["user"]) {
   const off = user.role === "operator" || Boolean(user.analyticsOffAt);
   const key = `${user.id}:${off}`;
+
   if (!ready || identified === key) return;
   identified = key;
+
   if (off) {
     blocked = true;
+
     return;
   }
+
   if (gpc()) return;
   blocked = false;
   withPostHog((posthog) => posthog.identify(user.id));
@@ -165,6 +179,7 @@ export function track(event: string, properties?: Record<string, string | number
  */
 export function usePage(): () => string {
   const router = useRouter();
+
   return () =>
     (router.state.matches.at(-1)?.routeId ?? "").replace(/^\/_authed(\/_workspace)?/, "") || "/";
 }

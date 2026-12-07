@@ -42,7 +42,9 @@ export interface TelemetryMessage {
 const MAX_ATTEMPTS = 8;
 
 type WorkflowJobMessage = Extract<WebhookMessage, { event: "workflow_job" }>;
+
 type WorkflowRunMessage = Extract<WebhookMessage, { event: "workflow_run" }>;
+
 type ExportRow = typeof schema.telemetryExport.$inferSelect;
 
 /**
@@ -56,8 +58,10 @@ async function queueSpans(
   spansFor: (workspaceId: string) => Promise<Span[]>,
 ) {
   if (!exporting?.traces) return;
+
   try {
     const spans = await spansFor(exporting.workspaceId);
+
     if (spans.length)
       await env.TELEMETRY_QUEUE.send({
         workspaceId: exporting.workspaceId,
@@ -76,6 +80,7 @@ async function queueSpans(
 export async function exportJob(env: Env, db: Db, message: WorkflowJobMessage) {
   if (message.job.status !== "completed") return;
   const exporting = await exportingFor(db, message.installationId);
+
   if (!exporting) return;
   await Promise.all([
     queueJobLog(env, exporting, message),
@@ -85,22 +90,27 @@ export async function exportJob(env: Env, db: Db, message: WorkflowJobMessage) {
 
 function queueJobSpans(env: Env, db: Db, exporting: Exporting, message: WorkflowJobMessage) {
   const { job, repository } = message;
+
   return queueSpans(env, exporting, repository, async (workspaceId) => {
     const [timing] = await db
       .select({ machineId: schema.jobTiming.machineId, usage: schema.jobTiming.usage })
       .from(schema.jobTiming)
       .where(eq(schema.jobTiming.id, job.id))
       .limit(1);
+
     let ranOn: { provider: string; runner: string } | null = null;
+
     if (job.startedAt) {
       const ran = environmentFor(
         job.labels,
         job.runnerGroupName ?? null,
         timing?.machineId ?? null,
       );
+
       await nameMachines(db, workspaceId, new Map([[ran.key, ran]]));
       ranOn = { provider: environmentProvider(ran), runner: ran.label };
     }
+
     return jobSpans({ repository, job, ranOn, usage: timing?.usage ?? null });
   });
 }
@@ -108,6 +118,7 @@ function queueJobSpans(env: Env, db: Db, exporting: Exporting, message: Workflow
 /** Queue a finished run's root span, when its workspace exports traces. */
 export async function exportRun(env: Env, db: Db, message: WorkflowRunMessage) {
   const { run, repository } = message;
+
   if (run.status !== "completed") return;
   const exporting = await exportingFor(db, message.installationId);
   await queueSpans(env, exporting, repository, async () => {
@@ -117,6 +128,7 @@ export async function exportRun(env: Env, db: Db, message: WorkflowRunMessage) {
         eq(table.runId, run.id),
         eq(table.runAttempt, attempt),
       );
+
     const [[decision], [retried]] = await Promise.all([
       db
         .select({ step: schema.routeDecision.step, skipped: schema.routeDecision.skipped })
@@ -134,6 +146,7 @@ export async function exportRun(env: Env, db: Db, message: WorkflowRunMessage) {
         )
         .limit(1),
     ]);
+
     const span = await runSpan({
       repository,
       run,
@@ -145,6 +158,7 @@ export async function exportRun(env: Env, db: Db, message: WorkflowRunMessage) {
         : null,
       retry: !!retried,
     });
+
     return span ? [span] : [];
   });
 }
@@ -162,6 +176,7 @@ export function sendSpans(
       spans,
     })),
   );
+
   return postOtlp(otlpUrl(row.endpoint, "traces"), headers, JSON.stringify(body), fetcher);
 }
 
@@ -173,11 +188,13 @@ export async function handleTelemetryBatch(
 ): Promise<void> {
   const db = createDb(env.DB);
   const byWorkspace = new Map<string, Message<TelemetryMessage>[]>();
+
   for (const msg of batch.messages) {
     const list = byWorkspace.get(msg.body.workspaceId) ?? [];
     list.push(msg);
     byWorkspace.set(msg.body.workspaceId, list);
   }
+
   await Promise.all(
     [...byWorkspace].map(async ([workspaceId, messages]) => {
       try {
@@ -186,20 +203,25 @@ export async function handleTelemetryBatch(
           .from(schema.telemetryExport)
           .where(eq(schema.telemetryExport.workspaceId, workspaceId))
           .limit(1);
+
         // Turned off, paused or removed since these were queued.
         if (!row?.enabled || row.pausedAt) return messages.forEach((msg) => msg.ack());
+
         const sent = await sendSpans(
           row,
           await openHeaders(env, row),
           messages.map((msg) => msg.body),
           fetcher,
         );
+
         await recordSend(db, workspaceId, sent, schema.telemetryExport);
+
         for (const msg of messages) {
           if (!sent.ok && sent.retry && msg.attempts < MAX_ATTEMPTS)
             msg.retry({ delaySeconds: retryDelaySeconds(msg.attempts) });
           else msg.ack();
         }
+
         if (!sent.ok)
           log.warn("telemetry.send_failed", "telemetry send failed", {
             workspaceId,
@@ -208,6 +230,7 @@ export async function handleTelemetryBatch(
           });
       } catch (error) {
         log.warn("telemetry.batch_failed", "telemetry batch failed", { workspaceId, error });
+
         for (const msg of messages) msg.retry({ delaySeconds: 60 });
       }
     }),

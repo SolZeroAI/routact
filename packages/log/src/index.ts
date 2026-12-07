@@ -18,6 +18,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 
 export type Level = "debug" | "info" | "warn" | "error";
+
 export type Fields = Record<string, unknown>;
 
 export interface Logger<Event extends string = string> {
@@ -64,6 +65,7 @@ export function withLogContext<T>(fields: Fields, fn: () => T): T {
  */
 export function addLogContext(fields: Fields) {
   const store = context.getStore();
+
   if (store) Object.assign(store, defined(fields));
 }
 
@@ -76,13 +78,16 @@ export function createLogger<Event extends string = string>(
 ): Logger<Event> {
   let resolved: LogConfig | undefined;
   const settings = () => (resolved ??= typeof config === "function" ? config() : config);
+
   const make = (bound: Fields): Logger<Event> => {
     const write = (level: Level) => (event: Event, msg: string, fields?: Fields) => {
       const conf = settings();
+
       if (RANK[level] < RANK[conf.level ?? "info"]) return;
       const line = record(level, event, msg, conf, { ...bound, ...fields });
       sink(level)(conf.format === "pretty" ? pretty(line) : JSON.stringify(line));
     };
+
     return {
       debug: write("debug"),
       info: write("info"),
@@ -91,6 +96,7 @@ export function createLogger<Event extends string = string>(
       with: (fields) => make({ ...bound, ...fields }),
     };
   };
+
   return make({});
 }
 
@@ -105,6 +111,7 @@ function record(level: Level, event: string, msg: string, conf: LogConfig, field
     ...defined({ env: conf.env, version: conf.version }),
     ...context.getStore(),
   };
+
   for (const [key, value] of Object.entries(fields)) {
     if (value === undefined) continue;
     line[key] =
@@ -112,6 +119,7 @@ function record(level: Level, event: string, msg: string, conf: LogConfig, field
         ? serializeError(value, 0, RANK[level] >= RANK.error)
         : value;
   }
+
   return line;
 }
 
@@ -125,6 +133,7 @@ export interface SerializedError {
 /** Any thrown value as `{ name, message, stack, cause }`, without the stacks when `withStack` is false. */
 export function serializeError(error: unknown, depth = 0, withStack = true): SerializedError {
   if (!(error instanceof Error)) return { name: "Error", message: String(error) };
+
   return {
     name: error.name,
     message: error.message,
@@ -138,9 +147,11 @@ export function serializeError(error: unknown, depth = 0, withStack = true): Ser
 // One line for a terminal: `14:02:11 INFO routing.decision  job routed  result=routed …`.
 function pretty({ level, event, msg, service: _s, env: _e, version: _v, ...rest }: Fields) {
   const time = new Date().toISOString().slice(11, 19);
+
   const pairs = Object.entries(rest)
     .map(([key, value]) => `${key}=${typeof value === "string" ? value : JSON.stringify(value)}`)
     .join(" ");
+
   return `${time} ${String(level).toUpperCase().padEnd(5)} ${event}  ${msg}${pairs ? `  ${pairs}` : ""}`;
 }
 
@@ -152,6 +163,8 @@ function sink(level: Level): (line: string) => void {
 
 function defined(fields: Fields): Fields {
   const out: Fields = {};
+
   for (const [key, value] of Object.entries(fields)) if (value !== undefined) out[key] = value;
+
   return out;
 }

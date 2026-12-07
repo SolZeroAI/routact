@@ -17,7 +17,9 @@ const CHECKS_REPO = "relayrunner/actions";
 const CHECKS_PATH = "checks/";
 
 const CHECKS = ["pr-title", "lint"] as const;
+
 export type CheckName = (typeof CHECKS)[number];
+
 const isCheckName = (name: string): name is CheckName =>
   (CHECKS as readonly string[]).includes(name);
 
@@ -55,21 +57,25 @@ export interface CheckDeps {
 export function nativeJob(steps: unknown): NativeJob | null {
   if (!Array.isArray(steps)) return null;
   const parsed = steps.map((step) => ({ step, check: checkReference(step) }));
+
   if (parsed.every(({ check }) => check === null)) return null;
 
   const checks: CheckStep[] = [];
+
   for (const [index, { step, check }] of parsed.entries()) {
     if (check === null)
       return {
         kind: "unsupported",
         reason: `RelayRunner runs a job natively only when every step is a RelayRunner check. Step ${index + 1} (${stepLabel(step)}) isn't, so move it to another job or route this job with the relay.`,
       };
+
     if (!isCheckName(check))
       return {
         kind: "unsupported",
         reason: `RelayRunner doesn't run the \`${check}\` check natively yet.`,
       };
     const inputs = literalInputs(isRecord(step) ? step.inputs : undefined);
+
     if (!inputs)
       return {
         kind: "unsupported",
@@ -77,6 +83,7 @@ export function nativeJob(steps: unknown): NativeJob | null {
       };
     checks.push({ check, inputs });
   }
+
   return { kind: "checks", steps: checks };
 }
 
@@ -90,8 +97,11 @@ export async function nativeVerdict(
   deps: CheckDeps,
 ): Promise<{ checks: CheckName[]; result: CheckResult } | null> {
   const job = nativeJob(steps);
+
   if (!job) return null;
+
   if (job.kind === "unsupported") return { checks: [], result: { ok: false, reason: job.reason } };
+
   return {
     checks: job.steps.map((step) => step.check),
     result: await runChecks(job.steps, contextData, deps),
@@ -106,25 +116,31 @@ async function runCheck(
   switch (step.check) {
     case "lint": {
       const target = jobCommit(contextData);
+
       if (!target)
         return { ok: false, reason: "RelayRunner couldn't read this job's repository and commit." };
       const tools = parseList(step.inputs.tools);
       const unknown = tools.filter((tool) => !(LINT_TOOLS as readonly string[]).includes(tool));
+
       if (tools.length === 0 || unknown.length > 0)
         return {
           ok: false,
           reason: `The lint check's \`tools\` input takes a list of: ${LINT_TOOLS.join(", ")}.${unknown.length ? ` Unknown: ${unknown.join(", ")}.` : ""}`,
         };
+
       return deps.lint(target, [...new Set(tools)] as LintTool[], parseList(step.inputs.paths));
     }
+
     case "pr-title": {
       const title = pullRequestTitle(contextData);
+
       if (title === null)
         return {
           ok: false,
           reason:
             "The pr-title check reads the pull request's title, so run it on pull_request events.",
         };
+
       return checkConventionalTitle(title, parseList(step.inputs.types));
     }
   }
@@ -137,14 +153,18 @@ export async function runChecks(
   deps: CheckDeps,
 ): Promise<CheckResult> {
   const annotations: JobAnnotation[] = [];
+
   const withAnnotations = (result: CheckResult): CheckResult =>
     annotations.length ? { ...result, annotations } : result;
+
   for (const [index, step] of steps.entries()) {
     const { annotations: found = [], ...result } = await runCheck(step, contextData, deps);
     deps.report?.(index, result);
     annotations.push(...found);
+
     if (!result.ok) return withAnnotations(result);
   }
+
   return withAnnotations({ ok: true });
 }
 
@@ -170,17 +190,20 @@ const EXAMPLE = "feat(api): add native checks";
 export function checkConventionalTitle(title: string, types: string[] = []): CheckResult {
   const allowed = types.length > 0 ? types : DEFAULT_TYPES;
   const match = CONVENTIONAL.exec(title.trim());
+
   if (!match?.groups)
     return {
       ok: false,
       reason: `The pull request title "${title}" isn't a Conventional Commit. Write it as type(scope): description, such as "${EXAMPLE}".`,
     };
   const type = match.groups.type;
+
   if (!allowed.includes(type))
     return {
       ok: false,
       reason: `The pull request title uses the type "${type}". Use one of: ${allowed.join(", ")}.`,
     };
+
   return { ok: true };
 }
 
@@ -188,17 +211,22 @@ export function checkConventionalTitle(title: string, types: string[] = []): Che
 function checkReference(step: unknown): string | null {
   if (!isRecord(step) || !isRecord(step.reference)) return null;
   const { name, path } = step.reference;
+
   if (typeof name !== "string" || name.toLowerCase() !== CHECKS_REPO) return null;
+
   if (typeof path !== "string") return null;
   const trimmed = path.replace(/^\/+|\/+$/g, "").toLowerCase();
+
   if (!trimmed.startsWith(CHECKS_PATH)) return null;
   const check = trimmed.slice(CHECKS_PATH.length);
+
   return check && !check.includes("/") ? check : null;
 }
 
 /** Each step's id and name in the job message, for the job's step list. */
 export function jobSteps(steps: unknown): { id?: string; name: string }[] {
   if (!Array.isArray(steps)) return [];
+
   return steps.map((step) => ({
     id: isRecord(step) && typeof step.id === "string" ? step.id : undefined,
     name: stepName(step),
@@ -210,20 +238,26 @@ export function jobSteps(steps: unknown): { id?: string; name: string }[] {
 function stepName(step: unknown) {
   if (!isRecord(step)) return "Run step";
   const displayName = literal(step.displayName);
+
   if (displayName) return displayName;
   const { name, path, ref } = isRecord(step.reference) ? step.reference : {};
+
   if (typeof name !== "string") return "Run step";
   const action = typeof path === "string" && path ? `${name}/${path}` : name;
+
   return `Run ${action}${typeof ref === "string" && ref ? `@${ref}` : ""}`;
 }
 
 function stepLabel(step: unknown) {
   if (!isRecord(step)) return "unknown";
   const name = literal(step.displayName) ?? literal(step.name);
+
   if (name) return name;
   const reference = isRecord(step.reference) ? step.reference : undefined;
+
   if (reference && typeof reference.name === "string")
     return reference.path ? `${reference.name}/${reference.path}` : reference.name;
+
   return "a run step";
 }
 
@@ -232,21 +266,27 @@ function stepLabel(step: unknown) {
 // any other token can't be evaluated here, so the inputs read as null.
 function literalInputs(token: unknown): Record<string, string> | null {
   if (token === undefined || token === null) return {};
+
   if (!isRecord(token) || !Array.isArray(token.map)) return null;
   const inputs: Record<string, string> = {};
+
   for (const pair of token.map) {
     if (!isRecord(pair)) return null;
     const key = literal(pair.Key ?? pair.key);
     const value = literal(pair.Value ?? pair.value);
+
     if (key === null || value === null) return null;
     inputs[key] = value;
   }
+
   return inputs;
 }
 
 function literal(token: unknown): string | null {
   if (typeof token === "string") return token;
+
   if (isRecord(token) && typeof token.lit === "string") return token.lit;
+
   return null;
 }
 
@@ -255,6 +295,7 @@ export function pullRequestTitle(contextData: unknown): string | null {
   const event = dictionary(context(contextData, "github")?.get("event"));
   const pullRequest = dictionary(event?.get("pull_request"));
   const title = scalar(pullRequest?.get("title"));
+
   return typeof title === "string" ? title : null;
 }
 
@@ -262,6 +303,7 @@ export function pullRequestTitle(contextData: unknown): string | null {
 export function jobPullRequest(contextData: unknown): number | null {
   const event = dictionary(context(contextData, "github")?.get("event"));
   const number = scalar(dictionary(event?.get("pull_request"))?.get("number"));
+
   return typeof number === "number" ? number : null;
 }
 
@@ -276,7 +318,9 @@ export function nativeFreeCheck(
   contextData: unknown,
 ): { repository: string; check: Omit<FreeCheckData, "repository" | "repositoryId"> } | null {
   const commit = jobCommit(contextData);
+
   if (checks.length === 0 || !commit) return null;
+
   return {
     repository: commit.repo,
     check: {
@@ -297,6 +341,7 @@ export function jobCommit(contextData: unknown): { repo: string; headSha: string
   const event = dictionary(github?.get("event"));
   const head = dictionary(dictionary(event?.get("pull_request"))?.get("head"));
   const sha = scalar(head?.get("sha")) ?? scalar(github?.get("sha"));
+
   return typeof repo === "string" && repo.includes("/") && typeof sha === "string" && sha
     ? { repo, headSha: sha }
     : null;

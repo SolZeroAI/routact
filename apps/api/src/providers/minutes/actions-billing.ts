@@ -81,19 +81,24 @@ export const ENTERPRISE_QUOTA_MINUTES = 50_000;
 const LINUX_MINUTE_USD = 0.006;
 
 const HOUR_MS = 3_600_000;
+
 // Burn rate looks at this much recent history.
 export const BURN_WINDOW_MS = 2 * HOUR_MS;
+
 // Shorter than this between the first and last reading in the window gives no burn rate.
 const MIN_BURN_SPAN_MS = 10 * 60_000;
 export const READING_RETENTION_MS = 48 * HOUR_MS;
+
 // An account whose billing GitHub refused is read again after this long, or sooner once something
 // that could fix it happens: the installation changes (permissions accepted), the owner of a
 // personal account signs in again, or the org installs the Spend App.
 export const REFUSED_RETRY_MS = 6 * HOUR_MS;
+
 // An account with a job finished in the last ACTIVE_POLL_MS is read on every 15-minute poll; any
 // other about hourly (the poll after IDLE_POLL_MS passed).
 const ACTIVE_POLL_MS = 2 * HOUR_MS;
 const IDLE_POLL_MS = 55 * 60_000;
+
 // Failures that mean the read can't work until someone acts, as opposed to an error. A personal
 // account's owner whose token stopped refreshing is one: asking again only gets GitHub to refuse
 // the same refresh token. The same list decides who's told a minutes limit isn't applied.
@@ -175,18 +180,21 @@ export interface UsageAccount {
 export async function pollActionsUsage(env: Env, now = new Date()) {
   const db = createDb(env.DB);
   const checkedAt = schema.actionsBilling.checkedAt;
+
   // Something changed that could fix a failed read: read it now.
   const fixable = or(
     gt(schema.githubInstallation.githubStateAt, checkedAt),
     gt(schema.spendInstallation.createdAt, checkedAt),
     gt(schema.account.updatedAt, checkedAt),
   );
+
   // A read GitHub refused waits REFUSED_RETRY_MS.
   const retryDue = or(
     isNull(schema.actionsBilling.failure),
     notInArray(schema.actionsBilling.failure, REFUSALS),
     lt(checkedAt, new Date(now.getTime() - REFUSED_RETRY_MS)),
   );
+
   // An account that finished no job lately is read about hourly: its usage barely moves, and each
   // read is a queue message and a few D1 writes. Enterprises are read every time.
   const due = or(
@@ -205,6 +213,7 @@ export async function pollActionsUsage(env: Env, now = new Date()) {
         ),
     ),
   );
+
   const accounts: UsageAccount[] = await db
     .select({
       id: schema.githubInstallation.id,
@@ -240,6 +249,7 @@ export async function pollActionsUsage(env: Env, now = new Date()) {
         or(fixable, and(retryDue, due)),
       ),
     );
+
   await enqueueInstallationTasks(
     env,
     accounts.map((account) => ({
@@ -259,9 +269,11 @@ export async function pollActionsUsage(env: Env, now = new Date()) {
  */
 export async function pollAccount(env: Env, account: UsageAccount, now: Date) {
   const db = createDb(env.DB);
+
   try {
     if (isPersonal(account)) {
       const token = await ownerToken(createAuth(env), db, account);
+
       if (!token) {
         await recordFailure(
           db,
@@ -270,17 +282,25 @@ export async function pollAccount(env: Env, account: UsageAccount, now: Date) {
           "No sign-in token for the account's owner in this workspace",
           now,
         );
+
         return;
       }
+
       await pollInstallation(db, token, account, now);
+
       return;
     }
+
     const mainToken = () => appInstallationToken(env, account.id);
+
     if (account.accountType === "Enterprise") {
       await pollInstallation(db, await mainToken(), account, now);
+
       return;
     }
+
     const spend = await spendInstallationId(db, account.accountId);
+
     if (spend) await pollInstallation(db, await spendAppToken(env, spend), account, now, mainToken);
     else await pollInstallation(db, await mainToken(), account, now);
   } catch (error) {
@@ -307,6 +327,7 @@ async function ownerToken(
   installation: { accountId: number; workspaceId: string | null },
 ) {
   if (!installation.workspaceId) return null;
+
   const [owner] = await db
     .select({ userId: schema.account.userId })
     .from(schema.account)
@@ -324,6 +345,7 @@ async function ownerToken(
       ),
     )
     .limit(1);
+
   return owner ? userGitHubToken(auth, db, owner.userId) : null;
 }
 
@@ -349,10 +371,12 @@ export async function pollInstallation(
   const kind = accountKind(installation.accountType ?? "Organization");
   const enterprise = kind === "enterprise";
   const start = cycleStart(now);
+
   const month = {
     year: start.getUTCFullYear(),
     month: start.getUTCMonth() + 1,
   };
+
   const [plan, budgets, usage] = await Promise.allSettled([
     kind === "enterprise" ? "enterprise" : kind === "user" ? userPlan(token) : orgPlan(token, org),
     kind === "enterprise"
@@ -369,11 +393,14 @@ export async function pollInstallation(
 
   if (usage.status === "rejected") {
     const refused = usage.reason instanceof GitHubAccessError;
+
     if (refused && fallback) return pollInstallation(db, await fallback(), installation, now);
+
     // A personal account reads with its owner's token, which GitHub rejects once it expires or
     // is revoked: the owner has to sign in again.
     const signedOut =
       kind === "user" && usage.reason instanceof GitHubError && usage.reason.status === 401;
+
     await recordFailure(
       db,
       installation.id,
@@ -388,15 +415,18 @@ export async function pollInstallation(
       now,
       { plan: plan.status === "fulfilled" ? plan.value : undefined },
     );
+
     // A refusal or a signed-out owner is the account's setup, not a fault: it's recorded above, the
     // dashboard says how to fix it, and the poll backs off (REFUSED_RETRY_MS). Only unexpected
     // failures log.
     if (!refused && !signedOut) logFailure(installation.id, usage.reason);
+
     return;
   }
 
   const items = cycleItems(usage.value, start, enterprise);
   const rows = aggregate(items);
+
   // Linked first: the enterprise's repo privacy comes from its orgs' installs.
   if (enterprise)
     await linkEnterpriseOrganizations(
@@ -405,6 +435,7 @@ export async function pollInstallation(
       usage.value.flatMap((item) => (item.organizationName ? [item.organizationName] : [])),
     );
   const usageTable = schema.actionsUsage;
+
   const [privacy, stored] = await Promise.all([
     enterprise ? enterpriseRepoPrivacy(db, installation.id) : repoPrivacy(db, installation.id, org),
     db
@@ -419,6 +450,7 @@ export async function pollInstallation(
       .from(usageTable)
       .where(and(eq(usageTable.installationId, installation.id), eq(usageTable.cycleStart, start))),
   ]);
+
   const totals = cycleTotals(rows, privacy);
 
   // A plan or budget read failing keeps what the last poll found rather than blanking it.
@@ -443,6 +475,7 @@ export async function pollInstallation(
     (row) => JSON.stringify([row.repositoryName, row.sku]),
     ["unitType", "quantity", "grossAmount", "netAmount"],
   );
+
   const d1 = db.$client;
   const cycle = [installation.id, start.getTime()];
   await d1.batch([
@@ -510,12 +543,15 @@ export async function pollInstallation(
 async function saveDays(db: Db, installationId: number, days: DayUsage[]) {
   const d1 = db.$client;
   const table = schema.actionsUsageDay;
+
   try {
     const stored = await db
       .select({ day: table.day, usedMinutes: table.usedMinutes })
       .from(table)
       .where(eq(table.installationId, installationId));
+
     const { changed, gone } = changedRows(stored, days, (row) => row.day, ["usedMinutes"]);
+
     const statements = [
       ...jsonStatements(
         d1,
@@ -533,6 +569,7 @@ async function saveDays(db: Db, installationId: number, days: DayUsage[]) {
         [installationId],
       ),
     ];
+
     if (statements.length) await d1.batch(statements);
   } catch (error) {
     if (!isMissingTable(error)) throw error;
@@ -582,9 +619,11 @@ function cycleItems(items: BillingUsageItem[], start: Date, enterprise: boolean)
 // The cycle's Actions rows, summed over its days per repo and SKU.
 function aggregate(items: CycleItem[]): UsageRow[] {
   const rows = new Map<string, UsageRow>();
+
   for (const item of items) {
     const { repositoryName } = item;
     const key = JSON.stringify([repositoryName, item.sku]);
+
     const row = rows.get(key) ?? {
       repositoryName,
       sku: item.sku,
@@ -593,11 +632,13 @@ function aggregate(items: CycleItem[]): UsageRow[] {
       grossAmount: 0,
       netAmount: 0,
     };
+
     row.quantity += item.quantity;
     row.grossAmount += item.grossAmount;
     row.netAmount += item.netAmount;
     rows.set(key, row);
   }
+
   return [...rows.values()];
 }
 
@@ -610,7 +651,9 @@ async function repoPrivacy(db: Db, installationId: number, org: string) {
     })
     .from(schema.githubRepository)
     .where(eq(schema.githubRepository.installationId, installationId));
+
   const prefix = `${org.toLowerCase()}/`;
+
   return new Map(
     repos
       .filter((repo) => repo.fullName.toLowerCase().startsWith(prefix))
@@ -638,6 +681,7 @@ async function enterpriseRepoPrivacy(db: Db, installationId: number) {
       eq(schema.githubRepository.installationId, schema.githubInstallation.id),
     )
     .where(eq(schema.githubEnterpriseOrganization.enterpriseInstallationId, installationId));
+
   return new Map(repos.map((repo) => [repo.fullName.toLowerCase(), repo.private]));
 }
 
@@ -653,11 +697,13 @@ const countsTowardQuota = (
 // Each day's quota minutes, for the run-out projection.
 function dailyMinutes(items: CycleItem[], privacy: Map<string, boolean>): DayUsage[] {
   const days = new Map<string, number>();
+
   for (const item of items) {
     if (!countsTowardQuota(item, privacy)) continue;
     const day = item.date.slice(0, 10);
     days.set(day, (days.get(day) ?? 0) + item.grossAmount);
   }
+
   return [...days].map(([day, gross]) => ({
     day,
     usedMinutes: round(gross / LINUX_MINUTE_USD, 1),
@@ -670,10 +716,13 @@ function cycleTotals(
 ) {
   let grossAmount = 0;
   let netAmount = 0;
+
   for (const row of rows) {
     netAmount += row.netAmount;
+
     if (countsTowardQuota(row, privacy)) grossAmount += row.grossAmount;
   }
+
   return {
     usedMinutes: round(grossAmount / LINUX_MINUTE_USD, 1),
     grossAmount: round(grossAmount, 4),
@@ -689,6 +738,7 @@ function actionsBudget(budgets: BillingBudget[], scope: "organization" | "enterp
       b.type === "ProductPricing" &&
       b.skus.some((sku) => sku.toLowerCase() === "actions"),
   );
+
   return {
     budgetAmount: budget?.amount ?? null,
     budgetPreventFurtherUsage: budget?.preventFurtherUsage ?? null,
@@ -709,6 +759,7 @@ async function recordFailure(
     error: (error instanceof Error ? error.message : String(error)).slice(0, 500),
     ...(fields.plan !== undefined ? { plan: fields.plan } : {}),
   };
+
   await db
     .insert(schema.actionsBilling)
     .values({ installationId, ...values })
@@ -767,8 +818,10 @@ export async function accountUsage(
     )
     .where(eq(schema.githubInstallation.id, installationId))
     .limit(1);
+
   if (!installation) return null;
   const enterprise = installation.accountType === "Enterprise";
+
   const spendApp = isPersonal(installation)
     ? null
     : installation.spendInstallationId !== null && !installation.spendSuspendedAt;
@@ -787,6 +840,7 @@ export async function accountUsage(
           )
         : undefined,
     ]);
+
     if (shared)
       return {
         ...shared,
@@ -842,6 +896,7 @@ export async function accountUsage(
     : plan
       ? (PLAN_QUOTA_MINUTES[plan] ?? null)
       : null;
+
   return {
     installationId,
     accountLogin: installation.accountLogin,
@@ -895,6 +950,7 @@ async function currentTotals(
       ),
     repoPrivacy(db, installation.id, installation.accountLogin),
   ]);
+
   return cycleTotals(rows, privacy);
 }
 
@@ -925,6 +981,7 @@ async function orgShareOfEnterprise(
     // The same privacy the enterprise's own totals use, keyed by "org/repo".
     enterpriseRepoPrivacy(db, enterpriseInstallationId),
   ]);
+
   return cycleTotals(rows, privacy).usedMinutes;
 }
 
@@ -945,6 +1002,7 @@ async function latestTotals(db: Db, installationId: number, start: Date) {
     )
     .orderBy(desc(schema.actionsUsageReading.readAt))
     .limit(1);
+
   return reading ?? { usedMinutes: 0, grossAmount: 0, netAmount: 0 };
 }
 
@@ -960,6 +1018,7 @@ export const REFRESH_MIN_MS = 60_000;
  */
 export async function refreshWorkspaceUsage(env: Env, workspaceId: string, now = new Date()) {
   const db = createDb(env.DB);
+
   const [org] = await db
     .select({
       id: schema.githubInstallation.id,
@@ -985,6 +1044,7 @@ export async function refreshWorkspaceUsage(env: Env, workspaceId: string, now =
     )
     .where(and(eq(schema.workspace.id, workspaceId), isNull(schema.githubInstallation.suspendedAt)))
     .limit(1);
+
   if (!org) return;
 
   const enterpriseIds =
@@ -1003,6 +1063,7 @@ export async function refreshWorkspaceUsage(env: Env, workspaceId: string, now =
               )
           ).map((row) => row.id)
         : [];
+
   const enterprises = enterpriseIds.length
     ? await db
         .select({
@@ -1025,6 +1086,7 @@ export async function refreshWorkspaceUsage(env: Env, workspaceId: string, now =
     },
     ...enterprises.map((enterprise) => ({ ...enterprise, workspaceId: null })),
   ];
+
   const checked = await db
     .select({
       id: schema.actionsBilling.installationId,
@@ -1037,9 +1099,11 @@ export async function refreshWorkspaceUsage(env: Env, workspaceId: string, now =
         accounts.map((account) => account.id),
       ),
     );
+
   const fresh = new Set(
     checked.filter((row) => now.getTime() - row.at.getTime() < REFRESH_MIN_MS).map((row) => row.id),
   );
+
   // Enterprises first: reading one links its orgs, which the org's own read doesn't need but the
   // page's next read does.
   for (const account of accounts.reverse())
@@ -1054,11 +1118,13 @@ export async function workspaceActionsUsage(db: Db, workspaceId: string, now = n
     .innerJoin(schema.workspace, eq(schema.workspace.installationId, schema.githubInstallation.id))
     .where(eq(schema.workspace.id, workspaceId))
     .orderBy(asc(schema.githubInstallation.accountLogin));
+
   const accounts = await Promise.all(
     installations.map((installation) =>
       accountUsage(db, installation.id, now, { withProjection: true }),
     ),
   );
+
   return { accounts: accounts.filter((account) => account !== null) };
 }
 
@@ -1069,11 +1135,14 @@ export function burnRate(readings: { readAt: Date; usedMinutes: number }[]) {
   const first = readings[0]!;
   const last = readings[readings.length - 1]!;
   const span = last.readAt.getTime() - first.readAt.getTime();
+
   if (span < MIN_BURN_SPAN_MS) return null;
+
   return round(Math.max(0, last.usedMinutes - first.usedMinutes) / (span / HOUR_MS), 1);
 }
 
 const round = (value: number, digits: number) => {
   const factor = 10 ** digits;
+
   return Math.round(value * factor) / factor;
 };

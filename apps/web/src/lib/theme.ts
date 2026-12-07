@@ -11,6 +11,7 @@ const listeners = new Set<() => void>();
 function read(): Theme {
   try {
     const value = localStorage.getItem(KEY);
+
     return value === "light" || value === "dark" ? value : "system";
   } catch {
     return "system";
@@ -31,20 +32,25 @@ export function setTheme(theme: Theme) {
   } catch {
     // Storage blocked: the pick can't be saved.
   }
+
   apply();
+
   for (const listener of listeners) listener();
 }
 
 function subscribe(listener: () => void) {
   listeners.add(listener);
+
   // Follow the OS while on "system", and picks made in other tabs.
   const onChange = () => {
     apply();
     listener();
   };
+
   const media = query();
   media.addEventListener("change", onChange);
   window.addEventListener("storage", onChange);
+
   return () => {
     listeners.delete(listener);
     media.removeEventListener("change", onChange);

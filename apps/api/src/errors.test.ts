@@ -7,6 +7,7 @@ function appThrowing(error: unknown) {
   const routes = new Hono().get("/", () => {
     throw error;
   });
+
   return new Hono().route("/fail", routes).onError((caught, c) => respondError(c, caught));
 }
 

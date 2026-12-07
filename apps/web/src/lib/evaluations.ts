@@ -2,6 +2,7 @@
 // compared with its recent runs. These mirror the API's shapes.
 import { AUTO_SIZES, labelForSize } from "@relayrunner/providers";
 import { api } from "@/lib/api";
+
 export const EVALUATION_RUNS = 5;
 
 export type EvaluationState =
@@ -142,6 +143,7 @@ export const ACTIVE_STATES: EvaluationState[] = ["dispatching", "waiting", "runn
 export function evaluationSizes(provider: string) {
   return AUTO_SIZES.flatMap((vcpus) => {
     const label = labelForSize(provider, vcpus, 0);
+
     return label ? [{ vcpus, label }] : [];
   }).filter((size, i, all) => all.findIndex((other) => other.label === size.label) === i);
 }

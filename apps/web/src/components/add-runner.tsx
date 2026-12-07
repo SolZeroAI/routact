@@ -55,6 +55,7 @@ export function AddRunner({
   onAddMine?: () => void;
 }) {
   const [localOpen, setLocalOpen] = useState(false);
+
   return (
     <>
       <DropdownMenu>
@@ -154,6 +155,7 @@ export function GithubRunnersDialog({
   async function load(fresh = false, isCancelled = () => false) {
     try {
       const { orgs } = await listGithubRunners({ fresh });
+
       if (isCancelled()) return;
       setLoaded({ kind: "ready", orgs });
       onLoaded?.(orgs);
@@ -176,10 +178,12 @@ export function GithubRunnersDialog({
     setRepoName("");
     setLookupNote(null);
     void load(false, () => cancelled);
+
     return () => {
       cancelled = true;
     };
     // `initial` only seeds the dialog when it opens.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- runs when the dialog opens, not on each seed change.
   }, [open]);
 
   async function rescan() {
@@ -191,11 +195,14 @@ export function GithubRunnersDialog({
 
   const orgs = loaded.kind === "ready" ? loaded.orgs : [];
   const key = (installationId: number, runnerId: number) => `${installationId}:${runnerId}`;
+
   function toggle(id: string) {
     setPicked((current) => {
       const next = new Set(current);
+
       if (next.has(id)) next.delete(id);
       else next.add(id);
+
       return next;
     });
   }
@@ -203,25 +210,31 @@ export function GithubRunnersDialog({
   async function add() {
     setAdding(true);
     setError(null);
+
     // One call per org, or per repo for repo runners.
     const byPlace = new Map<
       string,
       { installationId: number; repositoryId?: number; runnerIds: number[] }
     >();
+
     for (const org of orgs) {
       if (!("runners" in org)) continue;
+
       for (const runner of org.runners) {
         if (!picked.has(key(org.installationId, runner.id))) continue;
         const place = `${org.installationId}:${runner.repo?.id ?? 0}`;
+
         const group = byPlace.get(place) ?? {
           installationId: org.installationId,
           repositoryId: runner.repo?.id,
           runnerIds: [],
         };
+
         group.runnerIds.push(runner.id);
         byPlace.set(place, group);
       }
     }
+
     try {
       await Promise.all(
         [...byPlace.values()].map(({ installationId, runnerIds, repositoryId }) =>
@@ -240,9 +253,11 @@ export function GithubRunnersDialog({
   async function lookInRepo(event: React.FormEvent) {
     event.preventDefault();
     const name = repoName.trim();
+
     if (!name) return;
     setLooking(true);
     setLookupNote(null);
+
     try {
       const { orgs: results } = await listGithubRunners({ repo: name });
       const hits = results.flatMap((org) => ("runners" in org ? org.runners : []));
@@ -254,8 +269,10 @@ export function GithubRunnersDialog({
               kind: "ready",
               orgs: current.orgs.map((org) => {
                 const result = results.find((r) => r.installationId === org.installationId);
+
                 if (!("runners" in org) || !result || !("runners" in result)) return org;
                 const fresh = result.runners.filter((r) => !org.runners.some((o) => o.id === r.id));
+
                 return { ...org, runners: [...org.runners, ...fresh] };
               }),
             },
@@ -276,6 +293,7 @@ export function GithubRunnersDialog({
 
   const found = orgs.some((org) => "runners" in org && org.runners.length > 0);
   const moreRepos = orgs.some((org) => "runners" in org && org.moreRepos);
+
   const lookup = (
     <form className="grid gap-2" onSubmit={(event) => void lookInRepo(event)}>
       <label htmlFor="runner-repo" className="text-xs text-muted-foreground">
@@ -426,6 +444,7 @@ function RunnerOption({
 }) {
   const status =
     runner.status === "online" ? (runner.busy ? "Online · Busy" : "Online · Idle") : "Offline";
+
   if (runner.machineId)
     return (
       <div className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2.5 text-sm text-muted-foreground">
@@ -436,6 +455,7 @@ function RunnerOption({
       </div>
     );
   const blocked = runner.blocked === "workflows";
+
   return (
     <label
       className={cn(
@@ -575,6 +595,7 @@ export function CopyButton({
   className?: string;
 }) {
   const { copied, copy } = useCopy(text);
+
   return (
     <Button
       size="icon-sm"

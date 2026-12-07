@@ -22,19 +22,25 @@ export type AgentRedirect =
 export function agentRedirect(redirectUri: string | null | undefined): AgentRedirect | null {
   if (!redirectUri) return null;
   let url: URL;
+
   try {
     url = new URL(redirectUri);
   } catch {
     return null;
   }
+
   const scheme = url.protocol.slice(0, -1).toLowerCase();
+
   if (scheme !== "http" && scheme !== "https") return { kind: "app", scheme };
   const hostname = url.hostname.toLowerCase();
+
   if (LOOPBACK_HOSTS.has(hostname) || hostname.endsWith(".localhost")) {
     return { kind: "local", host: url.host };
   }
+
   const known = KNOWN_AGENT_HOSTS.some(
     (agentHost) => hostname === agentHost || hostname.endsWith(`.${agentHost}`),
   );
+
   return { kind: "web", host: url.host, known };
 }

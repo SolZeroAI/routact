@@ -7,9 +7,13 @@ export {
   type EmailCardInput,
   type RenderedEmail,
 } from "./card.ts";
+
 export { renderFeedbackEmail } from "./feedback.ts";
+
 export { renderDeadLetterAlertEmail } from "./dead-letter-alert.ts";
+
 export { renderHealthAlertEmail } from "./health-alert.ts";
+
 export {
   githubMinutesFix,
   isUnreadReason,
@@ -20,10 +24,15 @@ export {
   type WorkspaceProblem,
   type WorkspaceProblemEmailInput,
 } from "./workspace-problem.ts";
+
 export { renderMachineConnectedEmail } from "./machine-connected.ts";
+
 export { renderMachineTakenOverEmail, type ConnectionPlace } from "./machine-taken-over.ts";
+
 export { renderPriceCheckEmail } from "./price-check.ts";
+
 export { renderWelcomeEmail } from "./welcome.ts";
+
 export {
   renderWeeklyDigestEmail,
   type DigestAllowance,

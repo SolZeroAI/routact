@@ -32,6 +32,7 @@ export async function recordEvent(db: Db, event: NewActivityEvent) {
       occurredAt: event.occurredAt ?? new Date(),
     })
     .onConflictDoNothing();
+
   // A machine arriving may be the workspace's first, which operators hear about.
   if (type === "machine.enrolled" || type === "machine.connected")
     await enqueueOperatorPing({ kind: "first_machine", workspaceId: event.workspaceId });

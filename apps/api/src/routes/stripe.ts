@@ -11,6 +11,8 @@ export const stripeRoutes = new Hono<AppEnv>().post("/webhook", async (c) => {
     await c.req.text(),
     c.req.header("stripe-signature"),
   );
+
   const result = await handleStripeEvent(createDb(c.env.DB), c.env, event);
+
   return c.json({ received: true, duplicate: result === "duplicate" });
 });

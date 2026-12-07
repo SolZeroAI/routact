@@ -44,8 +44,11 @@ export function minutesCheck(usage: MinutesUsage | null, percent: number): Minut
   const { usedMinutes, quotaMinutes, burnRatePerHour, accountLogin } = usage;
   const skip = { account: accountLogin, usedMinutes, quotaMinutes, percent, burnRatePerHour };
   const limit = (quotaMinutes * percent) / 100;
+
   if (usedMinutes >= limit) return { reason: "minutes_limit", ...skip };
+
   if (burnRatePerHour && quotaMinutes - usedMinutes < burnRatePerHour * RUNWAY_HOURS)
     return { reason: "minutes_runway", ...skip };
+
   return null;
 }

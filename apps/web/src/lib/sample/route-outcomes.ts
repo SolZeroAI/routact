@@ -7,6 +7,7 @@ import { OUTCOME_DAYS, type OutcomeCounts, type RouteOutcomes } from "../route-o
 /** Dev preview: a made-up week, with a busy day when the machines filled up. */
 export function sampleRouteOutcomes(now = Date.now()): RouteOutcomes {
   const from = startOfDay(now, 1 - OUTCOME_DAYS);
+
   const days: [number, number, number, number][] = [
     [148, 6, 0, 0],
     [161, 9, 1, 0],
@@ -16,6 +17,7 @@ export function sampleRouteOutcomes(now = Date.now()): RouteOutcomes {
     [158, 12, 2, 0],
     [94, 4, 0, 0],
   ];
+
   const buckets = days.map(([first, movedOn, waited, failed], i) => ({
     start: from + i * DAY_MS,
     first,
@@ -23,9 +25,12 @@ export function sampleRouteOutcomes(now = Date.now()): RouteOutcomes {
     waited,
     failed,
   }));
+
   const counts: OutcomeCounts = { first: 0, movedOn: 0, waited: 0, failed: 0 };
+
   for (const day of buckets)
     for (const key of Object.keys(counts) as (keyof OutcomeCounts)[]) counts[key] += day[key];
+
   return {
     from,
     to: now,

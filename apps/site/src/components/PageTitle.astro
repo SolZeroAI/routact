@@ -64,6 +64,7 @@ const txt = `/${entry.id}.txt`;
       } catch {
         label.textContent = "Couldn't copy";
       }
+
       setTimeout(() => {
         delete button.dataset.copied;
         label.textContent = "Copy page";

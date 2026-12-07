@@ -14,6 +14,7 @@ export function sampleProviderTrends(
   const bucketMs = days > 31 ? 7 * DAY_MS : DAY_MS;
   const count = Math.max(1, Math.ceil((days * DAY_MS) / bucketMs));
   const origin = startOfDay(now - (count - 1) * bucketMs);
+
   const spread = (base: number): Percentiles => ({
     p50: base,
     p75: base * 1.5,
@@ -21,6 +22,7 @@ export function sampleProviderTrends(
     p95: base * 3.4,
     p99: base * 6,
   });
+
   return {
     bucketMs,
     runners: runners.slice(0, 6).map((runner, r) => ({
@@ -28,13 +30,16 @@ export function sampleProviderTrends(
       points: Array.from({ length: count }, (_, i) => {
         const start = origin + i * bucketMs;
         const weekday = new Date(start).getDay();
+
         const jobs = Math.round(
           (runner.jobs / count) *
             (bucketMs === DAY_MS && (weekday === 0 || weekday === 6) ? 0.3 : 1),
         );
+
         // A busy stretch a third of the way in.
         const busy = Math.abs(i - Math.round(count / 3)) <= 1 ? 3 : 1;
         const wobble = 0.8 + 0.4 * Math.abs(Math.sin((i + 1) * (r + 2)));
+
         return {
           start,
           jobs,

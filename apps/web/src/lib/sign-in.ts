@@ -7,14 +7,17 @@ const ERROR_PARAMS = ["error", "error_description"];
 /** Where a failed sign-in started from this page should come back to: here, minus the error. */
 export function signInErrorURL() {
   const params = new URLSearchParams(window.location.search);
+
   for (const name of ERROR_PARAMS) params.delete(name);
   const query = params.toString();
+
   return `/login${query ? `?${query}` : ""}`;
 }
 
 /** Plain words for a sign-in error code, or null when there's no error. */
 export function describeSignInError(code: string | undefined): string | null {
   if (!code) return null;
+
   switch (code) {
     case "github_busy":
       // GitHub rate-limited the sign-in (apps/api/src/github/github-busy.ts), even after a retry.
@@ -49,8 +52,10 @@ export const AUTO_RETRY_DELAY_MS = 3000;
 /** Whether this failed sign-in should start over on its own: at most once per two minutes. */
 export function canAutoRetry(code: string | undefined): boolean {
   if (code !== "github_busy") return false;
+
   try {
     const last = Number(sessionStorage.getItem(RETRY_KEY));
+
     return !last || Date.now() - last >= RETRY_WINDOW_MS;
   } catch {
     return false;

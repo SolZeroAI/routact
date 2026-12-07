@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 // share under it), jobs and cost stay.
 const COLUMNS =
   "grid-cols-[minmax(0,1fr)_3.5rem_4.5rem] sm:grid-cols-[minmax(0,1fr)_4.5rem_minmax(5rem,10rem)_4rem_4.5rem_5.5rem]";
+
 const WIDE = "hidden sm:block";
 
 /**
@@ -50,6 +51,7 @@ export function CloudRunnersTable({
 function ProviderRows({ summary, range }: { summary: ProviderSummary; range?: TimeRange }) {
   const provider = summary.provider as Provider;
   const only = summary.runners.length === 1 ? summary.runners[0] : null;
+
   return (
     <section aria-label={providerStyle(provider).name} className="border-b last:border-b-0">
       <div
@@ -107,6 +109,7 @@ function RunnerRow({
   share: number;
 }) {
   const bar = <ShareBar share={share} label={`${Math.round(share * 100)}% of minutes`} />;
+
   return (
     <div
       className={cn(
@@ -141,6 +144,7 @@ function RunnerName({
   className?: string;
 }) {
   const { mono } = providerStyle(provider);
+
   return (
     <RunnerPanelLink
       runner={runner.key}
@@ -175,6 +179,7 @@ function ShareBar({ share, label }: { share: number; label: string }) {
 
 function Typical({ stat }: { stat: Stat }) {
   if (stat.samples === 0) return <>—</>;
+
   return (
     <span title={`${p90Text(stat)} · ${plural(stat.samples, "run")}`}>{medianText(stat)}</span>
   );

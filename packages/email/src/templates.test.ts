@@ -27,6 +27,7 @@ describe("templates", () => {
       agent: { name: "Claude" },
       sentAt: new Date("2026-11-11T00:00:00Z"),
     });
+
     expect(email.subject).toBe("[feedback] bug: <img src=x onerror=alert(1)>");
     expect(email.html.match(/<img\b[^>]*>/g)).toEqual([
       expect.stringContaining('src="https://relayrunner.dev/favicon.png"'),
@@ -51,6 +52,7 @@ describe("templates", () => {
       agent: null,
       sentAt: new Date("2026-11-11T00:00:00Z"),
     });
+
     expect(email.subject).toBe("[feedback] The router page is great");
     expect(email.text).toContain("Page: /router");
     expect(email.text).not.toContain("Agent:");
@@ -74,6 +76,7 @@ describe("templates", () => {
       at: new Date("2026-11-10T00:00:00Z"),
       machinesUrl: "https://app.example/runners",
     });
+
     expect(email.subject).toBe("<b>mbp</b> connected from another address");
     expect(email.html).not.toContain("<b>mbp</b>");
     expect(email.text).toContain("online from Boston, US when a new connection from PT took over");
@@ -91,6 +94,7 @@ describe("templates", () => {
       machinesUrl: "https://app.example/runners",
       settingsUrl: "https://app.example/settings/notifications",
     });
+
     expect(email.subject).toBe("New machine connected to Acme & Co and atticoos");
     expect(email.html).not.toContain("<script>alert(1)</script>");
     expect(email.html).toContain("&lt;script&gt;");
@@ -111,6 +115,7 @@ describe("templates", () => {
       machinesUrl: "https://app.example/runners",
       settingsUrl: "https://app.example/settings/notifications",
     });
+
     expect(email.subject).toBe("New machine connected to RelayRunner");
     expect(email.text).toContain("once you install RelayRunner on a GitHub account");
   });
@@ -121,6 +126,7 @@ describe("templates", () => {
       threshold: 10,
       inspectorUrl: "https://app.example/admin/webhooks",
     });
+
     expect(email.subject).toBe("[webhooks] 12 deliveries dead-lettered in the past hour");
     expect(email.text).toContain("https://app.example/admin/webhooks");
   });
@@ -133,6 +139,7 @@ describe("templates", () => {
         "task:signals:1 is working again.",
       ],
     });
+
     expect(email.subject).toBe("[health] 1 thing keeps failing");
     expect(email.text).toContain("cron:syncRunnerReleases failed 3 times in a row");
   });
@@ -148,9 +155,11 @@ describe("templates", () => {
       workspace: "<Acme>",
       dashboardUrl: "https://app.example",
     });
+
     expect(email.subject).toBe("Depot rejected its API token (<Acme>)");
     expect(email.text).toContain("https://app.example/settings/providers");
     expect(email.html).not.toContain("<Acme>");
+
     const reminder = renderWorkspaceProblemEmail({
       problems: [
         {
@@ -161,6 +170,7 @@ describe("templates", () => {
       dashboardUrl: "https://app.example",
       reminder: true,
     });
+
     expect(reminder.subject).toBe("Reminder: Your telemetry export paused (Acme)");
   });
 
@@ -177,6 +187,7 @@ describe("templates", () => {
       workspace: "Acme",
       dashboardUrl: "https://app.example",
     });
+
     expect(email.subject).toBe("Your GitHub minutes limit isn't being applied (Acme)");
     expect(email.text).toContain("Install the RelayRunner Spend App on acme to share its billing.");
     expect(email.text).toContain("https://app.example/settings/github");
@@ -197,9 +208,11 @@ describe("templates", () => {
       workspace: "Acme",
       dashboardUrl: "https://app.example",
     });
+
     expect(email.subject).toBe("build-box's disk is full (Acme)");
     expect(email.text).toContain("sending its jobs to the next runner in your order");
     expect(email.text).toContain("https://app.example/runners?runner=machine%3Am1");
+
     const off = renderWorkspaceProblemEmail({
       problems: [
         {
@@ -214,6 +227,7 @@ describe("templates", () => {
       workspace: "Acme",
       dashboardUrl: "https://app.example",
     });
+
     expect(off.subject).toBe("Jobs keep failing in setup on build-box (Acme)");
     expect(off.text).toContain("build-box's last 3 jobs failed");
     expect(off.text).toContain("jobs keep going to it");
@@ -221,6 +235,7 @@ describe("templates", () => {
 
   it("runner problems batch into one email per workspace, with a one-click unsubscribe", () => {
     const now = Date.now();
+
     const one = renderWorkspaceProblemEmail({
       problems: [
         {
@@ -235,6 +250,7 @@ describe("templates", () => {
       dashboardUrl: "https://app.example",
       unsubscribeUrl: "https://app.example/api/unsubscribe/t",
     });
+
     expect(one.subject).toBe("build-box is offline (Acme)");
     expect(one.text).toContain("offline for 40 minutes");
     expect(one.text).toContain("https://app.example/runners?runner=machine%3Am1&workspace=acme");
@@ -249,6 +265,7 @@ describe("templates", () => {
       dashboardUrl: "http://localhost:5173",
       unsubscribeUrl: "http://localhost:5173/api/unsubscribe/t",
     });
+
     expect(many.subject).toBe("2 things need a look (Acme)");
     expect(many.text).toContain("build-box has 3.2 GB of disk left");
     expect(many.text).toContain("GitHub no longer lists old-box");
@@ -262,6 +279,7 @@ describe("templates", () => {
       workspace: "Acme",
       dashboardUrl: "https://app.example",
     });
+
     expect(email.subject).toBe("4 jobs couldn't be routed (Acme)");
     expect(email.text).toContain("https://app.example/router");
   });
@@ -273,6 +291,7 @@ describe("templates", () => {
       failures: [{ name: "Blacksmith", error: "answered 404" }],
       pricesUrl: "https://app.example/admin/prices",
     });
+
     expect(email.subject).toBe("[prices] 1 price changed");
     expect(email.text).toContain("Depot linux: $0.0035/min from 2026-11-20");
     expect(email.text).toContain("Blacksmith: couldn't read prices (answered 404)");
@@ -286,6 +305,7 @@ describe("templates", () => {
       failures: [],
       pricesUrl: "https://app.example/admin/prices",
     });
+
     expect(email.subject).toBe("[prices] 1 price changed");
     expect(email.text).toContain("Applied from the providers' own price files:");
     expect(email.text).not.toContain("Waiting for your approval");
@@ -371,6 +391,7 @@ describe("templates", () => {
         changes: [],
         unsubscribeUrl: "http://localhost:5173/api/unsubscribe/t",
       });
+
       expect(email.html).not.toContain("What changed");
       expect(email.html).not.toContain("Included minutes");
       expect(email.html).not.toContain("Limits reached");
@@ -384,6 +405,7 @@ describe("templates", () => {
         allowances: [],
         unreadMinutes: [{ account: "octo", accountType: "User", reason: "sign_in_needed" }],
       });
+
       expect(email.html).toContain("Included minutes this month");
       expect(email.text).toContain(
         "octo's GitHub minutes couldn't be read, so the GitHub step's minutes limit wasn't applied. GitHub only shows a personal account's minutes to its owner, so octo needs to sign in to RelayRunner again.",

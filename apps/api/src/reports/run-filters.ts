@@ -32,6 +32,7 @@ export const PERSON = sql`coalesce(${runs.startedByLogin}, ${runs.actorLogin})`;
 /** A branch name that starts with one of an agent's prefixes, in SQL. */
 function branchLike(prefixes: readonly string[]): SQL {
   if (!prefixes.length) return sql`0`;
+
   return sql.join(
     prefixes.map((prefix) => sql`lower(${runs.headBranch}) like ${`${prefix}%`}`),
     sql` or `,
@@ -46,20 +47,28 @@ const ANY_BRANCH_PREFIX = AGENTS.flatMap((agent) => agent.branchPrefixes);
  */
 function agentSql(agent: AgentFilter): SQL {
   const any = sql`(${runs.agent} is not null or (${branchLike(ANY_BRANCH_PREFIX)}))`;
+
   if (agent === "any") return any;
+
   if (agent === "none") return sql`not ${any}`;
   const prefixes = agentById(agent)?.branchPrefixes ?? [];
+
   return sql`((',' || ${runs.agent} || ',') like ${`%,${agent},%`} or (${runs.agent} is null and (${branchLike(prefixes)})))`;
 }
 
 /** The conditions on a workflow_run row, but the workflow (which job_timing has too). */
 function runConditions(filters: RunFilters): SQL[] {
   const conditions: SQL[] = [];
+
   if (filters.person === BOTS) conditions.push(sql`${PERSON} like '%[bot]'`); // isBotLogin, in SQL
   else if (filters.person) conditions.push(sql`${PERSON} = ${filters.person}`);
+
   if (filters.branch) conditions.push(sql`${runs.headBranch} = ${filters.branch}`);
+
   if (filters.trigger) conditions.push(sql`${runs.event} = ${filters.trigger}`);
+
   if (filters.agent) conditions.push(agentSql(filters.agent));
+
   return conditions;
 }
 
@@ -69,12 +78,15 @@ function runConditions(filters: RunFilters): SQL[] {
  */
 export function jobFilterSql(filters: RunFilters): SQL {
   const parts: SQL[] = [];
+
   if (filters.workflow) parts.push(sql`${timing.workflowName} = ${filters.workflow}`);
   const conditions = runConditions(filters);
+
   if (conditions.length)
     parts.push(sql`exists (select 1 from ${runs}
       where ${runs.id} = ${timing.runId} and ${runs.runAttempt} = ${timing.runAttempt}
         and ${sql.join(conditions, sql` and `)})`);
+
   return parts.length ? sql.join(parts, sql` and `) : sql`1`;
 }
 
@@ -99,6 +111,7 @@ const filterable = (row: RunRow, workflow: string | null): FilterableRun => ({
 export function rowMatches(filters: RunFilters, row: RunRow | undefined, workflow: string | null) {
   if (row) return runMatches(filters, filterable(row, workflow));
   const { workflow: only, ...rest } = filters;
+
   return !hasRunFilters(rest) && (!only || only === workflow);
 }
 
@@ -133,5 +146,6 @@ export async function runFilterOptions(
       runs: Number(row.runs),
     })),
   );
+
   return { ...options, branch: options.branch.slice(0, BRANCH_LIMIT) };
 }

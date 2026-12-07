@@ -6,6 +6,7 @@ import { type RangeOptions, rangeOrDaysParam, type TimeRange } from "./time-rang
 /** `?days=` when it's one of the page's ranges other than its default. */
 export function rangeParam(value: unknown, ranges: readonly number[], fallback: number) {
   const days = Number(value);
+
   return ranges.includes(days) && days !== fallback ? days : undefined;
 }
 
@@ -24,6 +25,7 @@ export const textParam = (value: unknown) =>
  */
 export function useSetSearch<S>() {
   const navigate = useNavigate();
+
   return (patch: Partial<S>) =>
     void navigate({
       to: ".",

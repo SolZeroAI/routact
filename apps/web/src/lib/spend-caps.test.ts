@@ -22,6 +22,7 @@ const account: AccountUsage = {
   spendApp: true,
   enterprise: null,
 };
+
 const blacksmith = { blacksmith: sampleFreeMinutes("blacksmith", true) };
 
 describe("a step turned off", () => {
@@ -30,6 +31,7 @@ describe("a step turned off", () => {
       { key: "blacksmith", limit: { percent: 90 }, skipped: true },
       { key: "blacksmith", limit: { percent: 50 } },
     ];
+
     expect(unreachableText(steps, 1)).toBeNull();
   });
 });
@@ -45,6 +47,7 @@ describe("unreachableText", () => {
       { key: "github", spendLimit: { usd: 100 } },
       { key: "github" },
     ];
+
     expect(steps.map((_, index) => unreachableText(steps, index))).toEqual([
       null,
       null,

@@ -13,6 +13,7 @@ function binary() {
     console.error("relayrunner runs on macOS and Linux, on x64 or arm64.");
     process.exit(1);
   }
+
   try {
     return createRequire(import.meta.url).resolve(`@relayrunner/cli-${platform}/relayrunner`);
   } catch {
@@ -24,14 +25,18 @@ function binary() {
 }
 
 const child = spawn(binary(), process.argv.slice(2), { stdio: "inherit" });
+
 // Ctrl-C reaches the binary from the terminal already, and a second one means "stop the running
 // jobs now", so this process only waits. Other signals sent to it alone go on to the binary.
 process.on("SIGINT", () => {});
+
 for (const signal of ["SIGTERM", "SIGHUP"]) process.on(signal, () => child.kill(signal));
+
 child.on("error", (error) => {
   console.error(`Couldn't start relayrunner: ${error.message}`);
   process.exit(1);
 });
+
 child.on("exit", (code, signal) => {
   if (signal) {
     process.removeAllListeners(signal);

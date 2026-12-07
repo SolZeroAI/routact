@@ -31,8 +31,10 @@ export async function runStartersForJobs(
 ): Promise<Map<string, RunStarters>> {
   const starters = new Map<string, RunStarters>();
   const runIds = [...new Set(jobs.map((job) => job.runId))];
+
   if (runIds.length === 0) return starters;
   const run = schema.workflowRun;
+
   const rows = await db
     .select({
       id: run.id,
@@ -45,19 +47,25 @@ export async function runStartersForJobs(
     })
     .from(run)
     .where(inArray(run.id, runIds));
+
   const runs = new Map(
     rows.map((row) => [runAttemptKey(row.repositoryId, row.id, row.runAttempt), row]),
   );
+
   for (const job of jobs) {
     const row = runs.get(runAttemptKey(job.repositoryId, job.runId, job.runAttempt));
     const pick = picks.get(keyOf(job));
+
     const startedBy =
       actor(row?.startedById ?? null, row?.startedByLogin ?? null) ?? pick?.startedBy ?? null;
+
     const triggeredBy =
       actor(row?.triggeredById ?? null, row?.triggeredByLogin ?? null) ??
       (pick && pick.runAttempt === job.runAttempt ? pick.triggeredBy : null);
+
     if (startedBy || triggeredBy) starters.set(keyOf(job), { startedBy, triggeredBy });
   }
+
   return starters;
 }
 
@@ -69,7 +77,9 @@ export async function membersByGithubId(
 ): Promise<Map<number, { id: string; name: string }>> {
   const ids = [...new Set(githubIds)];
   const members = new Map<number, { id: string; name: string }>();
+
   if (ids.length === 0) return members;
+
   const rows = await db
     .select({
       accountId: schema.account.accountId,
@@ -94,15 +104,19 @@ export async function membersByGithubId(
         ),
       ),
     );
+
   for (const row of rows) members.set(Number(row.accountId), { id: row.id, name: row.name });
+
   return members;
 }
 
 /** The GitHub ids a set of starters names, for one membersByGithubId lookup. */
 export function githubIds(starters: Iterable<RunStarters>): number[] {
   const ids: number[] = [];
+
   for (const { startedBy, triggeredBy } of starters)
     for (const who of [startedBy, triggeredBy]) if (who?.id != null) ids.push(who.id);
+
   return ids;
 }
 
@@ -116,8 +130,10 @@ export function presentStarters(
 ): ActivityStarters {
   const present = (who: GithubActor | null): ActivityStarter | null =>
     who ? { login: who.login, member: (who.id !== null && members.get(who.id)) || null } : null;
+
   const startedBy = starters?.startedBy ?? null;
   const triggeredBy = starters?.triggeredBy ?? null;
+
   return {
     startedBy: present(startedBy),
     rerunBy: triggeredBy && !sameActor(startedBy, triggeredBy) ? present(triggeredBy) : null,
@@ -126,6 +142,8 @@ export function presentStarters(
 
 function sameActor(a: GithubActor | null, b: GithubActor) {
   if (!a) return false;
+
   if (a.id !== null && b.id !== null) return a.id === b.id;
+
   return a.login.toLowerCase() === b.login.toLowerCase();
 }

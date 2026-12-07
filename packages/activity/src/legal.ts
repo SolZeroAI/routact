@@ -12,7 +12,10 @@ export function legalToAgree(agreed: {
   privacyVersion?: string | null;
 }): LegalDocument[] {
   const missing: LegalDocument[] = [];
+
   if (agreed.termsVersion !== LEGAL_VERSIONS.terms) missing.push("terms");
+
   if (agreed.privacyVersion !== LEGAL_VERSIONS.privacy) missing.push("privacy");
+
   return missing;
 }

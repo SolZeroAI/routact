@@ -1,14 +1,15 @@
 name: CI
 
-# Pull requests get their run from pull_request, so push runs only on main. Running both would
-# check every pull request commit twice.
+# Pull requests get their run from pull_request, so push runs only on master. Running both would
+# check every pull request commit twice. Drafts get no CI: check locally, then mark the PR ready.
 on:
   push:
-    branches: [main]
+    branches: [master]
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 
-# A newer push to a pull request cancels its older run. Runs on main each get their own group, so
+# A newer push to a pull request cancels its older run. Runs on master each get their own group, so
 # none is cancelled.
 concurrency:
   group: ci-${{ github.head_ref || github.run_id }}
@@ -18,37 +19,34 @@ permissions:
   contents: read
 
 jobs:
-  # Asks RelayRunner where to run `check` and `cli`: any provider in the workspace's Router with a
-  # Linux runner, at the job's size from the Router page. The repo is public, so it never gets a machine.
-  relay:
-    uses: relayrunner/actions/.github/workflows/relay.yml@v1
-    with:
-      os: linux
-
+  # The repo is public, so its jobs run on GitHub-hosted runners. Once Routact routes its own
+  # CI, these jobs move to `runs-on: routact`.
   check:
     name: Lint, type-check, and test
-    needs: relay
-    runs-on: ${{ needs.relay.outputs.runner }}
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     env:
-      HUSKY: "0"
+      LEFTHOOK: "0"
     steps:
-      - uses: useblacksmith/checkout@v1
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v6
         with:
           node-version-file: .nvmrc
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      # `pnpm check` (package.json), with the tests running beside the other checks instead of
+      - uses: nubjs/setup-nub@v0
+        with:
+          nub-version: 0.11.2
+      - run: nub install --frozen-lockfile
+      # `nub run check` (package.json), with the tests running beside the other checks instead of
       # after them. Each side's output prints as its own group once both finish.
       - name: Lint, type-check, and test
         run: |
           set +e
-          pnpm test > "$RUNNER_TEMP/test.log" 2>&1 &
+          nub run test > "$RUNNER_TEMP/test.log" 2>&1 &
           tests=$!
-          (pnpm lint && pnpm knip && pnpm format:check && pnpm typecheck) > "$RUNNER_TEMP/static.log" 2>&1
+          (nub run lint && nub run knip && nub run format:check && nub run typecheck) > "$RUNNER_TEMP/static.log" 2>&1
           static=$?
           wait "$tests"
           test=$?
@@ -59,28 +57,29 @@ jobs:
           [ "$static" -eq 0 ] && [ "$test" -eq 0 ]
       # Keeps page code out of the dashboard's first load (scripts/web-entry-size.mjs).
       - name: Check the dashboard's first load
-        run: pnpm --filter @relayrunner/web build && node scripts/web-entry-size.mjs
+        run: nub run --filter @relayrunner/web build && node scripts/web-entry-size.mjs
       # Builds the public site and checks every page in its sitemap for what search engines flag:
       # long titles, descriptions out of range, missing alt text (apps/site/scripts/seo-check.mjs).
       - name: Check the site's pages for search engines
-        run: pnpm --filter @relayrunner/site build:site && pnpm --filter @relayrunner/site seo-check
+        run: nub run --filter @relayrunner/site build:site && nub run --filter @relayrunner/site seo-check
       # A changeset naming anything but the CLI or the Mac app would stop the
       # Release workflow after merge, so catch it here.
-      - run: pnpm changeset:lint
+      - run: nub run changeset:lint
 
   # The CLI, which npm ships and the Mac menu bar app bundles. Its own job, beside `check`, so
-  # its Rust build doesn't wait behind the TypeScript checks. It needs Node but not pnpm.
+  # its Rust build doesn't wait behind the TypeScript checks. It needs Node but not nub.
   cli:
     name: Test the Rust CLI
-    needs: relay
-    runs-on: ${{ needs.relay.outputs.runner }}
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
-      - uses: useblacksmith/checkout@v1
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
           # A pull request checks out its merge commit; HEAD^1 is the base, for the check below.
           fetch-depth: 2
-      # Pull requests that leave the CLI alone skip its steps. Main always runs them.
+      # Pull requests that leave the CLI alone skip its steps. Master always runs them.
       - name: Check for CLI changes
         id: cli
         if: github.event_name == 'pull_request'
@@ -121,7 +120,9 @@ jobs:
   # read apps/cli/fixtures/events.jsonl, which the CLI's own tests check it still writes.
   mac-kit:
     name: Test the Mac app's CLI contract
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     container: swift:6.1-noble
     steps:
       - uses: actions/checkout@v5

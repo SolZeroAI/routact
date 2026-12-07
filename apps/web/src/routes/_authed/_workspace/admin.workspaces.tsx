@@ -41,13 +41,16 @@ function WorkspacesPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [showInternal, setShowInternal] = useState(false);
   const internalCount = workspaces.filter((w) => w.internal).length;
+
   const shown = useMemo(
     () => (showInternal ? workspaces : workspaces.filter((w) => !w.internal)),
     [workspaces, showInternal],
   );
+
   const everAdopted = shown.filter(
     (w) => w.stickiness?.state === "adopted" || w.stickiness?.state === "removed",
   ).length;
+
   const removed = shown.filter((w) => w.stickiness?.state === "removed").length;
 
   function startDelete(target: AdminWorkspace) {
@@ -133,6 +136,7 @@ const [WorkspaceActions, useWorkspaceActions] = createCellContext<{
 const TOP = { className: "py-3 align-top" };
 
 const column = dataTableColumns<AdminWorkspace>();
+
 const columns = column.columns([
   column.accessor("name", {
     header: "Workspace",
@@ -247,6 +251,7 @@ const columns = column.columns([
 
 function MoreActions({ workspace }: { workspace: AdminWorkspace }) {
   const { startDelete } = useWorkspaceActions();
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -286,6 +291,7 @@ const STICKINESS: Record<
 function StickinessLabel({ stickiness }: { stickiness: Stickiness | null }) {
   if (!stickiness) return <span className="text-muted-foreground">—</span>;
   const { label, variant } = STICKINESS[stickiness.state];
+
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -307,11 +313,14 @@ function StickinessLabel({ stickiness }: { stickiness: Stickiness | null }) {
 function stickinessWhy(s: Stickiness) {
   const where = `${s.workflow} in ${s.repository}`;
   const lastRelay = dateTime(s.lastRelayAt);
+
   switch (s.state) {
     case "trying": {
       const idleBy = shortDate(new Date(s.lastRelayAt).getTime() + 7 * 86_400_000);
+
       return `The relay has only run on ${s.branch ?? "the branch that added it"} (${where}). Adopted once it runs on the default branch or another branch; Abandoned if it doesn't relay again by ${idleBy}.`;
     }
+
     case "adopted":
       return `The relay runs on merged code (${where}). Last relayed ${lastRelay}.`;
     case "trial_abandoned":
@@ -363,8 +372,10 @@ function SetupDots({ steps }: { steps: SetupStep[] }) {
 
 function stepStatus(step: SetupStep) {
   if (step.at) return dateTime(step.at);
+
   if (!step.waitingSince) return "Not yet";
   const hours = Math.floor((Date.now() - new Date(step.waitingSince).getTime()) / 3_600_000);
   const waited = hours < 48 ? `${hours}h` : `${Math.floor(hours / 24)}d`;
+
   return `Not yet, ${waited} since the step before`;
 }

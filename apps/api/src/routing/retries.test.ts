@@ -101,12 +101,14 @@ describe("retryFailedRun", () => {
   async function setup(settings: object | null = { enabled: true, runner: "other", max: 1 }) {
     workspaces += 1;
     const { cookie } = await testing.signIn(env);
+
     const { workspace } = await testing.createWorkspace(
       env,
       cookie,
       `Retries ${workspaces}`,
       `retries-${workspaces}`,
     );
+
     const installationId = 9100 + workspaces;
     const db = createDb(env.DB);
     await db.insert(schema.githubInstallation).values({
@@ -116,11 +118,13 @@ describe("retryFailedRun", () => {
       accountType: "Organization",
     });
     await testing.useInstallation(env, workspace.id, installationId);
+
     if (settings)
       await db
         .update(schema.workspace)
         .set({ retrySettings: JSON.stringify(settings) })
         .where(eq(schema.workspace.id, workspace.id));
+
     return { workspaceId: workspace.id, installationId, repositoryId: installationId * 10 };
   }
 
@@ -137,6 +141,7 @@ describe("retryFailedRun", () => {
     ids += 10;
     const runId = ids;
     const db = createDb(env.DB);
+
     const base = {
       installationId,
       repositoryId,
@@ -150,6 +155,7 @@ describe("retryFailedRun", () => {
       startedAt: at(15),
       completedAt: at(10),
     };
+
     // Only the relay is in the jobs table: the failed job's own webhook may not have landed yet.
     await db.insert(schema.workflowJob).values({
       ...base,
@@ -159,6 +165,7 @@ describe("retryFailedRun", () => {
       labels: ["relayrunner"],
       conclusion: "success",
     });
+
     const steps = [
       {
         name: "Set up job",
@@ -177,6 +184,7 @@ describe("retryFailedRun", () => {
           ]
         : []),
     ];
+
     githubJobs.set(runId, [
       {
         id: runId + 1,
@@ -208,6 +216,7 @@ describe("retryFailedRun", () => {
       machine: [],
       github: ["ubuntu-latest"],
     });
+
     return runId;
   }
 
@@ -261,21 +270,27 @@ describe("retryFailedRun", () => {
       vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
         const url = String(input);
         calls.push(`${init?.method ?? "GET"} ${new URL(url).pathname}`);
+
         if (url.includes("/contents/"))
           return config === null || !url.endsWith(".github/relayrunner.yml")
             ? new Response("", { status: 404 })
             : new Response(config);
+
         if (url.endsWith("/rerun"))
           return rerun < 300
             ? new Response(null, { status: rerun })
             : Response.json({ message: "The workflow run is already running" }, { status: rerun });
         const jobs = /\/actions\/runs\/(\d+)\/attempts\/\d+\/jobs/.exec(url);
+
         if (jobs) return Response.json({ jobs: githubJobs.get(Number(jobs[1])) ?? [] });
+
         if (url.includes("/annotations"))
           return Response.json(annotations.map((message) => ({ message })));
+
         return new Response("", { status: 404 });
       }),
     );
+
     return calls;
   }
 
@@ -298,6 +313,7 @@ describe("retryFailedRun", () => {
       status: "requested",
       triggeredById: 2,
     });
+
     const [event] = await createDb(env.DB)
       .select()
       .from(schema.activityEvent)
@@ -307,6 +323,7 @@ describe("retryFailedRun", () => {
           eq(schema.activityEvent.type, "job.retried"),
         ),
       );
+
     expect(event?.data).toMatchObject({
       job: "test",
       kind: "runner_start",
@@ -450,6 +467,7 @@ describe("retryFailedRun", () => {
         },
         usage: { input_tokens: 300, output_tokens: 20 },
       }));
+
       env.AI = { run } as unknown as Ai;
       const op = await testing.signInOperator(env);
       await saveAiSettings(
@@ -457,6 +475,7 @@ describe("retryFailedRun", () => {
         { ...AI_DEFAULTS, enabled: true, features: ["failure_cause", "retry_decision"] },
         op.user.id,
       );
+
       return run;
     }
 
@@ -518,15 +537,18 @@ describe("retryFailedRun", () => {
         githubRunnerId: ws.installationId,
         routingLabel: label,
       });
+
       const runId = await failedRun(ws, {
         ranSteps: false,
         labels: ["self-hosted", label],
         routedTo: label,
       });
+
       githubJobs.set(
         runId,
         githubJobs.get(runId)!.map((job) => ({ ...job, run_attempt: 2 })),
       );
+
       return { runId, machineId };
     }
 
@@ -543,6 +565,7 @@ describe("retryFailedRun", () => {
         failedMachineId: machineId,
         status: "requested",
       });
+
       const [event] = await createDb(env.DB)
         .select()
         .from(schema.activityEvent)
@@ -552,15 +575,18 @@ describe("retryFailedRun", () => {
             eq(schema.activityEvent.type, "job.retried"),
           ),
         );
+
       expect(event?.data).toMatchObject({ kind: "disk_full", failedOn: "mini" });
     });
 
     test("re-runs the relay when the Router skips the runner for failing setup", async () => {
       const ws = await setup(null);
       const { runId, machineId } = await rerunOnAddedRunner(ws);
+
       const unhealthyMachines = async () => ({
         [machineId]: { cause: "setup_failed", failures: 3, retryAt: Date.now() + 10 * MINUTE },
       });
+
       const skipping = { ...env, ROUTER: { getByName: () => ({ unhealthyMachines }) } };
       stubGithub();
       await retryFailedRun(skipping as unknown as Env, completed(ws, runId, { runAttempt: 2 }));
@@ -571,10 +597,12 @@ describe("retryFailedRun", () => {
       const ws = await setup(null);
       const healthy = await rerunOnAddedRunner(ws);
       const calls = stubGithub();
+
       const noneSkipped = {
         ...env,
         ROUTER: { getByName: () => ({ unhealthyMachines: async () => ({}) }) },
       } as unknown as Env;
+
       await retryFailedRun(noneSkipped, completed(ws, healthy.runId, { runAttempt: 2 }));
       expect(calls.filter((call) => call.startsWith("POST"))).toEqual([]);
 

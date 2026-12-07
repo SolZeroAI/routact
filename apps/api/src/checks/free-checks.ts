@@ -50,8 +50,10 @@ export async function postFreeCheck(
  */
 export async function recordFreeCheck(db: Db, installationId: number, data: FreeCheck) {
   const workspaceId = await workspaceIdForInstallation(db, installationId);
+
   if (!workspaceId) return false;
   await recordEvent(db, { workspaceId, type: "check.completed", data });
+
   return true;
 }
 
@@ -82,12 +84,14 @@ export async function recordRepoCheck(
       ),
     )
     .limit(1);
+
   if (!repo?.workspaceId) return false;
   await recordEvent(db, {
     workspaceId: repo.workspaceId,
     type: "check.completed",
     data: { ...data, repository, repositoryId: repo.id },
   });
+
   return true;
 }
 
@@ -121,6 +125,7 @@ export async function freeCheckSavings(
   const prices = pricePeriods(book, table.occurredAt, window.from, window.to);
   const repositoryId = sql<number>`json_extract(${table.data}, '$.repositoryId')`;
   const check = sql<string>`json_extract(${table.data}, '$.check')`;
+
   const rows = await db
     .select({
       period: prices.period,
@@ -144,8 +149,10 @@ export async function freeCheckSavings(
     .groupBy(...prices.groupBy, check, repositoryId, schema.githubRepository.private);
 
   type Sum = { checks: number; savedCost: number };
+
   const repos = new Map<number, FreeCheckSavings["byRepository"][number]>();
   const kinds = new Map<string, FreeCheckSavings["byCheck"][number]>();
+
   const sum = <K, T extends Sum>(
     map: Map<K, T>,
     key: K,
@@ -154,29 +161,37 @@ export async function freeCheckSavings(
     cost: number,
   ) => {
     let row = map.get(key);
+
     if (!row) map.set(key, (row = empty));
     row.checks += checks;
     row.savedCost += cost;
   };
+
   for (const row of rows) {
     const checks = Number(row.checks);
+
     const cost =
       checks * rateFor(book, FREE_CHECK_RUNNER, row.private, prices.at(Number(row.period)));
+
     const repository = {
       repository: row.repository,
       private: row.private,
       checks: 0,
       savedCost: 0,
     };
+
     sum(repos, row.repositoryId, repository, checks, cost);
     sum(kinds, row.check, { check: row.check, checks: 0, savedCost: 0 }, checks, cost);
   }
+
   // Rounded once, then sorted with the most runs first.
   const ranked = <K, T extends Sum>(map: Map<K, T>) =>
     [...map.values()]
       .map((row) => ({ ...row, savedCost: cents(row.savedCost) }))
       .sort((a, b) => b.checks - a.checks || b.savedCost - a.savedCost);
+
   const byRepository = ranked(repos);
+
   return {
     days: windowDays(window),
     runner: {

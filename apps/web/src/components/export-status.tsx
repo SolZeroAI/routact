@@ -19,6 +19,7 @@ export function ExportStatus({
   waiting: string;
 }) {
   const { lastSentAt, error, failingSince, pausedAt, logs, logsSkipped } = status;
+
   return (
     <div role="status" className="grid gap-1 text-sm">
       {pausedAt ? (

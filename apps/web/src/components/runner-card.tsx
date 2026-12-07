@@ -199,6 +199,7 @@ const SLOT_COLORS: Record<Slot["state"], string> = {
 function slotJobText(job: MachineJob) {
   const name = job.workflow ? `${job.workflow} / ${job.name}` : job.name;
   const took = job.startedAt ? ` · ${elapsed(Date.now() - Date.parse(job.startedAt))}` : "";
+
   return `${job.repository} › ${name}${took}`;
 }
 
@@ -214,10 +215,12 @@ export function SlotSquares({ name, slots }: { name: string; slots: Slot[] }) {
       : slots.length <= 12
         ? "size-2 rounded-[2px]"
         : "size-1.5 rounded-[1px]";
+
   return (
     <span className="flex items-center gap-0.5">
       {slots.map((slot, i) => {
         const where = slots.length > 1 ? `${name} · slot ${i + 1}` : name;
+
         const what =
           slot.state === "offline"
             ? "Offline"
@@ -226,11 +229,13 @@ export function SlotSquares({ name, slots }: { name: string; slots: Slot[] }) {
               : slot.job
                 ? slotJobText(slot.job)
                 : "Running a job";
+
         const square = cn(
           "block shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-ring",
           size,
           SLOT_COLORS[slot.state],
         );
+
         return (
           <Tooltip key={i}>
             <TooltipTrigger asChild>
@@ -279,6 +284,7 @@ export function BandLabel({
         <span className="sr-only">{children}</span>
       </span>
     );
+
   return (
     <span className={cn("flex shrink-0 items-center gap-2 font-semibold", BANDS[tone].label)}>
       <span aria-hidden className={cn("size-2 shrink-0 rounded-full", BANDS[tone].dot)} />
@@ -334,6 +340,7 @@ export function machineView(machine: Machine) {
   // Every job it's running, newest first (#179). An older API sends only the newest.
   const jobs = busy ? (machine.jobs ?? (machine.job ? [machine.job] : [])) : [];
   const { slots, running } = capacity(status);
+
   const tone: keyof typeof BANDS = missing
     ? "missing"
     : paused
@@ -343,11 +350,13 @@ export function machineView(machine: Machine) {
         : busy
           ? "running"
           : "idle";
+
   // A machine with several runners counts them; a 1-runner machine reads as before.
   const label =
     tone === "running" && slots > 1
       ? `${Math.min(running, slots)} of ${slots} running`
       : TONE_LABELS[tone];
+
   const connection: keyof typeof CONNECTION = missing
     ? "missing"
     : !status.online
@@ -361,6 +370,7 @@ export function machineView(machine: Machine) {
   // A runner added from GitHub is a server someone keeps running; a connected machine shows its
   // device, with a bolt for its session (IconChip).
   const Icon = isGithub ? SelfHostedIcon : deviceIcon(device);
+
   const chip = {
     icon: <Icon className="size-3.5" aria-hidden />,
     label: isGithub ? "Runner added from GitHub" : (model ?? "Self-hosted machine"),
@@ -384,6 +394,7 @@ export function machineView(machine: Machine) {
   ]
     .filter(Boolean)
     .join(" · ");
+
   // How many jobs it runs at once, set by `connect --concurrency`. A runner added from GitHub runs
   // one. The gateway forgets the count once a machine disconnects (#346), so offline reads as not
   // reported.
@@ -392,6 +403,7 @@ export function machineView(machine: Machine) {
   // gateway has forgotten the count (#346), so it shows one grey square. Paused and missing keep
   // their label: they need a word, not a color.
   const busySlots = Math.min(running, slots);
+
   const slotSquares: Slot[] | null =
     tone === "offline"
       ? [{ state: "offline", job: null }]
@@ -412,6 +424,7 @@ export function machineView(machine: Machine) {
 
   // Where a GitHub runner is registered: its repo, or its org.
   const place = github?.repo ?? github?.org;
+
   // What it's doing, or why it isn't.
   const detail = missing
     ? "Removed or re-registered on GitHub"
@@ -474,13 +487,16 @@ export function useMachineActions(machine: Machine, onRemovedFromWorkspace?: () 
   async function act(action: MachineAction) {
     setPending(action);
     setError(null);
+
     try {
       if (action === "revoke") await revokeMachine(machine.id);
       else if (action === "remove") await removeMachineFromWorkspace(machine.id);
       else if (action === "pause") await pauseMachine(machine.id);
       else await resumeMachine(machine.id);
+
       if (action === "remove") onRemovedFromWorkspace?.();
       await router.invalidate();
+
       if (action !== "revoke" && action !== "remove") setPending(null);
     } catch {
       setError(
@@ -524,7 +540,9 @@ export function MachineOwner({ machine, view }: { machine: Machine; view: Machin
         <span className="truncate">{machine.github?.repo ?? machine.owner ?? "GitHub"}</span>
       </span>
     );
+
   if (!view.ownerName) return <NotReported />;
+
   return (
     <span className="flex min-w-0 items-center gap-1.5">
       <UserAvatar
@@ -542,6 +560,7 @@ export function MachineOwner({ machine, view }: { machine: Machine; view: Machin
 /** Whose jobs it takes. Its owner can click it to change that. */
 export function MachineRuns({ view, onChange }: { view: MachineView; onChange: () => void }) {
   const SharingIcon = SHARING_ICONS[view.sharing];
+
   return view.canShare ? (
     <button
       type="button"
@@ -571,8 +590,10 @@ export function clientLabel(machine: Machine) {
  */
 export function CliVersion({ machine, prefix = false }: { machine: Machine; prefix?: boolean }) {
   const { cli, macApp } = machine;
+
   if (!cli) return <NotReported />;
   const update = !macApp && cli.update;
+
   return (
     <span
       className="flex min-w-0 items-center gap-1.5"
@@ -598,13 +619,17 @@ export function CliVersion({ machine, prefix = false }: { machine: Machine; pref
  */
 export function RunnerUpdateNote({ machine, className }: { machine: Machine; className?: string }) {
   const update = runnerUpdate(machine);
+
   if (!update) return null;
+
   const text = update.overdue
     ? "Runner update overdue"
     : update.updateBy !== null && update.urgent
       ? `Update runner by ${shortDate(update.updateBy)}`
       : "Runner update available";
+
   const Icon = update.urgent ? TriangleAlertIcon : CircleArrowUpIcon;
+
   return (
     <span
       className={cn(
@@ -642,6 +667,7 @@ export function MachineHealthNote({
   const [failed, setFailed] = useState(false);
   const { unhealthy } = machine;
   const low = lowDisk(machine);
+
   if (!unhealthy)
     return low === null ? null : (
       <span
@@ -652,9 +678,11 @@ export function MachineHealthNote({
         <span className="truncate">Disk almost full, {low} GB free</span>
       </span>
     );
+
   const retry = async () => {
     setPending(true);
     setFailed(false);
+
     try {
       await clearMachineHealth(machine.id);
       await router.invalidate();
@@ -664,7 +692,9 @@ export function MachineHealthNote({
       setPending(false);
     }
   };
+
   const cause = unhealthyCauseText(unhealthy);
+
   return (
     <span className={cn("flex min-w-0 items-center gap-1.5 text-run", className)}>
       <TriangleAlertIcon aria-hidden className="size-3.5 shrink-0" />
@@ -728,6 +758,7 @@ export function MachineMenu({
   // The runner's group access, read from GitHub the first time its menu opens (several calls).
   // undefined: not asked yet.
   const [access, setAccess] = useState<string | null | undefined>(undefined);
+
   function onMenuOpen(open: boolean) {
     if (!open || !isGithub || access !== undefined) return;
     setAccess(null);
@@ -874,6 +905,7 @@ export function MachineSharingDialog({
   actions: MachineActions;
 }) {
   if (!view.canShare) return null;
+
   return (
     <SharingDialog
       machineId={machine.id}
@@ -892,12 +924,14 @@ export function githubRunnerUrl(github: Machine["github"] | null | undefined) {
     : github?.org
       ? runnerSettingsUrl(github.org)
       : null;
+
   return settingsUrl && github?.runnerId ? `${settingsUrl}/${github.runnerId}` : settingsUrl;
 }
 
 /** "Revoke" or "Remove", and its pending form. */
 export function revokeVerb(view: MachineView, pending: boolean) {
   if (view.isGithub) return pending ? "Removing…" : "Remove";
+
   return pending ? "Revoking…" : "Revoke";
 }
 
@@ -918,8 +952,10 @@ export function MachineCard({
   onRemovedFromWorkspace?: () => void;
 }) {
   const actions = useMachineActions(machine, onRemovedFromWorkspace);
+
   const { tone, label, detail, isGithub, missing, platform, hardware, jobPlace, caches, runners } =
     view;
+
   const { pending, error } = actions;
   const owner = <MachineOwner machine={machine} view={view} />;
   const runs = <MachineRuns view={view} onChange={() => actions.setSharingOpen(true)} />;
@@ -1065,14 +1101,17 @@ export function FoundRunnerRows({
   onAdd: (runner: AddableRunner) => Promise<void>;
 }) {
   const [adding, setAdding] = useState<number | null>(null);
+
   async function add(runner: AddableRunner) {
     setAdding(runner.id);
+
     try {
       await onAdd(runner);
     } finally {
       setAdding(null);
     }
   }
+
   return (
     <ul className="grid min-w-0 divide-y divide-dashed">
       {runners.slice(0, FOUND_PREVIEW).map((runner) => (
@@ -1118,6 +1157,7 @@ export function FoundCard({
   onDismiss: () => void;
 }) {
   const count = runners.length;
+
   return (
     <article
       aria-label="Runners found on GitHub"

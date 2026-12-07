@@ -54,7 +54,9 @@ export function loadPage<T>(options: ReturnType<typeof pageQuery<T>>) {
 export function usePageReport<T>(options: ReturnType<typeof pageQuery<T>>, first: T) {
   const query = useQuery({ ...options, placeholderData: keepPreviousData });
   const last = useRef(first);
+
   if (query.data !== undefined) last.current = query.data;
+
   return { report: last.current, refetch: query.refetch };
 }
 
@@ -87,7 +89,9 @@ export function loadPages<T>(options: PagedQuery<T>) {
 export function usePagedReport<T>(options: PagedQuery<T>, first: InfiniteData<T, number>) {
   const query = useInfiniteQuery({ ...options, placeholderData: keepPreviousData });
   const last = useRef(first);
+
   if (query.data !== undefined) last.current = query.data;
+
   return {
     pages: last.current.pages,
     more: () => void query.fetchNextPage(),

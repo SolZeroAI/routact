@@ -39,14 +39,19 @@ function stubBoat(boat: FakeBoat) {
   let issued = 0;
   vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(String(input));
+
     if (url.pathname === "/api/boat/oauth2/token") {
       const body = new URLSearchParams(String(init?.body));
       boat.tokenCalls.push(body);
+
       if (body.get("grant_type") === "refresh_token") {
         boat.refreshes.push(body.get("refresh_token")!);
+
         if (boat.refuseRefresh) return json({ error: "invalid_grant" }, 400);
       }
+
       issued++;
+
       return json({
         access_token: `boat_access_${issued}`,
         refresh_token: `boatrt_${issued}`,
@@ -55,12 +60,17 @@ function stubBoat(boat: FakeBoat) {
         scope: "account.read",
       });
     }
+
     const auth = new Headers(init?.headers).get("authorization") ?? "";
+
     if (!auth.startsWith("Bearer boat_")) return json({ code: "unauthorized" }, 401);
+
     if (url.pathname === "/api/v1/me")
       return json({ ok: true, type: "user.info", user: { login: "octocat" } });
+
     if (url.pathname === "/api/v1/limits") {
       boat.limitsQueries.push(url.search);
+
       return json({
         ok: true,
         canStart: true,
@@ -68,6 +78,7 @@ function stubBoat(boat: FakeBoat) {
         sandboxPlanDollars: boat.dollars ?? 20,
       });
     }
+
     if (url.pathname === "/api/v1/ci")
       return json({ ok: true, type: "ci.overview", installations: boat.installs ?? [] });
     throw new Error(`unexpected ${url}`);
@@ -84,6 +95,7 @@ const fakeBoat = (overrides: Partial<FakeBoat> = {}): FakeBoat => ({
 async function owner() {
   const { cookie } = await testing.signIn(env);
   const slug = `acme-${crypto.randomUUID().slice(0, 8)}`;
+
   return testing.createWorkspace(env, cookie, "Acme", slug);
 }
 
@@ -104,6 +116,7 @@ async function connect(cookie: string, next = "/providers/boat/evaluate") {
   const jar = testing.withSetCookies(cookie, start.response);
   const state = authorize.searchParams.get("state")!;
   const back = await get(`/providers/boat/callback?code=the-code&state=${state}`, jar);
+
   return { authorize, back };
 }
 
@@ -143,6 +156,7 @@ describe("Connect Boat", () => {
     )
       .bind(workspace.id)
       .first<{ token: string; token_hint: string; account_name: string }>();
+
     expect(row).toMatchObject({ token_hint: "Boat sign-in", account_name: "octocat" });
     const grant = parseGrant(await openToken(env, workspace.id, "boat", row!.token));
     expect(grant).toMatchObject({ access: "boat_access_1", refresh: "boatrt_1" });
@@ -151,6 +165,7 @@ describe("Connect Boat", () => {
     const listed = (await (await testing.call(env, "/providers/connections", cookie)).json()) as {
       signIn: string[];
     };
+
     expect(listed.signIn).toContain("boat");
   });
 
@@ -165,16 +180,20 @@ describe("Connect Boat", () => {
     const again = await get("/providers/boat/connect", cookie);
     const jar2 = testing.withSetCookies(cookie, again.response);
     const state = new URL(again.location!).searchParams.get("state");
+
     const cancelled = await get(
       `/providers/boat/callback?error=access_denied&state=${state}`,
       jar2,
     );
+
     expect(cancelled.location).toBe("/providers/boat/evaluate?boat=cancelled");
+
     const row = await env.DB.prepare(
       "select 1 from provider_connection where workspace_id = ? and provider = 'boat'",
     )
       .bind(workspace.id)
       .first();
+
     expect(row).toBeNull();
   });
 
@@ -182,17 +201,22 @@ describe("Connect Boat", () => {
     const bare = await testing.createTestEnv({
       env: { PROVIDER_TOKEN_KEY: { get: async () => KEY }, BOAT_OAUTH_CLIENT_ID: "" },
     });
+
     const { cookie } = await testing.signIn(bare);
     const { cookie: active } = await testing.createWorkspace(bare, cookie, "Acme", "acme-bare");
     const response = await testing.call(bare, "/providers/boat/connect", active);
     expect(response.status).toBe(404);
+
     const readiness = (await (
       await testing.call(bare, "/providers/boat/readiness", active)
     ).json()) as { signIn: boolean };
+
     expect(readiness.signIn).toBe(false);
+
     const listed = (await (await testing.call(bare, "/providers/connections", active)).json()) as {
       signIn: string[];
     };
+
     expect(listed.signIn).not.toContain("boat");
   });
 });
@@ -214,6 +238,7 @@ describe("Boat readiness", () => {
   async function readiness(cookie: string) {
     const response = await testing.call(env, "/providers/boat/readiness", cookie);
     expect(response.status).toBe(200);
+
     return (await response.json()) as Record<string, unknown>;
   }
 
@@ -287,18 +312,22 @@ async function expireGrant(workspaceId: string) {
   )
     .bind(workspaceId)
     .first<{ token: string }>();
+
   const grant = parseGrant(await openToken(env, workspaceId, "boat", row!.token))!;
+
   const sealed = await sealToken(
     env,
     workspaceId,
     "boat",
     JSON.stringify({ ...grant, expiresAt: Date.now() - 1000 }),
   );
+
   await env.DB.prepare(
     "update provider_connection set token = ? where workspace_id = ? and provider = 'boat'",
   )
     .bind(sealed, workspaceId)
     .run();
+
   return sealed;
 }
 
@@ -317,19 +346,23 @@ describe("connectionBearer", () => {
     await connect(cookie);
     const sealed = await expireGrant(workspace.id);
     const db = createDb(env.DB);
+
     const [a, b] = await Promise.all([
       connectionBearer(env, db, workspace.id, "boat", sealed),
       connectionBearer(env, db, workspace.id, "boat", sealed),
     ]);
+
     expect(boat.refreshes).toEqual(["boatrt_1"]);
     expect(a).toBe("boat_access_2");
     expect(b).toBe("boat_access_2");
+
     // The new refresh token is what's saved, for next time.
     const row = await env.DB.prepare(
       "select token from provider_connection where workspace_id = ? and provider = 'boat'",
     )
       .bind(workspace.id)
       .first<{ token: string }>();
+
     const saved = parseGrant(await openToken(env, workspace.id, "boat", row!.token));
     expect(saved).toMatchObject({ refresh: "boatrt_2" });
     expect(saved?.leaseUntil).toBeUndefined();
@@ -340,11 +373,13 @@ describe("connectionBearer", () => {
     stubBoat(boat);
     const { cookie, workspace } = await owner();
     await connect(cookie);
+
     const row = await env.DB.prepare(
       "select token from provider_connection where workspace_id = ? and provider = 'boat'",
     )
       .bind(workspace.id)
       .first<{ token: string }>();
+
     const calls = boat.tokenCalls.length;
     expect(await connectionBearer(env, createDb(env.DB), workspace.id, "boat", row!.token)).toBe(
       "boat_access_1",

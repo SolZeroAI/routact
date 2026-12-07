@@ -27,6 +27,7 @@ import { log } from "../log.ts";
 // is left alone by later syncs.
 
 export const SYNC_INTERVAL_MS = 5 * 60 * 1000;
+
 /** How old memberships can get before a workspace request has GitHub confirm them first. */
 export const RECHECK_AFTER_MS = 60 * 60 * 1000;
 
@@ -50,9 +51,12 @@ export async function syncMembershipsFromGitHub(
 ): Promise<SyncResult | null> {
   if (!force) {
     const syncedAt = await lastSynced(db, userId);
+
     if (syncedAt && Date.now() - syncedAt.getTime() < SYNC_INTERVAL_MS) return null;
   }
+
   const installations = await readInstallations(auth, db, userId);
+
   return Array.isArray(installations) ? syncMemberships(db, userId, installations) : null;
 }
 
@@ -69,18 +73,25 @@ export async function recheckMemberships(
   now = Date.now(),
 ): Promise<"fresh" | "synced" | "unverified" | "unavailable"> {
   const syncedAt = await lastSynced(db, userId);
+
   if (syncedAt && now - syncedAt.getTime() < RECHECK_AFTER_MS) return "fresh";
+
   if ((unavailableUntil.get(userId) ?? 0) > now) return "unavailable";
   const installations = await readInstallations(auth, db, userId);
+
   if (Array.isArray(installations)) {
     unavailableUntil.delete(userId);
     await syncMemberships(db, userId, installations);
+
     return "synced";
   }
+
   if (installations === "unavailable") {
     unavailableUntil.set(userId, now + SYNC_INTERVAL_MS);
+
     return "unavailable";
   }
+
   return "unverified";
 }
 
@@ -93,6 +104,7 @@ async function lastSynced(db: Db, userId: string) {
     .from(schema.user)
     .where(eq(schema.user.id, userId))
     .limit(1);
+
   return row?.syncedAt ?? null;
 }
 
@@ -106,7 +118,9 @@ async function readInstallations(
   userId: string,
 ): Promise<GitHubInstallation[] | "unverified" | "unavailable"> {
   const token = await userGitHubToken(auth, db, userId);
+
   if (!token) return "unverified";
+
   try {
     return await listUserInstallations(token);
   } catch (error) {
@@ -117,6 +131,7 @@ async function readInstallations(
       "membership sync skipped: GitHub installations unreadable",
       { userId, status, error },
     );
+
     return status === 401 ? "unverified" : "unavailable";
   }
 }
@@ -132,14 +147,17 @@ export async function syncMemberships(
   installations: GitHubInstallation[],
 ): Promise<SyncResult> {
   const wanted = new Map<string, number>();
+
   for (const installation of installations) {
     // An enterprise install has no workspace to join (src/github/enterprise.ts).
     if (!installation.account?.login || installation.account.type === "Enterprise") continue;
     let workspaceId: string | null = await workspaceIdForInstallation(db, installation.id);
+
     if (!workspaceId) {
       await upsertInstallation(db, installation);
       workspaceId = await ensureWorkspace(db, installation.id);
     }
+
     if (workspaceId) wanted.set(workspaceId, installation.id);
   }
 
@@ -147,6 +165,7 @@ export async function syncMemberships(
     .select({ id: schema.workspaceMember.id, workspaceId: schema.workspaceMember.workspaceId })
     .from(schema.workspaceMember)
     .where(eq(schema.workspaceMember.userId, userId));
+
   const have = new Set(current.map((row) => row.workspaceId));
 
   const [user] = await db
@@ -154,18 +173,22 @@ export async function syncMemberships(
     .from(schema.user)
     .where(eq(schema.user.id, userId))
     .limit(1);
+
   const githubId = await userGitHubId(db, userId);
   const owned = await installationsOwnedBy(db, githubId, [...wanted.values()]);
 
   const joined: string[] = [];
+
   for (const [workspaceId, installationId] of wanted) {
     if (have.has(workspaceId)) continue;
     const role = owned.has(installationId) ? "owner" : "member";
+
     const inserted = await db
       .insert(schema.workspaceMember)
       .values({ id: crypto.randomUUID(), workspaceId, userId, role })
       .onConflictDoNothing()
       .returning({ id: schema.workspaceMember.id });
+
     if (inserted.length === 0) continue;
     joined.push(workspaceId);
     await recordEvent(db, {
@@ -174,12 +197,14 @@ export async function syncMemberships(
       type: "member.joined",
       data: { name: user?.name ?? "", email: user?.email ?? "", role },
     });
+
     // A machine approved before they had any workspace starts taking jobs in the first one they
     // install. A workspace they only joined waits for them to add machines (#362).
     if (role === "owner") await addHomelessMachines(db, userId, workspaceId);
   }
 
   const removed: string[] = [];
+
   for (const row of current) {
     if (wanted.has(row.workspaceId)) continue;
     await db.delete(schema.workspaceMember).where(eq(schema.workspaceMember.id, row.id));
@@ -198,6 +223,7 @@ export async function syncMemberships(
     .update(schema.user)
     .set({ installationsSyncedAt: new Date() })
     .where(eq(schema.user.id, userId));
+
   return { joined, removed };
 }
 
@@ -211,6 +237,7 @@ export async function recordInstaller(db: Db, installationId: number, githubId: 
     .update(schema.githubInstallation)
     .set({ installerGithubId: githubId })
     .where(eq(schema.githubInstallation.id, installationId));
+
   const [account] = await db
     .select({ userId: schema.account.userId })
     .from(schema.account)
@@ -218,7 +245,9 @@ export async function recordInstaller(db: Db, installationId: number, githubId: 
       and(eq(schema.account.providerId, "github"), eq(schema.account.accountId, String(githubId))),
     )
     .limit(1);
+
   const workspaceId = await workspaceIdForInstallation(db, installationId);
+
   if (!account || !workspaceId) return;
   await db
     .insert(schema.workspaceMember)
@@ -237,13 +266,16 @@ export async function userGitHubId(db: Db, userId: string) {
     .from(schema.account)
     .where(and(eq(schema.account.userId, userId), eq(schema.account.providerId, "github")))
     .limit(1);
+
   const id = Number(row?.accountId);
+
   return Number.isSafeInteger(id) ? id : null;
 }
 
 /** Of `installationIds`, the ones `githubId` installed, or whose personal account they are. */
 async function installationsOwnedBy(db: Db, githubId: number | null, installationIds: number[]) {
   if (githubId === null || installationIds.length === 0) return new Set<number>();
+
   const rows = await db
     .select({
       id: schema.githubInstallation.id,
@@ -253,6 +285,7 @@ async function installationsOwnedBy(db: Db, githubId: number | null, installatio
     })
     .from(schema.githubInstallation)
     .where(inArray(schema.githubInstallation.id, installationIds));
+
   return new Set(
     rows
       .filter(

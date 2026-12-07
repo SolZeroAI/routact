@@ -17,6 +17,7 @@ export type StripeMode = "test" | "live";
  */
 export function stripeMode(key: string | null | undefined): StripeMode | null {
   const match = key?.match(/^(?:sk|rk)_(test|live)_/);
+
   return match ? (match[1] as StripeMode) : null;
 }
 
@@ -28,6 +29,7 @@ export async function readStripeSecret(
   secret: SecretsStoreSecret | undefined,
 ): Promise<string | null> {
   if (!secret) return null;
+
   try {
     return (await secret.get()) || null;
   } catch {
@@ -41,7 +43,9 @@ export async function stripeClient(
   fetchFn?: typeof fetch,
 ): Promise<Stripe> {
   const key = await readStripeSecret(env.STRIPE_SECRET_KEY);
+
   if (!key || !stripeMode(key)) throw new AppError("STRIPE_NOT_CONFIGURED");
+
   return new Stripe(key, {
     httpClient: Stripe.createFetchHttpClient(fetchFn),
     // A failed call retries twice, with Stripe's idempotency keys, so a retry never repeats a write.

@@ -11,11 +11,13 @@ import { generateJitConfig, type RunnerScope } from "../github/runners-api.ts";
 import { log } from "../log.ts";
 
 type Runner = Parameters<typeof generateJitConfig>[2];
+
 type Jit = Awaited<ReturnType<typeof generateJitConfig>>;
 
 /** Whether an error from generateJitConfig is GitHub refusing the request (a 4xx). */
 export function refusedStatus(error: unknown) {
   const status = (error as { status?: number }).status ?? 0;
+
   return status >= 400 && status < 500 ? status : null;
 }
 
@@ -39,16 +41,20 @@ export async function mintRepoFirst(
 ): Promise<{ jit: Jit; scope: RunnerScope }> {
   const mint = options.mint ?? generateJitConfig;
   const onRepo: RunnerScope = { kind: "repo", repo };
+
   try {
     return { jit: await mint(token, onRepo, runner), scope: onRepo };
   } catch (error) {
     const status = refusedStatus(error);
+
     if (status === null) throw error;
     const scope = await options.fallbackScope();
+
     if (scope.kind === "repo") throw error;
     const { msg, ...fields } = options.log;
     log.warn("runner.registered_on_org", msg, { ...fields, status, repo });
     await options.beforeFallback?.(scope);
+
     return { jit: await mint(token, scope, runner), scope };
   }
 }

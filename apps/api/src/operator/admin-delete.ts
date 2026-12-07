@@ -46,6 +46,7 @@ export async function deleteWorkspaces(
   options: DeleteOptions,
 ): Promise<DeletedWorkspace[]> {
   if (!workspaceIds.length) return [];
+
   const [workspaces, machines, installations] = await Promise.all([
     db.select().from(schema.workspace).where(inArray(schema.workspace.id, workspaceIds)),
     db.select().from(schema.machine).where(inArray(schema.machine.workspaceId, workspaceIds)),
@@ -62,6 +63,7 @@ export async function deleteWorkspaces(
       )
       .where(inArray(schema.workspace.id, workspaceIds)),
   ]);
+
   if (!workspaces.length) return [];
 
   // While the install is still there: take our label off adopted runners.
@@ -69,10 +71,12 @@ export async function deleteWorkspaces(
     if (machine.source === "github" && !machine.revokedAt)
       await removeRoutingLabel(env, db, machine);
   }
+
   if (options.uninstallGitHubApp) {
     // The uninstall webhook that follows finds nothing left to delete.
     for (const installation of installations) await deleteInstallation(env, installation.id);
   }
+
   await forgetWorkspaces(
     env,
     db,
@@ -84,6 +88,7 @@ export async function deleteWorkspaces(
     const accounts = installations
       .filter((installation) => installation.workspaceId === workspace.id)
       .map((installation) => installation.accountLogin);
+
     return {
       id: workspace.id,
       name: workspace.name,
@@ -106,13 +111,16 @@ export async function forgetInstallation(env: Env, db: Db, installationId: numbe
     .from(schema.workspace)
     .where(eq(schema.workspace.installationId, installationId))
     .limit(1);
+
   if (workspace) {
     const machines = await db
       .select({ id: schema.machine.id })
       .from(schema.machine)
       .where(eq(schema.machine.workspaceId, workspace.id));
+
     await forgetWorkspaces(env, db, [workspace.id], machines);
   }
+
   await db
     .delete(schema.githubInstallation)
     .where(eq(schema.githubInstallation.id, installationId));
@@ -135,10 +143,12 @@ async function forgetWorkspaces(
     .update(schema.session)
     .set({ activeWorkspaceId: null })
     .where(inArray(schema.session.activeWorkspaceId, workspaceIds));
+
   const installations = db
     .select({ id: schema.workspace.installationId })
     .from(schema.workspace)
     .where(inArray(schema.workspace.id, workspaceIds));
+
   await db
     .delete(schema.githubInstallation)
     .where(inArray(schema.githubInstallation.id, installations));
@@ -160,13 +170,16 @@ export async function deleteUser(
   options: DeleteOptions,
 ): Promise<DeleteUserResult> {
   const [user] = await db.select().from(schema.user).where(eq(schema.user.id, userId)).limit(1);
+
   if (!user) return { ok: false, error: "not_found" };
 
   const memberships = await db
     .select({ workspaceId: schema.workspaceMember.workspaceId })
     .from(schema.workspaceMember)
     .where(eq(schema.workspaceMember.userId, userId));
+
   const workspaceIds = memberships.map((membership) => membership.workspaceId);
+
   const members = workspaceIds.length
     ? await db
         .select({
@@ -178,10 +191,13 @@ export async function deleteUser(
         .innerJoin(schema.workspace, eq(schema.workspace.id, schema.workspaceMember.workspaceId))
         .where(inArray(schema.workspaceMember.workspaceId, workspaceIds))
     : [];
+
   const shared = new Map<string, string>();
+
   for (const member of members) {
     if (member.userId !== userId) shared.set(member.workspaceId, member.name);
   }
+
   if (shared.size) {
     return {
       ok: false,
@@ -192,6 +208,7 @@ export async function deleteUser(
 
   const workspaces = await deleteWorkspaces(env, db, workspaceIds, options);
   await removeUser(env, db, userId);
+
   return { ok: true, workspaces };
 }
 
@@ -207,6 +224,7 @@ export async function removeUser(env: Env, db: Db, userId: string) {
     .select({ id: schema.machine.id })
     .from(schema.machine)
     .where(eq(schema.machine.userId, userId));
+
   await Promise.all(machines.map((machine) => env.MACHINE_LINK.getByName(machine.id).purge()));
   // member.joined copies the member's name and email into the event, and member.removed (when
   // they left) their name. The events stay in the workspaces' Activity without who it was.

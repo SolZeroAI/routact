@@ -29,7 +29,9 @@ export async function getMembersData(workspaceId: string): Promise<MembersData> 
     organization.listMembers({ query: { organizationId: workspaceId, limit: 200 } }),
     api<{ counts: Record<string, number> }>("/workspaces/current/machine-counts"),
   ]);
+
   if (members.error) fail(members.error, "Couldn't load members.");
+
   return {
     members: members.data.members as Member[],
     machineCounts: counts.counts,
@@ -42,12 +44,14 @@ export async function updateMemberRole(workspaceId: string, memberId: string, ro
     memberId,
     role: role as "member",
   });
+
   if (error) fail(error, "Couldn't change the role.");
 }
 
 /** A friendlier line for Better Auth's error codes. */
 export function memberErrorMessage(error: unknown, fallback: string) {
   const code = (error as { code?: string } | null)?.code;
+
   switch (code) {
     case "YOU_CANNOT_LEAVE_THE_ORGANIZATION_WITHOUT_AN_OWNER":
       return "A workspace needs at least one owner. Make someone else an owner first.";

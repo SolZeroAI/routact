@@ -67,10 +67,12 @@ export function afterJob(
 ): MachineHealth | null {
   if (outcome.passed) return null;
   const cause = outcome.diskFull ? "disk_full" : (state?.cause ?? "setup_failed");
+
   if (state?.trippedAt != null) {
     // Only the trial job's failure backs it off: others are jobs it took before it tripped.
     const backoffMs =
       state.trialAt === null ? state.backoffMs : Math.min(state.backoffMs * 2, MAX_BACKOFF_MS);
+
     return {
       ...state,
       cause,
@@ -81,9 +83,11 @@ export function afterJob(
       trialAt: null,
     };
   }
+
   const recent = state && now - state.lastFailedAt < WINDOW_MS;
   const failures = recent ? state.failures + 1 : 1;
   const trips = outcome.diskFull || failures >= TRIP_AFTER;
+
   return {
     cause,
     failures,
@@ -100,6 +104,7 @@ export type MachineGate = "ok" | "trial" | "skip";
 
 export function machineGate(state: MachineHealth | undefined, now: number): MachineGate {
   if (state?.trippedAt == null) return "ok";
+
   return trialDue(state, now) ? "trial" : "skip";
 }
 

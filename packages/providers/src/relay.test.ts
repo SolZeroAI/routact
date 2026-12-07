@@ -15,8 +15,10 @@ test("the skills, agent guide and CI show the relay version init writes", () => 
       .filter((file) => file.endsWith(".md"))
       .map((file) => join("skills", file)),
   ];
+
   for (const file of files) {
     const text = readFileSync(join(repo, file), "utf8");
+
     for (const [, version] of text.matchAll(/(?:relay\.yml@|"relay": ")(v[\w.-]+)/g))
       expect(version, file).toBe(RELAY_REF);
   }

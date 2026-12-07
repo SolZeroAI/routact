@@ -36,10 +36,13 @@ describe("posthog proxy", () => {
 
   test("drops our cookies and passes on the visitor's IP and the body", async () => {
     let sent: { url: string; init: RequestInit } | undefined;
+
     const fetcher = (async (url: URL, init: RequestInit) => {
       sent = { url: url.href, init };
+
       return new Response("ok");
     }) as unknown as typeof fetch;
+
     const request = new Request("https://app.relayrunner.dev/ingest/flags/?v=2", {
       method: "POST",
       headers: {
@@ -49,6 +52,7 @@ describe("posthog proxy", () => {
       },
       body: '{"token":"phc_x"}',
     });
+
     const response = await proxyPostHog(request, fetcher);
     expect(await response.text()).toBe("ok");
     expect(sent?.url).toBe("https://us.i.posthog.com/flags/?v=2");

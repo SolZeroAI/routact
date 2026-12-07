@@ -174,6 +174,7 @@ const LEVELS: readonly string[] = ["debug", "info", "warn", "error"] satisfies L
 export const log = createLogger<ApiEvent>(() => {
   // Read on the first line, once the Worker's bindings exist; tests get an empty env.
   const vars = (env ?? {}) as Partial<Env>;
+
   return {
     service: "api",
     env: vars.LOG_ENV ?? "production",
@@ -199,6 +200,7 @@ export function logDispatch(fields: {
   error?: unknown;
 }) {
   const { result } = fields;
+
   if (result === "sent" || result === "already_sent")
     log.info("machine.dispatch", "job sent to machine", fields);
   else if (result === "error") log.error("machine.dispatch", "job not sent to machine", fields);

@@ -13,16 +13,20 @@ import { log } from "../log.ts";
 // The associated data the headers are sealed with (src/providers/connections/provider-tokens.ts), so they can't be moved
 // onto a provider connection or another workspace.
 export const HEADERS_PURPOSE = "telemetry";
+
 // An export that has only failed for this long pauses, so a revoked key doesn't keep costing a
 // request per batch forever.
 const FAILING_DAYS = 3;
+
 // A gap this long between failures starts a new run of them.
 const QUIET_MS = DAY_MS;
+
 // A working export notes when it last sent at most this often, not on every batch.
 const SENT_EVERY_MS = 5 * 60_000;
 const SEND_TIMEOUT_MS = 10_000;
 
 type ExportRow = typeof schema.telemetryExport.$inferSelect;
+
 type LogChoice = ExportRow["logs"];
 
 /** Where a workspace's telemetry goes: its OTLP endpoint, or the bucket that archives its logs. */
@@ -31,6 +35,7 @@ export type ExportTable = typeof schema.telemetryExport | typeof schema.logBucke
 // Both tables share the status columns (exportStatus in db/schema.ts), so either can be updated as
 // the other. StatusRow stops compiling if either table loses one of them.
 const statusColumns = (table: ExportTable) => table as typeof schema.telemetryExport;
+
 type StatusRow = Pick<
   ExportRow | typeof schema.logBucket.$inferSelect,
   keyof ReturnType<typeof schema.exportStatus>
@@ -48,6 +53,7 @@ export function destinationChanges(
   after: { place: string; key: string },
 ): DestinationChange[] {
   if (!before) return [];
+
   return [
     ...(before.place !== after.place ? (["place"] as const) : []),
     ...(before.key !== after.key ? (["key"] as const) : []),
@@ -108,6 +114,7 @@ export async function exportRow(db: Db, workspaceId: string) {
     .from(schema.telemetryExport)
     .where(eq(schema.telemetryExport.workspaceId, workspaceId))
     .limit(1);
+
   return row;
 }
 
@@ -118,12 +125,14 @@ export async function bucketRow(db: Db, workspaceId: string) {
     .from(schema.logBucket)
     .where(eq(schema.logBucket.workspaceId, workspaceId))
     .limit(1);
+
   return row;
 }
 
 /** Gzip a request or object body. */
 export async function gzip(text: string) {
   const stream = new Blob([text]).stream().pipeThrough(new CompressionStream("gzip"));
+
   return new Uint8Array(await new Response(stream).arrayBuffer());
 }
 
@@ -147,6 +156,7 @@ export const exportingInstallations = cachedRead(
   async (db) => {
     const t = schema.telemetryExport;
     const b = schema.logBucket;
+
     const [exports, buckets] = await Promise.all([
       db
         .select({
@@ -168,16 +178,21 @@ export const exportingInstallations = cachedRead(
         .innerJoin(schema.workspace, eq(schema.workspace.id, b.workspaceId))
         .where(and(isNull(b.pausedAt), ne(b.logs, "off"))),
     ]);
+
     const map = new Map<number, Exporting>();
+
     const entry = (installationId: number, workspaceId: string) =>
       map.get(installationId) ??
       map
         .set(installationId, { workspaceId, traces: false, logs: "off", bucket: "off" })
         .get(installationId)!;
+
     for (const { installationId, workspaceId, traces, logs } of exports)
       Object.assign(entry(installationId, workspaceId), { traces, logs });
+
     for (const { installationId, workspaceId, bucket } of buckets)
       entry(installationId, workspaceId).bucket = bucket;
+
     return map;
   },
   () => new Map<number, Exporting>(),
@@ -186,10 +201,12 @@ export const exportingInstallations = cachedRead(
 /** What the installation's workspace exports, or undefined when nothing. Never throws. */
 export async function exportingFor(db: Db, installationId: number | null) {
   if (!installationId) return undefined;
+
   try {
     return (await exportingInstallations.load(db)).get(installationId);
   } catch (error) {
     log.warn("telemetry.exports_unreadable", "couldn't read exports", { error });
+
     return undefined;
   }
 }
@@ -200,6 +217,7 @@ export async function exportingFor(db: Db, installationId: number | null) {
  */
 export function otlpUrl(endpoint: string, signal: "traces" | "logs") {
   const base = endpoint.replace(/\/+$/, "").replace(/\/v1\/(?:traces|logs)$/, "");
+
   return `${base}/v1/${signal}`;
 }
 
@@ -226,6 +244,7 @@ export async function postOtlp(
       body,
       signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
     });
+
     return await resultOf(response);
   } catch (error) {
     return { ok: false, retry: true, error: errorMessage(error) };
@@ -239,6 +258,7 @@ export async function postOtlp(
 export async function resultOf(response: Response): Promise<SendResult> {
   if (response.ok) return { ok: true };
   const text = (await response.text().catch(() => "")).trim().slice(0, 300);
+
   return {
     ok: false,
     retry: response.status === 429 || response.status >= 500,
@@ -266,6 +286,7 @@ export async function recordSend(
 ) {
   const t = statusColumns(table);
   const where = eq(t.workspaceId, workspaceId);
+
   if (sent.ok) {
     await db
       .update(t)
@@ -280,8 +301,10 @@ export async function recordSend(
           ),
         ),
       );
+
     return;
   }
+
   // A day without tries, as a bucket that only takes failed jobs' logs can have, starts a new run
   // of failures, so two failures days apart don't add up to a pause.
   // failedAt and failingSince are set and cleared together.

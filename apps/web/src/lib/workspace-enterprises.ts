@@ -5,6 +5,7 @@ import { api } from "./api";
 // enterprise is learned from the enterprise's billing report once it installs the App.
 
 export type Enterprise = { slug: string; avatar: string };
+
 export type WorkspaceEnterprise = { id: string; enterprise: Enterprise | null };
 
 export function getWorkspaceEnterprises() {
@@ -22,8 +23,10 @@ export function groupByEnterprise<T extends { id: string }>(
   const of = new Map(enterprises.map((row) => [row.id, row.enterprise]));
   const alone: T[] = [];
   const groups = new Map<string, { enterprise: Enterprise; workspaces: T[] }>();
+
   for (const workspace of workspaces) {
     const enterprise = of.get(workspace.id);
+
     if (!enterprise) alone.push(workspace);
     else {
       const group = groups.get(enterprise.slug) ?? { enterprise, workspaces: [] };
@@ -31,5 +34,6 @@ export function groupByEnterprise<T extends { id: string }>(
       groups.set(enterprise.slug, group);
     }
   }
+
   return { alone, enterprises: [...groups.values()] };
 }

@@ -17,8 +17,10 @@ import { forgetCatalog } from "./provider-catalog.ts";
 
 // Blank or left out is null.
 const optional = (field: z.ZodType<string>) => field.nullish().transform((value) => value || null);
+
 /** Optional text up to `max` characters; blank is null. */
 export const optionalText = (max: number) => optional(z.string().trim().max(max));
+
 /** An optional https:// link; blank is null. */
 export const url = optional(
   z
@@ -78,11 +80,13 @@ export async function saveProvider(db: Db, id: string, fields: ProviderFields, b
     updatedBy: by,
     updatedAt: new Date(),
   };
+
   await db
     .insert(schema.provider)
     .values({ id, ...values })
     .onConflictDoUpdate({ target: schema.provider.id, set: values });
   forgetCatalog();
+
   return values.status;
 }
 
@@ -93,6 +97,7 @@ export async function linkedProvider(db: Db, workspaceId: string): Promise<strin
       .select({ provider: schema.providerWorkspace.provider })
       .from(schema.providerWorkspace)
       .where(eq(schema.providerWorkspace.workspaceId, workspaceId));
+
     return row?.provider ?? null;
   } catch (error) {
     // Before the table's migration, no workspace speaks for a provider.
@@ -104,6 +109,7 @@ export async function linkedProvider(db: Db, workspaceId: string): Promise<strin
 /** The workspace linked to each provider that has one, by provider id. */
 export async function providerWorkspaces(db: Db) {
   const link = schema.providerWorkspace;
+
   try {
     const rows = await db
       .select({
@@ -114,6 +120,7 @@ export async function providerWorkspaces(db: Db) {
       })
       .from(link)
       .innerJoin(schema.workspace, eq(schema.workspace.id, link.workspaceId));
+
     return Object.fromEntries(rows.map(({ provider, ...workspace }) => [provider, workspace]));
   } catch (error) {
     if (isMissingTable(error)) return {};

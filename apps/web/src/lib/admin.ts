@@ -86,12 +86,16 @@ export function deleteUser(id: string, uninstallGitHubApp: boolean) {
 /** One line for what a delete removed. */
 export function deletedNotice(workspace: DeletedWorkspace) {
   const parts = [`Deleted ${workspace.name}`];
+
   if (workspace.machines)
     parts.push(`${workspace.machines} machine${workspace.machines === 1 ? "" : "s"}`);
+
   if (workspace.uninstalled.length)
     parts.push(`uninstalled from ${workspace.uninstalled.join(", ")}`);
+
   if (workspace.forgotten.length)
     parts.push(`${workspace.forgotten.join(", ")} forgotten but still installed`);
+
   return `${parts.join(", ")}.`;
 }
 

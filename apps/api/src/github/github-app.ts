@@ -21,6 +21,7 @@ export async function importAppPrivateKey(pem: string): Promise<CryptoKey> {
   const pkcs1 = /BEGIN RSA PRIVATE KEY/.test(pem);
   const body = pem.replace(/-----(BEGIN|END)[A-Z ]+-----/g, "").replace(/\s+/g, "");
   const der = Uint8Array.from(atob(body), (character) => character.charCodeAt(0));
+
   return crypto.subtle.importKey(
     "pkcs8",
     pkcs1 ? pkcs1ToPkcs8(der) : der,
@@ -33,10 +34,13 @@ export async function importAppPrivateKey(pem: string): Promise<CryptoKey> {
 // PrivateKeyInfo ::= SEQUENCE { version 0, AlgorithmIdentifier rsaEncryption, OCTET STRING pkcs1 }
 function pkcs1ToPkcs8(pkcs1: Uint8Array) {
   const version = [0x02, 0x01, 0x00];
+
   const rsaEncryption = [
     0x30, 0x0d, 0x06, 0x09, 0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x01, 0x01, 0x05, 0x00,
   ];
+
   const key = der(0x04, pkcs1);
+
   return der(0x30, new Uint8Array([...version, ...rsaEncryption, ...key]));
 }
 
@@ -46,9 +50,12 @@ function der(tag: number, content: Uint8Array) {
       ? [content.length]
       : (() => {
           const bytes: number[] = [];
+
           for (let n = content.length; n > 0; n >>= 8) bytes.unshift(n & 0xff);
+
           return [0x80 | bytes.length, ...bytes];
         })();
+
   return new Uint8Array([tag, ...length, ...content]);
 }
 
@@ -66,11 +73,13 @@ export async function appJwt(appId: string, key: CryptoKey, now = Date.now()) {
   // Backdated a minute for clock drift; GitHub caps the lifetime at 10 minutes.
   const issuedAt = Math.floor(now / 1000) - 60;
   const unsigned = `${jsonBase64Url({ alg: "RS256", typ: "JWT" })}.${jsonBase64Url({ iat: issuedAt, exp: issuedAt + 540, iss: appId })}`;
+
   const signature = await crypto.subtle.sign(
     "RSASSA-PKCS1-v1_5",
     key,
     new TextEncoder().encode(unsigned),
   );
+
   return `${unsigned}.${base64Url(new Uint8Array(signature))}`;
 }
 
@@ -80,8 +89,10 @@ async function mintInstallationToken(jwt: string, installationId: number) {
     "POST",
     `/app/installations/${installationId}/access_tokens`,
   );
+
   // GitHub's tokens last an hour; assume that if it doesn't say.
   const expiresAt = body.expires_at ? Date.parse(body.expires_at) : Date.now() + 60 * 60_000;
+
   return { token: body.token, expiresAt };
 }
 
@@ -90,6 +101,7 @@ type AppCredentials = { GITHUB_APP_ID: string; GITHUB_APP_PRIVATE_KEY: { get(): 
 /** A JWT for the main App, from its id and private key. */
 export async function mainAppJwt(env: AppCredentials) {
   const key = await importAppPrivateKey(await env.GITHUB_APP_PRIVATE_KEY.get());
+
   return appJwt(env.GITHUB_APP_ID, key);
 }
 
@@ -115,8 +127,10 @@ export async function installationTokenWithExpiry(
   now = Date.now(),
 ): Promise<InstallationToken> {
   const cached = cachedInstallationToken(installationId, now);
+
   if (cached) return cached;
   const held = installationTokens.get(installationId);
+
   // GitHub turned a mint down for the App's token limit a moment ago: asking again only extends
   // the block, so use the token in hand while it still works, else fail without a call.
   if (now < mintsBlockedUntil) {
@@ -127,8 +141,10 @@ export async function installationTokenWithExpiry(
       Math.ceil((mintsBlockedUntil - now) / 1000),
     );
   }
+
   // Callers that miss together share one mint.
   let minting = mintingTokens.get(installationId);
+
   if (!minting) {
     minting = (async () => mintInstallationToken(await mainAppJwt(env), installationId))();
     mintingTokens.set(installationId, minting);
@@ -142,6 +158,7 @@ export async function installationTokenWithExpiry(
       .catch(() => {})
       .finally(() => mintingTokens.delete(installationId));
   }
+
   try {
     return await minting;
   } catch (error) {
@@ -153,6 +170,7 @@ export async function installationTokenWithExpiry(
         retryAfterSeconds: waitSeconds,
       });
     }
+
     // A failed mint (limited, or GitHub having a bad minute) needn't fail the caller while the
     // last token still has time on it.
     if (held && held.expiresAt - now > TOKEN_LAST_USE_MARGIN_MS) return held;
@@ -163,12 +181,14 @@ export async function installationTokenWithExpiry(
 /** The installation's token in this isolate's memory, if it's good for 5 more minutes. */
 export function cachedInstallationToken(installationId: number, now = Date.now()) {
   const cached = installationTokens.get(installationId);
+
   return cached && cached.expiresAt - now > TOKEN_REUSE_MARGIN_MS ? cached : undefined;
 }
 
 /** Keep a token minted elsewhere (by the workspace's Router) for this isolate's callers too. */
 export function keepInstallationToken(installationId: number, minted: InstallationToken) {
   const cached = installationTokens.get(installationId);
+
   if (!cached || cached.expiresAt < minted.expiresAt)
     installationTokens.set(installationId, minted);
 }
@@ -183,6 +203,7 @@ const installationTokens = new Map<number, InstallationToken>();
 const mintingTokens = new Map<number, Promise<InstallationToken>>();
 
 const TOKEN_REUSE_MARGIN_MS = 5 * 60_000;
+
 // When a fresh token can't be had, the old one is still used down to its last minute.
 const TOKEN_LAST_USE_MARGIN_MS = 60_000;
 
@@ -213,6 +234,7 @@ export async function orgAppSlugs(token: string, org: string) {
     `/orgs/${encodeURIComponent(org)}/installations`,
     "installations",
   );
+
   return installations.map((installation) => installation.app_slug);
 }
 
@@ -270,6 +292,7 @@ export async function rateLimits(token: string): Promise<RateLimits> {
   const { resources = {} } = await getJson<{
     resources?: Record<string, RawBucket | undefined>;
   }>(token, "/rate_limit");
+
   const bucket = (raw: RawBucket | undefined): RateLimitBucket | null =>
     raw
       ? {
@@ -279,6 +302,7 @@ export async function rateLimits(token: string): Promise<RateLimits> {
           reset: new Date(raw.reset * 1000),
         }
       : null;
+
   return {
     core: bucket(resources.core),
     graphql: bucket(resources.graphql),

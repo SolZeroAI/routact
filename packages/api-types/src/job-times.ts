@@ -8,6 +8,7 @@ export function interpolate(sorted: number[], q: number) {
   const at = (sorted.length - 1) * q;
   const lo = Math.floor(at);
   const hi = Math.ceil(at);
+
   return sorted[lo]! + (sorted[hi]! - sorted[lo]!) * (at - lo);
 }
 

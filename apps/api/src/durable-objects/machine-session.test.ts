@@ -19,8 +19,10 @@ type Unversioned = MachineMessage extends infer M
     ? Omit<M, "v">
     : never
   : never;
+
 const frame = (message: Unversioned) =>
   encodeMessage({ v: PROTOCOL_VERSION, ...message } as MachineMessage);
+
 const hello = frame({
   type: "hello",
   machineId: "m1",
@@ -31,17 +33,21 @@ const hello = frame({
 
 function said(frames: string[], start = 0) {
   let session: SessionState = newSession("m1", start);
+
   for (const [i, f] of frames.entries()) {
     const outcome = handleFrame(session, f, start + (i + 1) * 1000);
     expect(outcome).not.toHaveProperty("reply");
     session = outcome.state;
   }
+
   return session;
 }
 
 function rejected(session: SessionState, f: string | ArrayBuffer) {
   const outcome = handleFrame(session, f, 0);
+
   if (!("reply" in outcome)) throw new Error("expected a rejection");
+
   return {
     error: JSON.parse(outcome.reply) as { type: string; code: string },
     close: outcome.close,
@@ -61,6 +67,7 @@ describe("machine session", () => {
         macAppVersion: "0.2.0",
       }),
     ]);
+
     expect(session.hello?.cliVersion).toBe("0.7.0");
     expect(session.hello?.macAppVersion).toBe("0.2.0");
     expect(said([hello]).hello?.cliVersion).toBeUndefined();
@@ -75,12 +82,14 @@ describe("machine session", () => {
       runnerVersion: "2.329.0",
       isolated: { os: "linux", arch: "arm64" },
     });
+
     expect(said([withVm]).hello?.isolated).toEqual({ os: "linux", arch: "arm64" });
     expect(said([hello]).hello?.isolated).toBeUndefined();
   });
 
   test("keeps the device a hello reports, for MachineLink to store", () => {
     const device = { kind: "laptop", model: "MacBook Pro", cpuCores: 12 } as const;
+
     const withDevice = frame({
       type: "hello",
       machineId: "m1",
@@ -89,6 +98,7 @@ describe("machine session", () => {
       runnerVersion: "2.329.0",
       device,
     });
+
     expect(said([withDevice]).hello?.device).toEqual(device);
     expect(said([hello]).hello?.device).toBeUndefined();
   });
@@ -118,25 +128,30 @@ describe("machine session", () => {
       runnerVersion: "2.329.0",
       slots: 4,
     });
+
     const session = said([helloSlots, frame({ type: "status", state: "busy", running: 3 })]);
     expect(statusOf(session, 2000)).toMatchObject({ slots: 4, running: 3, state: "busy" });
   });
 
   test("a status with a new runner version gives the session a new hello", () => {
     const session = said([hello]);
+
     const status = (runnerVersion: string) =>
       handleFrame(session, frame({ type: "status", state: "idle", runnerVersion }), 3000).state;
+
     expect(status("2.329.0").hello).toBe(session.hello);
     expect(status("2.330.0").hello).toEqual({ ...session.hello, runnerVersion: "2.330.0" });
   });
 
   test("a status's disk carries through, and one that leaves it out keeps the last", () => {
     const disk = { freeMb: 3000, totalMb: 500_000 };
+
     const session = said([
       hello,
       frame({ type: "status", state: "idle", disk }),
       frame({ type: "status", state: "busy" }),
     ]);
+
     expect(statusOf(session, 2000).disk).toEqual(disk);
     expect(statusOf(said([hello]), 2000)).not.toHaveProperty("disk");
   });
@@ -144,11 +159,13 @@ describe("machine session", () => {
   test("status messages set idle or busy", () => {
     const busy = said([hello, frame({ type: "status", state: "busy" })]);
     expect(statusOf(busy, 2000).state).toBe("busy");
+
     const idle = said([
       hello,
       frame({ type: "status", state: "busy" }),
       frame({ type: "status", state: "idle" }),
     ]);
+
     expect(statusOf(idle, 3000).state).toBe("idle");
   });
 
@@ -198,6 +215,7 @@ describe("token rotation", () => {
       runnerVersion: "2.329.0",
       rotatesToken: true,
     });
+
     expect(said([rotating]).hello?.rotatesToken).toBe(true);
     expect(said([hello]).hello?.rotatesToken).toBeUndefined();
   });

@@ -10,6 +10,7 @@ function announce(message: string) {
 async function copyText(text: string) {
   try {
     await navigator.clipboard.writeText(text);
+
     return true;
   } catch {
     const area = document.createElement("textarea");
@@ -21,6 +22,7 @@ async function copyText(text: string) {
     area.select();
     const ok = document.execCommand("copy");
     area.remove();
+
     return ok;
   }
 }
@@ -45,10 +47,13 @@ function onCopy(button: HTMLButtonElement, text: string, target: HTMLElement, co
 function setupCopy() {
   for (const button of document.querySelectorAll<HTMLButtonElement>("[data-copy]")) {
     const label = button.querySelector<HTMLElement>("[data-copy-label]");
+
     if (label) onCopy(button, button.dataset.copy ?? "", label, "Copied");
   }
+
   for (const button of document.querySelectorAll<HTMLButtonElement>("[data-copy-inline]")) {
     const code = button.querySelector("code");
+
     if (code) {
       onCopy(button, button.dataset.copyInline ?? "", code, button.dataset.copiedLabel ?? "Copied");
     }
@@ -59,6 +64,7 @@ function setupCopy() {
 
 function setupHeader() {
   const header = document.querySelector<HTMLElement>("[data-header]");
+
   if (!header) return;
   const update = () => header.classList.toggle("scrolled", window.scrollY > 8);
   update();
@@ -81,6 +87,7 @@ function setupOrder() {
   const nextWhy = document.querySelector<HTMLElement>("[data-next-why]");
   const nextLogo = document.querySelector<HTMLImageElement>("[data-next-logo]");
   const pr = document.querySelector<HTMLElement>("[data-pr]");
+
   if (!list || !nextName || !nextWhy || !nextLogo) return;
 
   const lanes = () => [...list.querySelectorAll<HTMLLIElement>("[data-lane]")];
@@ -90,8 +97,10 @@ function setupOrder() {
     lanes().forEach((lane, i) => {
       lane.classList.toggle("on", i === 0);
       const state = lane.querySelector(".lane-state");
+
       if (state) state.textContent = i === 0 ? "Next job" : i === 1 ? "Standby" : "Fallback";
       const up = lane.querySelector<HTMLButtonElement>(".lane-up");
+
       if (up) up.disabled = i === 0;
     });
     const first = lanes()[0];
@@ -104,6 +113,7 @@ function setupOrder() {
     const button = (event.target as Element).closest<HTMLButtonElement>(".lane-up");
     const lane = button?.closest<HTMLLIElement>("[data-lane]");
     const above = lane?.previousElementSibling;
+
     if (!button || !lane || !above) return;
     above.before(lane);
     render();
@@ -131,8 +141,10 @@ function setupOrder() {
 
 function setupMeter() {
   const fill = document.querySelector<HTMLElement>("[data-meter]");
+
   if (!fill || reducedMotion.matches || !("IntersectionObserver" in window)) return;
   fill.classList.add("armed");
+
   const observer = new IntersectionObserver(
     (entries) => {
       if (!entries.some((entry) => entry.isIntersecting)) return;
@@ -141,6 +153,7 @@ function setupMeter() {
     },
     { threshold: 0.6 },
   );
+
   observer.observe(fill);
 }
 
@@ -163,6 +176,7 @@ function alike(a?: string, b?: string) {
   if (!a || !b) return !a && !b;
   const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
   const [x, y] = [rgb(a), rgb(b)];
+
   return Math.hypot(...x.map((v, i) => v - y[i])) < 50;
 }
 
@@ -174,9 +188,11 @@ function alike(a?: string, b?: string) {
 function setupHighlights() {
   const slots = [...document.querySelectorAll<HTMLLIElement>("[data-highlight]")];
   const data = document.querySelector("[data-highlight-faces]")?.textContent;
+
   if (!slots.length || !data || reducedMotion.matches || !("IntersectionObserver" in window)) {
     return;
   }
+
   const faces: HighlightFace[] = JSON.parse(data);
   const showing = faces.slice(0, slots.length);
   const grid = slots[0].closest("ul")!;
@@ -188,12 +204,15 @@ function setupHighlights() {
 
   const pick = (at: number) => {
     const others = showing.filter((_, i) => i !== at);
+
     for (let tries = 0; tries < faces.length; tries++) {
       const face = faces[next];
       next = (next + 1) % faces.length;
+
       const clash = others.some(
         (each) => each.id === face.id || each.tag === face.tag || alike(each.color, face.color),
       );
+
       if (!clash) return face;
     }
   };
@@ -204,6 +223,7 @@ function setupHighlights() {
     const at = slot;
     slot = (at + 1) % slots.length;
     const face = pick(at);
+
     if (!face) return;
     const link = slots[at].querySelector("a")!;
     showing[at] = face;
@@ -213,6 +233,7 @@ function setupHighlights() {
       fill: "forwards",
     }).finished;
     link.href = face.href;
+
     if (face.color) link.style.setProperty("--brand", face.color);
     else link.style.removeProperty("--brand");
     link.toggleAttribute("data-dark", !face.color);
@@ -229,7 +250,9 @@ function setupHighlights() {
 
   const sync = () => {
     const run = visible && !held && !document.hidden;
+
     if (run && !timer) timer = window.setInterval(swap, SWAP_EVERY_MS);
+
     if (!run && timer) {
       window.clearInterval(timer);
       timer = 0;
@@ -243,10 +266,12 @@ function setupHighlights() {
     },
     { threshold: 0.15 },
   ).observe(grid);
+
   const hold = (on: boolean) => () => {
     held = on;
     sync();
   };
+
   grid.addEventListener("pointerenter", hold(true));
   grid.addEventListener("pointerleave", hold(false));
   grid.addEventListener("focusin", hold(true));
@@ -255,7 +280,11 @@ function setupHighlights() {
 }
 
 setupCopy();
+
 setupHeader();
+
 setupOrder();
+
 setupMeter();
+
 setupHighlights();

@@ -97,6 +97,7 @@ export function HatchPattern({
 export function topRounded(x: number, bottom: number, width: number, height: number, r: number) {
   const radius = Math.min(r, width / 2, height);
   const top = bottom - height;
+
   return [
     `M${x} ${bottom}`,
     `V${top + radius}`,
@@ -124,6 +125,7 @@ export function ChartTip({
   children: ReactNode;
 }) {
   const right = x > width / 2;
+
   return (
     <div
       role="status"
@@ -144,11 +146,14 @@ export function useWidth<T extends HTMLElement>() {
   const [width, setWidth] = useState(0);
   useLayoutEffect(() => {
     const element = ref.current;
+
     if (!element) return;
     const observer = new ResizeObserver(() => setWidth(element.clientWidth));
     observer.observe(element);
+
     return () => observer.disconnect();
   }, []);
+
   return [ref, width] as const;
 }
 
@@ -161,9 +166,11 @@ const DAY_FORMAT: Intl.DateTimeFormatOptions = { month: "short", day: "numeric" 
  */
 function thinLabels<L extends { x: number; text: string }>(candidates: L[], maxX: number) {
   const kept: L[] = [];
+
   for (const label of candidates)
     if (label.x <= maxX && kept.every((other) => Math.abs(other.x - label.x) >= 56))
       kept.push(label);
+
   return kept;
 }
 
@@ -179,17 +186,21 @@ export function orderAxis(times: number[], plotWidth: number) {
   const day = zoneFormat(DAY_FORMAT);
   const hour = zoneFormat(HOUR_FORMAT);
   const slot = plotWidth / Math.max(times.length, 1);
+
   // A label sits at the left edge of its first run's column.
   const label = (index: number, format: Intl.DateTimeFormat) => ({
     index,
     x: index * slot,
     text: format.format(times[index]!),
   });
+
   const kept = thinLabels(
     [...days.map((index) => label(index, day)), ...hours.map((index) => label(index, hour))],
     plotWidth - 32,
   );
+
   const text = new Map(kept.map((each) => [each.index, each.text]));
+
   return {
     dayLines: days.slice(1),
     /** A day line's look, behind the marks. */
@@ -226,12 +237,14 @@ export function countScale(max: number, top: number, bottom: number) {
   const end = Math.ceil((Math.max(max, 1) * 1.05) / step) * step;
   const y = (value: number) => top + (1 - value / end) * (bottom - top);
   const ticks = Array.from({ length: Math.round(end / step) + 1 }, (_, i) => i * step);
+
   return { y, ticks };
 }
 
 /** A Recharts count axis from 0 past `max`, on the same round steps as `countScale`. */
 export function countAxis(max: number) {
   const { ticks } = countScale(max, 0, 1);
+
   return {
     domain: [0, ticks.at(-1)!],
     ticks,
@@ -272,6 +285,7 @@ export const INDEX_AXIS = {
 /** Which of `n` bars get labels: about 14, counted back from the last. */
 export function labelledIndexes(n: number) {
   const every = Math.max(1, Math.ceil(n / 14));
+
   return Array.from({ length: n }, (_, i) => i).filter((i) => (n - 1 - i) % every === 0);
 }
 
@@ -280,10 +294,13 @@ export const DAY_LABEL: Intl.DateTimeFormatOptions = {
   month: "short",
   day: "numeric",
 };
+
 // Day and week bars read midday, so a daylight saving change doesn't move the date.
 const noon = (start: number) => start + DAY_MS / 2;
+
 /** A day or week bar's axis label. */
 export const dayTick = (start: number) => shortDate(noon(start));
+
 /** A day or week bar's hover card title. */
 export const dayHeading = (start: number, bucketMs: number) =>
   `${bucketMs > DAY_MS ? "Week of " : ""}${zoneFormat(DAY_LABEL).format(noon(start))}`;

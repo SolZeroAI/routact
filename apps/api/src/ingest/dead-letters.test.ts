@@ -27,6 +27,7 @@ function queued(body: WebhookMessage, attempts: number) {
 function batch(queue: string, messages: ReturnType<typeof queued>[]) {
   return { queue, messages } as unknown as MessageBatch<WebhookMessage>;
 }
+
 let base: Env;
 let bucket: R2Bucket;
 const send = vi.fn(async () => {});
@@ -46,6 +47,7 @@ beforeEach(async () => {
   const { objects } = await bucket.list();
   await Promise.all(objects.map((object) => bucket.delete(object.key)));
 });
+
 afterEach(() => vi.restoreAllMocks());
 
 describe("DLQ consumer", () => {
@@ -71,12 +73,14 @@ describe("DLQ consumer", () => {
 
   test("leaves the message unacked when the R2 write fails", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
+
     const failing = {
       get: vi.fn(async () => null),
       put: vi.fn(async () => {
         throw new Error("R2 unavailable");
       }),
     } as unknown as R2Bucket;
+
     const msg = queued(message("d-2"), 1);
     await handleWebhookBatch(batch(WEBHOOK_DLQ, [msg]), { ...base, DEAD_LETTERS: failing });
     expect(msg.ack).not.toHaveBeenCalled();
@@ -174,7 +178,9 @@ describe("listDeadLetters", () => {
 describe("/api/admin/webhooks", () => {
   async function call(path: string, init: RequestInit = {}, env: Env = base, token = true) {
     const headers = new Headers(init.headers);
+
     if (token) headers.set("Cf-Access-Jwt-Assertion", await accessJwt());
+
     return app.request(`/api/admin/webhooks${path}`, { ...init, headers }, env);
   }
 
@@ -223,11 +229,13 @@ describe("/api/admin/webhooks", () => {
     const json = { "content-type": "application/json" };
     const none = await call("/dead-letters/replay", { method: "POST", headers: json, body: "{}" });
     expect(none.status).toBe(400);
+
     const some = await call("/dead-letters/replay", {
       method: "POST",
       headers: json,
       body: JSON.stringify({ repository: "acme/other" }),
     });
+
     expect(await some.json()).toMatchObject({ replayed: [expect.stringMatching(/_d-y$/)] });
     expect(send).toHaveBeenCalledOnce();
     expect((await listDeadLetters(bucket)).deadLetters.map((l) => l.deliveryId)).toEqual(["d-x"]);
@@ -238,11 +246,13 @@ describe("dead letter growth alert", () => {
   test("alerts at the threshold, and posts to the webhook when one is set", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     const post = vi.fn(async () => new Response(null, { status: 204 }));
+
     const env = {
       ...base,
       DEAD_LETTER_ALERT_THRESHOLD: "2",
       DEAD_LETTER_ALERT_WEBHOOK_URL: "https://hooks.example/alert",
     };
+
     await recordLastError(bucket, "ignored", { error: "x", attempts: 6, at: "" });
     await archiveDeadLetter(bucket, message("d-1"), 7);
     expect(await checkDeadLetterGrowth(env, new Date(), post)).toEqual({

@@ -27,16 +27,22 @@ export async function claimDeviceCode(
   } catch (error) {
     throw deviceError(error);
   }
+
   const [code] = await createDb(c.env.DB)
     .select()
     .from(schema.deviceCode)
     .where(eq(schema.deviceCode.userCode, userCode))
     .limit(1);
+
   if (!code || code.expiresAt < new Date()) throw new AppError("DEVICE_CODE_EXPIRED");
+
   if ((code.oauthClientId ? "agent" : "machine") !== kind)
     throw new AppError("DEVICE_CODE_INVALID");
+
   if (code.status !== "pending") throw new AppError("DEVICE_CODE_USED");
+
   if (code.userId !== c.var.user!.id) throw new AppError("DEVICE_CODE_CLAIMED");
+
   return code;
 }
 
@@ -55,8 +61,10 @@ const DEVICE_ERRORS: Record<string, ErrorCode> = {
   device_code_already_processed: "DEVICE_CODE_USED",
   access_denied: "DEVICE_CODE_CLAIMED",
 };
+
 export function deviceError(error: unknown) {
   if (!(error instanceof APIError)) return error;
   const body = error.body as { error?: string } | undefined;
+
   return new AppError(DEVICE_ERRORS[body?.error ?? ""] ?? "DEVICE_CODE_INVALID", { cause: error });
 }

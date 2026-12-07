@@ -23,6 +23,7 @@ export const machineIssue = (workspaceId: string, machineId: string, cause?: str
 // The workspace and machine a machine issue's key names.
 function parseKey(key: string) {
   const [workspaceId, machineId] = key.slice(PREFIX.length).split(":");
+
   return workspaceId && machineId ? { workspaceId, machineId } : null;
 }
 
@@ -36,17 +37,21 @@ export async function machineAlerts(
   alerts: HealthAlert[],
 ): Promise<WorkspaceAlert[]> {
   const byWorkspace = new Map<string, { machineId: string; reminder: boolean }[]>();
+
   for (const alert of alerts) {
     if (alert.kind !== "machine" || alert.state !== "failing") continue;
     const named = parseKey(alert.key);
+
     if (!named) continue;
     const list = byWorkspace.get(named.workspaceId) ?? [];
     list.push({ machineId: named.machineId, reminder: alert.reminder });
     byWorkspace.set(named.workspaceId, list);
   }
+
   const found = await Promise.all(
     [...byWorkspace].map(([workspaceId, due]) => workspaceAlerts(env, db, workspaceId, due)),
   );
+
   return found.flat();
 }
 
@@ -75,12 +80,16 @@ async function workspaceAlerts(
         ),
       ),
   ]);
+
   if (!workspace) return [];
   const names = new Map(machines.map((machine) => [machine.id, machine.name]));
+
   return due.flatMap(({ machineId, reminder }) => {
     const health = unhealthy[machineId];
     const machine = names.get(machineId);
+
     if (!health || !machine) return [];
+
     return [
       {
         workspaceId,

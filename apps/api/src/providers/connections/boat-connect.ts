@@ -35,8 +35,10 @@ export async function saveBoatGrant(
     fetch: fetcher,
   }).catch((error: unknown) => {
     log.warn("provider.boat_me_unreadable", "boat /me unreadable", { workspaceId, error });
+
     return null;
   });
+
   const values = {
     token: await sealToken(env, workspaceId, "boat", JSON.stringify(grant)),
     // Shown where a pasted key shows its last characters.
@@ -48,6 +50,7 @@ export async function saveBoatGrant(
     lastSyncedAt: null,
     ...NO_FAILURE,
   };
+
   await db
     .insert(schema.providerConnection)
     .values({ workspaceId, provider: "boat", ...values })
@@ -90,6 +93,7 @@ export async function boatReadiness(
   now = new Date(),
 ): Promise<BoatReadiness> {
   const key = byConnection(schema.providerConnection, workspaceId, "boat");
+
   const [[connection], githubAccount] = await Promise.all([
     db
       .select({
@@ -102,6 +106,7 @@ export async function boatReadiness(
       .limit(1),
     workspaceLogin(db, workspaceId),
   ]);
+
   const base: BoatReadiness = {
     signIn: boatOAuthConfigured(env),
     connected: !!connection,
@@ -113,7 +118,9 @@ export async function boatReadiness(
     unreachable: false,
     ready: false,
   };
+
   if (!connection || base.rejected) return base;
+
   try {
     const token = await connectionBearer(env, db, workspaceId, "boat", connection.token, fetcher);
     const ctx = { token, options: {}, fetch: fetcher };
@@ -121,6 +128,7 @@ export async function boatReadiness(
     const install = installs[0] ?? null;
     // Jobs bill the wallet the install was linked to: an organization's, or the personal one.
     const plan = await boatPlan(ctx, install ? (install.teamId ?? "personal") : null);
+
     return {
       ...base,
       plan,
@@ -132,13 +140,16 @@ export async function boatReadiness(
       workspaceId,
       error,
     });
+
     if (error instanceof ProviderAuthError) {
       await db
         .update(schema.providerConnection)
         .set({ failure: "token_rejected", error: errorMessage(error).slice(0, 500), failedAt: now })
         .where(key);
+
       return { ...base, rejected: true };
     }
+
     return { ...base, unreachable: true };
   }
 }

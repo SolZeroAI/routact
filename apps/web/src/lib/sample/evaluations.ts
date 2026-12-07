@@ -12,6 +12,7 @@ import {
 } from "../evaluations.ts";
 
 const s = (seconds: number) => seconds * 1000;
+
 const split = (wait: number, run: number): Split => ({
   waitMs: s(wait),
   runMs: s(run),
@@ -71,6 +72,7 @@ const SAMPLE_JOBS: [string, Split, Split, Split][] = [
 // List prices per minute: GitHub's 4 vCPU runner today, and the provider's 4 vCPU size.
 const TODAY_RATE = 0.016;
 const SAMPLE_RATE = 0.012;
+
 /** A job's cost: its running minutes, rounded up, at `rate`. */
 const jobUsd = (split: Split | null, rate: number) =>
   split ? Math.ceil(split.runMs / 60_000) * rate : null;
@@ -88,10 +90,13 @@ export function sampleEvaluation(
   stopped = false,
 ) {
   const vcpus = 4;
+
   const attempts: Attempt[] = SAMPLE_RUN_MS.map((ms, i) => {
     const attempt = i + 1;
+
     const status =
       attempt <= done ? "done" : attempt === done + 1 && !stopped ? "running" : "waiting";
+
     return {
       attempt,
       status,
@@ -116,7 +121,9 @@ export function sampleEvaluation(
             })),
     };
   });
+
   const finished = done >= EVALUATION_RUNS || stopped;
+
   return {
     id: "sample",
     state: state ?? (stopped ? "cancelled" : finished ? "done" : "running"),
@@ -176,6 +183,7 @@ const DAY = 86_400_000;
 /** Sample evaluations for the dev preview: one running, one done, and one stopped and since adopted. */
 export function sampleEvaluations(provider: string): RecentEvaluation[] {
   const now = Date.now();
+
   const base = {
     provider,
     repository: "acme/web",
@@ -188,6 +196,7 @@ export function sampleEvaluations(provider: string): RecentEvaluation[] {
     baselineUsd: 0.224,
     routedRuns: 0,
   };
+
   return [
     {
       ...base,
@@ -244,6 +253,7 @@ export const SAMPLE_FAILED_JOB = 9900;
 export function sampleFailedEvaluation(provider: string, passed: number, refused: boolean) {
   const report = sampleEvaluation(provider, passed, "failed", true);
   const failed = passed + 1;
+
   const attempts: Attempt[] = report.attempts.map((a) =>
     a.attempt !== failed
       ? a
@@ -255,11 +265,13 @@ export function sampleFailedEvaluation(provider: string, passed: number, refused
           usd: null,
           jobs: SAMPLE_JOBS.map(([name, , cold, warm], j) => {
             const bad = name === "unit tests";
+
             const jobSplit = bad
               ? split(refused ? 9 : 8, refused ? 6 : 142)
               : failed === 1
                 ? cold
                 : warm;
+
             return {
               id: bad ? SAMPLE_FAILED_JOB + (refused ? 1 : 0) : 9100 + j,
               name,
@@ -273,7 +285,9 @@ export function sampleFailedEvaluation(provider: string, passed: number, refused
           }),
         },
   );
+
   const step = refused ? "Set up runner" : "Run pnpm check";
+
   return {
     ...report,
     error: `Run ${failed} failed: unit tests failed at ${step}.`,

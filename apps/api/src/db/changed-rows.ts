@@ -11,12 +11,15 @@ export function changedRows<T extends object>(
   fields: (keyof T)[],
 ) {
   const before = new Map(stored.map((row) => [key(row), row]));
+
   const changed = found.filter((row) => {
     const id = key(row);
     const was = before.get(id);
     before.delete(id);
+
     return !was || fields.some((field) => was[field] !== row[field]);
   });
+
   return { changed, gone: [...before.values()] };
 }
 
@@ -32,7 +35,9 @@ export function jsonStatements(
   size = 2000,
 ) {
   const statements: D1PreparedStatement[] = [];
+
   for (let i = 0; i < rows.length; i += size)
     statements.push(d1.prepare(query).bind(...binds, JSON.stringify(rows.slice(i, i + size))));
+
   return statements;
 }

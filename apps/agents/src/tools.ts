@@ -50,6 +50,7 @@ const days = (max: number, fallback: number) =>
 // Who and what started the runs a report counts: the dashboard's filter bar on History,
 // Performance and Usage. The API matches each exactly.
 const filterArg = (key: RunFilterKey) => z.string().optional().describe(RUN_FILTER_HELP[key]);
+
 const runFilterArgs = {
   workflow: filterArg("workflow"),
   person: filterArg("person"),
@@ -57,6 +58,7 @@ const runFilterArgs = {
   trigger: filterArg("trigger"),
   agent: z.enum(AGENT_FILTERS).optional().describe(RUN_FILTER_HELP.agent),
 };
+
 // get_job_times matches `workflow` by part of its name itself.
 const { workflow: _, ...runnerFilterArgs } = runFilterArgs;
 
@@ -113,6 +115,7 @@ export function registerTools(server: McpServer, context: ToolContext) {
         const { machines } = await scoped(workspace)<{ machines: Record<string, unknown>[] }>(
           "/machines",
         );
+
         return {
           runners: machines.map((machine) =>
             Object.fromEntries(Object.entries(machine).filter(([key]) => !DASHBOARD_ONLY.has(key))),
@@ -155,6 +158,7 @@ export function registerTools(server: McpServer, context: ToolContext) {
           workflows: { repository: string }[];
           repos?: { fullName: string }[];
         }>(workspace, "router-setup");
+
         return {
           ...setup,
           workflows: setup.workflows.filter((row) => contains(row.repository, repository)),
@@ -193,6 +197,7 @@ export function registerTools(server: McpServer, context: ToolContext) {
           runs: (Record<string, unknown> & { repository: string })[];
           truncated: boolean;
         }>("/runs", { days, ...filters });
+
         const runs = report.runs.filter(
           (run) =>
             contains(run.repository, repository) &&
@@ -200,6 +205,7 @@ export function registerTools(server: McpServer, context: ToolContext) {
             (!conclusion || run.conclusion === conclusion) &&
             (routed === undefined || run.routed === routed),
         );
+
         return { ...report, runs: runs.slice(0, limit), matching: runs.length };
       }),
   );
@@ -265,6 +271,7 @@ export function registerTools(server: McpServer, context: ToolContext) {
           ...query,
           since: since ? Date.parse(since) : undefined,
         });
+
         return compactActivityPage(page, limit, detail);
       }),
   );
@@ -293,6 +300,7 @@ export function registerTools(server: McpServer, context: ToolContext) {
       answer(async () => {
         const api = scoped(workspace);
         const filtered = hasRunFilters(filters);
+
         const [jobs, checks, actions, prs] = await Promise.all([
           api("/usage", { days, ...filters }),
           filtered ? undefined : api("/usage/checks", { days }),
@@ -305,6 +313,7 @@ export function registerTools(server: McpServer, context: ToolContext) {
               })
             : undefined,
         ]);
+
         return {
           jobs,
           ...(checks !== undefined && { checks }),
@@ -443,18 +452,23 @@ export function registerTools(server: McpServer, context: ToolContext) {
       answer(async () => {
         const api = scoped(workspace);
         const query = { days };
+
         if (provider) {
           const id = encodeURIComponent(provider);
+
           const [report, trends] = await Promise.all([
             api<ProviderAnswer>(`/providers/${id}`, query),
             api<ProviderTrendsAnswer>(`/providers/${id}/trends`, query),
           ]);
+
           return compactProvider(report, trends);
         }
+
         const [overview, outcomes] = await Promise.all([
           api<ProvidersAnswer>("/providers", query),
           workspaceRoute<RouteOutcomesAnswer>(workspace, "route-outcomes", query),
         ]);
+
         return compactProviders(overview, outcomes);
       }),
   );
@@ -500,11 +514,13 @@ export function registerTools(server: McpServer, context: ToolContext) {
         // Optional here: feedback isn't always about one workspace. The API falls back to the
         // connection's only one.
         const id = workspace ? workspaceId(workspace) : undefined;
+
         // Never repeat the text back: only that it arrived.
         const { id: feedbackId, redacted } = await request<{ id: string; redacted: number }>(
           "/feedback",
           { workspaceId: id, body: feedback },
         );
+
         return {
           received: true,
           id: feedbackId,

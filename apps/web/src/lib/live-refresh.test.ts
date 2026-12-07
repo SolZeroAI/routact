@@ -6,15 +6,18 @@ function fakePage() {
   let visible = true;
   const visibility = new Set<() => void>();
   const activity = new Set<() => void>();
+
   const page: LiveRefreshPage = {
     isVisible: () => visible,
     onVisibilityChange: (listener) => (visibility.add(listener), () => visibility.delete(listener)),
     onActivity: (listener) => (activity.add(listener), () => activity.delete(listener)),
   };
+
   return {
     page,
     setVisible(next: boolean) {
       visible = next;
+
       for (const listener of visibility) listener();
     },
     input() {
@@ -26,6 +29,7 @@ function fakePage() {
 const options = { intervalMs: 15_000, idleMs: 60_000 };
 
 beforeEach(() => vi.useFakeTimers());
+
 afterEach(() => vi.useRealTimers());
 
 describe("refreshing a live page", () => {
@@ -85,10 +89,12 @@ describe("refreshing a live page", () => {
     const { page, input } = fakePage();
     const refresh = vi.fn();
     startLiveRefresh(refresh, options, page);
+
     for (let i = 0; i < 14; i++) {
       vi.advanceTimersByTime(1_000);
       input();
     }
+
     expect(refresh).not.toHaveBeenCalled();
   });
 

@@ -43,6 +43,7 @@ export function spansRepos(report: SignalsReport) {
     ...report.signals.flatMap((signal) => signal.rows.map((row) => row.repository)),
     ...report.breakdown.repository.rows.map((row) => row.name),
   ]);
+
   return repos.size > 1;
 }
 
@@ -54,6 +55,7 @@ export function Trend({ trend, range }: { trend: SignalTrend; range: TimeRange }
   const now = sum(trend.minutes);
   const before = trend.previous ? sum(trend.previous) : null;
   let change: string;
+
   if (before === null) change = "Nothing earlier to compare with.";
   else if (before === 0) change = `None in ${prior}.`;
   else {
@@ -63,18 +65,23 @@ export function Trend({ trend, range }: { trend: SignalTrend; range: TimeRange }
         ? `About the same as ${prior}.`
         : `${Math.abs(pct)}% ${pct > 0 ? "more" : "less"} than ${prior}.`;
   }
+
   const width = 100;
   const height = 48;
   const top = niceMax(Math.max(...trend.minutes, ...(trend.previous ?? [])));
+
   const line = (values: number[]) =>
     values
       .map((value, index) => {
         const x = values.length > 1 ? (index / (values.length - 1)) * width : width / 2;
+
         return `${x.toFixed(2)},${(height - (value / top) * height).toFixed(2)}`;
       })
       .join(" ");
+
   const today = Date.now();
   const { from, to } = resolveRange(range, today);
+
   return (
     <div className="grid gap-2">
       <p className="text-sm">
@@ -169,6 +176,7 @@ function checks(report: SignalsReport, area: SignalArea) {
   const found = report.signals.filter((signal) => signal.area === area);
   const shown = new Set(found.map((signal) => signal.id));
   const passed = ALL_SIGNALS.filter((id) => SIGNAL_COPY[id].area === area && !shown.has(id));
+
   return { found, passed };
 }
 
@@ -179,6 +187,7 @@ export function SignalSummary({ report }: { report: SignalsReport }) {
       {AREA_IDS.map((area) => {
         const { found, passed } = checks(report, area);
         const total = found.length + passed.length;
+
         return (
           <div key={area} className="grid gap-1 px-4 py-3.5">
             <div className="flex items-baseline justify-between gap-3">
@@ -223,7 +232,9 @@ export function FindingsSection({
   const [open, setOpen] = useState<ReadonlySet<string>>(
     () => new Set(report.signals.slice(0, 1).map((s) => s.id)),
   );
+
   if (report.signals.length === 0) return null;
+
   return (
     <Section title="To look at" note={report.signals.length}>
       <div className="divide-y">
@@ -256,6 +267,7 @@ function Finding({
   // Runner signals name the runner or labels most of their jobs asked for.
   const top = signal.rows[0];
   const where = top?.runnerName ?? (top?.labels && <RunnerLabels labels={top.labels} />);
+
   return (
     <div className="grid gap-4 py-4 first:pt-1">
       <button
@@ -301,7 +313,9 @@ function Finding({
 export function PassedSection({ report }: { report: SignalsReport }) {
   const byArea = AREA_IDS.map((area) => [area, checks(report, area).passed] as const);
   const passed = byArea.reduce((total, [, ids]) => total + ids.length, 0);
+
   if (passed === 0) return null;
+
   return (
     <Section title="Passed" note={`${passed} of ${ALL_SIGNALS.length}`}>
       <div className="grid gap-x-7 gap-y-5 sm:grid-cols-3">
@@ -333,7 +347,9 @@ export function PassedSection({ report }: { report: SignalsReport }) {
 // Where to go next for a signal: the fix in RelayRunner first, GitHub's docs second.
 export function SignalLinks({ id }: { id: SignalId }) {
   const { action, docs } = SIGNAL_COPY[id];
+
   if (!action && !docs) return null;
+
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
       {action &&
@@ -364,7 +380,9 @@ export function SignalLinks({ id }: { id: SignalId }) {
 /** Rows split by repo, in the order each repo first shows up (the most time first). */
 function byRepo(rows: SignalRow[]) {
   const groups = new Map<string, SignalRow[]>();
+
   for (const row of rows) groups.set(row.repository, [...(groups.get(row.repository) ?? []), row]);
+
   return [...groups];
 }
 
@@ -373,6 +391,7 @@ function SignalTable({ signal, manyRepos }: { signal: Signal; manyRepos: boolean
   const copy = SIGNAL_COPY[signal.id];
   const navigate = useNavigate();
   const setSearch = useSetSearch<Search>();
+
   // A panel, so the back button closes it.
   const openRuns = (row: SignalRow) =>
     void navigate({
@@ -385,8 +404,10 @@ function SignalTable({ signal, manyRepos }: { signal: Signal; manyRepos: boolean
       })) as never,
       resetScroll: false,
     });
+
   // Signals that cost time but no money keep the column, empty, so columns line up down the page.
   const spend = copy.spend !== false;
+
   // Fixed columns, so every signal's numbers line up down the page. Phones leave out spend.
   return (
     <Table className="table-fixed">
@@ -485,7 +506,9 @@ function SubjectName({ row }: { row: SignalRow }) {
   ) : (
     <span className="min-w-0 sm:truncate">{row.subject}</span>
   );
+
   if (!row.runnerKey) return name;
+
   return (
     <RunnerLink
       runner={{ key: row.runnerKey, label: row.subject }}
@@ -518,7 +541,9 @@ export function WorkflowName({
   path: string | null;
 }) {
   const text = <SubjectText repository={repository} name={name} />;
+
   if (!path) return text;
+
   return (
     <a
       href={workflowUrl(repository, path)}

@@ -60,12 +60,16 @@ export interface InstallState {
 // can't become an open redirect. Returns null for anything else.
 export function dashboardPath(value: unknown): string | null {
   if (typeof value !== "string" || value.length > 512) return null;
+
   if (!value.startsWith("/") || value.startsWith("//") || value.startsWith("/\\")) return null;
   const base = "https://dashboard.invalid";
+
   try {
     const url = new URL(value, base);
+
     // `/.//host` resolves to the path `//host`, which a browser reads as another host.
     if (url.origin !== base || url.pathname.startsWith("//")) return null;
+
     return `${url.pathname}${url.search}`;
   } catch {
     return null;
@@ -75,8 +79,10 @@ export function dashboardPath(value: unknown): string | null {
 // An http(s) origin and nothing else (no path or credentials), or null.
 function httpOrigin(value: unknown): string | null {
   if (typeof value !== "string") return null;
+
   try {
     const url = new URL(value);
+
     return (url.protocol === "https:" || url.protocol === "http:") && url.origin === value
       ? value
       : null;
@@ -98,11 +104,16 @@ export async function signInstallState(
   }: { next?: string | null; origin?: string | null; signup?: string; now?: number } = {},
 ) {
   const fields: Record<string, unknown> = { e: now + STATE_TTL_MS };
+
   if (userId) fields.u = userId;
+
   if (next) fields.n = next;
+
   if (origin) fields.o = origin;
+
   if (signup) fields.s = signup;
   const payload = base64url(new TextEncoder().encode(JSON.stringify(fields)));
+
   return `${payload}.${base64url(await hmac(secret, payload))}`;
 }
 
@@ -112,14 +123,19 @@ export async function verifyInstallState(
   now = Date.now(),
 ): Promise<InstallState | null> {
   const [payload, signature, extra] = state.split(".");
+
   if (!payload || !signature || extra !== undefined) return null;
   const expected = base64url(await hmac(secret, payload));
+
   if (!timingSafeEqual(expected, signature)) return null;
+
   try {
     const { u, e, n, o, s } = JSON.parse(new TextDecoder().decode(fromBase64url(payload)));
+
     if (typeof e !== "number" || e < now) return null;
     const next = dashboardPath(n);
     const origin = httpOrigin(o);
+
     return {
       expiresAt: e,
       ...(typeof u === "string" ? { userId: u } : {}),
@@ -134,6 +150,7 @@ export async function verifyInstallState(
 
 async function hmac(secret: string, data: string) {
   const encoder = new TextEncoder();
+
   const key = await crypto.subtle.importKey(
     "raw",
     encoder.encode(secret),
@@ -141,6 +158,7 @@ async function hmac(secret: string, data: string) {
     false,
     ["sign"],
   );
+
   return new Uint8Array(
     await crypto.subtle.sign("HMAC", key, encoder.encode(`github-install-state:${data}`)),
   );
@@ -149,6 +167,8 @@ async function hmac(secret: string, data: string) {
 function timingSafeEqual(a: string, b: string) {
   if (a.length !== b.length) return false;
   let diff = 0;
+
   for (let i = 0; i < a.length; i += 1) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+
   return diff === 0;
 }

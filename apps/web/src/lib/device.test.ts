@@ -82,12 +82,14 @@ describe("where a machine's jobs run", () => {
 
 describe("what a machine keeps between jobs", () => {
   const mac = device({ osVersion: "macOS 27.2" });
+
   const vm = (cacheGb?: number, dockerCacheGb?: number) => ({
     cpus: 4,
     memoryGb: 8,
     cacheGb,
     dockerCacheGb,
   });
+
   const labels = ["self-hosted", "Linux", "ARM64"];
 
   test("a VM keeps tool caches and Docker images per repo unless turned off", () => {

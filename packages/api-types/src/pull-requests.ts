@@ -97,7 +97,9 @@ export interface PullRequestReport {
  */
 export function pullRequestDate(pr: PullRequestMinutes) {
   if (pr.mergedAt !== null) return { label: "Merged", at: pr.mergedAt };
+
   if (pr.openedAt !== null) return { label: "Opened", at: pr.openedAt };
+
   return { label: "First CI run", at: pr.firstRunAt };
 }
 
@@ -111,6 +113,7 @@ export const PULL_REQUEST_SORTS = [
   "lines",
   "cost",
 ] as const;
+
 export type PullRequestSortBy = (typeof PULL_REQUEST_SORTS)[number];
 
 /** A sort as `sort=`: the column, with `-asc` when ascending. The default is the most minutes first. */
@@ -118,6 +121,7 @@ export interface PullRequestSort {
   id: PullRequestSortBy;
   desc: boolean;
 }
+
 export const DEFAULT_PULL_REQUEST_SORT: PullRequestSort = { id: "minutes", desc: true };
 
 export const pullRequestSortParam = ({ id, desc }: PullRequestSort) => (desc ? id : `${id}-asc`);
@@ -129,6 +133,7 @@ export const isPullRequestSortBy = (id: string): id is PullRequestSortBy =>
 export function parsePullRequestSort(value: unknown): PullRequestSort {
   if (typeof value !== "string") return DEFAULT_PULL_REQUEST_SORT;
   const id = value.replace(/-asc$/, "");
+
   return isPullRequestSortBy(id) ? { id, desc: id === value } : DEFAULT_PULL_REQUEST_SORT;
 }
 
@@ -157,6 +162,7 @@ export function sortPullRequests(
 ) {
   const value = SORT_VALUE[id];
   const sign = desc ? -1 : 1;
+
   return pullRequests.toSorted((a, b) => sign * (value(a) - value(b)) || b.number - a.number);
 }
 
@@ -167,6 +173,7 @@ export function spreadOf(values: number[]): Spread {
   if (!values.length) return { median: 0, p90: 0, average: 0, total: 0 };
   const sorted = values.toSorted((a, b) => a - b);
   const sum = total(sorted);
+
   return {
     median: interpolate(sorted, 0.5),
     p90: interpolate(sorted, 0.9),
@@ -182,6 +189,7 @@ export function summarizePullRequests(
 ): PullRequestReport["summary"] {
   const minutes = spreadOf(pullRequests.map((pr) => pr.minutes));
   const allMinutes = minutes.total + total(outside.map((row) => row.minutes));
+
   return {
     count: pullRequests.length,
     minutes,
@@ -218,6 +226,7 @@ export function pullRequestPage(
 
 // Round minute edges for the pull request bars, never hours.
 const LADDER = [1, 2, 5, 10, 20, 30, 60, 120, 240, 480, 960, 1920];
+
 // The most edges the bars split at, so they stay readable on a phone.
 const MAX_EDGES = 7;
 
@@ -234,16 +243,19 @@ export function minuteBuckets(values: number[]): MinuteBucket[] {
   const last = LADDER.findIndex((edge) => edge >= high);
   // Past the most edges, the smallest go: the long pull requests are where the minutes are.
   const edges = LADDER.slice(Math.max(first, 0), last < 0 ? undefined : last + 1).slice(-MAX_EDGES);
+
   const buckets: MinuteBucket[] = [0, ...edges].map((from, i) => ({
     from,
     to: edges[i] ?? null,
     count: 0,
     minutes: 0,
   }));
+
   for (const value of sorted) {
     const bucket = buckets.find((b) => b.to === null || value < b.to)!;
     bucket.count += 1;
     bucket.minutes += value;
   }
+
   return buckets;
 }

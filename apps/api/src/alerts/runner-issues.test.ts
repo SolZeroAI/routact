@@ -11,14 +11,18 @@ const MIN = 60_000;
 
 async function setup() {
   const base = await testing.createTestEnv();
+
   const send = vi.fn(async (_message: { to: string; subject: string; text: string }) => ({
     messageId: "m",
   }));
+
   const status = new Map<string, { online: boolean; disk?: { freeMb: number; totalMb: number } }>();
+
   const githubRunners = vi.fn(async () => ({
     runners: [] as { id: number; status: "online" | "offline" }[],
     checkedAt: 0,
   }));
+
   const env = {
     ...base,
     EMAIL: { send } as unknown as SendEmail,
@@ -27,14 +31,18 @@ async function setup() {
     },
     ROUTER: { getByName: () => ({ githubRunners }) },
   } as unknown as Env;
+
   const { cookie, user } = await testing.signIn(env);
+
   const { workspace } = await testing.createWorkspace(
     env,
     cookie,
     "Acme",
     `acme-${crypto.randomUUID().slice(0, 8)}`,
   );
+
   const db = createDb(env.DB);
+
   const connected = async (id: string, deviceKind: string, sharing = "anyone") => {
     const now = Date.now();
     await env.DB.batch([
@@ -46,12 +54,15 @@ async function setup() {
       ).bind(id, workspace.id, now),
     ]);
   };
+
   send.mockClear(); // The welcome email.
+
   const sweep = async (at: Date) => {
     await sweepRunners(env, db, at);
     await sweepUnroutable(db, at);
     await alertWorkspaces(env, db, await takeHealthAlerts(db, at));
   };
+
   return { env, db, send, status, githubRunners, workspace, connected, sweep };
 }
 
@@ -102,6 +113,7 @@ test("one email lists every runner problem due at once, and a comeback continues
 test("emails when jobs keep failing to route in the last hour", async () => {
   const { env, send, workspace, sweep } = await setup();
   const at = new Date();
+
   const unroutable = () =>
     env.DB.prepare(
       "insert into activity_event (workspace_id, type, data, occurred_at) values (?1, 'job.unroutable', ?2, ?3)",
@@ -112,6 +124,7 @@ test("emails when jobs keep failing to route in the last hour", async () => {
         at.getTime() - MIN,
       )
       .run();
+
   await unroutable();
   await unroutable();
   await sweep(at);

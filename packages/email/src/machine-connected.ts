@@ -20,9 +20,11 @@ export function renderMachineConnectedEmail(ctx: {
   const machine = platform ? `${ctx.machineName} (${platform})` : ctx.machineName;
   const when = ctx.connectedAt.toUTCString();
   const names = joinNames(ctx.workspaceNames);
+
   const reach = names
     ? `It can now run CI jobs in ${names} whenever they are routed to it, and in any workspace you join later.`
     : "It will run CI jobs in your workspaces once you install RelayRunner on a GitHub account.";
+
   return renderEmailCard({
     subject: names ? `New machine connected to ${names}` : "New machine connected to RelayRunner",
     preheader: names
@@ -55,5 +57,6 @@ export function renderMachineConnectedEmail(ctx: {
 // "Acme", "Acme and atticoos", "Acme, Beta and atticoos"; "" for none.
 function joinNames(names: string[]) {
   if (names.length <= 1) return names[0] ?? "";
+
   return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 }

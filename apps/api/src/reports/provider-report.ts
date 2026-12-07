@@ -198,8 +198,10 @@ function perMinuteOf(
 ) {
   // Providers operators added have one price a minute for any runner (admin Prices).
   if (!isProviderId(provider)) return book.usd(provider, ADDED_RATE, at);
+
   if (provider !== "github") return listRate(book, provider, env.label, at);
   const cls = runnerClass(labels, runnerGroupName);
+
   return cls === "other" || cls === "self-hosted" ? null : classRate(book, cls, at);
 }
 
@@ -217,7 +219,9 @@ export function jobPerMinute(
   isPublic: boolean,
 ) {
   if (provider === "machine" || (provider === "github" && isPublic)) return 0;
+
   if (provider === "other") return null;
+
   return perMinuteOf(book, provider, env, labels, runnerGroupName, at);
 }
 
@@ -235,6 +239,7 @@ export function minuteRate(
 ) {
   const env = environmentFor(labels, runnerGroupName, null);
   const provider = providerOfEnvironment(env.key, isCatalogProvider);
+
   return (
     jobPerMinute(book, provider, env, labels, runnerGroupName, at, isPrivate === false) ??
     rateFor(book, runnerClass(labels, runnerGroupName), isPrivate, at)
@@ -247,6 +252,7 @@ export function minuteRate(
 async function runnerGroups(db: Db, workspaceId: string, window: Window, now: number) {
   const book = await loadPriceBook(db, now);
   const prices = pricePeriods(book, table.completedAt, window.from, window.to);
+
   const rows = await db.all<Row>(sql`
     select ${prices.period} as period, ${table.labels} as labels, ${table.runnerGroupName} as runner_group_name,
       count(*) as runs, sum(${OK}) as successes, sum(${FAILED}) as failures,
@@ -261,18 +267,24 @@ async function runnerGroups(db: Db, workspaceId: string, window: Window, now: nu
     group by ${sql.join([...prices.groupBy, table.labels, table.runnerGroupName], sql`, `)}`);
 
   const groups = new Map<string, Group>();
+
   for (const row of rows) {
     const labels = JSON.parse(row.labels) as string[];
     const env = environmentFor(labels, row.runner_group_name, null);
     const provider = providerOfEnvironment(env.key, isCatalogProvider);
+
     if (provider === "machine") continue;
+
     const rateAt = (at: number) =>
       perMinuteOf(book, provider, env, labels, row.runner_group_name, at);
+
     const perMinute = rateAt(prices.at(Number(row.period)));
     const billedMinutes = Number(row.billed_minutes);
+
     // GitHub's standard runners are free in public repos; the services charge either way.
     const charged =
       provider === "github" ? billedMinutes - Number(row.public_billed_minutes) : billedMinutes;
+
     // Shown at today's price.
     const group = groups.get(env.key) ?? {
       provider,
@@ -281,16 +293,19 @@ async function runnerGroups(db: Db, workspaceId: string, window: Window, now: nu
       ...zero(),
       bucket: emptyBucket(),
     };
+
     group.failures += Number(row.failures);
     group.billedMinutes += billedMinutes;
     group.waits += Number(row.waits);
     group.quickStarts += Number(row.quick_starts);
     group.runnerFailures += Number(row.runner_failures);
+
     if (perMinute === null) group.unpricedJobs += Number(row.runs);
     else group.cost += charged * perMinute;
     mergeInto(group.bucket, bucketOf(row));
     groups.set(env.key, group);
   }
+
   return [...groups.values()];
 }
 
@@ -298,10 +313,13 @@ async function runnerGroups(db: Db, workspaceId: string, window: Window, now: nu
 function totalOf(groups: Group[]) {
   const bucket = emptyBucket();
   const sums = zero();
+
   for (const group of groups) {
     mergeInto(bucket, group.bucket);
+
     for (const key of Object.keys(sums) as (keyof Sums)[]) sums[key] += group[key];
   }
+
   return countsOf(bucket, sums);
 }
 
@@ -351,20 +369,25 @@ async function busiestWorkflows(
     where ${where(workspaceId, window)}
     group by ${table.labels}, ${table.runnerGroupName}, ${table.repositoryFullName},
       ${table.workflowName}`);
+
   // Label sets repeat across workflows, so each is classified once.
   const providerOf = labelProviders();
   const workflows = new Map<string, ProviderWorkflow>();
+
   for (const row of rows) {
     if (providerOf(row.labels, row.runner_group_name) !== provider) continue;
     const key = `${row.repository}\u001f${row.workflow}`;
+
     const workflow = workflows.get(key) ?? {
       repository: row.repository,
       workflow: row.workflow,
       jobs: 0,
     };
+
     workflow.jobs += Number(row.jobs);
     workflows.set(key, workflow);
   }
+
   return [...workflows.values()]
     .sort((a, b) => b.jobs - a.jobs || a.workflow.localeCompare(b.workflow))
     .slice(0, WORKFLOW_LIMIT);
@@ -383,7 +406,9 @@ export async function providerReport(
     busiestWorkflows(db, workspaceId, provider, window),
     loadPriceBook(db, now),
   ]);
+
   const groups = all.filter((group) => group.provider === provider);
+
   return {
     provider,
     days: windowDays(window),
@@ -398,14 +423,17 @@ export async function providerReport(
 /** Which provider a job_timing group's labels ran on, parsing each label set once. */
 export function labelProviders() {
   const seen = new Map<string, string>();
+
   return (labels: string, runnerGroupName: string | null) => {
     const pair = `${labels}\u001f${runnerGroupName}`;
     let provider = seen.get(pair);
+
     if (provider === undefined) {
       const env = environmentFor(JSON.parse(labels) as string[], runnerGroupName, null);
       provider = providerOfEnvironment(env.key, isCatalogProvider);
       seen.set(pair, provider);
     }
+
     return provider;
   };
 }
@@ -438,6 +466,7 @@ async function providerMinutes(
 ) {
   const trend = hasTrend(window, now);
   const bar = sql`cast((${table.completedAt} - ${buckets.origin}) / ${buckets.bucketMs} as integer)`;
+
   const [rows, priorRows] = await Promise.all([
     db.all<MinuteRow>(minutesQuery(workspaceId, window, bar)),
     // That window has ended, so its sums are kept a while (src/report-cache.ts).
@@ -447,22 +476,29 @@ async function providerMinutes(
         )
       : [],
   ]);
+
   const bars: ShareBucket[] = bucketStarts(window, buckets).map((start) => ({
     start,
     minutes: {},
   }));
+
   const providerOf = labelProviders();
+
   for (const row of rows) {
     const provider = providerOf(row.labels, row.runner_group_name);
+
     if (provider === "machine") continue;
     const { minutes } = bars[Math.min(bars.length - 1, Number(row.bucket))]!;
     minutes[provider] = (minutes[provider] ?? 0) + Number(row.minutes);
   }
+
   const prior = new Map<string, number>();
+
   for (const row of priorRows) {
     const provider = providerOf(row.labels, row.runner_group_name);
     prior.set(provider, (prior.get(provider) ?? 0) + Number(row.minutes));
   }
+
   return { bars, prior: trend ? prior : null };
 }
 
@@ -481,14 +517,18 @@ export async function providersOverview(
     runnerGroups(db, workspaceId, window, now),
     buckets && providerMinutes(db, workspaceId, window, buckets, now),
   ]);
+
   const byProvider = Map.groupBy(groups, (group) => group.provider);
+
   const providers = [...byProvider].map(([provider, groups]) => ({
     provider,
     ...totalOf(groups),
     runners: runnersOf(groups),
     priorBilledMinutes: minutes?.prior ? (minutes.prior.get(provider) ?? 0) : null,
   }));
+
   providers.sort((a, b) => b.jobs - a.jobs);
+
   return {
     days: windowDays(window),
     pricesChecked: PRICES_CHECKED,

@@ -5,6 +5,7 @@ import { getJson, GitHubAccessError } from "./github-api.ts";
 /** The org's GitHub plan name ("free", "team", "enterprise", ...), or null if GitHub omits it. */
 export async function orgPlan(token: string, org: string): Promise<string | null> {
   const body = await getJson<{ plan?: { name?: string } }>(token, `/orgs/${org}`);
+
   return body.plan?.name ?? null;
 }
 
@@ -37,6 +38,7 @@ export async function orgBillingUsage(
     token,
     `/organizations/${org}/settings/billing/usage?year=${month.year}&month=${month.month}`,
   );
+
   return body.usageItems ?? [];
 }
 
@@ -46,6 +48,7 @@ export async function orgBillingUsage(
  */
 export async function userPlan(token: string): Promise<string | null> {
   const body = await getJson<{ plan?: { name?: string } }>(token, "/user");
+
   return body.plan?.name ?? null;
 }
 
@@ -63,6 +66,7 @@ export async function userBillingUsage(
     token,
     `/users/${login}/settings/billing/usage?year=${month.year}&month=${month.month}`,
   );
+
   return body.usageItems ?? [];
 }
 
@@ -79,11 +83,13 @@ export async function enterpriseBillingUsage(
   // GitHub's report leaves out usage that belongs to a cost center unless it's asked for by the
   // cost center's id, so each one's report is read too.
   const costCenters = await enterpriseCostCenters(token, enterprise);
+
   const reports = await Promise.all(
     [path, ...costCenters.map((id) => `${path}&cost_center_id=${encodeURIComponent(id)}`)].map(
       (report) => getJson<{ usageItems?: BillingUsageItem[] }>(token, report),
     ),
   );
+
   return reports.flatMap((report) => report.usageItems ?? []);
 }
 
@@ -95,6 +101,7 @@ async function enterpriseCostCenters(token: string, enterprise: string): Promise
       token,
       `/enterprises/${enterprise}/settings/billing/cost-centers`,
     );
+
     return (body.costCenters ?? []).map((center) => center.id);
   } catch (error) {
     if (error instanceof GitHubAccessError) return [];
@@ -129,6 +136,7 @@ async function budgets(token: string, path: string): Promise<BillingBudget[]> {
       prevent_further_usage: boolean;
     }[];
   }>(token, path);
+
   return (body.budgets ?? []).map((budget) => ({
     scope: budget.budget_scope,
     type: budget.budget_type,

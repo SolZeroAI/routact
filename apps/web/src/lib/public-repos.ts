@@ -12,6 +12,7 @@ const publicReposQuery = (workspaceId: string) =>
     queryFn: async () => {
       const path = `/workspaces/${encodeURIComponent(workspaceId)}/public-repos`;
       const { repositories } = await api<{ repositories: string[] }>(path);
+
       return new Set(repositories.map((name) => name.toLowerCase()));
     },
     staleTime: FRESH_MS,
@@ -26,6 +27,8 @@ export function useIsPublicRepo(repository: string | null | undefined): boolean 
     from: "/_authed/_workspace",
     select: (context) => context.current.workspace.id,
   });
+
   const { data } = useQuery(publicReposQuery(workspaceId));
+
   return Boolean(repository && data?.has(repository.toLowerCase()));
 }

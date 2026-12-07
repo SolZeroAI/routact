@@ -6,7 +6,9 @@ export function useNow(enabled: boolean) {
   useEffect(() => {
     if (!enabled) return;
     const timer = setInterval(() => setNow(Date.now()), 1000);
+
     return () => clearInterval(timer);
   }, [enabled]);
+
   return now;
 }

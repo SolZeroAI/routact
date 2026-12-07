@@ -15,16 +15,19 @@ import { AppError } from "@relayrunner/errors";
 // Raw input may run a little over the stored limits (whitespace, invisible characters) before
 // cleaning trims it; anything far over is refused rather than silently cut.
 const slack = (max: number) => Math.ceil(max * 1.25);
+
 const AgentBody = z.object({
   category: z.enum(FEEDBACK_CATEGORIES),
   summary: z.string().min(1).max(slack(FEEDBACK_LIMITS.summary)),
   details: z.string().max(slack(FEEDBACK_LIMITS.details)).optional(),
   tool: z.string().max(FEEDBACK_LIMITS.tool).optional(),
 });
+
 const DashboardBody = z.object({
   message: z.string().min(1).max(slack(FEEDBACK_LIMITS.details)),
   page: z.string().max(slack(FEEDBACK_LIMITS.page)).optional(),
 });
+
 /** `relayrunner feedback`, and RelayRunner for Mac's crash reports through it. */
 export const MachineFeedbackBody = z.object({
   message: z.string().min(1).max(slack(FEEDBACK_LIMITS.details)),
@@ -32,6 +35,7 @@ export const MachineFeedbackBody = z.object({
   // False sends it without the owner's name or email: stored with only the machine, for the rate limit.
   contact: z.boolean().default(true),
 });
+
 /** Feedback bodies are small; anything bigger is refused before it's read. */
 export const feedbackBodyLimit = bodyLimit({
   maxSize: 16 * 1024,
@@ -84,11 +88,14 @@ export const feedbackRoutes = new Hono<AppEnv>().post(
 
     let workspace: () => Promise<Workspace | null>;
     let entry: Entry;
+
     if (agent) {
       const requested = c.req.header(AGENT_WORKSPACE_HEADER);
       const workspaceId = agentWorkspaceId(agent, requested);
+
       if (requested && !workspaceId) throw new AppError("NOT_FOUND");
       const parsed = AgentBody.safeParse(body);
+
       if (!parsed.success) throw invalid(parsed.error);
       entry = {
         ...sanitizeFeedback(parsed.data),
@@ -99,6 +106,7 @@ export const feedbackRoutes = new Hono<AppEnv>().post(
       workspace = async () => agent.workspaces.find((w) => w.id === workspaceId) ?? null;
     } else {
       const parsed = DashboardBody.safeParse(body);
+
       if (!parsed.success) throw invalid(parsed.error);
       entry = {
         ...sanitizeMessage(parsed.data.message, parsed.data.page),
@@ -113,6 +121,7 @@ export const feedbackRoutes = new Hono<AppEnv>().post(
 
     // The workspace lookup (a person's active workspace) runs alongside the rate-limit count.
     const id = await saveFeedback(c, db, { user: user! }, entry, workspace());
+
     return c.json({ id, redacted: entry.redacted }, 201);
   },
 );
@@ -131,6 +140,7 @@ export async function saveFeedback(
 ) {
   if (!entry.summary) throw new AppError("INVALID_REQUEST", { details: { fields: ["summary"] } });
   const now = Date.now();
+
   const recentQuery = db
     .select({
       day: sql<number>`count(*)`,
@@ -143,8 +153,10 @@ export async function saveFeedback(
         gt(schema.feedback.createdAt, new Date(now - 24 * HOUR_MS)),
       ),
     );
+
   const [[recent], about] = await Promise.all([recentQuery, workspace]);
   const hourly = recent.hour >= FEEDBACK_RATE.hour;
+
   if (hourly || recent.day >= FEEDBACK_RATE.day) {
     throw new AppError("RATE_LIMITED", {
       message: "You've sent a lot of feedback today. Try again later, or email us.",
@@ -186,11 +198,14 @@ export async function saveFeedback(
       },
     });
   };
+
   await inBackground(c, emailFeedback());
+
   return id;
 }
 
 export function invalid(error: z.ZodError) {
   const fields = [...new Set(error.issues.map((issue) => issue.path.join(".")))];
+
   return new AppError("INVALID_REQUEST", { details: { fields } });
 }

@@ -41,6 +41,7 @@ type LoadedOverview = ProvidersOverview & { from: number };
 async function load(range: TimeRange, per: ChartPer): Promise<LoadedOverview> {
   const { from } = resolveRange(range);
   const overview = await getProvidersOverview(range, { chart: per });
+
   return { ...overview, from };
 }
 
@@ -60,13 +61,18 @@ type ProvidersSearch = RangeSearch & { per?: ChartPer };
 // Weekly bars, so week over week shows, once a range holds two weeks to compare; hourly bars over
 // a day or two, where a bar a day would say little; daily in between.
 const offersWeeks = (range: TimeRange) => rangeDays(range) >= 14;
+
 const hourly = (range: TimeRange) => {
   const { from, to } = resolveRange(range);
+
   return to - from <= 2 * DAY_MS;
 };
+
 function perOf(search: ProvidersSearch): ChartPer {
   const range = rangeOf(search);
+
   if (offersWeeks(range)) return search.per ?? "week";
+
   return hourly(range) ? "hour" : "day";
 }
 
@@ -81,6 +87,7 @@ export const Route = createFileRoute("/_authed/_workspace/providers/")({
   validateSearch,
   loader: ({ location }) => {
     const search = validateSearch(location.search);
+
     return loadPage(overviewQuery(rangeOf(search), perOf(search)));
   },
   // A new range loads in the page, keeping the last one up meanwhile.
@@ -96,6 +103,7 @@ function ProvidersPage() {
   const { report: overview } = usePageReport(overviewQuery(range, per), Route.useLoaderData());
   const { current } = Route.useRouteContext();
   const installed = useProviderApps(current.workspace.id);
+
   // Connected: the org installed the cloud's GitHub App, or a job ran on it in this range (GitHub
   // can't list a personal account's apps).
   const connected = useMemo(
@@ -175,6 +183,7 @@ function ProvidersPage() {
 /** Billed minutes against the window before, in whole percent, or null when unknown or tiny. */
 function minutesChange({ billedMinutes, priorBilledMinutes: prior }: ProviderSummary) {
   if (prior === null || prior < 1) return null;
+
   return Math.round(((billedMinutes - prior) / prior) * 100);
 }
 
@@ -208,11 +217,14 @@ function MinutesChart({
         })),
     [overview],
   );
+
   const { shown, legend } = useSeriesPick(series);
   const select = useHistoryDrill(overview.bucketMs);
+
   // One bar says nothing a table row doesn't.
   if (overview.buckets.length < 2 || series.length === 0) return null;
   const title = `Billed minutes ${perText(overview.bucketMs)}`;
+
   return (
     <ChartCard
       heading="h3"
@@ -252,6 +264,7 @@ const EXPORT_COLUMNS: ExportColumn<ProviderSummary>[] = [
 ];
 
 const column = dataTableColumns<ProviderSummary>();
+
 const inUseColumns = column.columns([
   column.accessor((row) => providerInfo(row.provider).name, {
     id: "provider",

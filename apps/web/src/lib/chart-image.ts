@@ -139,7 +139,9 @@ function loadImage(src: string) {
 function fit(ctx: CanvasRenderingContext2D, text: string, width: number) {
   if (ctx.measureText(text).width <= width) return text;
   let end = text.length;
+
   while (end > 0 && ctx.measureText(`${text.slice(0, end)}…`).width > width) end--;
+
   return end ? `${text.slice(0, end)}…` : "";
 }
 
@@ -160,6 +162,7 @@ export async function cardImage(card: HTMLElement, size: { width: number; height
     style: { transform: "none" },
     onCloneNode: addReset,
   });
+
   return toPng(canvas);
 }
 
@@ -170,6 +173,7 @@ export async function cardImage(card: HTMLElement, size: { width: number; height
  */
 export async function chartImage(card: HTMLElement, scope: string): Promise<Blob> {
   const page = getComputedStyle(document.body);
+
   const [shot, mark] = await Promise.all([
     domToCanvas(card, {
       scale: SCALE,

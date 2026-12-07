@@ -42,6 +42,7 @@ const AnalyticsBody = z.object({ enabled: z.boolean() });
 function isTimeZone(zone: string) {
   try {
     new Intl.DateTimeFormat("en-US", { timeZone: zone });
+
     return true;
   } catch {
     return false;
@@ -58,6 +59,7 @@ async function refreshSessionCookie(c: Context<AppEnv>) {
     query: { disableCookieCache: true },
     returnHeaders: true,
   });
+
   for (const cookie of headers.getSetCookie()) c.header("set-cookie", cookie, { append: true });
 }
 
@@ -71,8 +73,10 @@ export const meRoutes = new Hono<AppEnv>()
   .get("/notifications", requireUser, async (c) => {
     const notifications = await notificationSettings(createDb(c.env.DB), c.var.user!);
     const { agent } = c.var;
+
     if (!agent) return c.json({ notifications });
     const granted = new Set(agent.workspaces.map(({ id }) => id));
+
     return c.json({
       notifications: notifications.map((setting) =>
         setting.workspaces
@@ -83,68 +87,86 @@ export const meRoutes = new Hono<AppEnv>()
   })
   .put("/notifications/:type", requireUser, async (c) => {
     const type = c.req.param("type");
+
     if (!isNotificationType(type) || !notificationTypesFor(c.var.user!).includes(type)) {
       throw new AppError("NOT_FOUND");
     }
+
     const body = NotificationBody.safeParse(await c.req.json().catch(() => null));
+
     if (!body.success) throw new AppError("INVALID_REQUEST");
     const db = createDb(c.env.DB);
     const { enabled, workspaceId } = body.data;
+
     if (c.var.agent) agentMayChooseEmail(c.var.agent, type, workspaceId);
+
     if (workspaceId === undefined) {
       await setNotification(db, c.var.user!.id, type, enabled);
+
       return c.json({ type, enabled });
     }
+
     if (
       !NOTIFICATION_TYPES[type].workspace ||
       !(await managesWorkspace(db, c.var.user!.id, workspaceId))
     ) {
       throw new AppError("NOT_FOUND");
     }
+
     await setWorkspaceNotification(db, c.var.user!.id, workspaceId, type, enabled);
+
     return c.json({ type, workspaceId, enabled });
   })
   // Agreeing to the Terms of Service and Privacy Policy (apps/web/src/routes/agree.tsx). Only the
   // current versions: a page left open across a change gets `outdated` and shows the new ones.
   .post("/legal", requireUser, async (c) => {
     const parsed = LegalBody.safeParse(await c.req.json().catch(() => null));
+
     if (!parsed.success) throw new AppError("INVALID_REQUEST");
+
     if (
       parsed.data.terms !== LEGAL_VERSIONS.terms ||
       parsed.data.privacy !== LEGAL_VERSIONS.privacy
     ) {
       throw new AppError("LEGAL_TERMS_OUTDATED");
     }
+
     const agreed = {
       termsVersion: LEGAL_VERSIONS.terms,
       privacyVersion: LEGAL_VERSIONS.privacy,
       legalAgreedAt: new Date(),
     };
+
     await createDb(c.env.DB)
       .update(schema.user)
       .set(agreed)
       .where(eq(schema.user.id, c.var.user!.id));
     await refreshSessionCookie(c);
+
     return c.json(agreed);
   })
   // The time zone the dashboard shows times and days in, or null for the browser's.
   .put("/time-zone", requireUser, async (c) => {
     const parsed = TimeZoneBody.safeParse(await c.req.json().catch(() => null));
     const timeZone = parsed.success ? parsed.data.timeZone : undefined;
+
     if (timeZone === undefined || (timeZone !== null && !isTimeZone(timeZone))) {
       throw new AppError("INVALID_REQUEST");
     }
+
     await createDb(c.env.DB)
       .update(schema.user)
       .set({ timeZone })
       .where(eq(schema.user.id, c.var.user!.id));
     await refreshSessionCookie(c);
+
     return c.json({ timeZone });
   })
   // Turns usage analytics on or off for this person: off, the dashboard stops loading PostHog and
   // the API's product events (src/operator/product-events.ts) leave their id out.
   .put("/analytics", requireUser, async (c) => {
     const parsed = AnalyticsBody.safeParse(await c.req.json().catch(() => null));
+
     if (!parsed.success) throw new AppError("INVALID_REQUEST");
     const analyticsOffAt = parsed.data.enabled ? null : new Date();
     await createDb(c.env.DB)
@@ -152,6 +174,7 @@ export const meRoutes = new Hono<AppEnv>()
       .set({ analyticsOffAt })
       .where(eq(schema.user.id, c.var.user!.id));
     await refreshSessionCookie(c);
+
     return c.json({ enabled: parsed.data.enabled });
   })
   // What deleting the account would delete and what it leaves (src/account-deletion.ts).
@@ -162,16 +185,20 @@ export const meRoutes = new Hono<AppEnv>()
   // the session and its cookie cache; every other session goes with the user row.
   .delete("/", requireUser, async (c) => {
     const parsed = DeleteBody.safeParse(await c.req.json().catch(() => null));
+
     if (!parsed.success) throw new AppError("INVALID_REQUEST");
     const userId = c.var.user!.id;
     const db = createDb(c.env.DB);
     const ids = [...new Set(parsed.data.deleteWorkspaces)];
     const plan = await accountDeletionPlan(db, userId);
+
     if (!canDeleteAccount(plan, ids)) throw new AppError("ACCOUNT_LAST_MEMBER");
+
     const { headers } = await c.var.auth.api.signOut({
       headers: c.req.raw.headers,
       returnHeaders: true,
     });
+
     await deleteAccount(c.env, db, userId, plan, ids);
     log.info("account.deleted", "account deleted", {
       userId,
@@ -180,6 +207,8 @@ export const meRoutes = new Hono<AppEnv>()
       keptWorkspaces: plan.kept.length,
       machines: plan.machines,
     });
+
     for (const cookie of headers.getSetCookie()) c.header("set-cookie", cookie, { append: true });
+
     return c.json(plan);
   });

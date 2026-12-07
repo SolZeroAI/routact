@@ -86,6 +86,7 @@ describe("priceAt", () => {
     { usd: 1, from: "2026-11-01" },
     { usd: 2, from: "2026-12-01" },
   ];
+
   const nov30 = Date.parse("2026-11-30T23:59:59Z");
   const dec1 = Date.parse("2026-12-01T00:00:00Z");
 

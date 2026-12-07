@@ -23,10 +23,13 @@ type Result = { content: { type: "text"; text: string }[]; isError?: boolean };
 export async function answer(read: () => Promise<unknown>): Promise<Result | InputRequiredResult> {
   try {
     const value = await read();
+
     if (isInputRequiredResult(value)) return value;
+
     return { content: [{ type: "text", text: JSON.stringify(value) }] };
   } catch (error) {
     if (!(error instanceof AppError)) throw error;
+
     return { content: [{ type: "text", text: describeError(error) }], isError: true };
   }
 }
@@ -52,6 +55,7 @@ export function findNamed<T extends { id: string; name: string }>(
   const named = items.filter(
     ({ id, name }) => id === query || name.toLowerCase() === query.toLowerCase(),
   );
+
   if (named.length === 1) return named[0];
   throw new AppError("NOT_FOUND", {
     message:
@@ -75,9 +79,11 @@ export function confirmFirst(ctx: ServerContext, message: string) {
   const envelope = ctx.mcpReq.envelope as Record<string, unknown> | undefined;
   const declared = envelope?.[CLIENT_CAPABILITIES_META_KEY] as ClientCapabilities | undefined;
   const elicitation = declared?.elicitation;
+
   // `elicitation: {}` means form mode; a client may also declare only URL mode.
   if (!elicitation || (elicitation.url && !elicitation.form)) return;
   const reply = inputResponse(ctx.mcpReq.inputResponses, "confirm");
+
   if (reply.kind === "missing") {
     return inputRequired({
       inputRequests: {
@@ -88,7 +94,9 @@ export function confirmFirst(ctx: ServerContext, message: string) {
       },
     });
   }
+
   if (reply.kind === "elicit" && reply.action === "accept") return;
+
   return { changed: false, message: "The person said no, so nothing changed." };
 }
 
@@ -108,12 +116,15 @@ export function toolContext(request: WorkspaceApi, workspaces: Workspace[]): Too
     if (workspace) {
       return findNamed(workspaces, workspace, { noun: "workspace", listTool: "list_workspaces" });
     }
+
     if (workspaces.length === 1) return workspaces[0];
     throw new AppError("WORKSPACE_REQUIRED", {
       message: `This connection reads ${workspaces.length} workspaces. Pass workspace (an id or name from list_workspaces).`,
     });
   };
+
   const workspaceId = (workspace: string | undefined) => named(workspace).id;
+
   return {
     request,
     workspaces,

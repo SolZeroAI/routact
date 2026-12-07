@@ -56,7 +56,9 @@ interface Row {
 /** How a pick placed its job, from its skips and whether it queued. */
 export function flowRoute(skipped: string | null, waited: boolean): FlowRoute {
   if (skipped === null) return "direct";
+
   if (waited) return "waited";
+
   return moveReason(JSON.parse(skipped) as { reason: string }[]) ?? "first";
 }
 
@@ -71,6 +73,7 @@ export async function routerFlow(
   const from = Math.max(window.from, to - RAW_RETENTION_DAYS * DAY_MS);
   const book = await loadPriceBook(db, now);
   const prices = pricePeriods(book, job.completedAt, from, to);
+
   const rows = await db.all<Row>(sql`
     with jobs as (
       select ${prices.period} as period, ${job.labels} as labels,
@@ -88,33 +91,39 @@ export async function routerFlow(
 
   // Label sets repeat across repos, periods and routes: read each once.
   const runners = new Map<string, { labels: string[]; env: Environment; provider: string }>();
+
   const runnerOf = (row: Row) => {
     const key = `${row.labels}\0${row.runner_group_name ?? ""}\0${row.machine_id ?? ""}`;
     let runner = runners.get(key);
+
     if (!runner) {
       const labels = JSON.parse(row.labels) as string[];
       const env = environmentFor(labels, row.runner_group_name, row.machine_id);
       runner = { labels, env, provider: providerOfEnvironment(env.key, isCatalogProvider) };
       runners.set(key, runner);
     }
+
     return runner;
   };
 
   for (const row of rows) runnerOf(row);
   // A machine's size is its VM's, from its row.
   const machines = new Map<string, Environment>();
+
   for (const { env } of runners.values())
     if (env.key.startsWith(MACHINE)) machines.set(env.key, env);
   await nameMachines(db, workspaceId, machines);
 
   const links = new Map<string, FlowLink>();
   let unpricedJobs = 0;
+
   for (const row of rows) {
     const { labels, env, provider } = runnerOf(row);
     const vcpus = env.size?.vcpus ?? null;
     const route = flowRoute(row.skipped, Boolean(Number(row.waited)));
     const jobs = Number(row.jobs);
     const minutes = Number(row.billed);
+
     const perMinute = jobPerMinute(
       book,
       provider,
@@ -124,8 +133,10 @@ export async function routerFlow(
       prices.at(Number(row.period)),
       Boolean(Number(row.public)),
     );
+
     if (perMinute === null) unpricedJobs += jobs;
     const key = `${row.repository}\0${route}\0${provider}\0${vcpus}`;
+
     const link = links.get(key) ?? {
       repository: row.repository,
       route,
@@ -135,6 +146,7 @@ export async function routerFlow(
       minutes: 0,
       cost: 0,
     };
+
     link.jobs += jobs;
     link.minutes += minutes;
     link.cost += minutes * (perMinute ?? 0);

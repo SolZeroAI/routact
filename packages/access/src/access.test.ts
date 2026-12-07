@@ -18,18 +18,23 @@ const { privateKey, publicKey } = await crypto.subtle.generateKey(
   true,
   ["sign", "verify"],
 );
+
 const jwk = { ...(await crypto.subtle.exportKey("jwk", publicKey)), kid: "k1" };
 let certFetches = 0;
+
 const fetchCerts = async (url: string) => {
   expect(url).toBe(`${ISSUER}/cdn-cgi/access/certs`);
   certFetches++;
+
   return { keys: [jwk] };
 };
+
 const NOW = 1_800_000_000_000;
 const options = { fetchCerts, now: () => NOW };
 
 function b64url(value: string | Uint8Array) {
   const bytes = typeof value === "string" ? new TextEncoder().encode(value) : value;
+
   return btoa(String.fromCharCode(...bytes))
     .replace(/\+/g, "-")
     .replace(/\//g, "_")
@@ -38,11 +43,13 @@ function b64url(value: string | Uint8Array) {
 
 async function sign(claims: Record<string, unknown>, header = { alg: "RS256", kid: "k1" }) {
   const body = `${b64url(JSON.stringify(header))}.${b64url(JSON.stringify(claims))}`;
+
   const sig = await crypto.subtle.sign(
     "RSASSA-PKCS1-v1_5",
     privateKey,
     new TextEncoder().encode(body),
   );
+
   return `${body}.${b64url(new Uint8Array(sig))}`;
 }
 
@@ -98,6 +105,7 @@ describe("verifyAccessJwt", () => {
       [{ nbf: NOW / 1000 + 120 }, "not_yet_valid"],
       [{ email: undefined, common_name: undefined }, "no_identity"],
     ];
+
     for (const [override, reason] of cases) {
       const token = await sign({ ...base, email: "dev@example.com", ...override });
       expect(await verifyAccessJwt(token, config, options)).toEqual({ ok: false, reason });
@@ -135,12 +143,14 @@ describe("verifyAccessJwt", () => {
 
   test("fails closed when the key set can't be fetched", async () => {
     const token = await sign({ ...base, email: "dev@example.com" });
+
     const failing = {
       now: options.now,
       fetchCerts: async () => {
         throw new Error("down");
       },
     };
+
     expect(await verifyAccessJwt(token, config, failing)).toEqual({
       ok: false,
       reason: "certs_unavailable",
@@ -178,9 +188,11 @@ describe("gateAdmin", () => {
 
   test("lets a valid token through with its identity", async () => {
     const token = await sign({ ...base, common_name: "abc.access" });
+
     const request = new Request("https://x/admin", {
       headers: { "Cf-Access-Jwt-Assertion": token },
     });
+
     expect(await gateAdmin(request, env, options)).toEqual({
       identity: { kind: "service", clientId: "abc.access" },
     });

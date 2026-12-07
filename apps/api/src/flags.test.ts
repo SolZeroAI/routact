@@ -18,6 +18,7 @@ function stubFlags(on: string[] = [], fail = false) {
   return {
     getBooleanValue: vi.fn(async (key: string, fallback: boolean) => {
       if (fail) throw new Error("flagship is down");
+
       return on.includes(key) ? true : fallback;
     }),
   } as unknown as Flagship & { getBooleanValue: ReturnType<typeof vi.fn> };
@@ -77,12 +78,14 @@ describe("requireFlag", () => {
 
   test("tells Flagship when the user is an operator", async () => {
     const operator = await testing.signInOperator(env);
+
     const { cookie: operatorCookie } = await testing.createWorkspace(
       env,
       operator.cookie,
       "Ops",
       "ops",
     );
+
     const flags = stubFlags(["beta"]);
     await flagged.request(
       "/api/beta",

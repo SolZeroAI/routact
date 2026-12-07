@@ -13,6 +13,7 @@ interface Props {
 
 const { name, alt, sizes = "(min-width: 1264px) 1200px, 100vw" } = Astro.props;
 const attrs = { alt, sizes, width: 1440, height: shots[name].height, loading: "lazy", decoding: "async" } as const;
+
 const srcset = (theme: string) =>
   `/screenshots/${name}-${theme}-1440.webp 1440w, /screenshots/${name}-${theme}.webp 2880w`;
 ---

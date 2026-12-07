@@ -39,6 +39,7 @@ describe("pull request summary", () => {
       [pr(30, 6), pr(10)],
       [{ repository: "acme/app", minutes: 60 }],
     );
+
     expect(summary).toMatchObject({ count: 2, prShare: 0.4, rerunShare: 0.15 });
     expect(summary.minutes.median).toBe(20);
   });
@@ -60,15 +61,18 @@ describe("pull request summary", () => {
     expect(sorted.map((row) => row.number)).toEqual([7, 8, 9]);
     const tie = sortPullRequests([pr(5), { ...pr(5), number: 6 }], { id: "minutes", desc: true });
     expect(tie.map((row) => row.number)).toEqual([6, 5]);
+
     // By lines changed, the ones without a known size last.
     const sized = (number: number, additions: number, deletions: number) => ({
       ...pr(number),
       size: { additions, deletions, files: 1 },
     });
+
     const byLines = sortPullRequests([pr(1), sized(2, 10, 5), sized(3, 40, 0)], {
       id: "lines",
       desc: true,
     });
+
     expect(byLines.map((row) => row.number)).toEqual([3, 2, 1]);
   });
 });

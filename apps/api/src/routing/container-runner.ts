@@ -16,8 +16,10 @@ export const INSTANCE = "standard-1";
 // How long a container may wait for its job before it's stopped. GitHub offers a queued job within
 // seconds once a runner with its label is online.
 export const IDLE_LIMIT_MS = 10 * 60_000;
+
 // The longest a container runs, job included.
 export const MAX_LIFETIME_MS = 60 * 60_000;
+
 // How often the Durable Object checks on its container.
 export const WATCH_INTERVAL_MS = 60_000;
 
@@ -29,6 +31,7 @@ export const CONTAINER_RUNNER_GROUP = "Default Public";
 /** The id of the group named CONTAINER_RUNNER_GROUP (case-insensitive), or the fallback. */
 export function containerRunnerGroupId(groups: { id: number; name: string }[], fallback: number) {
   const wanted = CONTAINER_RUNNER_GROUP.toLowerCase();
+
   return groups.find((group) => group.name.toLowerCase() === wanted)?.id ?? fallback;
 }
 
@@ -65,8 +68,12 @@ export function watchStep(check: {
 }): WatchStep {
   if (!check.running) return "done";
   const age = check.now - check.startedAt;
+
   if (age > MAX_LIFETIME_MS) return "stop_timeout";
+
   if (check.runner === "gone") return "stop_finished";
+
   if (check.runner === "idle" && age > IDLE_LIMIT_MS) return "stop_idle";
+
   return "wait";
 }

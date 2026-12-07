@@ -13,9 +13,11 @@ import { startedJobStatus } from "../ingest/jobs.ts";
 // deploy reconnects every machine within seconds, and a short Wi-Fi drop keeps the runner itself
 // connected to GitHub, so neither moves a job.
 export const LOST_GRACE_MS = 60_000;
+
 // How many times one job goes back in line before it ends instead, so a machine whose runner
 // always fails can't bounce it forever.
 export const MAX_REQUEUES = 2;
+
 // How long a queued job waits with no machine online that could take it before it ends. Machines
 // that are only full keep it waiting, like any job for a busy self-hosted runner.
 export const NO_MACHINE_GIVE_UP_MS = 5 * 60_000;
@@ -67,6 +69,7 @@ export async function jobStillQueued(
   jobId: number,
 ): Promise<boolean> {
   if (await startedJobStatus(db, jobId)) return false;
+
   return (await workflowJobStatus(await token(), repo, jobId)) === "queued";
 }
 

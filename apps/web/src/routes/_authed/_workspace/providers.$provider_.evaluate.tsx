@@ -26,7 +26,9 @@ export const Route = createFileRoute("/_authed/_workspace/providers/$provider_/e
 // notFound() would show it in place of the whole app, sidebar included.
 function EvaluatePage() {
   const { provider } = Route.useParams();
+
   if (!isKnownProvider(provider) || evaluationSizes(provider).length === 0) return <PageNotFound />;
+
   return <EvaluateView provider={provider} />;
 }
 
@@ -35,6 +37,7 @@ function EvaluateView({ provider }: { provider: string }) {
   const { current } = Route.useRouteContext();
   const info = providerInfo(provider);
   usePageTitle(`Evaluate ${info.name}`);
+
   return (
     <section className="grid max-w-5xl gap-8">
       <Link

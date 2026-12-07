@@ -30,11 +30,13 @@ export function Filters({
   onChange: (patch: ActivitySearch) => void;
 }) {
   const applies = appliesTo(search.type);
+
   // A repo or machine from a shared link still shows, even if this workspace's lists lack it.
   const repositories =
     search.repo && !options.repositories.includes(search.repo)
       ? [search.repo, ...options.repositories]
       : options.repositories;
+
   const machines =
     search.machine && !options.machines.some((machine) => machine.id === search.machine)
       ? [{ id: search.machine, name: "Unknown machine" }, ...options.machines]

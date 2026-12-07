@@ -97,6 +97,7 @@ describe("chooseMachine", () => {
       ],
       new Map([["held", 1]]),
     );
+
     expect(picked?.id).toBe("free");
   });
 
@@ -112,10 +113,12 @@ describe("chooseMachine", () => {
       machine("b", true, "idle"),
       machine("c", true, "idle"),
     ];
+
     const picked = new Map([
       ["a", 3_000],
       ["b", 1_000],
     ]);
+
     expect(chooseMachine(candidates, new Map(), picked)?.id).toBe("c");
     expect(chooseMachine(candidates.slice(0, 2), new Map(), picked)?.id).toBe("b");
   });
@@ -127,22 +130,26 @@ describe("chooseMachine", () => {
       ["offline", 1],
       ["free", 5_000],
     ]);
+
     const candidates = [
       machine("held", true, "idle"),
       machine("busy", true, "busy"),
       machine("offline", false, null),
       machine("free", true, "idle"),
     ];
+
     expect(chooseMachine(candidates, new Map([["held", 1]]), picked)?.id).toBe("free");
   });
 
   test("ties keep the candidates' order", () => {
     const candidates = [machine("a", true, "idle"), machine("b", true, "idle")];
     expect(chooseMachine(candidates, new Map())?.id).toBe("a");
+
     const picked = new Map([
       ["a", 2_000],
       ["b", 2_000],
     ]);
+
     expect(chooseMachine(candidates, new Map(), picked)?.id).toBe("a");
   });
 
@@ -152,6 +159,7 @@ describe("chooseMachine", () => {
       machine("mac", true, "idle", machineLabels({ os: "macos", arch: "arm64" })),
       machine("mac-busy", true, "busy", machineLabels({ os: "macos", arch: "arm64" })),
     ];
+
     // The Linux box was never picked, so it would win without labels.
     const picked = new Map([["mac", 5_000]]);
     expect(chooseMachine(candidates, new Map(), picked)?.id).toBe("linux");
@@ -187,22 +195,26 @@ describe("machine slots (#179)", () => {
 
   test("partly full machines keep least-recently-picked order", () => {
     const candidates = [machine("a", 2, 1), machine("b", 2, 2), machine("c", 4, 3)];
+
     const picked = new Map([
       ["a", 5_000],
       ["c", 1_000],
     ]);
+
     expect(chooseMachine(candidates, new Map(), picked)?.id).toBe("c");
     expect(chooseMachine(candidates, new Map([["c", 1]]), picked)?.id).toBe("a");
   });
 
   test("heldSlots counts each machine's live routes", () => {
     const at = 1_000;
+
     const routes: Route[] = [
       { ...route, id: "a", createdAt: at },
       { ...route, id: "b", createdAt: at },
       { ...route, id: "c", createdAt: at, state: "done" },
       { ...route, id: "d", machineId: "m2", createdAt: at },
     ];
+
     expect(heldSlots(routes, at + 1)).toEqual(
       new Map([
         ["m1", 2],
@@ -235,6 +247,7 @@ describe("machine slots (#179)", () => {
       { ...machine("mine", 1, 0), sharing: "only_me" as const, ownerGithubId: 9 },
       { ...machine("linux", 1, 0), labels: ["self-hosted", "Linux"] },
     ];
+
     expect(fullMachines(candidates, new Map(), ["self-hosted"])).toEqual(null);
     expect(fullMachines(candidates.slice(0, 3), new Map())).toEqual([
       { machine: "mbp", running: 1, slots: 1 },
@@ -301,6 +314,7 @@ test("lastPicked keeps each machine's newest route", () => {
     { ...route, machineId: "m2", createdAt: 2_000 },
     { ...route, machineId: "m1", createdAt: 2_500 },
   ]);
+
   expect(picked).toEqual(
     new Map([
       ["m1", 3_000],
@@ -422,6 +436,7 @@ describe("mayReroute", () => {
     runAttempt: 2,
     pickedAttempt: 1,
   };
+
   const done = { ...route, jobId: 42, state: "done" as const };
 
   test("a later attempt of the same run takes the route again, or makes it once expired", () => {
@@ -467,6 +482,7 @@ describe("jobContext", () => {
           ["sha", sha],
         ]),
       )?.sha;
+
     expect(of("0123456789ABCDEF0123456789abcdef01234567")).toBe(
       "0123456789abcdef0123456789abcdef01234567",
     );
@@ -522,6 +538,7 @@ describe("jobContext", () => {
         ["workflow_ref", "acme/app/.github/workflows/ci.yml@refs/pull/12/merge"],
       ]),
     );
+
     expect(context?.workflowPath).toBe(".github/workflows/ci.yml");
   });
 
@@ -550,6 +567,7 @@ describe("jobContext", () => {
             : []),
         ]),
       )?.onDefaultBranch ?? false;
+
     expect(on("refs/heads/main", "main")).toBe(true);
     expect(on("refs/heads/feature", "main")).toBe(false);
     expect(on("refs/pull/12/merge", "main")).toBe(false);
@@ -559,6 +577,7 @@ describe("jobContext", () => {
   test("reads who started the run and this attempt", () => {
     const run = (extra: [string, unknown][]) =>
       jobContext(github([["repository", "a/b"], ["run_id", "5"], ...extra]));
+
     // A first attempt: the triggering actor is the actor, so it shares the id.
     expect(
       run([
@@ -638,6 +657,7 @@ describe("jobContext", () => {
         { k: "github", v: "ubuntu-latest" },
       ],
     };
+
     expect(jobContext({ ...claimed, inputs })?.machine).toEqual([]);
     expect(jobContext({ ...claimed, inputs: { t: 2, d: [] } })?.machine).toEqual([]);
   });
@@ -651,11 +671,13 @@ describe("jobContext", () => {
         { k: "cpus", v: { n: 8 } },
       ],
     };
+
     expect(jobContext({ ...claimed, inputs })?.shape).toEqual({
       os: "macos",
       arch: "arm64",
       cpus: 8,
     });
+
     const bad = {
       t: 2,
       d: [
@@ -664,6 +686,7 @@ describe("jobContext", () => {
         { k: "cpus", v: 0 },
       ],
     };
+
     expect(jobContext({ ...claimed, inputs: bad })?.shape).toBeUndefined();
     expect(jobContext({ ...claimed, inputs: { t: 2, d: [{ k: "cpus", v: "4" }] } })?.shape).toEqual(
       { cpus: 4 },
@@ -681,10 +704,12 @@ describe("jobContext", () => {
 describe("decideRoute", () => {
   const machineFirst: RunnerOrder = { steps: [{ key: "machine" }, { key: "github" }] };
   const githubFirst: RunnerOrder = { steps: [{ key: "github" }, { key: "machine" }] };
+
   const both = {
     ...relayInputs({ machine: ["self-hosted"], github: ["ubuntu-latest"] }),
     private: true,
   };
+
   const free = async () => "rr-0123456789ab";
   const none = async () => null;
 
@@ -714,10 +739,13 @@ describe("decideRoute", () => {
         { key: "machine", runners: "shared" },
       ],
     };
+
     const limited = { ...both, github: [] };
+
     const pick = vi.fn(async (_ignoreHealth?: boolean, runners?: string) =>
       runners === "shared" ? "rr-0123456789ab" : null,
     );
+
     expect(await decideRoute(split, limited, pick)).toEqual({
       runner: "rr-0123456789ab",
       step: "machine",
@@ -732,11 +760,13 @@ describe("decideRoute", () => {
 
   test("a step for shared runners only never asks for personal ones", async () => {
     const pick = vi.fn(none);
+
     const decision = await decideRoute(
       { steps: [{ key: "machine", runners: "shared" }, { key: "github" }] },
       both,
       pick,
     );
+
     expect(decision).toMatchObject({ step: "github" });
     expect(pick).toHaveBeenCalledWith(false, "shared");
   });
@@ -747,6 +777,7 @@ describe("decideRoute", () => {
       both,
       none,
     );
+
     expect(decision.runner === null && decision.reason).toContain(
       "no personal runner is online and idle",
     );
@@ -781,11 +812,13 @@ describe("decideRoute", () => {
 
   test("a provider the order leaves out is never picked", async () => {
     const pick = vi.fn(free);
+
     const decision = await decideRoute(
       { steps: [{ key: "github" }] },
       { ...both, github: [] },
       pick,
     );
+
     expect(pick).not.toHaveBeenCalled();
     expect(decision).toMatchObject({ runner: null, notInOrder: ["machine"] });
     expect(decision.runner === null && decision.reason).toBe(
@@ -813,6 +846,7 @@ describe("decideRoute", () => {
         { key: "github", reason: "no_size", vcpus: 4 },
       ],
     );
+
     expect(reason).toBe(
       "No runner available: acme has used 3,153 of its 3,000 free Blacksmith minutes (105%), past the 90% limit; " +
         "public repos never run on self-hosted machines; GitHub-hosted has no runner with 4 vCPU or more.",
@@ -856,6 +890,7 @@ describe("decideRoute", () => {
       { ...both, machine: ["macOS", "ARM64"] },
       none,
     );
+
     expect(decision).toMatchObject({
       runner: null,
       skipped: [{ key: "machine", reason: "no_machine" }],
@@ -887,6 +922,7 @@ describe("decideRoute", () => {
       { ...relayInputs({ github: ["ubuntu-latest", "macos-latest"] }), private: true },
       none,
     );
+
     expect(decision).toMatchObject({
       runner: null,
       skipped: [{ key: "github", reason: "too_many_labels" }],
@@ -925,9 +961,11 @@ describe("decideRoute", () => {
     expect(one.runner === null && one.reason).toBe(
       "No runner available: the only machine that fits, atticus-mbp, is paused; `github` isn't set on this relay.",
     );
+
     const full = await decideRoute(machineFirst, { ...both, github: [] }, async () => ({
       full: [{ machine: "atticus-mbp", running: 2, slots: 2 }],
     }));
+
     expect(full).toMatchObject({
       skipped: [
         {
@@ -941,9 +979,11 @@ describe("decideRoute", () => {
     expect(full.runner === null && full.reason).toBe(
       "No runner available: atticus-mbp is full (2 of 2 running); `github` isn't set on this relay.",
     );
+
     const two = await decideRoute(machineFirst, { ...both, github: [] }, async () => ({
       paused: ["a", "b"],
     }));
+
     expect(two.runner === null && two.reason).toBe(
       "No runner available: every machine that fits is paused (a, b); `github` isn't set on this relay.",
     );
@@ -951,12 +991,14 @@ describe("decideRoute", () => {
 
   test("a shaped relay's no_size skip names the platform, and the size when the provider sells it", async () => {
     const order: RunnerOrder = { steps: [{ key: "blacksmith" }, { key: "ubicloud" }] };
+
     const job = {
       ...relayInputs({ blacksmith: ["auto"], ubicloud: ["auto"] }),
       private: true,
       size: 8,
       platform: "macos" as const,
     };
+
     const decision = await decideRoute(order, job, none);
     expect(decision.skipped).toEqual([
       { key: "blacksmith", reason: "no_size", platform: "macos", vcpus: 8 },
@@ -973,6 +1015,7 @@ describe("decideRoute", () => {
       private: true,
       cpus: 4,
     };
+
     const decision = await decideRoute({ steps: [{ key: "machine" }] }, job, none);
     expect(decision.runner === null && decision.reason).toBe(
       "No runner available: no self-hosted machine with Linux, 4+ CPUs is online and idle.",
@@ -989,6 +1032,7 @@ describe("decideRoute", () => {
   describe("blacksmith", () => {
     const label = "blacksmith-2vcpu-ubuntu-2404";
     const all = { ...both, blacksmith: [label] };
+
     const order = (...keys: RunnerKey[]): RunnerOrder => ({
       steps: keys.map((key) => ({ key })),
     });
@@ -1028,6 +1072,7 @@ describe("decideRoute", () => {
         { ...both, github: [], machine: [], blacksmith: [label, "blacksmith-4vcpu-ubuntu-2404"] },
         free,
       );
+
       expect(two).toMatchObject({ skipped: [{ key: "blacksmith", reason: "too_many_labels" }] });
       expect(two.runner === null && two.reason).toBe(
         "No runner available: `blacksmith` takes one label, not blacksmith-2vcpu-ubuntu-2404, blacksmith-4vcpu-ubuntu-2404.",
@@ -1038,6 +1083,7 @@ describe("decideRoute", () => {
         { ...both, blacksmith: ["ubuntu-latest"] },
         free,
       );
+
       expect(wrong).toEqual({
         runner: "ubuntu-latest",
         step: "github",
@@ -1069,6 +1115,7 @@ describe("decideRoute", () => {
         depot: ["depot-ubuntu-24.04"],
         "runs-on": ["runs-on=123/runner=2cpu-linux-x64"],
       };
+
       expect(await decideRoute(order("namespace", "depot", "runs-on"), job, free)).toEqual({
         runner: "depot-ubuntu-24.04",
         step: "depot",
@@ -1087,6 +1134,7 @@ describe("decideRoute", () => {
         { ...both, machine: [], github: [], ubicloud: ["ubuntu-latest"] },
         free,
       );
+
       expect(decision.runner === null && decision.reason).toBe(
         "No runner available: `ubicloud` takes a Ubicloud label such as ubicloud-standard-2, not ubuntu-latest.",
       );
@@ -1117,6 +1165,7 @@ describe("decideRoute", () => {
         berrybox: ["berrybox-2vcpu-ubuntu-2404"],
         private: false,
       };
+
       expect(await decideRoute(order("berrybox", "github"), job, free)).toMatchObject({
         step: "github",
         skipped: [{ key: "berrybox", reason: "public_repo" }],
@@ -1137,11 +1186,13 @@ describe("decideRoute", () => {
         skipped: [{ key: "starsling", reason: "personal_account" }],
         notInOrder: [],
       });
+
       const alone = await decideRoute(
         order("starsling"),
         { ...job, github: [], personal: true },
         free,
       );
+
       expect(alone.runner === null && alone.reason).toBe(
         "No runner available: StarSling only runs organizations' repos.",
       );
@@ -1183,6 +1234,7 @@ describe("decideRoute", () => {
       const unhealthy = [
         { machine: "mac-mini", cause: "disk_full" as const, failures: 1, retryAt: 1_000 },
       ];
+
       // Skipped while health counts; the machine's label once it doesn't.
       const sick = async (ignoreHealth?: boolean) =>
         ignoreHealth ? "rr-runner-0123abcd" : { unhealthy };
@@ -1225,6 +1277,7 @@ describe("pausedMatches", () => {
       { name: "mbp", labels: mac, paused: true },
       { name: "box", labels: linux, paused: false },
     ];
+
     expect(pausedMatches(machines, ["macOS"])).toEqual(["mbp"]);
     expect(pausedMatches(machines, ["linux"])).toEqual([]);
     // Any machine: one isn't paused.
@@ -1255,6 +1308,7 @@ describe("decideRoute for an auto relay", () => {
       private: true,
       size: 8,
     };
+
     expect(await decideRoute(order, job, async () => null)).toEqual({
       runner: "blacksmith-8vcpu-ubuntu-2404",
       step: "blacksmith",
@@ -1277,10 +1331,12 @@ describe("decideRoute with a minutes limit", () => {
     ...relayInputs({ machine: ["self-hosted"], github: ["ubuntu-latest"] }),
     private: true,
   };
+
   // GitHub while under 80%, then machines, then GitHub always.
   const order: RunnerOrder = {
     steps: [{ key: "github", limit: { percent: 80 } }, { key: "machine" }, { key: "github" }],
   };
+
   const usage = (fields: Partial<AccountUsage> = {}): AccountUsage => ({
     installationId: 1,
     accountLogin: "acme",
@@ -1300,6 +1356,7 @@ describe("decideRoute with a minutes limit", () => {
     enterprise: null,
     ...fields,
   });
+
   const free = async () => "rr-0123456789ab";
   const none = async () => null;
 
@@ -1333,6 +1390,7 @@ describe("decideRoute with a minutes limit", () => {
     const capped: RunnerOrder = {
       steps: [{ key: "github", spendLimit: { usd: 100 } }, { key: "machine" }],
     };
+
     const under = await decideRoute(capped, job, free, async () => usage({ netAmount: 99 }));
     expect(under).toMatchObject({ runner: "ubuntu-latest", step: "github", skipped: [] });
     const over = await decideRoute(capped, job, free, async () => usage({ netAmount: 120 }));
@@ -1351,6 +1409,7 @@ describe("decideRoute with a minutes limit", () => {
 
   test("a GitHub spend cap takes the job when billing can't be read", async () => {
     const capped: RunnerOrder = { steps: [{ key: "github", spendLimit: { usd: 100 } }] };
+
     for (const read of [async () => null, async () => usage({ netAmount: 500, readAt: null })]) {
       const decision = await decideRoute(capped, job, none, read);
       expect(decision).toMatchObject({ runner: "ubuntu-latest", step: "github" });
@@ -1365,6 +1424,7 @@ describe("decideRoute with a minutes limit", () => {
         { key: "github", limit: { percent: 90 } },
       ],
     };
+
     const decision = await decideRoute(twice, job, none, async () => usage({ usedMinutes: 1400 }));
     expect(decision).toMatchObject({ runner: "ubuntu-latest", step: "github" });
     expect(decision.skipped.map((s) => s.reason)).toEqual(["minutes_limit", "no_machine"]);
@@ -1375,6 +1435,7 @@ describe("decideRoute with a minutes limit", () => {
     const decision = await decideRoute(order, job, free, async () =>
       usage({ usedMinutes: 1400, burnRatePerHour: 400 }),
     );
+
     expect(decision.skipped[0]).toMatchObject({ reason: "minutes_runway" });
   });
 
@@ -1391,9 +1452,11 @@ describe("decideRoute with a minutes limit", () => {
 
   test("usage is read once per pick, and only when a limited step is reached", async () => {
     const read = vi.fn(async () => usage({ usedMinutes: 1900 }));
+
     const twoLimited: RunnerOrder = {
       steps: [{ key: "machine" }, { key: "github", limit: { percent: 80 } }],
     };
+
     await decideRoute(twoLimited, job, free, read);
     expect(read).not.toHaveBeenCalled();
     const failed = await decideRoute(twoLimited, job, none, read);
@@ -1409,10 +1472,12 @@ describe("machine sharing (#242)", () => {
   const atticus = { id: 1, login: "atticoos" };
   const zach = { id: 2, login: "zach" };
   const bot = { id: 49699333, login: "dependabot[bot]" };
+
   const by = (startedBy: typeof atticus | null, triggeredBy = startedBy) => ({
     startedBy,
     triggeredBy,
   });
+
   const mine = { sharing: "only_me" as const, ownerGithubId: 1 };
   const shared = { sharing: "anyone" as const, ownerGithubId: 2 };
 
@@ -1436,6 +1501,7 @@ describe("machine sharing (#242)", () => {
       ...by(startedBy, triggeredBy),
       runAttempt: 2,
     });
+
     expect(admits(mine, rerun(atticus, atticus))).toBe(true);
     // A teammate's re-run, an automatic retry credited to the App, or a re-runner not known yet.
     expect(admits(mine, rerun(atticus, zach))).toBe(true);
@@ -1497,6 +1563,7 @@ describe("machine sharing (#242)", () => {
       free("zach-mbp", "anyone", 2),
       free("atticus-mbp", "only_me", 1),
     ];
+
     // Atticus's own machine wins although it was picked most recently.
     const picked = new Map([["atticus-mbp", 5_000]]);
     expect(chooseMachine(candidates, new Map(), picked, [], by(atticus))?.id).toBe("atticus-mbp");
@@ -1510,10 +1577,12 @@ describe("machine sharing (#242)", () => {
     expect(chooseMachine(candidates, new Map(), new Map([["mini", 1]]), [], by(bot))?.id).toBe(
       "zach-mbp",
     );
+
     // A busy own machine gives way to the rest.
     const busy = candidates.map((c) =>
       c.id === "atticus-mbp" ? { ...c, state: "busy" as const } : c,
     );
+
     expect(chooseMachine(busy, new Map(), picked, [], by(atticus))?.id).toBe("mini");
   });
 
@@ -1606,6 +1675,7 @@ describe("takeHold", () => {
       workspaceId: "w1",
       until,
     });
+
     // 3 slots: 1 hold + 1 running leaves one.
     expect(takeHold([hold("a")], want, { slots: 3, running: 1 }, 1_000)).not.toBeNull();
     // 2 slots: 1 hold + 1 running fills it (the "lower of both" rule would have let this through).
@@ -1619,6 +1689,7 @@ describe("takeHold", () => {
       { routeId: "a", workspaceId: "w1", until: 2_000 },
       { routeId: "b", workspaceId: "w1", until: 9_000 },
     ];
+
     const capacity = { slots: 2, running: 0 };
     expect(takeHold(holds, want, capacity, 1_999)).toBeNull();
     expect(takeHold(holds, want, capacity, 2_000)).not.toBeNull();
@@ -1633,17 +1704,23 @@ describe("one machine in two workspaces", () => {
   function machineLink(capacity = { slots: 1, running: 0 }) {
     const stored = new Map<string, MachineHold>();
     let queue = Promise.resolve();
+
     const reserve = vi.fn((want: { routeId: string; workspaceId: string }) => {
       const result = queue.then(async () => {
         const current = await Promise.resolve([...stored.values()]);
         const hold = takeHold(current, want, capacity, Date.now());
+
         if (!hold) return false;
         stored.set(want.routeId, await Promise.resolve(hold));
+
         return true;
       });
+
       queue = result.then(() => undefined);
+
       return result;
     });
+
     return { reserve, held: () => [...stored.values()] };
   }
 
@@ -1677,10 +1754,12 @@ describe("one machine in two workspaces", () => {
   test("two simultaneous picks: only one gets the machine", async () => {
     const shared = machineLink();
     const links = new Map([["m1", shared]]);
+
     const [a, b] = await Promise.all([
       pick("w1", "r1", [candidate("m1")], links),
       pick("w2", "r2", [candidate("m1")], links),
     ]);
+
     expect([a?.id, b?.id].filter(Boolean)).toEqual(["m1"]);
     expect(shared.held()).toMatchObject([
       { routeId: a ? "r1" : "r2", workspaceId: a ? "w1" : "w2" },
@@ -1692,6 +1771,7 @@ describe("one machine in two workspaces", () => {
       ["m1", machineLink()],
       ["m2", machineLink()],
     ]);
+
     const first = await pick("w1", "r1", [candidate("m1")], links);
     const second = await pick("w2", "r2", [candidate("m1"), candidate("m2")], links);
     expect(first?.id).toBe("m1");
@@ -1702,9 +1782,11 @@ describe("one machine in two workspaces", () => {
   test("three workspaces racing for a two-slot machine: two get it", async () => {
     const shared = machineLink({ slots: 2, running: 0 });
     const links = new Map([["m1", shared]]);
+
     const picks = await Promise.all(
       ["w1", "w2", "w3"].map((w, i) => pick(w, `r${i}`, [candidate("m1", 2)], links)),
     );
+
     expect(picks.filter(Boolean)).toHaveLength(2);
     expect(shared.held()).toHaveLength(2);
   });
@@ -1713,10 +1795,12 @@ describe("one machine in two workspaces", () => {
     const shared = machineLink({ slots: 2, running: 1 });
     const links = new Map([["m1", shared]]);
     const busy = { ...candidate("m1", 2), state: "busy" as const, running: 1 };
+
     const [a, b] = await Promise.all([
       pick("w1", "r1", [busy], links),
       pick("w2", "r2", [busy], links),
     ]);
+
     expect([a, b].filter(Boolean)).toHaveLength(1);
   });
 });
@@ -1725,6 +1809,7 @@ describe("retryOrder", () => {
   const order: RunnerOrder = {
     steps: [{ key: "machine" }, { key: "github" }, { key: "depot" }],
   };
+
   const keys = (o: RunnerOrder) => o.steps.map((step) => step.key);
 
   test("same tries the failed step first, other tries it last", () => {
@@ -1748,15 +1833,18 @@ describe("retryOrder", () => {
 
 describe("waiting for a machine slot", () => {
   const order: RunnerOrder = { steps: [{ key: "machine" }, { key: "github" }] };
+
   const machineOnly = {
     ...relayInputs({ machine: ["self-hosted"] }),
     private: true,
   };
+
   const full = async () => ({ full: [{ machine: "ci-runner", running: 3, slots: 3 }] });
 
   test("a full machine with nowhere else to go waits, answering the machine step", async () => {
     const decision = await decideRoute(order, machineOnly, full);
     expect(waitsForMachine(decision)).toBe(true);
+
     if (!waitsForMachine(decision)) return;
     expect(waitingDecision(decision, "rr-0123456789ab")).toEqual({
       runner: "rr-0123456789ab",
@@ -1804,10 +1892,12 @@ describe("decideRoute with a spend limit", () => {
     ...relayInputs({ depot: ["depot-ubuntu-24.04"], github: ["ubuntu-latest"] }),
     private: true,
   };
+
   // Depot while under $200 a month, then GitHub.
   const order: RunnerOrder = {
     steps: [{ key: "depot", spendLimit: { usd: 200 } }, { key: "github" }],
   };
+
   const none = async () => null;
   const spent = (spentUsd: number) => async () => ({ account: "acme", spentUsd });
 
@@ -1835,6 +1925,7 @@ describe("decideRoute with a spend limit", () => {
     const read = vi.fn(spent(250));
     await decideRoute({ steps: [{ key: "depot" }] }, job, none, undefined, undefined, read);
     expect(read).not.toHaveBeenCalled();
+
     const failed = await decideRoute(
       { steps: [{ key: "depot", spendLimit: { usd: 200 } }] },
       job,
@@ -1843,6 +1934,7 @@ describe("decideRoute with a spend limit", () => {
       undefined,
       read,
     );
+
     expect(read).toHaveBeenCalledWith("depot");
     expect(failed.runner === null && failed.reason).toContain(
       "acme has spent $250 on Depot this month, past its $200 limit",
@@ -1853,9 +1945,11 @@ describe("decideRoute with a spend limit", () => {
     expect(
       runnerOrderSchema.safeParse({ steps: [{ key: "depot", spendLimit: { usd: 50 } }] }).success,
     ).toBe(true);
+
     const unpriced = runnerOrderSchema.safeParse({
       steps: [{ key: "namespace", spendLimit: { usd: 50 } }],
     });
+
     expect(unpriced.success).toBe(false);
   });
 });
@@ -1869,11 +1963,14 @@ describe("decideRoute with Blacksmith's free minutes", () => {
     }),
     private: true,
   };
+
   // Blacksmith while under 80% of its free minutes, then GitHub.
   const order: RunnerOrder = {
     steps: [{ key: "blacksmith", limit: { percent: 80 } }, { key: "github" }],
   };
+
   const none = async () => null;
+
   const minutes = (usedMinutes: number, fields: Partial<MinutesUsage> = {}) =>
     vi.fn(async (): Promise<MinutesUsage> => ({
       status: "ok",
@@ -1883,6 +1980,7 @@ describe("decideRoute with Blacksmith's free minutes", () => {
       burnRatePerHour: 20,
       ...fields,
     }));
+
   const decide = (read: () => Promise<MinutesUsage | null>, steps = order) =>
     decideRoute(steps, job, none, undefined, undefined, undefined, read);
 
@@ -1919,6 +2017,7 @@ describe("decideRoute with Blacksmith's free minutes", () => {
         { key: "blacksmith" },
       ],
     };
+
     const read = minutes(2900);
     const decision = await decide(read, twice);
     expect(decision).toMatchObject({ step: "blacksmith" });
@@ -1928,9 +2027,11 @@ describe("decideRoute with Blacksmith's free minutes", () => {
 
   test("a step turned off passes every job on, keeping its limit", async () => {
     const read = minutes(100);
+
     const decision = await decide(read, {
       steps: [{ key: "blacksmith", limit: { percent: 80 }, skipped: true }, { key: "machine" }],
     });
+
     expect(decision.skipped.map((s) => s.reason)).toEqual(["turned_off", "no_machine"]);
     expect(read).not.toHaveBeenCalled();
     expect(decision.runner === null && decision.reason).toContain(
@@ -1954,6 +2055,7 @@ describe("decideRoute with a provider out of job starts", () => {
     ...relayInputs({ boat: ["boat"], github: ["ubuntu-latest"] }),
     private: true,
   };
+
   const order: RunnerOrder = { steps: [{ key: "boat" }, { key: "github" }] };
   const none = async () => null;
 
@@ -1964,6 +2066,7 @@ describe("decideRoute with a provider out of job starts", () => {
 
   test("out of starts, the job moves on with the window recorded", async () => {
     const asked: string[] = [];
+
     const decision = await decideRoute(
       order,
       job,
@@ -1974,9 +2077,11 @@ describe("decideRoute with a provider out of job starts", () => {
       undefined,
       async (key) => {
         asked.push(key);
+
         return { window: "hour", limit: 60 };
       },
     );
+
     expect(decision).toMatchObject({
       runner: "ubuntu-latest",
       step: "github",
@@ -1996,6 +2101,7 @@ describe("decideRoute with a provider out of job starts", () => {
       undefined,
       async () => ({ window: "day", limit: 200 }),
     );
+
     expect(decision.runner).toBeNull();
     expect(decision.runner === null && decision.reason).toContain(
       "Boat has used all the job starts its plan allows (200 a day)",
@@ -2008,7 +2114,9 @@ describe("decideRoute with a Groundbox step", () => {
     ...relayInputs({ groundbox: ["groundbox-4vcpu"], github: ["ubuntu-latest"] }),
     private: true,
   };
+
   const none = async () => null;
+
   const freeMinutes = (used: number) => ({
     status: "ok" as const,
     accountLogin: "acme",
@@ -2019,6 +2127,7 @@ describe("decideRoute with a Groundbox step", () => {
 
   test("a minutes limit reads Groundbox's free minutes, not Blacksmith's", async () => {
     const asked: string[] = [];
+
     const decision = await decideRoute(
       { steps: [{ key: "groundbox", limit: { percent: 90 } }, { key: "github" }] },
       job,
@@ -2028,9 +2137,11 @@ describe("decideRoute with a Groundbox step", () => {
       undefined,
       async (key) => {
         asked.push(key);
+
         return freeMinutes(2800);
       },
     );
+
     expect(asked).toEqual(["groundbox"]);
     expect(decision).toMatchObject({
       runner: "ubuntu-latest",
@@ -2046,6 +2157,7 @@ describe("decideRoute with a Groundbox step", () => {
 
   test("under the limit, or without a count, Groundbox takes the job", async () => {
     const order: RunnerOrder = { steps: [{ key: "groundbox", limit: { percent: 90 } }] };
+
     for (const read of [async () => freeMinutes(1000), async () => null]) {
       const decision = await decideRoute(order, job, none, undefined, undefined, undefined, read);
       expect(decision).toMatchObject({ runner: "groundbox-4vcpu", step: "groundbox" });
@@ -2055,11 +2167,13 @@ describe("decideRoute with a Groundbox step", () => {
   test("a job Groundbox would hold moves on, and says why when nothing else fits", async () => {
     const held = async () => ({ reason: "spend_cap" as const });
     const args = [none, undefined, undefined, undefined, undefined, undefined, held] as const;
+
     const moved = await decideRoute(
       { steps: [{ key: "groundbox" }, { key: "github" }] },
       job,
       ...args,
     );
+
     expect(moved).toMatchObject({
       runner: "ubuntu-latest",
       skipped: [{ key: "groundbox", reason: "provider_held", held: { reason: "spend_cap" } }],
@@ -2072,17 +2186,22 @@ describe("decideRoute with a Groundbox step", () => {
 
   test("a provider that can't see the repo moves on, and says why when nothing else fits", async () => {
     const asked: string[] = [];
+
     const access = async (key: string) => {
       asked.push(key);
+
       return { cause: "missed" as const, retryAt: 1 };
     };
+
     const args = [none, undefined, undefined, undefined, undefined, undefined, undefined] as const;
+
     const moved = await decideRoute(
       { steps: [{ key: "groundbox" }, { key: "github" }] },
       job,
       ...args,
       access,
     );
+
     expect(moved).toMatchObject({
       runner: "ubuntu-latest",
       skipped: [
@@ -2091,9 +2210,11 @@ describe("decideRoute with a Groundbox step", () => {
     });
     // Only hosted providers are asked.
     expect(asked).toEqual(["groundbox"]);
+
     const stuck = await decideRoute({ steps: [{ key: "groundbox" }] }, job, ...args, async () => ({
       cause: "not_installed" as const,
     }));
+
     expect(stuck.runner === null && stuck.reason).toContain(
       "Groundbox's GitHub App isn't installed on this account",
     );
@@ -2110,6 +2231,7 @@ describe("decideRoute with a Groundbox step", () => {
         access,
       ),
     ).toMatchObject({ runner: job.groundbox[0], step: "groundbox", skipped: [] });
+
     // Its spend limit still holds.
     const capped = await decideRoute(
       { steps: [{ key: "groundbox", spendLimit: { usd: 1 } }] },
@@ -2123,6 +2245,7 @@ describe("decideRoute with a Groundbox step", () => {
       undefined,
       access,
     );
+
     expect(capped).toMatchObject({
       runner: null,
       skipped: [{ key: "groundbox", reason: "spend_limit" }],
@@ -2139,6 +2262,7 @@ describe("decideRoute with a Groundbox step", () => {
       undefined,
       async () => freeMinutes(2900),
     );
+
     expect(failed.runner === null && failed.reason).toContain(
       "acme has used 2,900 of its 3,000 free Groundbox minutes (96%), past the 80% limit",
     );

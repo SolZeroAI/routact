@@ -34,6 +34,7 @@ async function firstRunOnStep(db: Db, workspaceId: string, step: string, runId: 
     .from(table)
     .where(and(eq(table.step, step), eq(table.workspaceId, workspaceId), ne(table.runId, runId)))
     .limit(1);
+
   return !other;
 }
 
@@ -48,8 +49,10 @@ export async function recordPick(db: Db, pick: PickRecord) {
   // cloud provider other than GitHub, for that provider. Queued only while no other run of the
   // workspace went to that step, so every later run doesn't queue a ping the consumer drops.
   const step = decision?.runner != null && pick.repositoryId !== null ? decision.step : null;
+
   const pingable =
     step === "machine" || (HOSTED_PROVIDER_IDS as readonly string[]).includes(step ?? "");
+
   const [, first] = await Promise.all([
     decision && pick.repositoryId !== null
       ? db
@@ -79,12 +82,14 @@ export async function recordPick(db: Db, pick: PickRecord) {
       : null,
     step && pingable ? firstRunOnStep(db, pick.workspaceId, step, context.runId) : false,
   ]);
+
   if (step && first)
     await enqueueOperatorPing(
       step === "machine"
         ? { kind: "first_machine_run", workspaceId: pick.workspaceId }
         : { kind: "first_cloud_run", workspaceId: pick.workspaceId, provider: step },
     );
+
   if (pick.reason !== null)
     await recordEvent(db, {
       workspaceId: pick.workspaceId,
@@ -148,10 +153,13 @@ export async function picksForJobs(db: Db, jobs: PickJob[]): Promise<Map<string,
   // Asks by repo and run, so route_decision_pick_idx (repository_id, run_id, ...) answers it. Each
   // query takes up to 50 runs, which keeps it under D1's 100 bound values.
   const runs = [...new Map(jobs.map((job) => [`${job.repositoryId}:${job.runId}`, job])).values()];
+
   if (runs.length === 0) return picks;
+
   const chunks = await Promise.all(
     Array.from({ length: Math.ceil(runs.length / 50) }, (_, i) => {
       const chunk = runs.slice(i * 50, i * 50 + 50);
+
       return db
         .select()
         .from(table)
@@ -163,16 +171,21 @@ export async function picksForJobs(db: Db, jobs: PickJob[]): Promise<Map<string,
         );
     }),
   );
+
   // Oldest first, so the first row of an attempt is its first pick.
   const rows = chunks.flat().sort((a, b) => a.id - b.id);
+
   for (const job of jobs) {
     const labels = new Set((job.labels ?? []).map((label) => label.toLowerCase()));
     let best: (typeof rows)[number] | undefined;
     let bestMatches = false;
+
     for (const row of rows) {
       if (row.repositoryId !== job.repositoryId || row.runId !== job.runId) continue;
+
       if (row.runAttempt > job.runAttempt) continue;
       const matches = row.runner !== null && labels.has(row.runner.toLowerCase());
+
       // A pick that answered the job's label wins over any other; then the newest attempt, then
       // the attempt's first pick.
       if (
@@ -184,7 +197,9 @@ export async function picksForJobs(db: Db, jobs: PickJob[]): Promise<Map<string,
         bestMatches = matches;
       }
     }
+
     if (!best) continue;
+
     const parsed = RouteWalk.safeParse({
       step: best.step,
       skipped: best.skipped,
@@ -194,6 +209,7 @@ export async function picksForJobs(db: Db, jobs: PickJob[]): Promise<Map<string,
       github: best.github,
       ...best.hosted,
     });
+
     picks.set(pickKey(job), {
       walk: parsed.success ? parsed.data : null,
       runAttempt: best.runAttempt,
@@ -201,6 +217,7 @@ export async function picksForJobs(db: Db, jobs: PickJob[]): Promise<Map<string,
       triggeredBy: actor(best.triggeredById, best.triggeredByLogin),
     });
   }
+
   return picks;
 }
 
@@ -242,7 +259,9 @@ export async function earlierPick(db: Db, job: JobKey & { label: string }) {
     )
     .orderBy(desc(table.runAttempt))
     .limit(1);
+
   if (!row) return null;
+
   return {
     runAttempt: row.runAttempt,
     inputs: relayInputs({ machine: row.machine, github: row.github, ...row.hosted }),
@@ -270,6 +289,7 @@ export async function pickedLabel(
       ),
     )
     .limit(1);
+
   return row !== undefined;
 }
 
@@ -285,10 +305,12 @@ export async function routedStep(
 ): Promise<string | null> {
   if (job.labels.length === 0) return null;
   const sameRun = and(eq(table.repositoryId, job.repositoryId), eq(table.runId, job.runId));
+
   const latest = db
     .select({ attempt: max(table.runAttempt) })
     .from(table)
     .where(and(sameRun, lte(table.runAttempt, job.runAttempt)));
+
   const [row] = await db
     .select({ step: table.step })
     .from(table)
@@ -305,5 +327,6 @@ export async function routedStep(
     )
     .orderBy(asc(table.id))
     .limit(1);
+
   return row?.step ?? null;
 }

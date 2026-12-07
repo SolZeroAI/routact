@@ -42,15 +42,18 @@ const ALLOW_CHANGES =
 
 export function registerWriteTools(server: McpServer, context: ToolContext) {
   const { request, workspaceId, workspaceName, workspacePath: route } = context;
+
   const put = <T>(
     workspace: string | undefined,
     path: string,
     body: unknown,
     query?: Record<string, string | undefined>,
   ) => request<T>(route(workspace, path), { method: "PUT", body, query });
+
   // The person's own emails, with no workspace header: they belong to the person.
   const notifications = async () => {
     const body = await request<{ notifications: Notification[] }>("/me/notifications");
+
     return {
       notifications: body.notifications.map(({ workspaces, ...setting }) => ({
         ...setting,
@@ -78,6 +81,7 @@ export function registerWriteTools(server: McpServer, context: ToolContext) {
           request<{ offAt: string | null }>(route(workspace, "ai")),
           request<{ enabled: boolean }>(route(workspace, "provider-health")),
         ]);
+
         return {
           defaultSize: auto.size,
           jobs: auto.jobs,
@@ -109,13 +113,16 @@ export function registerWriteTools(server: McpServer, context: ToolContext) {
     ({ workspace, repository, version, steps }, ctx) =>
       answer(async () => {
         const order = steps.map(stepText).join(", then ");
+
         const asked = confirmFirst(
           ctx,
           repository
             ? `Give ${repository} its own runner order: ${order}?`
             : `Change the runner order in ${workspaceName(workspace)} to ${order}? Providers left out get no jobs.`,
         );
+
         if (asked) return asked;
+
         return put(workspace, "runner-order", { steps, version }, { repo: repository });
       }),
   );
@@ -137,7 +144,9 @@ export function registerWriteTools(server: McpServer, context: ToolContext) {
           ctx,
           `Put ${repository} back on the runner order in ${workspaceName(workspace)}?`,
         );
+
         if (asked) return asked;
+
         return request(route(workspace, "runner-order"), {
           method: "DELETE",
           query: { repo: repository },
@@ -159,7 +168,9 @@ export function registerWriteTools(server: McpServer, context: ToolContext) {
           ctx,
           `Run auto jobs in ${workspaceName(workspace)} at ${size} vCPUs unless they have their own size?`,
         );
+
         if (asked) return asked;
+
         return put(workspace, "auto-size", { size });
       }),
   );
@@ -188,11 +199,14 @@ export function registerWriteTools(server: McpServer, context: ToolContext) {
           size === undefined ? null : size === null ? "the default size" : `${size} vCPUs`,
           first === undefined ? null : first === null ? "the runner order first" : `${first} first`,
         ].filter(Boolean);
+
         const asked = confirmFirst(
           ctx,
           `Change auto job ${job} in ${workspaceName(workspace)} to ${changes.join(" and ") || "what it has now"}?`,
         );
+
         if (asked) return asked;
+
         return put(workspace, `auto-jobs/${job}`, { size, first });
       }),
   );
@@ -219,7 +233,9 @@ export function registerWriteTools(server: McpServer, context: ToolContext) {
           ctx,
           `Turn automatic retries ${settings.enabled ? "on" : "off"} in ${workspaceName(workspace)}?`,
         );
+
         if (asked) return asked;
+
         return put(workspace, "retry-settings", settings);
       }),
   );
@@ -240,7 +256,9 @@ export function registerWriteTools(server: McpServer, context: ToolContext) {
             ? `Turn AI on in ${workspaceName(workspace)}?`
             : `Turn AI off in ${workspaceName(workspace)}?`,
         );
+
         if (asked) return asked;
+
         return put(workspace, "ai", { enabled });
       }),
   );
@@ -261,7 +279,9 @@ export function registerWriteTools(server: McpServer, context: ToolContext) {
             ? `Skip hosted runner types that stop picking up jobs in ${workspaceName(workspace)}?`
             : `Stop skipping hosted runner types that stop picking up jobs in ${workspaceName(workspace)}? Their jobs wait for them instead.`,
         );
+
         if (asked) return asked;
+
         return put(workspace, "provider-health", { enabled });
       }),
   );
@@ -272,30 +292,37 @@ export function registerWriteTools(server: McpServer, context: ToolContext) {
     workspace: workspaceArg,
     runner: z.string().describe("The runner's id or name, from list_runners."),
   });
+
   // The runner a call names, from the workspace's runners.
   const findRunner = async (id: string, runner: string) => {
     const { machines } = await request<{ machines: { id: string; name: string }[] }>("/machines", {
       workspaceId: id,
     });
+
     return findNamed(machines, runner, { noun: "runner", listTool: "list_runners" });
   };
+
   const setPaused =
     (action: "pause" | "resume") =>
     ({ workspace, runner }: z.infer<typeof runnerArg>, ctx: ServerContext) =>
       answer(async () => {
         const id = workspaceId(workspace);
         const named = await findRunner(id, runner);
+
         const asked = confirmFirst(
           ctx,
           action === "pause"
             ? `Pause ${named.name}? No jobs route to it, in any workspace, until it's resumed.`
             : `Resume ${named.name}? Jobs route to it again, in every workspace.`,
         );
+
         if (asked) return asked;
+
         const { machine } = await request<{ machine: Record<string, unknown> }>(
           `/machines/${encodeURIComponent(named.id)}/${action}`,
           { workspaceId: id, body: {} },
         );
+
         return { runner: { id: machine.id, name: machine.name, paused: machine.paused } };
       });
 
@@ -333,17 +360,21 @@ export function registerWriteTools(server: McpServer, context: ToolContext) {
       answer(async () => {
         const id = workspaceId(workspace);
         const named = await findRunner(id, runner);
+
         const asked = confirmFirst(
           ctx,
           sharing === "only_me"
             ? `Make ${named.name} a personal runner? It takes only your jobs, in every workspace.`
             : `Share ${named.name}? It takes anyone's jobs from private repos, in every workspace it's in.`,
         );
+
         if (asked) return asked;
+
         const { machine } = await request<{ machine: Record<string, unknown> }>(
           `/machines/${encodeURIComponent(named.id)}/sharing`,
           { workspaceId: id, method: "PUT", body: { sharing } },
         );
+
         return { runner: { id: machine.id, name: machine.name, sharing: machine.sharing } };
       }),
   );
@@ -374,28 +405,34 @@ export function registerWriteTools(server: McpServer, context: ToolContext) {
     ({ workspace, type, enabled }, ctx) =>
       answer(async () => {
         const setting = (await notifications()).notifications.find((n) => n.type === type);
+
         if (!setting) {
           throw new AppError("NOT_FOUND", {
             message: `No email "${type}". See get_notifications.`,
           });
         }
+
         // An email about a workspace changes for the one the call names; any other is the person's.
         const id = setting.workspaces && workspaceId(workspace);
         const here = id ? setting.workspaces?.find((w) => w.id === id) : undefined;
+
         if (id && !here) {
           throw new AppError("NOT_FOUND", {
             message: `You get ${type} emails only for workspaces you own or admin.`,
           });
         }
+
         const asked = confirmFirst(
           ctx,
           `Turn ${type} emails ${enabled ? "on" : "off"}${here ? ` for ${here.name}` : ""}?`,
         );
+
         if (asked) return asked;
         await request(`/me/notifications/${encodeURIComponent(type)}`, {
           method: "PUT",
           body: { enabled, workspaceId: id },
         });
+
         return {
           type,
           ...(here && { workspace: here.name }),

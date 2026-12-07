@@ -116,12 +116,14 @@ function RoutingPage() {
 /** "14:00", or "Thu 18:00" for the 7-day range. */
 function bucketLabel(start: string, range: RoutingRange) {
   const time = formatTime(start, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+
   return range === "24h" ? time : `${formatTime(start, { weekday: "short" })} ${time}`;
 }
 
 /** "14:00–15:00", or "Thu 06:00–12:00" for 6-hour buckets. */
 function bucketSpan(bucket: RoutingBucket, health: RoutingHealth) {
   const end = new Date(new Date(bucket.start).getTime() + health.bucketMs).toISOString();
+
   return `${bucketLabel(bucket.start, health.range)}–${bucketLabel(end, "24h")}`;
 }
 
@@ -139,6 +141,7 @@ function ColumnTip({
 }) {
   const center = ((index + 0.5) / count) * 100;
   const right = index >= count / 2;
+
   return (
     <div
       role="status"
@@ -172,9 +175,11 @@ function ColumnTip({
 /** Times under a chart; a narrow chart gets three so the 7-day labels don't touch. */
 function TimeAxis({ health, narrow = false }: { health: RoutingHealth; narrow?: boolean }) {
   const { buckets, range } = health;
+
   const ticks = (narrow ? [0, 0.5, 1] : [0, 0.25, 0.5, 0.75, 1]).map((f) =>
     Math.round(f * (buckets.length - 1)),
   );
+
   return (
     <div className="mt-2 flex justify-between font-mono text-xs text-muted-foreground tabular-nums">
       {ticks.map((i) => (
@@ -191,6 +196,7 @@ function axis(max: number, ticks = 4) {
   const magnitude = 10 ** Math.floor(Math.log10(raw));
   const step = [1, 2, 2.5, 5, 10].map((m) => m * magnitude).find((s) => s >= raw)!;
   const top = Math.ceil(max / step) * step;
+
   return { top, ticks: Array.from({ length: top / step + 1 }, (_, i) => top - i * step) };
 }
 
@@ -237,6 +243,7 @@ function OutcomeChart({ health }: { health: RoutingHealth }) {
   const hovered = hover === null ? null : health.buckets[hover];
   const totals = health.buckets.map((b) => b.routed + b.queued + b.unroutable);
   const { top, ticks } = axis(Math.max(...totals));
+
   return (
     <ChartCard
       title={`Jobs per ${health.range === "24h" ? "hour" : "6 hours"}, by outcome`}
@@ -335,6 +342,7 @@ function GridLines({ count }: { count: number }) {
 
 function Reasons({ health }: { health: RoutingHealth }) {
   const max = Math.max(1, ...health.reasons.map((r) => r.count));
+
   return (
     <ChartCard
       title="Why relays couldn't route"
@@ -381,6 +389,7 @@ function BacklogChart({ health }: { health: RoutingHealth }) {
   const rightTop = right.top * 60_000;
   const [hover, setHover] = useState<number | null>(null);
   const hovered = hover === null ? null : health.buckets[hover];
+
   return (
     <ChartCard
       title="Backlog and wait time"

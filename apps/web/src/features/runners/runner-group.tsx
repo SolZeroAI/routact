@@ -34,6 +34,7 @@ export function RunnerGroup({
   children: ReactNode;
 }) {
   const id = `group-${title.toLowerCase().replaceAll(" ", "-")}`;
+
   return (
     <section aria-labelledby={id} className="grid gap-3">
       <div className="flex min-h-6 items-center justify-between gap-2">
@@ -68,6 +69,7 @@ export function ViewToggle({
     { list: false, label: "Cards", icon: <LayoutGridIcon aria-hidden /> },
     { list: true, label: "List", icon: <ListIcon aria-hidden /> },
   ];
+
   return (
     <div role="group" aria-label="View" className="flex items-center">
       {options.map((option) => (
@@ -110,9 +112,12 @@ export function RunnerFootnote({
   onShowInactive: (show: boolean) => void;
 }) {
   if (!filtered && inactiveHidden === 0 && !showingInactive) return null;
+
   const link =
     "rounded-sm font-medium text-ink-2 underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50";
+
   const inactive = plural(inactiveHidden, "runner");
+
   return (
     <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm text-muted-foreground">
       {filtered && (

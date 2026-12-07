@@ -39,15 +39,18 @@ export async function createCheckRun(
       ...(check.externalId ? { external_id: check.externalId } : {}),
     },
   );
+
   return { url: body.html_url ?? null };
 }
 
 /** The latest check runs with this name on a commit. */
 export async function checkRunsNamed(token: string, repo: string, sha: string, name: string) {
   const query = new URLSearchParams({ check_name: name, filter: "latest", per_page: "100" });
+
   const body = await getJson<{
     check_runs: { id: number; conclusion: string | null; external_id: string | null }[];
   }>(token, `/repos/${repo}/commits/${sha}/check-runs?${query}`);
+
   return body.check_runs;
 }
 
@@ -75,6 +78,7 @@ export async function startCheckRun(token: string, repo: string, name: string, h
     head_sha: headSha,
     status: "in_progress",
   });
+
   return body.id;
 }
 
@@ -91,6 +95,7 @@ export async function completeCheckRun(
     `/repos/${repo}/check-runs/${checkRunId}`,
     { status: "completed", conclusion, output },
   );
+
   return { url: body.html_url ?? null };
 }
 
@@ -119,6 +124,7 @@ export async function pullRequestFiles(
     undefined,
     { cache },
   );
+
   return files.length >= MAX_LISTED ? null : files;
 }
 
@@ -133,10 +139,12 @@ export async function openPullRequestFrom(
   branch: string,
 ): Promise<number | null> {
   const head = encodeURIComponent(`${owner}:${branch}`);
+
   const pulls = await getJson<{ number: number }[]>(
     token,
     `/repos/${repo}/pulls?state=open&head=${head}&per_page=1`,
   );
+
   return pulls[0]?.number ?? null;
 }
 
@@ -147,7 +155,9 @@ export async function openPullRequestFrom(
 export async function repoTarball(token: string, repo: string, sha: string) {
   const path = `/repos/${repo}/tarball/${sha}`;
   const response = await githubFetch(token, path);
+
   if (!response.body) throw new Error(`GET ${path} had no body`);
+
   return response.body;
 }
 
@@ -159,17 +169,21 @@ export async function repoFile(
   ref?: string,
 ): Promise<string | null> {
   const query = ref ? `?ref=${encodeURIComponent(ref)}` : "";
+
   const response = await githubFetch(token, `/repos/${repo}/contents/${path}${query}`, {
     accept: "application/vnd.github.raw+json",
     allow: [404],
   });
+
   return response.status === 404 ? null : response.text();
 }
 
 /** The repo's default branch (Metadata read). */
 export async function repoDefaultBranch(token: string, repo: string): Promise<string> {
   const body = await getJson<{ default_branch?: string }>(token, `/repos/${repo}`);
+
   if (!body.default_branch) throw new Error(`GET /repos/${repo} had no default_branch`);
+
   return body.default_branch;
 }
 
@@ -181,10 +195,12 @@ export async function repoDefaultBranch(token: string, repo: string): Promise<st
 async function userRepoPermission(token: string, repo: string, userId: number) {
   try {
     const { login } = await getJson<{ login: string }>(token, `/user/${userId}`);
+
     const { permission } = await getJson<{ permission?: string }>(
       token,
       `/repos/${repo}/collaborators/${encodeURIComponent(login)}/permission`,
     );
+
     return permission ?? "none";
   } catch (error) {
     if (error instanceof GitHubAccessError && error.status === 404) return "none";
@@ -200,6 +216,7 @@ export async function userCanReadRepo(token: string, repo: string, userId: numbe
 /** Whether a GitHub user, by account id, can push to a repo, and so edit its workflow files. */
 export async function userCanWriteRepo(token: string, repo: string, userId: number) {
   const permission = await userRepoPermission(token, repo, userId);
+
   return permission === "write" || permission === "admin";
 }
 
@@ -228,5 +245,6 @@ export async function writeIssueComment(
           `/repos/${repo}/issues/comments/${target.commentId}`,
           { body },
         );
+
   return id;
 }

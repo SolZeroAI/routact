@@ -126,6 +126,7 @@ export class PickRunner extends DurableObject<Env> {
   async active(): Promise<boolean> {
     if (await this.ctx.storage.get("work")) return true;
     const runningSince = await this.ctx.storage.get<number>("runningSince");
+
     return runningSince !== undefined && Date.now() - runningSince < RUN_STALE_MS;
   }
 
@@ -136,20 +137,24 @@ export class PickRunner extends DurableObject<Env> {
   async rescue(work: PickWork): Promise<RescueResult> {
     if (await this.active()) return "active";
     const attempt = ((await this.ctx.storage.get<number>("attempt")) ?? 1) + 1;
+
     if (attempt > MAX_ATTEMPTS) return "exhausted";
     await this.ctx.storage.put({ started: true, work, attempt });
     await this.ctx.storage.delete("runningSince");
     await this.ctx.storage.setAlarm(Date.now());
+
     return "rescued";
   }
 
   async alarm() {
     const work = await this.ctx.storage.get<PickWork>("work");
+
     if (!work) return;
     const attempt = (await this.ctx.storage.get<number>("attempt")) ?? 1;
     const retries = (await this.ctx.storage.get<number>("transientRetries")) ?? 0;
     await this.ctx.storage.delete("work");
     await this.ctx.storage.put("runningSince", Date.now());
+
     try {
       await withLogContext(
         {
@@ -184,12 +189,14 @@ export class PickRunner extends DurableObject<Env> {
     let runnerId: number | undefined;
     let client: RunnerClient | undefined;
     let stage: PickStage = "token";
+
     try {
       [token, scope] = await Promise.all([
         workspaceInstallationToken(this.env, work.workspaceId, work.installationId),
         installationRunnerScope(createDb(this.env.DB), work.installationId, work.repo),
       ]);
       stage = "status";
+
       // A replacement runner first makes sure its job still needs one.
       if (attempt + retries > 1 && (await this.jobStatus(token, work)) !== "queued") {
         log.info("pick.finished", "pick finished", {
@@ -197,14 +204,17 @@ export class PickRunner extends DurableObject<Env> {
           durationMs: Date.now() - startedAt,
           ...queuedFor(work),
         });
+
         return;
       }
+
       // The runner registers on the job's own repo, so no org runner group can keep the job from
       // it, and it can't take another repo's relay job. When GitHub refuses the repo, it falls
       // back to the org's Default group. A runner GitHub will never hand this job to would wait 4
       // minutes for nothing, so before that fallback the first runner checks the group allows the
       // repo, and says why when it doesn't.
       stage = "register";
+
       const minted = await mintRepoFirst(
         token,
         work.repo,
@@ -222,10 +232,13 @@ export class PickRunner extends DurableObject<Env> {
           },
           beforeFallback: async () => {
             if (attempt !== 1) return;
+
             const blocked = await blockedByRunnerGroup(this.env, token!, work).catch((error) => {
               logCleanupError("check runner group", work, error);
+
               return null;
             });
+
             if (blocked) throw new PickBlocked(blocked);
           },
         },
@@ -240,8 +253,10 @@ export class PickRunner extends DurableObject<Env> {
           reason: error.reason,
         });
         await reportBlocked(this.env, token!, work, error.reason);
+
         return null;
       });
+
       if (!minted) return;
       const { jit } = minted;
       scope = minted.scope;
@@ -256,6 +271,7 @@ export class PickRunner extends DurableObject<Env> {
       const request = await waitForJob(client, WAIT_FOR_JOB_MS);
       stage = "claim";
       const job = request ? await client.claim(request) : null;
+
       if (job) {
         stage = "answer";
         const startedAt = new Date();
@@ -263,6 +279,7 @@ export class PickRunner extends DurableObject<Env> {
         // What each step logged, for the job's step logs.
         let stepLines: string[] = [];
         const reports: { ok: boolean; lines: string[] }[] = [];
+
         const native = await nativeVerdict(job.message.steps, job.message.contextData, {
           // A lint step runs in its own LintRunner, one per job.
           // It reads the commit with the job's own token, which is passed along and never stored.
@@ -277,8 +294,10 @@ export class PickRunner extends DurableObject<Env> {
               paths,
               job.githubToken,
             );
+
             lintLog = lint;
             stepLines = lines ?? [];
+
             return result;
           },
           report: (step, result) => {
@@ -289,9 +308,11 @@ export class PickRunner extends DurableObject<Env> {
             stepLines = [];
           },
         });
+
         if (native) {
           // A native check: answer it here instead of routing it. Nothing runs on a VM.
           const { result } = native;
+
           // The steps and their logs go up before the job completes, while its token still works.
           // A job without them is still answered, so a failure here is only logged.
           const logs = await sendJobLogs(
@@ -303,6 +324,7 @@ export class PickRunner extends DurableObject<Env> {
             ),
             startedAt,
           );
+
           await client.complete(job, result.ok ? "succeeded" : "failed", {
             error: result.ok ? undefined : result.reason,
             annotations: result.annotations,
@@ -317,6 +339,7 @@ export class PickRunner extends DurableObject<Env> {
           // For the Usage and Activity savings: the job never took an Actions runner. The job is
           // already answered, so a failure here only loses the count.
           const saving = nativeFreeCheck(native.checks, result.ok, job.message.contextData);
+
           if (saving)
             await recordRepoCheck(createDb(this.env.DB), saving.repository, saving.check).catch(
               (error) =>
@@ -333,15 +356,18 @@ export class PickRunner extends DurableObject<Env> {
             job.message.contextData,
             job.message.jobDisplayName,
           );
+
           // Fail fast without a runner: the job that needs the relay doesn't start. Its log and the
           // run's summary say why, since no step of its own ran to print anything.
           let fix: FixLink | undefined;
           let logs: string | undefined;
+
           if (pick.runner === null) {
             fix = fixPage(this.env, "skipped" in pick ? pick.skipped : []);
             const steps = noRunnerLogs(jobSteps(job.message.steps), pick.reason, fix);
             logs = await sendJobLogs(job, steps, startedAt);
           }
+
           await client.complete(
             job,
             pick.runner ? "succeeded" : "failed",
@@ -355,6 +381,7 @@ export class PickRunner extends DurableObject<Env> {
           // The pull request's checks list says why too, and a re-run that routes clears it. It runs
           // after the pick is done, and a failure only loses the check.
           const target = routeCheckTarget(job.message.contextData);
+
           if (target)
             this.ctx.waitUntil(
               updateRouteCheck(this.env, token, target, pick.runner === null ? pick : null, {
@@ -362,6 +389,7 @@ export class PickRunner extends DurableObject<Env> {
                 repositoryId: record?.repositoryId ?? null,
               }).catch((error) => logCleanupError("route check", work, error)),
             );
+
           // For the Activity page. The relay is already answered, so a failure here only loses the
           // explanation.
           if (record)
@@ -376,6 +404,7 @@ export class PickRunner extends DurableObject<Env> {
               }),
             );
         }
+
         outcome = {
           ...outcome,
           claimedJob: job.message.jobDisplayName,
@@ -394,6 +423,7 @@ export class PickRunner extends DurableObject<Env> {
       };
     } finally {
       await client?.closeSession().catch((error) => logCleanupError("close session", work, error));
+
       // A runner left registered shows as idle on GitHub, and GitHub can hand it a job nobody will
       // take. Try twice; the sweep removes any that are still left.
       if (token && scope && runnerId !== undefined) {
@@ -405,16 +435,19 @@ export class PickRunner extends DurableObject<Env> {
           .catch((error) => logCleanupError("delete runner", work, error));
       }
     }
+
     annotate({
       "relayrunner.pick.result": String(outcome.result),
       "relayrunner.runner": typeof outcome.runner === "string" ? outcome.runner : undefined,
     });
+
     const next =
       outcome.transient === true && retries < MAX_TRANSIENT_RETRIES
         ? await this.retryTransient(work, attempt, retries + 1)
         : token
           ? await this.rearmIfQueued(work, attempt, token)
           : undefined;
+
     // The pick's wide event: one per pick runner, with how it ended and whether a replacement
     // runner follows (`next`).
     // An error is only an error once nothing follows it. A replacement runner (`rearm`) tries the
@@ -426,6 +459,7 @@ export class PickRunner extends DurableObject<Env> {
       next === "retry" ||
       next === "done" ||
       (next !== "give_up" && outcome.transient === true);
+
     const level = outcome.result !== "error" ? log.info : recovers ? log.warn : log.error;
     level("pick.finished", "pick finished", {
       ...outcome,
@@ -448,6 +482,7 @@ export class PickRunner extends DurableObject<Env> {
   private async retryTransient(work: PickWork, attempt: number, retries: number) {
     await this.ctx.storage.put({ work, attempt, transientRetries: retries });
     await this.ctx.storage.setAlarm(Date.now() + transientRetryDelayMs(retries));
+
     return "retry" as const;
   }
 
@@ -461,6 +496,7 @@ export class PickRunner extends DurableObject<Env> {
     token: string,
   ): Promise<"rearm" | "done" | "give_up" | undefined> {
     let status: string | null;
+
     try {
       // After the last attempt nothing checks again, so GitHub decides whether to give up.
       status =
@@ -469,12 +505,16 @@ export class PickRunner extends DurableObject<Env> {
           : await startedJobStatus(createDb(this.env.DB), work.jobId);
     } catch (error) {
       logCleanupError("check job status", work, error);
+
       return;
     }
+
     // Null before the last attempt: no webhook has said it started yet.
     const next =
       status === null && attempt < MAX_ATTEMPTS ? "rearm" : afterAttempt(status, attempt);
+
     if (next === "done") return next;
+
     if (next === "give_up") {
       log.warn("pick.gave_up", "pick gave up", {
         jobId: work.jobId,
@@ -482,10 +522,13 @@ export class PickRunner extends DurableObject<Env> {
         attempt,
         ...queuedFor(work),
       });
+
       return next;
     }
+
     await this.ctx.storage.put({ work, attempt: attempt + 1 });
     await this.ctx.storage.setAlarm(Date.now() + RECHECK_AFTER_MS);
+
     return next;
   }
 }
@@ -517,23 +560,27 @@ async function pickRunner(
   jobDisplayName?: string | null,
 ) {
   const parsed = jobContext(contextData);
+
   if (!parsed)
     return {
       runner: null,
       reason: `${NO_RUNNER}: RelayRunner couldn't read this job's repository and run.`,
     };
   const db = createDb(env.DB);
+
   // The GitHub lookup and the installation read don't depend on each other.
   let [context, { installation, workspaceId }] = await Promise.all([
     resolveTriggeredBy(token, parsed),
     findInstallationAndWorkspace(db, installationId),
   ]);
+
   if (!installation || !workspaceId)
     return {
       runner: null,
       reason: `${NO_RUNNER}: RelayRunner hasn't set up a workspace for this GitHub App installation yet.`,
       repo: context.repo,
     };
+
   // A suspended installation keeps its workspace but takes no jobs.
   if (installation.suspendedAt)
     return {
@@ -542,8 +589,10 @@ async function pickRunner(
       repo: context.repo,
     };
   const repo = await findRepo(db, installationId, context.repo);
+
   if (!repo) {
     const reason = `${NO_RUNNER}: RelayRunner doesn't have access to ${context.repo}.`;
+
     return {
       runner: null,
       reason,
@@ -557,9 +606,11 @@ async function pickRunner(
       } satisfies PickInfo,
     };
   }
+
   // An evaluation's run (src/reports/evaluations.ts) goes to the evaluated provider, whatever the runner
   // order says. It keeps no route decision, so it stays out of the Router's numbers and retries.
   const evaluation = await evaluationRunner(db, repo.id, context);
+
   if (evaluation) {
     log.info("pick.evaluation", "evaluation pick", {
       evaluationId: evaluation.evaluationId,
@@ -568,6 +619,7 @@ async function pickRunner(
       runAttempt: context.runAttempt,
       label: evaluation.label,
     });
+
     return {
       runner: evaluation.label,
       step: evaluation.provider,
@@ -580,11 +632,14 @@ async function pickRunner(
       ...relayInputs(context),
     };
   }
+
   // An automatic retry's attempt is credited to the App, so it keeps the starter of the attempt it
   // retried, for Activity and for whose machines go first. "Only me" machines take it either way:
   // it's a re-run of a run their owner started.
   const retry = await retryOf(db, repo.id, context.runId, context.runAttempt);
+
   if (retry) context = { ...context, triggeredBy: retry.triggeredBy };
+
   // An auto relay's `auto` inputs become labels of the job's size, so the walk shows what it got.
   const auto = isAutoRelay(context, context.shape)
     ? await autoPick(db, {
@@ -595,7 +650,9 @@ async function pickRunner(
         private: repo.private,
       })
     : null;
+
   if (auto) context = { ...context, ...auto.inputs };
+
   // A relay that names labels runs on them; its row only lists it on the Router page as pinned.
   // Written alongside the route, and a failed write never fails the pick.
   const pinned = auto
@@ -612,6 +669,7 @@ async function pickRunner(
           error: String(error),
         }),
       );
+
   const decision: RouteDecision = await env.ROUTER.getByName(workspaceId).route({
     workspaceId,
     installationId,
@@ -629,7 +687,9 @@ async function pickRunner(
     platform: auto?.platform,
     cpus: context.shape?.cpus,
   });
+
   await pinned;
+
   return {
     ...decision,
     repo: context.repo,
@@ -654,7 +714,9 @@ async function pickRunner(
  */
 async function resolveTriggeredBy(token: string, context: JobContext): Promise<JobContext> {
   const { triggeredBy } = context;
+
   if (!triggeredBy || triggeredBy.id !== null) return context;
+
   try {
     const actor = await runAttemptTriggeringActor(
       token,
@@ -662,6 +724,7 @@ async function resolveTriggeredBy(token: string, context: JobContext): Promise<J
       context.runId,
       context.runAttempt,
     );
+
     if (actor && sameLogin(actor.login, triggeredBy.login))
       return { ...context, triggeredBy: actor };
   } catch (error) {
@@ -672,6 +735,7 @@ async function resolveTriggeredBy(token: string, context: JobContext): Promise<J
       error,
     });
   }
+
   return context;
 }
 
@@ -691,7 +755,9 @@ async function blockedByRunnerGroup(env: Env, token: string, work: PickWork) {
     findRepo(createDb(env.DB), work.installationId, work.repo),
     fetchOneGroupAccess(token, work.repo.split("/")[0], DEFAULT_RUNNER_GROUP_ID),
   ]);
+
   const block = repo && groupBlocksRepo(access, repo);
+
   return block ? blockedReason(block, access, work.repo) : null;
 }
 
@@ -701,6 +767,7 @@ async function blockedByRunnerGroup(env: Env, token: string, work: PickWork) {
  */
 async function reportBlocked(env: Env, token: string, work: PickWork, reason: string) {
   const db = createDb(env.DB);
+
   const [row] = await db
     .select({
       runId: schema.workflowJob.runId,
@@ -717,6 +784,7 @@ async function reportBlocked(env: Env, token: string, work: PickWork, reason: st
     )
     .where(eq(schema.workflowJob.id, work.jobId))
     .limit(1);
+
   if (!row) return;
   const runUrl = `https://github.com/${work.repo}/actions/runs/${row.runId}`;
   await Promise.all([
@@ -765,6 +833,7 @@ async function updateRouteCheck(
 function fixPage(env: Env, skipped: SkippedStep[]): FixLink | undefined {
   if (!skipped.length) return undefined;
   const page = noRunnerPage(skipped);
+
   return { name: PAGE_NAMES[page], url: `${dashboardUrl(env)}/${page}` };
 }
 
@@ -780,7 +849,9 @@ const JOB_LOGS_TIMEOUT_MS = 5_000;
 // Sends a native job's steps and logs. Returns "sent", or why not, for the job's log line.
 async function sendJobLogs(job: ClaimedJob, steps: StepLog[], startedAt: Date) {
   if (!job.resultsUrl) return "no results endpoint";
+
   if (steps.length === 0) return "no steps";
+
   try {
     await uploadJobLogs(
       {
@@ -793,6 +864,7 @@ async function sendJobLogs(job: ClaimedJob, steps: StepLog[], startedAt: Date) {
       { startedAt, completedAt: new Date() },
       AbortSignal.timeout(JOB_LOGS_TIMEOUT_MS),
     );
+
     return "sent";
   } catch (error) {
     return error instanceof Error ? error.message : String(error);

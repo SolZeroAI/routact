@@ -69,6 +69,7 @@ export async function getAllFreeMinutes(): Promise<FreeMinutesByProvider> {
   const counts = await Promise.all(
     FREE_MINUTES_PROVIDERS.map((provider) => getFreeMinutes(provider).catch(() => null)),
   );
+
   return Object.fromEntries(FREE_MINUTES_PROVIDERS.map((p, i) => [p, counts[i]]));
 }
 

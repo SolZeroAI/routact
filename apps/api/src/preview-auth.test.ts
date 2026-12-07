@@ -8,6 +8,7 @@ import { createTestEnv } from "./testing.ts";
 // endpoints stubbed. Uses the production BETTER_AUTH_URL and the PREVIEW_ORIGINS from wrangler.jsonc.
 const production = "https://app.relayrunner.dev";
 const preview = "https://feature-x-relayrunner-app.relayrun.workers.dev";
+
 // The old workers.dev dashboard, which older CLIs still open, signs in the same way.
 const oldDashboard = "https://relayrunner-app.relayrun.workers.dev";
 
@@ -25,8 +26,10 @@ function stubGitHub() {
   const realFetch = globalThis.fetch;
   vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(input instanceof Request ? input.url : input.toString());
+
     const json = (body: unknown) =>
       new Response(JSON.stringify(body), { headers: { "content-type": "application/json" } });
+
     if (url.href === "https://github.com/login/oauth/access_token") {
       return json({
         access_token: "gho_test",
@@ -34,6 +37,7 @@ function stubGitHub() {
         scope: "read:user,user:email",
       });
     }
+
     if (url.href === "https://api.github.com/user") {
       return json({
         id: 4242,
@@ -43,9 +47,11 @@ function stubGitHub() {
         avatar_url: "https://example.com/a.png",
       });
     }
+
     if (url.href === "https://api.github.com/user/emails") {
       return json([{ email: "octo@example.com", primary: true, verified: true }]);
     }
+
     return realFetch(input, init);
   });
 }
@@ -90,11 +96,13 @@ describe("preview sign-in", () => {
 
       // 2. GitHub redirects to production, which exchanges the code and hands off to the preview.
       stubGitHub();
+
       const callback = await app.request(
         `${production}/api/auth/callback/github?code=abc&state=${encodeURIComponent(state!)}`,
         {},
         env,
       );
+
       expect(callback.status).toBe(302);
       const handoff = new URL(callback.headers.get("location")!);
       expect(handoff.origin).toBe(preview);
@@ -111,14 +119,17 @@ describe("preview sign-in", () => {
         { headers: { cookie: cookiesFrom(started) } },
         env,
       );
+
       expect(completed.status).toBe(302);
       expect(completed.headers.get("location")).toBe("/runners");
       const cookie = cookiesFrom(completed);
       expect(cookie).toContain("session_token");
+
       // Both share the cookie across relayrun.workers.dev, so one sign-in covers every preview URL.
       const sessionCookie = completed.headers
         .getSetCookie()
         .find((set) => set.includes("session_token"))!;
+
       expect(/domain=([^;]+)/i.exec(sessionCookie)?.[1]).toBe("relayrun.workers.dev");
 
       const session = await app.request(
@@ -126,6 +137,7 @@ describe("preview sign-in", () => {
         { headers: { cookie } },
         env,
       );
+
       expect(((await session.json()) as { user: { email: string } }).user.email).toBe(
         "octo@example.com",
       );
@@ -138,33 +150,42 @@ describe("preview sign-in", () => {
     // hand-off target, the profile goes back to production instead.
     const evil = "https://feature-x-relayrunner-app.evil.workers.dev";
     const started = await startSignIn(evil);
+
     const state = new URL(((await started.json()) as { url: string }).url).searchParams.get(
       "state",
     )!;
+
     stubGitHub();
+
     const callback = await app.request(
       `${production}/api/auth/callback/github?code=abc&state=${encodeURIComponent(state)}`,
       {},
       env,
     );
+
     expect(callback.status).toBe(302);
     expect(new URL(callback.headers.get("location")!, production).origin).toBe(production);
   });
 
   test("a replayed hand-off is refused once it is older than a minute", async () => {
     const started = await startSignIn(preview);
+
     const state = new URL(((await started.json()) as { url: string }).url).searchParams.get(
       "state",
     )!;
+
     stubGitHub();
+
     const callback = await app.request(
       `${production}/api/auth/callback/github?code=abc&state=${encodeURIComponent(state)}`,
       {},
       env,
     );
+
     const handoff = callback.headers.get("location")!;
 
     vi.useFakeTimers({ now: Date.now() + 61_000, toFake: ["Date"] });
+
     try {
       const completed = await app.request(handoff, {}, env);
       expect(completed.status).toBe(302);

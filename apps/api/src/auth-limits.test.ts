@@ -20,11 +20,13 @@ afterEach(() => {
 // A RateLimit binding that allows `allowed` calls per key and records the keys it saw.
 function fakeLimiter(allowed: number) {
   const counts = new Map<string, number>();
+
   return {
     keys: counts,
     async limit({ key }: { key: string }) {
       const count = (counts.get(key) ?? 0) + 1;
       counts.set(key, count);
+
       return { success: count <= allowed };
     },
   };
@@ -67,11 +69,13 @@ describe("AUTH_LIMITER", () => {
 
   test("leaves session reads alone", async () => {
     const limiter = fakeLimiter(0);
+
     const response = await app.request(
       `${production}/api/auth/get-session`,
       { headers: { "cf-connecting-ip": "203.0.113.7" } },
       { ...env, AUTH_LIMITER: limiter },
     );
+
     expect(response.status).toBe(200);
     expect(limiter.keys.size).toBe(0);
   });

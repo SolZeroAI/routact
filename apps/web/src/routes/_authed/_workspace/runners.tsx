@@ -130,8 +130,10 @@ function RunnersPage() {
   // Only the machines list and live jobs are refetched: invalidating the route would also re-run
   // the session and workspace guards on every tick.
   const refreshMachines = () => machinesRead.refetch().then(() => undefined);
+
   const refreshLive = () =>
     queryClient.refetchQueries({ queryKey: liveJobsQuery.queryKey, exact: true });
+
   useLiveRefresh(
     // The live jobs only show once the workspace has a runner.
     () => Promise.all([refreshMachines(), allMachines.length ? refreshLive() : null]),
@@ -152,17 +154,23 @@ function RunnersPage() {
   // refresh, and the last answer is kept for the tab so coming back shows it at once.
   const workspaceId = current.workspace.id;
   const [githubOpen, setGithubOpen] = useState(false);
+
   const [found, setFound] = useState<GitHubRunners[] | null>(
     () => foundCache.get(workspaceId) ?? null,
   );
+
   const addable = found ? addableRunners(found) : [];
+
   function keepFound(orgs: GitHubRunners[]) {
     foundCache.set(workspaceId, orgs);
     setFound(orgs);
   }
+
   const [dismissed, setDismissed] = useState(() => dismissedFound.has(workspaceId));
+
   async function findRunners() {
     if (!editable) return;
+
     try {
       const { orgs } = await listGithubRunners({ groups: false });
       keepFound(orgs);
@@ -170,23 +178,30 @@ function RunnersPage() {
       // Keep showing the last answer; GitHub may just be slow or down.
     }
   }
+
   useEffect(() => {
     setFound(foundCache.get(workspaceId) ?? null);
     setDismissed(dismissedFound.has(workspaceId));
+
     // Once per visit and workspace, and not once the card is dismissed: it asks GitHub per repo.
     if (!dismissedFound.has(workspaceId)) void findRunners();
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- once per visit and workspace, as above.
   }, [workspaceId, editable]);
+
   // Each machine's jobs over the last INACTIVE_DAYS, loaded after the cards so they never wait on
   // it. Null until it answers, so runners added from GitHub aren't hidden as inactive meanwhile.
   const jobTimes: Record<string, Stat> | null =
     useQuery(machineJobTimesQuery(INACTIVE_DAYS)).data ?? null;
+
   // Personal and shared runners narrowed by the filter menu, kept in the URL. Runners that have been
   // offline with no jobs for INACTIVE_DAYS are hidden unless asked for.
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
+
   function setSearch(next: Partial<RunnerSearch>) {
     void navigate({ search: (prev) => ({ ...prev, ...next }), replace: true, resetScroll: false });
   }
+
   const rows = useMemo<RunnerRow[]>(
     () =>
       allMachines
@@ -194,6 +209,7 @@ function RunnersPage() {
         .map((machine) => {
           const view = machineView(machine);
           const ran = jobTimes ? (jobTimes[machine.id]?.runs ?? 0) > 0 : undefined;
+
           return {
             machine,
             view,
@@ -203,12 +219,15 @@ function RunnersPage() {
         }),
     [allMachines, jobTimes],
   );
+
   const filters = filterCount(search);
   const inactiveCount = rows.filter((row) => row.inactive).length;
+
   const matching = useMemo(
     () => rows.filter(({ view, owner }) => matchesFilters(view, owner, search)),
     [rows, search],
   );
+
   const shown = useMemo(
     () => (search.inactive ? matching : matching.filter((row) => !row.inactive)),
     [matching, search.inactive],
@@ -217,11 +236,13 @@ function RunnersPage() {
   // Cloud runners jobs used in the range (this month unless picked): GitHub-hosted classes, hosted
   // providers, containers. Null until the first answer.
   const cloudRange = search.cloud ?? PROVIDER_DEFAULT_RANGE;
+
   // Another range keeps the last one's cards up until it's back.
   const cloudRead = useQuery({
     ...cloudRunnersQuery(cloudRange),
     placeholderData: keepPreviousData,
   });
+
   const cloud: ProviderSummary[] | null = cloudRead.data ?? null;
   // The user's own machines that don't take this workspace's jobs (a workspace joined through
   // GitHub starts with none). The banner can be dismissed per workspace; Add runner still has it.
@@ -241,15 +262,19 @@ function RunnersPage() {
   async function addFound(runner: AddableRunner) {
     try {
       const { added } = await addGithubRunners(runner.installationId, [runner.id], runner.repo?.id);
+
       if (added.length === 0) {
         // Skipped, e.g. its group only allows selected workflows: the dialog says why.
         setGithubOpen(true);
+
         return;
       }
     } catch {
       setGithubOpen(true);
+
       return;
     }
+
     await router.invalidate();
     await findRunners();
   }
@@ -287,9 +312,12 @@ function RunnersPage() {
   const showFound = addable.length > 0 && !dismissed;
   // The user hasn't connected a computer with the CLI anywhere yet: the page shows the command.
   const [connectDismissed, setConnectDismissed] = useState(() => readFlag(CONNECT_DISMISSED_KEY));
+
   const hasOwnMachine =
     others.length > 0 || allMachines.some((machine) => machine.mine && machine.source !== "github");
+
   const showConnect = !hasOwnMachine && !connectDismissed;
+
   function dismissConnect() {
     saveFlag(CONNECT_DISMISSED_KEY, true);
     setConnectDismissed(true);
@@ -300,13 +328,17 @@ function RunnersPage() {
   const { hasPersonal, hasShared, personal, shared } = useMemo(() => {
     const personal: RunnerRow[] = [];
     const shared: RunnerRow[] = [];
+
     for (const row of shown) (isPersonal(row.machine) ? personal : shared).push(row);
     personal.sort((a, b) => Number(!!b.machine.mine) - Number(!!a.machine.mine));
     const kinds = new Set(rows.map((row) => isPersonal(row.machine)));
+
     return { hasPersonal: kinds.has(true), hasShared: kinds.has(false), personal, shared };
   }, [rows, shown]);
+
   const showPersonal = hasPersonal || showConnect;
   const showShared = hasShared || showFound;
+
   const controls = (
     <div className="flex items-center gap-1">
       <RunnerFilterMenu
@@ -339,6 +371,7 @@ function RunnersPage() {
       />
     </div>
   );
+
   const footnote = (
     <RunnerFootnote
       shown={shown.length}
@@ -350,6 +383,7 @@ function RunnersPage() {
       onShowInactive={(show) => setSearch({ inactive: show || undefined })}
     />
   );
+
   // One section's runners as cards or a list, then its extra card (connect, or found on GitHub).
   function section(sectionRows: RunnerRow[], extra: ReactNode) {
     if (list) {
@@ -368,6 +402,7 @@ function RunnersPage() {
         </div>
       );
     }
+
     return (
       <>
         {sectionRows.map(({ machine, view }) => (

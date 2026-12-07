@@ -78,14 +78,18 @@ interface SentRoute {
 }
 
 const SENT_KEY = "sent:";
+
 // One per route holding a slot for its job (MachineHold), whichever workspace made it.
 const HOLD_KEY = "hold:";
+
 // Jobs waiting for a slot here, per workspace whose Router counted them (setWaiting): a count from
 // before the Router said which jobs, else the jobs.
 const WAITING_KEY = "waiting:";
+
 // When jobs that fit here went elsewhere because every slot was busy (spilled), for an hour.
 const SPILLED_KEY = "spilled";
 const SPILLED_FOR_MS = 60 * 60_000;
+
 // How many waiting jobs the CLI hears about by name (WaitingMessage.queue).
 const QUEUE_SHOWN = 5;
 
@@ -98,6 +102,7 @@ export class MachineLink extends DurableObject<Env> {
     if (request.headers.get("upgrade")?.toLowerCase() !== "websocket")
       return new Response("Expected a WebSocket.", { status: 426 });
     const machineId = request.headers.get(MACHINE_ID_HEADER);
+
     if (!machineId) return new Response("Missing machine id.", { status: 400 });
     annotate({ "relayrunner.machine_id": machineId });
 
@@ -108,8 +113,10 @@ export class MachineLink extends DurableObject<Env> {
     const from = originFromJson(request.headers.get(MACHINE_ORIGIN_HEADER));
     let takenFrom: RequestOrigin | undefined;
     const replaced = this.ctx.getWebSockets().filter(isOpen);
+
     for (const old of replaced) {
       const session = attachment(old);
+
       if (session && isTakeover(session, from, now)) takenFrom = session.from;
       shut(old, CLOSE.replaced, "replaced");
     }
@@ -117,10 +124,12 @@ export class MachineLink extends DurableObject<Env> {
     const { 0: client, 1: server } = new WebSocketPair();
     this.ctx.acceptWebSocket(server);
     server.serializeAttachment(newSession(machineId, now, from));
+
     // A restarted CLI may have left its runners behind, so check the jobs sent to them.
     if (replaced.length > 0) await this.watchSent(now);
     await this.armAlarm(now + HEARTBEAT_TIMEOUT_MS);
     await this.touch(machineId);
+
     // Not awaited: the email shouldn't hold up the new connection, and the socket keeps this
     // object alive while it sends.
     if (takenFrom && from)
@@ -132,17 +141,21 @@ export class MachineLink extends DurableObject<Env> {
           }),
         ),
       );
+
     return new Response(null, { status: 101, webSocket: client });
   }
 
   async webSocketMessage(ws: WebSocket, frame: string | ArrayBuffer) {
     const session = attachment(ws);
+
     if (!session) return close(ws, CLOSE.policy, "unknown socket");
+
     // A socket the gateway already closed (replaced, timed out) is done, whatever it still sends.
     if (session.closedAt !== undefined) return;
     annotate({ "relayrunner.machine_id": session.machineId });
     const outcome = handleFrame(session, frame, Date.now());
     ws.serializeAttachment(outcome.state);
+
     // The first hello is when the machine comes online. A paused machine hears so right away.
     if (!session.hello && outcome.state.hello) {
       const db = createDb(this.env.DB);
@@ -154,12 +167,16 @@ export class MachineLink extends DurableObject<Env> {
         },
       });
       const machine = await saveHello(db, session.machineId, outcome.state.hello);
+
       if (machine?.pausedAt) ws.send(pausedFrame(true, await pausedByName(db, machine)));
+
       if (outcome.state.hello.hearsWaiting) {
         const waiting = await this.waiting();
+
         if ((waiting.jobs > 0 || waiting.spilled.length > 0) && ws.readyState === WebSocket.OPEN)
           ws.send(waitingFrame(waiting));
       }
+
       // Rotate the token on every connect, so a copy of the token file taken earlier stops
       // working once the CLI saves the new one (TokenMessage in @relayrunner/machine-protocol).
       // Only for a socket that's still open: a newer connection that replaced it during the
@@ -167,6 +184,7 @@ export class MachineLink extends DurableObject<Env> {
       if (outcome.state.hello.rotatesToken && ws.readyState === WebSocket.OPEN) {
         const issued = await issuePendingToken(db, session.machineId);
         const current = attachment(ws);
+
         if (issued && current && ws.readyState === WebSocket.OPEN) {
           // Frames handled during the awaits (the status after hello) are in the attachment now.
           ws.serializeAttachment({ ...current, pendingTokenHash: issued.hash });
@@ -174,13 +192,17 @@ export class MachineLink extends DurableObject<Env> {
         }
       }
     }
+
     if ("promote" in outcome && outcome.promote)
       await promotePendingToken(createDb(this.env.DB), session.machineId, outcome.promote);
+
     // A status can change what the hello said, such as the runner version after the CLI updated
     // it while connected.
     if (session.hello && outcome.state.hello && outcome.state.hello !== session.hello)
       await saveHello(createDb(this.env.DB), session.machineId, outcome.state.hello);
+
     if ("job" in outcome && outcome.job) await this.onJob(session.machineId, outcome.job);
+
     if ("reply" in outcome) {
       ws.send(outcome.reply);
       shut(ws, outcome.close.code, outcome.close.reason);
@@ -193,9 +215,11 @@ export class MachineLink extends DurableObject<Env> {
     // Finish the closing handshake; the machine started it.
     close(ws, code === 1005 || code === 1006 ? 1000 : code, reason);
     const session = attachment(ws);
+
     if (!session) return;
     annotate({ "relayrunner.machine_id": session.machineId });
     await this.touch(session.machineId);
+
     // A close this side started (timeout, revoke, replaced, protocol error) was logged when it
     // closed, or deliberately not logged (replaced), so only the machine's own close counts here.
     // The machine may answer that close with its own code, or the socket may end with 1006 long
@@ -206,6 +230,7 @@ export class MachineLink extends DurableObject<Env> {
 
   async webSocketError(ws: WebSocket) {
     const session = attachment(ws);
+
     if (!session) return;
     annotate({ "relayrunner.machine_id": session.machineId });
     await this.touch(session.machineId);
@@ -216,30 +241,39 @@ export class MachineLink extends DurableObject<Env> {
   async alarm() {
     const now = Date.now();
     let earliest: number | undefined;
+
     for (const ws of this.ctx.getWebSockets()) {
       const session = attachment(ws);
+
       // Closed and logged already; the machine never finished the close.
       if (session?.closedAt !== undefined) continue;
+
       if (!session || isStale(session, now)) {
         shut(ws, CLOSE.timeout, "heartbeat timeout");
+
         if (session) {
           await this.touch(session.machineId);
           await this.disconnected(session, "timeout");
         }
+
         continue;
       }
+
       earliest = Math.min(earliest ?? Infinity, session.lastHeardAt);
     }
+
     const next = Math.min(
       earliest === undefined ? Infinity : earliest + HEARTBEAT_TIMEOUT_MS,
       (await this.checkSent(now)) ?? Infinity,
     );
+
     if (next !== Infinity) await this.ctx.storage.setAlarm(next);
   }
 
   // Sets the alarm for `at`, unless it's already set sooner.
   private async armAlarm(at: number) {
     const current = await this.ctx.storage.getAlarm();
+
     if (current === null || current > at) await this.ctx.storage.setAlarm(at);
   }
 
@@ -249,13 +283,16 @@ export class MachineLink extends DurableObject<Env> {
     const sent = [...(await this.ctx.storage.list<SentRoute>({ prefix: SENT_KEY }))];
     const live = (r: SentRoute) => now - (r.sentAt ?? now) <= ROUTE_TTL_MS;
     const expired = sent.filter(([, r]) => !live(r)).map(([key]) => key);
+
     if (expired.length > 0) await this.ctx.storage.delete(expired.slice(0, 128));
     const checkAt = now + LOST_GRACE_MS;
+
     const watch = Object.fromEntries(
       sent
         .filter(([, r]) => r.runner && r.checkAt === undefined && live(r))
         .map(([key, r]) => [key, { ...r, checkAt }]),
     );
+
     if (Object.keys(watch).length === 0) return;
     await this.ctx.storage.put(watch);
     await this.armAlarm(checkAt);
@@ -265,11 +302,14 @@ export class MachineLink extends DurableObject<Env> {
   private async checkSent(now: number): Promise<number | undefined> {
     const sent = await this.ctx.storage.list<SentRoute>({ prefix: SENT_KEY });
     let next = Infinity;
+
     for (const [key, route] of sent) {
       if (route.checkAt === undefined) continue;
       const at = route.checkAt > now ? route.checkAt : await this.checkOne(key, route, now);
+
       if (at !== undefined) next = Math.min(next, at);
     }
+
     return next === Infinity ? undefined : next;
   }
 
@@ -278,13 +318,16 @@ export class MachineLink extends DurableObject<Env> {
     const routeId = key.slice(SENT_KEY.length);
     // Cleared first, so a check that runs meanwhile (another job report) leaves it alone.
     await this.ctx.storage.put<SentRoute>(key, { ...route, checkAt: undefined });
+
     try {
       await this.recover(routeId, route);
+
       return undefined;
     } catch (error) {
       const checkAt = now + LOST_GRACE_MS;
       await this.ctx.storage.put<SentRoute>(key, { ...route, checkAt });
       log.warn("machine.sent_job_not_checked", "sent job not checked", { routeId, error });
+
       return checkAt;
     }
   }
@@ -299,23 +342,28 @@ export class MachineLink extends DurableObject<Env> {
     const key = SENT_KEY + routeId;
     const { runner, jobId } = sent;
     let token: string | undefined;
+
     const getToken = async () =>
       (token ??= await workspaceInstallationToken(
         this.env,
         sent.workspaceId,
         runner!.installationId,
       ));
+
     const stays =
       !runner ||
       jobId === undefined ||
       !(await jobStillQueued(createDb(this.env.DB), getToken, runner.repo, jobId)) ||
       (!sent.runnerGone && (await runnerOnline(await getToken(), runner.scope, runner.id)));
+
     if (stays) {
       // It started, or its runner is still there to take it. Kept for a redelivered webhook until
       // the machine says the runner is over.
       if (sent.runnerGone) await this.ctx.storage.delete(key);
+
       return;
     }
+
     await deleteRunner(await getToken(), runner.scope, runner.id);
     await this.ctx.storage.delete([key, HOLD_KEY + routeId]);
     log.warn("machine.job_not_reached_runner", "job never reached its runner", {
@@ -332,6 +380,7 @@ export class MachineLink extends DurableObject<Env> {
    */
   async status(): Promise<MachineStatus> {
     const ws = this.onlineSocket();
+
     return ws ? statusOf(attachment(ws), Date.now()) : OFFLINE;
   }
 
@@ -347,11 +396,14 @@ export class MachineLink extends DurableObject<Env> {
     const now = Date.now();
     const stored = await this.ctx.storage.list<MachineHold>({ prefix: HOLD_KEY });
     const lapsed = [...stored].filter(([, hold]) => now >= hold.until).map(([key]) => key);
+
     if (lapsed.length > 0) await this.ctx.storage.delete(lapsed);
     const { slots, running } = await this.status();
     const hold = takeHold([...stored.values()], want, { slots, running }, now);
+
     if (!hold) return false;
     await this.ctx.storage.put(HOLD_KEY + want.routeId, hold);
+
     return true;
   }
 
@@ -373,6 +425,7 @@ export class MachineLink extends DurableObject<Env> {
    */
   async run(work: { route: Route; workspaceId: string }): Promise<RunResult> {
     const { route } = work;
+
     return traced(
       "machine.run",
       {
@@ -385,6 +438,7 @@ export class MachineLink extends DurableObject<Env> {
       async (span) => {
         const result = await this.send(work);
         span.setAttribute("relayrunner.run.result", result);
+
         return result;
       },
     );
@@ -394,9 +448,12 @@ export class MachineLink extends DurableObject<Env> {
     const { route, workspaceId } = work;
     const key = SENT_KEY + route.id;
     const sent = await this.ctx.storage.get<SentRoute>(key);
+
     if (sent && sent.jobId === route.jobId) return "already_sent";
     const socket = this.onlineSocket();
+
     if (!socket) return "offline";
+
     if (!placeOn(socket, route)) return "wrong_place";
     await this.ctx.storage.put<SentRoute>(key, { workspaceId, jobId: route.jobId });
 
@@ -413,9 +470,12 @@ export class MachineLink extends DurableObject<Env> {
               jobId: route.jobId,
               error,
             });
+
             return undefined;
           });
+
     let jit, scope;
+
     try {
       const token = await workspaceInstallationToken(this.env, workspaceId, route.installationId);
       ({ jit, scope } = await mintMachineRunner(token, route, () =>
@@ -426,16 +486,20 @@ export class MachineLink extends DurableObject<Env> {
       await this.ctx.storage.delete(key);
       throw error;
     }
+
     const details = await job;
     // The socket may have closed while minting; the runner then expires unused.
     const live = this.onlineSocket() ?? socket;
     // It may also have reconnected as something else. A job routed to a VM is never sent to a
     // machine that would run it on itself.
     const place = placeOn(live, route);
+
     if (!place) {
       await this.ctx.storage.delete(key);
+
       return "wrong_place";
     }
+
     live.send(
       encodeMessage({
         v: PROTOCOL_VERSION,
@@ -458,6 +522,7 @@ export class MachineLink extends DurableObject<Env> {
         scope,
       },
     });
+
     return "sent";
   }
 
@@ -491,6 +556,7 @@ export class MachineLink extends DurableObject<Env> {
 
   private async tellWaiting() {
     const ws = this.onlineSocket();
+
     if (ws && attachment(ws)?.hello?.hearsWaiting) ws.send(waitingFrame(await this.waiting()));
   }
 
@@ -499,8 +565,10 @@ export class MachineLink extends DurableObject<Env> {
       this.ctx.storage.list<QueueEntry[] | number>({ prefix: WAITING_KEY }),
       this.ctx.storage.get<number[]>(SPILLED_KEY),
     ]);
+
     let jobs = 0;
     const queue: QueueEntry[] = [];
+
     for (const value of stored.values()) {
       if (typeof value === "number") jobs += value;
       else {
@@ -508,7 +576,9 @@ export class MachineLink extends DurableObject<Env> {
         queue.push(...value);
       }
     }
+
     queue.sort((a, b) => a.since - b.since);
+
     return { jobs, queue: queue.slice(0, QUEUE_SHOWN), spilled: recent(spilled ?? [], Date.now()) };
   }
 
@@ -517,6 +587,7 @@ export class MachineLink extends DurableObject<Env> {
     for (const ws of this.ctx.getWebSockets().filter(isOpen)) {
       const session = attachment(ws);
       shut(ws, CLOSE.revoked, "revoked");
+
       if (session) await this.disconnected(session, "revoked");
     }
   }
@@ -544,17 +615,22 @@ export class MachineLink extends DurableObject<Env> {
       known: Boolean(sent),
     });
     await this.ctx.storage.delete(HOLD_KEY + job.routeId);
+
     if (!sent) return;
     const jobId = await this.env.ROUTER.getByName(sent.workspaceId).release(job.routeId);
+
     if (job.usage && jobId) await setJobUsage(createDb(this.env.DB), jobId, job.usage);
+
     if (job.state === "started") return;
     // The runner is over. If it never got the job, the job goes elsewhere now.
     const next = await this.checkOne(key, { ...sent, runnerGone: true }, Date.now());
+
     if (next !== undefined) await this.armAlarm(next);
   }
 
   private onlineSocket() {
     const now = Date.now();
+
     return (
       this.ctx
         .getWebSockets()
@@ -587,12 +663,14 @@ export class MachineLink extends DurableObject<Env> {
       { machineId, was, now },
     );
     const db = createDb(this.env.DB);
+
     const [row] = await db
       .select({ machineName: schema.machine.name, email: schema.user.email })
       .from(schema.machine)
       .innerJoin(schema.user, eq(schema.user.id, schema.machine.userId))
       .where(eq(schema.machine.id, machineId))
       .limit(1);
+
     if (!row) return;
     await sendEmail(this.env, {
       to: row.email,
@@ -645,6 +723,7 @@ function isOpen(ws: WebSocket) {
 // later replace or revoke leave it alone even while the machine never answers the close.
 function shut(ws: WebSocket, code: number, reason: string) {
   const session = attachment(ws);
+
   if (session) {
     try {
       ws.serializeAttachment({ ...session, closedAt: Date.now() });
@@ -652,6 +731,7 @@ function shut(ws: WebSocket, code: number, reason: string) {
       // Already closed.
     }
   }
+
   close(ws, code, reason);
 }
 
@@ -667,6 +747,7 @@ function close(ws: WebSocket, code: number, reason: string) {
 // Where the machine on this socket runs a route's job now (placeNow).
 function placeOn(ws: WebSocket, route: Route) {
   const hello = attachment(ws)?.hello;
+
   return hello ? placeNow(route, hello) : null;
 }
 
@@ -683,10 +764,14 @@ async function saveHello(
     .from(schema.machine)
     .where(eq(schema.machine.id, machineId))
     .limit(1);
+
   const now = new Date();
   const columns = helloColumns(hello, now);
+
   if (machine && helloChanged(machine, columns))
     await db.update(schema.machine).set(columns).where(eq(schema.machine.id, machineId));
+
   if (machine) await recordMacAppFirstUse(db, machine, hello.macAppVersion, now);
+
   return machine;
 }

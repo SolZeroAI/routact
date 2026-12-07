@@ -50,6 +50,7 @@ const more = [
     blurb: "What runs where, and who can see it",
   },
 ];
+
 const routes = [
   {
     href: "/docs/runners/self-hosted",
@@ -77,6 +78,7 @@ const routes = [
     blurb: "Faster runners on your own account",
   },
 ];
+
 const CHEVRON = "M6 9l6 6 6-6";
 ---
 
@@ -286,23 +288,28 @@ const CHEVRON = "M6 9l6 6 6-6";
   // Keep the menus under the header. They are popovers (in the top layer, placed against the
   // viewport), so they need to be told where the header ends.
   const header = document.querySelector<HTMLElement>("[data-header]");
+
   if (header) {
     const place = () => {
       const bottom = Math.max(0, header.getBoundingClientRect().bottom);
       document.documentElement.style.setProperty("--header-bottom", `${bottom}px`);
       // The desktop panels hang just under the nav items rather than the header's edge.
       const trigger = header.querySelector(".nav-trigger");
+
       if (trigger) {
         const navBottom = Math.max(0, trigger.getBoundingClientRect().bottom);
         document.documentElement.style.setProperty("--nav-bottom", `${navBottom}px`);
       }
     };
+
     for (const popover of header.querySelectorAll<HTMLElement>("[popover]")) {
       popover.addEventListener("beforetoggle", place);
     }
+
     const placeIfOpen = () => {
       if (header.querySelector(":popover-open")) place();
     };
+
     addEventListener("scroll", placeIfOpen, { passive: true });
     addEventListener("resize", placeIfOpen);
   }
@@ -311,12 +318,15 @@ const CHEVRON = "M6 9l6 6 6-6";
   // the item and its panel (the panel sits inside the item). Clicks, touch and keys work as before.
   const OPEN_DELAY = 80;
   const CLOSE_DELAY = 200;
+
   for (const item of document.querySelectorAll<HTMLElement>(".nav-page")) {
     const trigger = item.querySelector<HTMLButtonElement>("[popovertarget]");
     const panel = item.querySelector<HTMLElement>("[popover]");
+
     if (!trigger || !panel) continue;
     let timer: number | undefined;
     let hoverOpened = false;
+
     const later = (fn: () => void, ms: number) => {
       clearTimeout(timer);
       timer = window.setTimeout(() => {
@@ -324,10 +334,12 @@ const CHEVRON = "M6 9l6 6 6-6";
         fn();
       }, ms);
     };
+
     const cancel = () => {
       clearTimeout(timer);
       timer = undefined;
     };
+
     item.addEventListener("pointerenter", (event) => {
       if (event.pointerType !== "mouse") return;
       later(() => {
@@ -336,12 +348,14 @@ const CHEVRON = "M6 9l6 6 6-6";
         hoverOpened = true;
       }, OPEN_DELAY);
     });
+
     // The strip between the item and the panel below it counts as the menu, so a slow move
     // across that gap doesn't close it.
     const inGap = (x: number, y: number) => {
       if (!panel.matches(":popover-open")) return false;
       const t = trigger.getBoundingClientRect();
       const p = panel.getBoundingClientRect();
+
       return (
         y >= t.bottom - 2 &&
         y <= p.top &&
@@ -349,20 +363,25 @@ const CHEVRON = "M6 9l6 6 6-6";
         x <= Math.max(t.right, p.right)
       );
     };
+
     const closeLater = () =>
       later(() => {
         if (hoverOpened && panel.matches(":popover-open")) panel.hidePopover();
         hoverOpened = false;
       }, CLOSE_DELAY);
+
     item.addEventListener("pointerleave", (event) => {
       if (event.pointerType !== "mouse") return;
+
       if (hoverOpened && inGap(event.clientX, event.clientY)) cancel();
       else closeLater();
     });
     // While the mouse is in the gap, wait; once it leaves the gap for anywhere else, close.
     document.addEventListener("pointermove", (event) => {
       if (event.pointerType !== "mouse" || !hoverOpened) return;
+
       if (item.contains(event.target as Node)) return;
+
       if (inGap(event.clientX, event.clientY)) cancel();
       else if (timer === undefined) closeLater();
     });

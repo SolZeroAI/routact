@@ -17,6 +17,7 @@ export function saveFlag(key: string, on: boolean) {
 export function readChoice(key: string) {
   try {
     const value = localStorage.getItem(key);
+
     return value === null ? null : value === "1";
   } catch {
     return null;
@@ -30,6 +31,7 @@ export function saveChoice(key: string, on: boolean) {
 export function readNumber(key: string) {
   try {
     const value = Number(localStorage.getItem(key) ?? NaN);
+
     return Number.isFinite(value) ? value : null;
   } catch {
     return null;

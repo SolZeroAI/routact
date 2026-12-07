@@ -26,12 +26,15 @@ export const monthOf = (at: number) => cycleStart(new Date(at));
  */
 export async function providerSpendUpsert(db: Db, job: FinishedJob) {
   const { runner, startedAt } = job;
+
   if (!runner || !startedAt || !hasListPrices(runner.provider)) return null;
   const at = job.completedAt.getTime();
   const book = await loadPriceBook(db);
   const rate = listRate(book, runner.provider as HostedProviderId, runner.label.toLowerCase(), at);
+
   if (!rate) return null;
   const usdMicros = Math.round(billedMinutes(at - startedAt.getTime()) * rate * MICROS);
+
   const upsert = db
     .insert(table)
     .values({
@@ -45,6 +48,7 @@ export async function providerSpendUpsert(db: Db, job: FinishedJob) {
       target: [table.installationId, table.month, table.provider],
       set: { usdMicros: sql`${table.usdMicros} + ${usdMicros}`, jobs: sql`${table.jobs} + 1` },
     });
+
   return { upsert };
 }
 
@@ -56,6 +60,7 @@ export async function accountSpend(
   now = Date.now(),
 ): Promise<{ account: string; spentUsd: number }> {
   const installation = schema.githubInstallation;
+
   const [row] = await db
     .select({ account: installation.accountLogin, usdMicros: table.usdMicros })
     .from(installation)
@@ -69,6 +74,7 @@ export async function accountSpend(
     )
     .where(eq(installation.id, installationId))
     .limit(1);
+
   return { account: row?.account ?? "", spentUsd: (row?.usdMicros ?? 0) / MICROS };
 }
 
@@ -85,5 +91,6 @@ export async function workspaceSpend(
     .select({ provider: table.provider, usdMicros: table.usdMicros })
     .from(table)
     .where(and(eq(table.installationId, installationId), eq(table.month, monthOf(now))));
+
   return Object.fromEntries(rows.map((row) => [row.provider, row.usdMicros / MICROS]));
 }

@@ -31,8 +31,10 @@ const FilterQuery = z.object({
 
 function parseFilter(query: Record<string, string>): SignalFilter {
   const parsed = FilterQuery.safeParse(query);
+
   if (!parsed.success) throw new AppError("INVALID_REQUEST");
   const { repo, ...rest } = parsed.data;
+
   return { ...rest, repository: repo };
 }
 
@@ -41,6 +43,7 @@ function parseFilter(query: Record<string, string>): SignalFilter {
 function days(query: Record<string, string>) {
   const options = { maxDays: JOB_TIMING_RETENTION_DAYS, defaultDays: 30 };
   const window = requireWindow(query, options);
+
   return query.from === undefined ? lastUtcDays(windowDays(window)) : utcDaysOf(window);
 }
 
@@ -60,6 +63,7 @@ export const signalRoutes = new Hono<AppEnv>()
     const query = c.req.query();
     const breakdown = query.breakdown !== "0";
     const filter = parseFilter(query);
+
     return c.json(
       await signalsReport(c.var.db, c.var.workspace, days(query), { breakdown, filter }),
     );
@@ -68,8 +72,10 @@ export const signalRoutes = new Hono<AppEnv>()
   .get("/runs", requireUser, requireWorkspace, async (c) => {
     const query = c.req.query();
     const row = RowQuery.safeParse(query);
+
     if (!row.success) throw new AppError("INVALID_REQUEST");
     const { signal, in: repository, subject } = row.data;
+
     return c.json(
       await signalRuns(
         c.var.db,

@@ -6,6 +6,7 @@ type JobMessage = Extract<WebhookMessage, { event: "workflow_job" }>;
 
 const message = (job: Partial<JobMessage["job"]>) =>
   ({ event: "workflow_job", action: "completed", job: { id: 1, ...job } }) as JobMessage;
+
 const DISK = "tar: Write failed: No space left on device";
 
 describe("machineOutcome", () => {

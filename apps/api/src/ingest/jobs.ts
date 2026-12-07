@@ -38,7 +38,9 @@ export async function recordWorkflowJob(
   { installation }: InstallationLookup,
 ): Promise<boolean> {
   const { installationId, job, repository } = message;
+
   if (!installationId || !installation) return false;
+
   // Matched on run id alone, so a re-run of failed jobs (a new attempt that reuses the earlier
   // attempt's pick output) still counts as routed.
   if (!isPick && !(await runHasPick(db, job.runId))) return false;
@@ -64,6 +66,7 @@ export async function recordWorkflowJob(
     completedAt: parseDate(job.completedAt),
     ranSteps: job.ranSteps ?? null,
   };
+
   await db
     .insert(table)
     .values(row)
@@ -84,6 +87,7 @@ export async function recordWorkflowJob(
       },
       setWhere: sql`${rank(sql`${table.status}`)} <= ${rank(sql`excluded.status`)}`,
     });
+
   return true;
 }
 
@@ -98,6 +102,7 @@ export async function startedJobStatus(db: Db, jobId: number): Promise<string | 
     .from(table)
     .where(eq(table.id, jobId))
     .limit(1);
+
   return row && (row.status === "in_progress" || row.status === "completed") ? row.status : null;
 }
 
@@ -168,12 +173,15 @@ export async function runningJobs(
 ) {
   const jobs = new Map<string, RunningJob[]>();
   const limit = new Map(machines.map((machine) => [machine.id, machine.running]));
+
   const only = new Map(
     machines.flatMap((machine) =>
       machine.installationId === undefined ? [] : [[machine.id, machine.installationId] as const],
     ),
   );
+
   if (machines.length === 0) return jobs;
+
   const rows = await db
     .select()
     .from(table)
@@ -185,10 +193,13 @@ export async function runningJobs(
       ),
     )
     .orderBy(desc(table.githubCreatedAt));
+
   for (const row of rows) {
     if (!row.machineId) continue;
+
     if (only.has(row.machineId) && row.installationId !== only.get(row.machineId)) continue;
     const list = jobs.get(row.machineId) ?? [];
+
     if (list.length >= (limit.get(row.machineId) ?? 0)) continue;
     list.push({
       repository: row.repositoryFullName,
@@ -199,6 +210,7 @@ export async function runningJobs(
     });
     jobs.set(row.machineId, list);
   }
+
   return jobs;
 }
 
@@ -208,12 +220,14 @@ async function runHasPick(db: Db, runId: number) {
     .from(table)
     .where(and(eq(table.runId, runId), eq(table.kind, "pick")))
     .limit(1);
+
   return Boolean(pick);
 }
 
 export function parseDate(value: string | null | undefined) {
   if (!value) return null;
   const date = new Date(value);
+
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
@@ -224,7 +238,9 @@ function presentRunner(job: typeof table.$inferSelect, machineName: string | nul
     return { type: "machine", machineId: job.machineId, name: machineName };
   const label = job.labels.join(", ");
   const hosted = job.labels.map(hostedProviderOf).find((id) => id !== null);
+
   if (hosted) return { type: "hosted", provider: hosted, label };
+
   return { type: "github", label };
 }
 

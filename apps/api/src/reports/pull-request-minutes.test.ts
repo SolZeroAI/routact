@@ -16,6 +16,7 @@ const REPO_ID = 91_000;
 let ids = 900_000;
 
 type Run = typeof schema.workflowRun.$inferInsert;
+
 type Timing = typeof schema.jobTiming.$inferInsert;
 
 // A finished run with one ubuntu-latest job per entry in `minutes`, `hoursAgo` hours back.
@@ -26,6 +27,7 @@ function run(
   const id = runId ?? (ids += 1);
   const attempt = row.runAttempt ?? 1;
   const completed = Date.now() - hoursAgo * HOUR_MS;
+
   const workflowRun: Run = {
     id,
     runAttempt: attempt,
@@ -43,6 +45,7 @@ function run(
     githubUpdatedAt: new Date(completed),
     ...row,
   };
+
   const jobs: Timing[] = minutes.map((length) => ({
     id: (ids += 1),
     installationId: INSTALLATION,
@@ -59,6 +62,7 @@ function run(
     startedAt: new Date(completed - length * 60_000),
     completedAt: new Date(completed),
   }));
+
   return { workflowRun, jobs };
 }
 
@@ -76,6 +80,7 @@ describe("pull request minutes", () => {
     await testing.useInstallation(env, workspace.id, INSTALLATION);
 
     const startedAt = (hoursAgo: number) => new Date(Date.now() - hoursAgo * HOUR_MS - 60_000);
+
     const first = run([4, 6], {
       pullRequestNumber: 12,
       displayTitle: "Add login",
@@ -84,6 +89,7 @@ describe("pull request minutes", () => {
       runStartedAt: startedAt(5),
       agent: "claude",
     });
+
     const runs = [
       first,
       // The same run tried again.
@@ -110,9 +116,11 @@ describe("pull request minutes", () => {
       // Before the window.
       run([9], { pullRequestNumber: 12, hoursAgo: 3 * 24 }),
     ];
+
     // One row a statement: D1 caps a statement's bound values.
     for (const { workflowRun, jobs } of runs) {
       await db.insert(schema.workflowRun).values(workflowRun);
+
       for (const job of jobs) await db.insert(schema.jobTiming).values(job);
     }
 
@@ -202,8 +210,10 @@ describe("pull request minutes", () => {
       { sort: { id: "number", desc: false }, limit: 1 },
       now,
     );
+
     expect(byNumber.pullRequests.map((pr) => pr.number)).toEqual([12]);
     expect(byNumber.summary.count).toBe(2);
+
     const next = await pullRequestReport(
       db,
       INSTALLATION,
@@ -211,6 +221,7 @@ describe("pull request minutes", () => {
       { sort: { id: "number", desc: false }, offset: 1, limit: 1 },
       now,
     );
+
     expect(next.pullRequests.map((pr) => pr.number)).toEqual([13]);
 
     // Only the pull requests from one agent, against every job's minutes.

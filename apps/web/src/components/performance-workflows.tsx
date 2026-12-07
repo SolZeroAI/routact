@@ -29,6 +29,7 @@ const NAMED_BY_LABEL = new Set(["github", "machine", "self-hosted", "container",
 /** A runner's short name: its label, or its provider's name for a cloud runner's long label. */
 export function runnerTitle(env: Pick<Environment, "key" | "label">) {
   const provider = providerOf(env);
+
   return NAMED_BY_LABEL.has(provider) ? env.label : providerStyle(provider).name;
 }
 
@@ -38,8 +39,10 @@ export function runnerTitle(env: Pick<Environment, "key" | "label">) {
  */
 export function Change({ pct, className }: { pct: number | null; className?: string }) {
   if (pct === null) return <span className="text-muted-foreground">—</span>;
+
   if (pct === 0) return <span className={cn("text-muted-foreground", className)}>Same</span>;
   const less = pct < 0;
+
   return (
     <span
       className={cn(
@@ -62,13 +65,17 @@ type Row = WorkflowRow & { id: string };
 /** Runs a day over the range: "12", "2.5", or "<0.1" for a workflow that hardly runs. */
 function perDayText(runs: number, days: number) {
   const perDay = runs / Math.max(1, days);
+
   if (perDay >= 10) return count(Math.round(perDay));
+
   if (perDay >= 0.1) return String(Math.round(perDay * 10) / 10);
+
   return "<0.1";
 }
 
 function PerDay({ runs }: { runs: number | undefined }) {
   const { days } = useContext();
+
   return runs === undefined ? "—" : perDayText(runs, days);
 }
 
@@ -94,6 +101,7 @@ const EXPORT_COLUMNS: ExportColumn<Row>[] = [
 
 const END = { align: "end" } as const;
 const column = dataTableColumns<Row>();
+
 const columns = column.columns([
   column.accessor((row) => row.workflow ?? "", {
     id: "workflow",
@@ -109,6 +117,7 @@ const columns = column.columns([
     meta: { ...END, hideOnPhone: true },
     cell: ({ getValue }) => {
       const runs = getValue();
+
       return runs === undefined ? "—" : <Count value={runs} />;
     },
   }),
@@ -131,6 +140,7 @@ const columns = column.columns([
     },
     cell: ({ getValue }) => {
       const share = getValue();
+
       return share === undefined ? "—" : `${Math.round(share * 100)}%`;
     },
   }),
@@ -216,6 +226,7 @@ const columns = column.columns([
 
 function MedianInfo() {
   const { range } = useContext();
+
   return (
     <>
       <p>
@@ -231,6 +242,7 @@ function MedianInfo() {
 function MedianCell({ row }: { row: Row }) {
   if (!row.wall) return <>—</>;
   const trend = row.wall.trend;
+
   return (
     <span className="inline-flex items-center gap-2">
       {medianText(row.wall)}
@@ -244,6 +256,7 @@ function MedianCell({ row }: { row: Row }) {
 
 function WorkflowCell({ row }: { row: Row }) {
   const { showRepository, range } = useContext();
+
   return (
     <>
       {/* Stretched over the row, so the whole row opens the workflow. */}
@@ -271,8 +284,10 @@ function WorkflowCell({ row }: { row: Row }) {
 
 function RanOnCell({ row }: { row: Row }) {
   const { environments } = useContext();
+
   if (row.environments.length === 0) return <span className="text-muted-foreground">—</span>;
   const byKey = new Map(environments.map((env) => [env.key, env]));
+
   return (
     <RunnerMarks runners={row.environments.map((key) => byKey.get(key) ?? { key, label: key })} />
   );
@@ -280,16 +295,21 @@ function RanOnCell({ row }: { row: Row }) {
 
 function FastestCell({ row }: { row: Row }) {
   const { environments } = useContext();
+
   if (!row.fastest) {
     const onlyGitHub =
       row.environments.length > 0 && row.environments.every((key) => key.startsWith("github:"));
+
     return <span className="text-muted-foreground">{onlyGitHub ? "Only GitHub so far" : "—"}</span>;
   }
+
   const { environment, ratio } = row.fastest;
+
   const env = environments.find((each) => each.key === environment) ?? {
     key: environment,
     label: environment,
   };
+
   return (
     <span className="flex items-center gap-2">
       <span className="max-w-40 truncate" title={runnerTitle(env)}>
@@ -303,8 +323,11 @@ function FastestCell({ row }: { row: Row }) {
 /** "6.6K min" of CI time, "45 min" under a thousand. */
 function minutesText(ms: number) {
   const minutes = ms / 60_000;
+
   if (minutes >= 10_000) return `${Math.round(minutes / 1000)}K min`;
+
   if (minutes >= 1000) return `${(minutes / 1000).toFixed(1)}K min`;
+
   return `${Math.round(minutes)} min`;
 }
 
@@ -328,15 +351,19 @@ export const PerformanceWorkflows = memo(function PerformanceWorkflows({
       })),
     [workflows],
   );
+
   const context = useMemo(
     () => ({ showRepository, range, environments: report.environments, days: report.days }),
     [showRepository, range, report.environments, report.days],
   );
+
   // From the workflows shown, so picking a repo narrows the tiles too.
   const totals = useMemo(() => {
     const used = new Set(workflows.flatMap((workflow) => workflow.environments));
+
     const sum = (of: (workflow: WorkflowRow) => number) =>
       workflows.reduce((total, workflow) => total + of(workflow), 0);
+
     return {
       runMs: sum((workflow) => workflow.runMs),
       usd: sum((workflow) => workflow.spentUsd),
@@ -346,6 +373,7 @@ export const PerformanceWorkflows = memo(function PerformanceWorkflows({
       providers: new Set([...used].map((key) => providerOf({ key }))).size,
     };
   }, [workflows]);
+
   return (
     <div className="grid gap-6">
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">

@@ -4,7 +4,9 @@
 import { count } from "./utils";
 
 type Counts = { jobs: number; minutes: number; cost: number; failures: number };
+
 type Row = Counts & { key: string; perDay?: { minutes: number[] } };
+
 export type Breakdown = {
   days?: string[];
   total: Counts;
@@ -45,11 +47,17 @@ export function topSlices(slices: Slice[], top: number): Slice[] {
   const shown = slices.filter((slice) => slice.minutes > 0);
   const sorted = shown.filter((slice) => slice.key !== OTHER).sort((a, b) => b.minutes - a.minutes);
   const others = shown.filter((slice) => slice.key === OTHER);
+
   if (sorted.length + others.length <= top) return [...sorted, ...others];
-  const rest = [...sorted.slice(top - 1), ...others].reduce(
-    (sum, slice) => ({ ...sum, minutes: sum.minutes + slice.minutes, cost: sum.cost + slice.cost }),
-    { key: OTHER, minutes: 0, cost: 0 },
-  );
+
+  const folded = [...sorted.slice(top - 1), ...others];
+
+  const rest: Slice = {
+    key: OTHER,
+    minutes: folded.reduce((sum, slice) => sum + slice.minutes, 0),
+    cost: folded.reduce((sum, slice) => sum + slice.cost, 0),
+  };
+
   return [...sorted.slice(0, top - 1), rest];
 }
 
@@ -65,8 +73,10 @@ export function toCardData(
   const days = providers.days ?? [];
   const labeled = types.rows.filter((row) => row.key !== "unknown" && row.minutes > 0);
   const repoSlices = repos.rows.map(sliceOf);
+
   if (repos.rest)
     repoSlices.push({ key: OTHER, minutes: repos.rest.minutes, cost: repos.rest.cost });
+
   return {
     ...window,
     minutes: total.minutes,

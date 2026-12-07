@@ -14,6 +14,7 @@ test("a runner behind has the newest release and 30 days from the first one past
     release("2.330.0", "2026-10-01"),
     release("2.331.0", "2026-11-01"),
   ];
+
   expect(runnerUpdate("2.329.0", releases)).toEqual({
     update: "2.331.0",
     updateBy: new Date("2026-10-31T00:00:00Z"),
@@ -30,6 +31,7 @@ test("a runner behind has the newest release and 30 days from the first one past
 test("saves published releases from GitHub, skipping drafts and prereleases", async () => {
   const env = await createTestEnv();
   const db = createDb(env.DB);
+
   const fetcher: typeof fetch = vi.fn(async () =>
     Response.json([
       { tag_name: "v2.332.0", draft: true, prerelease: false, published_at: null },
@@ -53,6 +55,7 @@ test("saves published releases from GitHub, skipping drafts and prereleases", as
       },
     ]),
   );
+
   expect(await syncRunnerReleases(db, undefined, fetcher)).toBe(2);
   // Running again keeps the rows as they are.
   await syncRunnerReleases(db, undefined, fetcher);
@@ -71,10 +74,13 @@ test("fails when GitHub doesn't answer", async () => {
 test("sends the installation token when there is one", async () => {
   const env = await createTestEnv();
   let authorization: string | null = null;
+
   const fetcher: typeof fetch = async (_url, init) => {
     authorization = new Headers(init?.headers).get("authorization");
+
     return Response.json([]);
   };
+
   await syncRunnerReleases(createDb(env.DB), "ghs_test", fetcher);
   expect(authorization).toBe("Bearer ghs_test");
 });

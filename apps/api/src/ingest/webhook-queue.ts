@@ -86,6 +86,7 @@ async function routedMinutes(
   finished: FinishedRun,
 ): Promise<Fields> {
   const { job, repository } = message;
+
   try {
     const step = await routedStep(db, {
       repositoryId: repository.id,
@@ -93,6 +94,7 @@ async function routedMinutes(
       runAttempt: job.runAttempt,
       labels: job.labels,
     });
+
     return step ? { routedStep: step, ...finished } : {};
   } catch {
     return {};
@@ -107,6 +109,7 @@ function processMessage(env: Env, msg: Message<WebhookMessage>) {
   return withLogContext(webhookContext(msg), async () => {
     const startedAt = Date.now();
     const body = looseBody(msg);
+
     const fields = {
       app: body.app ?? "main",
       githubEvent: body.event,
@@ -114,10 +117,12 @@ function processMessage(env: Env, msg: Message<WebhookMessage>) {
       attempts: msg.attempts,
       lagMs: body.receivedAt ? startedAt - Date.parse(body.receivedAt) : undefined,
     };
+
     try {
       const outcome = await traced("webhook.process", webhookAttributes(msg), () =>
         processWebhook(env, msg.body, { retry: msg.attempts > 1 }),
       );
+
       msg.ack();
       // A job that asked for one of our routes but found none is processed, but worth a look.
       const write = NOTABLE_RESULTS.has(String(outcome.result)) ? log.warn : log.info;
@@ -136,6 +141,7 @@ function processMessage(env: Env, msg: Message<WebhookMessage>) {
         error,
         durationMs: Date.now() - startedAt,
       });
+
       if (msg.attempts >= MAX_RETRIES) {
         await recordLastError(env.DEAD_LETTERS, msg.body.deliveryId, {
           error: errorMessage(error),
@@ -143,6 +149,7 @@ function processMessage(env: Env, msg: Message<WebhookMessage>) {
           at: new Date().toISOString(),
         });
       }
+
       msg.retry({ delaySeconds });
     }
   });
@@ -157,6 +164,7 @@ function deadLetter(env: Env, msg: Message<WebhookMessage>) {
       const letter = await traced("webhook.dead_letter", webhookAttributes(msg), () =>
         archiveDeadLetter(env.DEAD_LETTERS, msg.body, msg.attempts),
       );
+
       log.error("webhook.dead_lettered", "webhook dead-lettered", {
         deadLetterId: letter.id,
         githubEvent: letter.event,
@@ -195,6 +203,7 @@ function looseBody(msg: Message<WebhookMessage>) {
 // run. The delivery id is its request id too.
 function webhookContext(msg: Message<WebhookMessage>) {
   const body = looseBody(msg);
+
   return {
     requestId: body.deliveryId,
     deliveryId: body.deliveryId,
@@ -208,6 +217,7 @@ function webhookContext(msg: Message<WebhookMessage>) {
 // What a delivery's span is tagged with, to find it by delivery, repo, job or run.
 function webhookAttributes(msg: Message<WebhookMessage>) {
   const body = looseBody(msg);
+
   return {
     "github.app": body.app ?? "main",
     "github.event": body.event,
@@ -238,14 +248,19 @@ export async function processWebhook(
   // accounts installed it.
   if (message.app === "spend") {
     if (message.event === "installation") await recordSpendInstallation(createDb(env.DB), message);
+
     return { handler: "spend_app" };
   }
+
   if (message.app === "checks") {
     const target = lintTarget(message);
+
     // Throws to retry: check runs that never open leave the pull request without its lint.
     if (target) await startLintChecks(env, target);
+
     return { handler: "checks_app", lint: target !== null };
   }
+
   switch (message.event) {
     case "workflow_job": {
       // A job that asks for RelayRunner (`runs-on: relayrunner`) is a pick: it routes its run. The
@@ -253,13 +268,16 @@ export async function processWebhook(
       // every other job the App sees is some other runner's, so recordWorkflowJob drops it.
       const isPick = usesRelayRunner(message.job.labels);
       const db = createDb(env.DB);
+
       // Read once here instead of by each step below.
       const lookup = message.installationId
         ? await findInstallationAndWorkspace(db, message.installationId)
         : { installation: null, workspaceId: null };
+
       // A job that hit its timeout-minutes comes as cancelled: stored as timed out, it reads as the
       // failure it is everywhere the job shows.
       message = await withTimeout(env, db, message, lookup);
+
       // Every job's timing, ours or not, goes to job_timing too: the Runs page shows it while it
       // runs, and the usage report once it finishes. The writes touch separate tables, so they run
       // together.
@@ -270,8 +288,10 @@ export async function processWebhook(
         recordJobTiming(db, message, lookup),
         exportJob(env, db, message),
       ]);
+
       // A routed job's minutes, once, for the Relay overview dashboard's job minutes chart.
       const routed = finished ? await routedMinutes(db, message, finished) : {};
+
       const job = {
         workspaceId: lookup.workspaceId ?? undefined,
         jobName: message.job.name,
@@ -280,6 +300,7 @@ export async function processWebhook(
         runnerName: message.job.runnerName ?? undefined,
         conclusion: message.job.conclusion ?? undefined,
       };
+
       const fields = await routeJob(env, message, lookup.workspaceId, isPick, retry);
       // A finished job on one of the workspace's machines says whether the machine is healthy.
       await noteMachineJob(
@@ -289,8 +310,10 @@ export async function processWebhook(
         lookup.workspaceId,
         fields.machineId as string | undefined,
       );
+
       return { ...job, ...routed, ...fields };
     }
+
     case "workflow_run":
       // The run's title, trigger and status, for the Runs page.
       const db = createDb(env.DB);
@@ -305,10 +328,12 @@ export async function processWebhook(
         advanceEvaluation(env, db, message),
         resumeWaitingEvaluations(env, db, message),
       ]);
+
       return { handler: "workflow_run" };
     case "installation":
     case "installation_repositories":
       await recordInstallation(env, message);
+
       return { handler: "installation" };
     case "repository":
       if (message.installationId) {
@@ -320,6 +345,7 @@ export async function processWebhook(
           new Date(message.receivedAt),
         );
       }
+
       return { handler: "repository" };
     case "github_app_authorization": {
       // Their tokens no longer work: forget them, so reads that need them ask for a new sign-in.
@@ -328,8 +354,10 @@ export async function processWebhook(
         githubUserId: message.senderId,
         forgotten,
       });
+
       return { handler: "authorization_revoked" };
     }
+
     case "pull_request":
       // When it opened and merged, for the Usage page's Pull requests table. Throws to retry: a
       // check run that never posts leaves the PR without its check.
@@ -337,8 +365,10 @@ export async function processWebhook(
         recordPullRequest(createDb(env.DB), message),
         checkPullRequest(env, message),
       ]);
+
       return { handler: "pull_request" };
   }
+
   return { handler: "ignored" };
 }
 
@@ -353,13 +383,18 @@ async function routeJob(
 ): Promise<Fields> {
   // A job on a route's `rr-<id>` label: the run's pick chose a machine for it.
   const routeId = routeIdFromLabels(message.job.labels);
+
   if (routeId) return dispatchRoute(env, message, routeId, workspaceId, retry);
   // A job on an added runner's label: the pick may have chosen that runner for it.
   const routingLabel = routingLabelFromLabels(message.job.labels);
+
   if (routingLabel) return trackRunnerJob(env, message, routingLabel);
+
   // A job that runs in a container: boot one for it on `queued`.
   if (usesContainerRunner(message.job.labels)) return startContainerRunner(env, message);
+
   if (!isPick) return watchProviderJob(env, message, workspaceId);
+
   // On `queued`, wake a PickRunner for the job, which answers it with the Router's route.
   if (message.action === "queued" && message.installationId) {
     await env.PICK_RUNNER.getByName(String(message.job.id)).start({
@@ -370,6 +405,7 @@ async function routeJob(
       ...(workspaceId ? { workspaceId } : {}),
     });
   }
+
   return { handler: "pick", labels: message.job.labels };
 }
 
@@ -383,12 +419,15 @@ async function watchProviderJob(
 ): Promise<Fields> {
   const handled = { handler: "provider_job", watched: false };
   const { job, repository, installationId } = message;
+
   if (message.action !== "queued" || !installationId || !workspaceId || job.labels.length !== 1)
     return handled;
   const [label] = job.labels;
   const key = hostedProviderOf(label);
+
   if (!key) return handled;
   const db = createDb(env.DB);
+
   if (!(await pickedLabel(db, { repositoryId: repository.id, runId: job.runId, label })))
     return { ...handled, provider: key };
   const queuedAt = Date.parse(job.createdAt);
@@ -406,6 +445,7 @@ async function watchProviderJob(
     label,
     queuedAt: Number.isFinite(queuedAt) ? queuedAt : Date.parse(message.receivedAt),
   });
+
   return { ...handled, provider: key, watched: true };
 }
 
@@ -421,27 +461,35 @@ async function dispatchRoute(
   retry: boolean,
 ): Promise<Fields> {
   const handled = { handler: "route_job", routeId };
+
   if (!message.installationId) return handled;
   const db = createDb(env.DB);
+
   const job = {
     jobId: message.job.id,
     repositoryId: message.repository.id,
     runId: message.job.runId,
   };
+
   if (!workspaceId) return { ...handled, result: "no_route" };
   const router = env.ROUTER.getByName(workspaceId);
+
   if (message.action !== "queued") {
     const [machineId] = await Promise.all([
       router.machineFor(routeId, job),
       // A job that ended while it waited for a machine, such as a cancelled run, leaves the line.
       message.action === "completed" && router.dropWaiting(routeId, job),
     ]);
+
     if (machineId) await setJobMachine(db, message.job.id, machineId);
+
     return { ...handled, machineId: machineId ?? undefined };
   }
+
   // A retried `queued` whose job has since ended (cancelled while GitHub refused runners, say)
   // needs no runner.
   if (retry && (await jobEnded(db, message.job.id))) return { ...handled, result: "job_ended" };
+
   // A re-run of failed jobs comes back on the earlier attempt's label: the Router routes it again.
   const route =
     (await router.claim(routeId, job)) ??
@@ -452,8 +500,10 @@ async function dispatchRoute(
       installationId: message.installationId,
       repo: message.repository.fullName,
     }));
+
   // Waiting for a machine slot: the Router sends it once a machine has room.
   if (route === "waiting") return { ...handled, result: "waiting" };
+
   if (!route) {
     // Nothing will ever take a job on a label our relay made for this very run (a re-run the
     // Router can't route again, #661): end it with the reason instead of leaving it queued for
@@ -463,6 +513,7 @@ async function dispatchRoute(
       runId: message.job.runId,
       label: routeLabel(routeId),
     });
+
     if (!ours) return { ...handled, result: "no_route" };
     await env.STRANDED_JOB.getByName(strandedJobName(routeId, message.job.id)).start({
       routeId,
@@ -471,8 +522,10 @@ async function dispatchRoute(
       repo: message.repository.fullName,
       reason: "not_routable",
     });
+
     return { ...handled, result: "ended", reason: "not_routable" };
   }
+
   await setJobMachine(db, message.job.id, route.machineId);
   const startedAt = Date.now();
   const result = await env.MACHINE_LINK.getByName(route.machineId).run({ route, workspaceId });
@@ -484,8 +537,10 @@ async function dispatchRoute(
     workspaceId,
     sendMs: Date.now() - startedAt,
   });
+
   // The machine went offline after the pick chose it: the job goes back in line for another.
   if (result === "offline") await router.requeue(route.id);
+
   return { ...handled, result, machineId: route.machineId };
 }
 
@@ -496,6 +551,7 @@ async function jobEnded(db: Db, jobId: number) {
     .from(schema.workflowJob)
     .where(eq(schema.workflowJob.id, jobId))
     .limit(1);
+
   return row?.status === "completed";
 }
 
@@ -511,24 +567,31 @@ async function trackRunnerJob(
 ): Promise<Fields> {
   const handled = { handler: "runner_job", routingLabel };
   const db = createDb(env.DB);
+
   const [machine] = await db
     .select({ id: schema.machine.id, workspaceId: schema.machine.workspaceId })
     .from(schema.machine)
     .where(and(eq(schema.machine.routingLabel, routingLabel), isNull(schema.machine.revokedAt)))
     .limit(1);
+
   // Only adopted GitHub runners carry a routing label, and each belongs to one workspace.
   if (!machine?.workspaceId) return { ...handled, result: "no_machine" };
+
   const job = {
     jobId: message.job.id,
     repositoryId: message.repository.id,
     runId: message.job.runId,
   };
+
   const router = env.ROUTER.getByName(machine.workspaceId);
+
   const route =
     message.action === "queued"
       ? await router.claimRunner(machine.id, job)
       : await router.releaseRunnerJob(machine.id, job);
+
   if (route) await setJobMachine(db, message.job.id, machine.id);
+
   return { ...handled, result: route ? "tracked" : "no_route", machineId: machine.id };
 }
 
@@ -544,6 +607,7 @@ async function recordInstallation(
   message: Extract<WebhookMessage, { event: "installation" | "installation_repositories" }>,
 ) {
   const db = createDb(env.DB);
+
   // Uses installationId, not the summary, so a message from an ingress that predates the summary
   // still removes the org.
   if (message.event === "installation" && message.action === "deleted") {
@@ -551,17 +615,23 @@ async function recordInstallation(
       // Read once, before the delete, for the Slack ping and the PostHog event. Never throws.
       const uninstall = await readUninstall(env, db, message.installationId).catch((error) => {
         log.error("operator.uninstall_ping_failed", "uninstall not read", { error });
+
         return null;
       });
+
       if (uninstall) {
         await pingUninstall(env, uninstall);
         await sendUninstallEvent(env, uninstall);
       }
+
       await forgetInstallation(env, db, message.installationId);
     }
+
     return;
   }
+
   const installation = message.installation;
+
   if (!installation) return;
   const observedAt = new Date(message.receivedAt);
   await upsertInstallation(
@@ -576,16 +646,21 @@ async function recordInstallation(
     observedAt,
   );
   await ensureWorkspace(db, installation.id);
+
   // Whoever installed the App owns its workspace (#317).
   if (message.event === "installation" && message.action === "created" && message.senderId)
     await recordInstaller(db, installation.id, message.senderId);
+
   // `created` lists every repo the installation can see; other actions carry none.
   if (message.event === "installation") {
     await upsertRepositories(db, installation.id, message.repositories, observedAt);
+
     // A new workspace's recent runs, so it has history to evaluate providers against.
     if (message.action === "created") await queueRunHistory(env, db, installation.id);
+
     return;
   }
+
   await upsertRepositories(db, installation.id, message.added, observedAt);
   await removeRepositories(db, installation.id, message.removed, observedAt);
 }
@@ -598,17 +673,20 @@ async function startContainerRunner(
   const org = message.repository.fullName.split("/")[0];
   const allowed = containerRunnerAllowed(env.CONTAINER_RUNNER_ORGS, org);
   const handled = { handler: "container_job", allowed };
+
   if (message.action !== "queued" || !message.installationId || !allowed) return handled;
   await env.CONTAINER_RUNNER.getByName(String(message.job.id)).start({
     jobId: message.job.id,
     installationId: message.installationId,
     repo: message.repository.fullName,
   });
+
   return handled;
 }
 
 // When GitHub queued a job, for the pick's queued-age fields. Nothing when GitHub sent no date.
 function queuedAtOf(createdAt: string | null | undefined) {
   const at = createdAt ? Date.parse(createdAt) : NaN;
+
   return Number.isFinite(at) ? { queuedAt: at } : {};
 }

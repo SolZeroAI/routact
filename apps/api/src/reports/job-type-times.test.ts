@@ -97,10 +97,12 @@ describe("jobTypeTimes", () => {
   test("cuts days at the reader's midnight and skips the change past raw retention", async () => {
     // 23:00 on Nov 19 in UTC-5 is 04:00 UTC on Nov 20.
     await job("lint", Date.UTC(2026, 10, 20, 4), 30_000);
+
     const report = await jobTypeTimes(createDb(env.DB), workspaceId, last(45), {
       now: NOW,
       utcOffset: -300,
     });
+
     expect(report.compare).toBe(false);
     expect(report.jobs[0]!.priorMs).toBeNull();
     expect(report.jobs[0]!.byDay.slice(-2)).toEqual([30_000, 0]);
@@ -112,12 +114,14 @@ describe("jobTypeTimes", () => {
     // Past Oct 20, so not in the same stretch of last month.
     await job("lint", Date.UTC(2026, 9, 25), 50_000);
     const month = { from: Date.UTC(2026, 10, 1), to: NOW };
+
     const report = await jobTypeTimes(
       createDb(env.DB),
       workspaceId,
       withPrior(month, Date.UTC(2026, 9, 1)),
       { now: NOW },
     );
+
     expect(report.start).toBe(Date.UTC(2026, 10, 1));
     expect(report.days).toBe(20);
     expect(report.compare).toBe(true);
@@ -136,6 +140,7 @@ describe("jobTypeTimes", () => {
       ["Post Run actions/setup-node@v4", 5],
       ["Complete job", 1],
     ];
+
     await job("test (node 22)", NOW - 60_000, 120_000, undefined, steps);
     await job("test (node 24)", NOW - 60_000, 120_000, undefined, steps);
     // No steps from GitHub.
@@ -178,6 +183,7 @@ describe("jobRuns steps", () => {
       name: "test",
       matrix: false,
     });
+
     expect(runs).toHaveLength(3);
     expect(steps).toEqual([
       { name: "Run actions/checkout@v4", part: "checkout", ms: 3_000 },

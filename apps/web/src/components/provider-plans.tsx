@@ -14,9 +14,11 @@ const feeText = ({ feeUsd }: ProviderPlan) =>
 /** Every plan a provider sells for GitHub Actions, for its page. Nothing when it has none. */
 export function ProviderPlans({ provider }: { provider: string }) {
   const info = providerPlans(provider);
+
   if (!info) return null;
   const { plans, limitsLabel, note, source, checked } = info;
   const fees = plans.some((plan) => plan.feeUsd !== undefined);
+
   return (
     <div className="grid max-w-3xl gap-3">
       <div className="grid gap-0.5">

@@ -27,9 +27,12 @@ export async function verifyStripeEvent(
   signature: string | undefined,
 ): Promise<Stripe.Event> {
   const secret = await readStripeSecret(env.STRIPE_WEBHOOK_SECRET);
+
   if (!secret) throw new AppError("STRIPE_NOT_CONFIGURED");
   const stripe = await stripeClient(env);
+
   if (!signature) throw new AppError("STRIPE_SIGNATURE_INVALID");
+
   try {
     return await stripe.webhooks.constructEventAsync(
       payload,
@@ -71,13 +74,16 @@ export async function handleStripeEvent(
       receivedAt: now,
     })
     .onConflictDoNothing();
+
   const [row] = await db
     .select({ processedAt: schema.stripeEvent.processedAt })
     .from(schema.stripeEvent)
     .where(eq(schema.stripeEvent.id, event.id));
+
   if (row?.processedAt) return "duplicate";
 
   const fields = { eventId: event.id, type: event.type, livemode: event.livemode };
+
   try {
     await handlers[event.type]?.(event, db, env);
   } catch (error) {
@@ -89,6 +95,7 @@ export async function handleStripeEvent(
     log.error("stripe.event_failed", "stripe event handler failed", { ...fields, error });
     throw error;
   }
+
   await db
     .update(schema.stripeEvent)
     .set({ processedAt: new Date(), error: null })
@@ -97,5 +104,6 @@ export async function handleStripeEvent(
     ...fields,
     handled: Boolean(handlers[event.type]),
   });
+
   return "processed";
 }

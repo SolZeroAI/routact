@@ -13,6 +13,7 @@ export function sampleJobRuns(
   const job = sampleJobTimes(days)
     .workflows.find((w) => w.repositoryId === repositoryId && w.workflow === workflow)
     ?.jobs.find((j) => j.name === name);
+
   return { days, runs: job ? sampleRuns(job, days) : [], steps: job ? sampleSteps(job) : [] };
 }
 
@@ -20,11 +21,13 @@ function sampleRuns(job: JobRow, days: number): JobRun[] {
   const now = Date.now();
   let id = 0;
   const random = seededRandom(7);
+
   return Object.entries(job.byEnvironment).flatMap(([environment, stat]) =>
     Array.from({ length: stat.samples }, () => {
       id += 1;
       const completedAt = now - random() * days * DAY_MS;
       const runMs = (stat.medianMs ?? 0) * (0.8 + random() * 0.4);
+
       return {
         id,
         runId: id,
@@ -42,6 +45,7 @@ function sampleRuns(job: JobRow, days: number): JobRun[] {
 // A typical Node job's steps, scaled to its median.
 function sampleSteps(job: JobRow): RunStep[] {
   const medianMs = Object.values(job.byEnvironment)[0]?.medianMs ?? 180_000;
+
   const steps: [string, RunStep["part"], number][] = [
     ["Set up job", "runner", 0.03],
     ["Run actions/checkout@v4", "checkout", 0.04],
@@ -55,6 +59,7 @@ function sampleSteps(job: JobRow): RunStep[] {
     ["Post Run actions/checkout@v4", "runner", 0.002],
     ["Complete job", "runner", 0.003],
   ];
+
   // setup-node saves its cache after the job, so the installs sit under a cache step.
   return steps.map(([name, part, share]) => ({
     name,

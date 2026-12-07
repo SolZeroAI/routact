@@ -49,10 +49,13 @@ export interface GroundboxAccount {
 }
 
 type Raw = Record<string, unknown> | null | undefined;
+
 const obj = (value: unknown): Raw =>
   value && typeof value === "object" ? (value as Record<string, unknown>) : null;
+
 const usd = (micros: unknown) => {
   const value = num(micros);
+
   return value === null ? null : value / MICROS;
 };
 
@@ -65,6 +68,7 @@ export function parseAccount(body: unknown): GroundboxAccount {
   const included = num(free?.included);
   const used = num(free?.used);
   const status = text(team?.status);
+
   return {
     team: text(team?.name),
     plan: text(team?.plan),
@@ -119,28 +123,36 @@ export function ledgerUsage(
 } {
   const jobs = new Map<string, JobUsage>();
   const days = new Map<number, DailyUsage>();
+
   for (const entry of entries) {
     const kind = entry.kind ?? entry.type;
+
     if (kind !== "usage" && kind !== "free_usage") continue;
+
     if (entry.usage?.kind !== "ci") continue;
     const at = date(entry.created_at);
+
     if (!at || at < window.start || at > window.end) continue;
     const charged = entry.bucket === "free" ? 0 : Math.abs(num(entry.amount_micros) ?? 0) / MICROS;
     const freeMinutes = Math.abs(num(entry.free_minutes) ?? 0);
 
     const dayStart = utcDay(at);
+
     const day = days.get(dayStart.getTime()) ?? {
       day: dayStart,
       unit: "free_minutes",
       quantity: 0,
       costUsd: 0,
     };
+
     day.quantity += freeMinutes;
     day.costUsd = (day.costUsd ?? 0) + charged;
     days.set(dayStart.getTime(), day);
 
     const jobId = text(entry.usage.ci_job_id);
+
     if (!jobId) continue;
+
     const job = jobs.get(jobId) ?? {
       jobId,
       runId: null,
@@ -153,10 +165,13 @@ export function ledgerUsage(
       queueSeconds: null,
       costUsd: 0,
     };
+
     job.costUsd = (job.costUsd ?? 0) + charged;
+
     if (!job.finishedAt || at > job.finishedAt) job.finishedAt = at;
     jobs.set(jobId, job);
   }
+
   return { jobs: [...jobs.values()], days: [...days.values()] };
 }
 
@@ -168,8 +183,10 @@ export const groundbox: BillingAdapter = {
       groundboxAccount(ctx),
       requestJson<unknown>(ctx, `${BASE}/billing/ledger?limit=1`),
     ]);
+
     if (!account.team && !account.status)
       throw new ProviderApiError("Groundbox's /account answer had no team");
+
     return { accountName: account.team };
   },
 
@@ -178,19 +195,24 @@ export const groundbox: BillingAdapter = {
     const whole = { start: utcDay(window.start), end: window.end };
     const entries: LedgerEntry[] = [];
     let cursor: string | null = null;
+
     for (let page = 0; page < MAX_PAGES; page++) {
       const query = new URLSearchParams({ limit: "200", ...(cursor ? { cursor } : {}) });
+
       const body = await requestJson<{ data?: LedgerEntry[]; next_cursor?: string | null }>(
         ctx,
         `${BASE}/billing/ledger?${query}`,
       );
+
       const data = body.data ?? [];
       entries.push(...data);
       cursor = body.next_cursor ?? null;
       // Newest first: once a page ends before the window, the rest is older still.
       const last = date(data.at(-1)?.created_at);
+
       if (!cursor || data.length === 0 || (last && last < whole.start)) break;
     }
+
     return ledgerUsage(entries, whole);
   },
 };

@@ -91,11 +91,13 @@ export const Route = createFileRoute("/_authed/_workspace/providers/$provider")(
     if (!isKnownProvider(params.provider)) return null;
     const search = validateSearch(location.search);
     const report = await loadPage(providerQuery(params.provider, rangeOf(search)));
+
     // Nothing ran here this month: look back further before leading with how to start.
     const unused =
       report.jobs === 0 &&
       !search.range &&
       (await loadPage(providerQuery(params.provider, WIDEST))).jobs === 0;
+
     return { report, unused };
   },
   // A new range loads in the page, keeping the last one up meanwhile.
@@ -106,8 +108,10 @@ export const Route = createFileRoute("/_authed/_workspace/providers/$provider")(
 // Keyed by provider, so moving to another provider's page starts from its own loaded report.
 function ProviderPage() {
   const loaded = Route.useLoaderData();
+
   if (!loaded) return <PageNotFound />;
   const { report, unused } = loaded;
+
   return <ProviderView key={report.provider} first={report} unused={unused} />;
 }
 
@@ -286,7 +290,9 @@ function RunsOn({ example }: { example: string }) {
 /** For a provider no job has used yet: the steps to send it a first job. */
 function SetUp({ provider }: { provider: string }) {
   const { name, labels, example, setup } = providerInfo(provider);
+
   if (!example) return null;
+
   return (
     <div className="grid max-w-3xl gap-3">
       <h2 className="font-semibold">Set up</h2>
@@ -326,24 +332,29 @@ const percent = (part: number, whole: number) =>
 
 function costNote({ provider, unpricedJobs }: ProviderReport) {
   if (provider === "github") return "GitHub's standard runners are free in public repos.";
+
   if (unpricedJobs > 0)
     return `${plural(unpricedJobs, "job")} ran on runner types without a known price and are left out of the cost.`;
+
   return "";
 }
 
 const quickText = (counts: ProviderCounts) => {
   const share = quickShare(counts);
+
   return share === null ? null : `${Math.floor(share * 100)}% within a minute`;
 };
 
 function waitDetail(report: ProviderReport) {
   const quick = quickText(report);
+
   return quick ? `Median · ${quick}` : "Median, queued to started";
 }
 
 // Failed jobs, and how many of them the runner failed before any step ran.
 function failedDetail({ failures, runnerFailures }: ProviderCounts) {
   const jobs = plural(failures, "job");
+
   return runnerFailures > 0 ? `${jobs} · ${runnerFailures} before a step ran` : jobs;
 }
 
@@ -359,6 +370,7 @@ function TwoLines({ value, detail }: { value: string; detail: string | null }) {
 
 function Totals({ report }: { report: ProviderReport }) {
   const { jobs, failures, billedMinutes, stat } = report;
+
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
       <StatTile label="Jobs" value={<Count value={jobs} />} />
@@ -395,6 +407,7 @@ const RUNNER_EXPORT_COLUMNS: ExportColumn<ProviderRunner>[] = [
 ];
 
 const runnerColumn = dataTableColumns<ProviderRunner>();
+
 const runnerColumns = runnerColumn.columns([
   runnerColumn.accessor((runner) => runner.label, {
     id: "runner",
@@ -460,6 +473,7 @@ function RunnerCell({ runner }: { runner: ProviderRunner }) {
   const { provider, runners, jobs } = useRunnerReport();
   const { mono, bar } = providerStyle(provider);
   const spec = runnerSpec(provider, runner);
+
   return (
     <div className="grid min-w-36 gap-1.5 sm:min-w-48">
       <span title={runner.label} className="truncate">
@@ -503,11 +517,13 @@ function Runners({ report }: { report: ProviderReport }) {
 /** The workflows that sent the most jobs here. */
 function ProviderEvaluations({ provider }: { provider: string }) {
   const recent = useRecentEvaluations(provider);
+
   return recent ? <RecentEvaluations provider={provider} evaluations={recent} /> : null;
 }
 
 function Workflows({ report }: { report: ProviderReport }) {
   if (report.workflows.length === 0) return null;
+
   return (
     <div className="rounded-xl border bg-card">
       <h3 className="px-4 pt-3 pb-2 font-semibold">Busiest workflows</h3>
@@ -543,6 +559,7 @@ const dayText = (day: string) =>
 function Prices({ prices }: { prices: RatePrices[] }) {
   if (prices.length === 0) return null;
   const now = Date.now();
+
   return (
     <div className="grid max-w-3xl gap-3">
       <h2 className="font-semibold">Machine prices</h2>
@@ -551,6 +568,7 @@ function Prices({ prices }: { prices: RatePrices[] }) {
           <tbody>
             {prices.map(({ rate, per, history }) => {
               const today = priceAt(history, now);
+
               return (
                 <tr key={rate} className="border-b last:border-0">
                   <td className="px-3 py-2.5 sm:px-4">{rateName(rate)}</td>
@@ -575,6 +593,7 @@ function Prices({ prices }: { prices: RatePrices[] }) {
 function PriceChanges({ prices }: { prices: RatePrices[] }) {
   if (prices.length === 0) return null;
   const now = Date.now();
+
   const changes = prices
     .flatMap(({ rate, history }) =>
       history.slice(1).map((row, i) => ({
@@ -586,6 +605,7 @@ function PriceChanges({ prices }: { prices: RatePrices[] }) {
     // A change shows from the day it takes effect, not before.
     .filter((change) => dayMs(change.from) <= now)
     .sort((a, b) => b.from.localeCompare(a.from));
+
   return (
     <div className="grid max-w-3xl gap-2 text-sm text-muted-foreground">
       <h2 className="font-semibold text-foreground">Price changes</h2>

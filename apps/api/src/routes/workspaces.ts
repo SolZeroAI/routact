@@ -60,15 +60,19 @@ import { linkedProvider } from "../providers/catalog/provider-listing.ts";
 const requireMember = createMiddleware<AppEnv>(async (c, next) => {
   const workspaceId = c.req.param("id") ?? "";
   annotate({ "relayrunner.workspace_id": workspaceId });
+
   if (c.var.agent && agentWorkspaceId(c.var.agent, workspaceId, c.req.method) === null) {
     throw new AppError("NOT_FOUND");
   }
+
   const userId = c.var.user!.id;
   await requireCurrentMemberships(c, userId);
+
   // A miss asks the primary, in case the replica hasn't caught up with a new workspace.
   const membership =
     (await isWorkspaceMember(c.var.db, workspaceId, userId)) ??
     (await isWorkspaceMember(createDb(c.env.DB), workspaceId, userId));
+
   if (!membership) throw new AppError("NOT_FOUND");
   c.set("role", membership.role);
   await next();
@@ -79,6 +83,7 @@ const requireMember = createMiddleware<AppEnv>(async (c, next) => {
 export const workspaceRoutes = new Hono<AppEnv>()
   .get("/current", requireUser, requireWorkspace, async (c) => {
     const { workspace, role, db } = c.var;
+
     const [installations, provider] = await Promise.all([
       db
         .select()
@@ -88,13 +93,16 @@ export const workspaceRoutes = new Hono<AppEnv>()
       // The runner provider this workspace speaks for, which gives it a Provider page.
       linkedProvider(db, workspace.id),
     ]);
+
     const { runnerOrder: _, ...rest } = workspace;
+
     // Right after installing on an org, the Setup URL usually lands before GitHub's
     // `installation.created` webhook, which is what names the installer as owner (#317). Until it
     // does, the installer reads as a member. Saying so lets the dashboard wait for it.
     const ownerPending =
       role === "member" &&
       installations.some((row) => row.accountType === "Organization" && !row.installerGithubId);
+
     return c.json({
       workspace: rest,
       role,
@@ -123,8 +131,11 @@ export const workspaceRoutes = new Hono<AppEnv>()
         ),
       )
       .groupBy(schema.machine.userId);
+
     const counts: Record<string, number> = {};
+
     for (const row of rows) if (row.userId) counts[row.userId] = row.machines;
+
     return c.json({ counts });
   })
   // What's left to set up, for the sidebar's cue on Runners and Router: whether the workspace has a
@@ -133,6 +144,7 @@ export const workspaceRoutes = new Hono<AppEnv>()
   .get("/current/setup", requireUser, requireWorkspace, async (c) => {
     const { db } = c.var;
     const workspaceId = c.var.workspace.id;
+
     const [runner, routed] = await Promise.all([
       db
         .select({ id: schema.machine.id })
@@ -151,6 +163,7 @@ export const workspaceRoutes = new Hono<AppEnv>()
         .where(eq(schema.routeDecision.workspaceId, workspaceId))
         .limit(1),
     ]);
+
     return c.json({ runners: runner.length > 0, routed: routed.length > 0 });
   })
   // The workspace's runner order (#110), or with `?repo=owner/name` the order that repo's jobs walk:
@@ -162,17 +175,21 @@ export const workspaceRoutes = new Hono<AppEnv>()
   .get("/:id/runner-order", requireUser, requireMember, async (c) => {
     const id = c.req.param("id");
     const repo = await orderRepo(c.var.db, id, c.req.query("repo"));
+
     if (repo) {
       const [order, canEdit] = await Promise.all([
         resolveRunnerOrder(c.var.db, id, repo.id).then(presentRunnerOrder),
         canEditRepo(c, repo).catch(() => false),
       ]);
+
       return c.json({ ...order, repository: repo.fullName, repositoryId: repo.id, canEdit });
     }
+
     const [order, ownOrders] = await Promise.all([
       resolveRunnerOrder(c.var.db, id).then(presentRunnerOrder),
       listRepoRunnerOrders(c.var.db, id),
     ]);
+
     return c.json({ ...order, ownOrders });
   })
   // Saves the workspace's order, which repos with their own keep theirs through, or with `?repo=` gives
@@ -183,6 +200,7 @@ export const workspaceRoutes = new Hono<AppEnv>()
     const repo = await orderRepo(c.var.db, id, c.req.query("repo"));
     await assertCanChangeOrder(c, repo);
     const parsed = runnerOrderBody.safeParse(await c.req.json().catch(() => null));
+
     if (!parsed.success) {
       const issues = parsed.error.issues.map(({ path, message }) => ({ path, message }));
       throw new AppError("RUNNER_ORDER_INVALID", {
@@ -190,11 +208,14 @@ export const workspaceRoutes = new Hono<AppEnv>()
         details: { issues },
       });
     }
+
     const { version, ...order } = parsed.data;
     const previous = await presentRunnerOrder(await resolveRunnerOrder(c.var.db, id, repo?.id));
+
     if (version !== undefined && version !== previous.version) {
       throw new AppError("RUNNER_ORDER_CHANGED");
     }
+
     const stored = JSON.stringify(order);
     const scope = repo ? "repository" : "workspace";
     await changeSetting(c, id, {
@@ -210,6 +231,7 @@ export const workspaceRoutes = new Hono<AppEnv>()
         data: { steps: order.steps, ...(repo && { repository: repo.fullName }) },
       },
     });
+
     return c.json({
       ...(await presentRunnerOrder({ order, scope, stored })),
       ...(repo && { repository: repo.fullName }),
@@ -221,6 +243,7 @@ export const workspaceRoutes = new Hono<AppEnv>()
   .delete("/:id/runner-order", requireUser, requireMember, async (c) => {
     const id = c.req.param("id");
     const repo = await orderRepo(c.var.db, id, c.req.query("repo"));
+
     if (!repo) throw new AppError("INVALID_REQUEST", { message: "Say which repo with ?repo=." });
     await assertCanChangeOrder(c, repo);
     const previous = await resolveRunnerOrder(c.var.db, id, repo.id);
@@ -231,6 +254,7 @@ export const workspaceRoutes = new Hono<AppEnv>()
       event: { type: "settings.runner_order_removed", data: { repository: repo.fullName } },
     });
     const now = previous.scope === "workspace" ? previous : await resolveRunnerOrder(c.var.db, id);
+
     return c.json({
       ...(await presentRunnerOrder(now)),
       repository: repo.fullName,
@@ -242,6 +266,7 @@ export const workspaceRoutes = new Hono<AppEnv>()
   // the read failed.
   .get("/:id/provider-apps", requireUser, requireMember, async (c) => {
     const { installed } = await workspaceProviderApps(c.env, c.var.db, c.req.param("id"));
+
     return c.json({ installed });
   })
   // The Router page's setup panel: recent workflows, routed or not, and the hosted labels jobs
@@ -257,6 +282,7 @@ export const workspaceRoutes = new Hono<AppEnv>()
     const id = c.req.param("id");
     const { db, role, user } = c.var;
     const [row, jobs] = await Promise.all([settings(db, id), listAutoJobs(db, id)]);
+
     const editable = canManage(role)
       ? null
       : await editableRepos(
@@ -265,6 +291,7 @@ export const workspaceRoutes = new Hono<AppEnv>()
           user!.id,
           jobs.map((job) => job.repositoryId),
         );
+
     return c.json({
       size: row.autoSize,
       jobs: jobs.map((job) => ({ ...job, canEdit: !editable || editable.has(job.repositoryId) })),
@@ -275,6 +302,7 @@ export const workspaceRoutes = new Hono<AppEnv>()
     const id = c.req.param("id");
     const body = (await c.req.json().catch(() => null)) as { size?: unknown } | null;
     const parsed = autoSizeSchema.safeParse(body?.size);
+
     if (!parsed.success) throw new AppError("INVALID_REQUEST");
     const size = parsed.data;
     const previous = (await settings(c.var.db, id)).autoSize;
@@ -284,6 +312,7 @@ export const workspaceRoutes = new Hono<AppEnv>()
       write: () => setWorkspace(c.var.db, id, { autoSize: size }),
       event: { type: "settings.auto_size", data: { size } },
     });
+
     return c.json({ size, previous });
   })
   // One auto job's size and the provider it tries first; one left out stays as it is. Owners and
@@ -292,9 +321,11 @@ export const workspaceRoutes = new Hono<AppEnv>()
   .put("/:id/auto-jobs/:jobId", requireUser, requireMember, async (c) => {
     const parsed = autoJobSettingSchema.partial().safeParse(await c.req.json().catch(() => null));
     const jobId = Number(c.req.param("jobId"));
+
     if (!parsed.success || !Number.isSafeInteger(jobId)) throw new AppError("INVALID_REQUEST");
     const id = c.req.param("id");
     const job = await getAutoJob(c.var.db, id, jobId);
+
     if (!job) throw new AppError("NOT_FOUND");
     const { size, first, repositoryId, repository, workflow, relayJob } = job;
     await assertCanEditRepo(c, { id: repositoryId, fullName: repository }, "its jobs");
@@ -306,6 +337,7 @@ export const workspaceRoutes = new Hono<AppEnv>()
       write: () => setAutoJob(c.var.db, id, jobId, next, c.var.user!.id),
       event: { type: "settings.job_size", data: { repository, workflow, job: relayJob, ...next } },
     });
+
     return c.json({ ...next, previous });
   })
   // Which repos the org's Default runner group leaves out, for the "Route a repo" sheet
@@ -315,12 +347,15 @@ export const workspaceRoutes = new Hono<AppEnv>()
   // (src/checks/repo-checks.ts). Read-only: the file is the only switch.
   .get("/:id/repo-checks", requireUser, requireMember, async (c) => {
     const id = c.req.param("id");
+
     const [installation] = await c.var.db
       .select({ id: schema.githubInstallation.id, login: schema.githubInstallation.accountLogin })
       .from(schema.githubInstallation)
       .where(installedIn(id, schema.githubInstallation.id))
       .limit(1);
+
     if (!installation) throw new AppError("NOT_FOUND");
+
     try {
       return c.json(await repoChecks(c.env, c.var.db, id, installation));
     } catch (error) {
@@ -334,6 +369,7 @@ export const workspaceRoutes = new Hono<AppEnv>()
   })
   .get("/:id/runner-group-check", requireUser, requireMember, async (c) => {
     const installation = schema.githubInstallation;
+
     const [row] = await c.var.db
       .select({
         id: installation.id,
@@ -343,7 +379,9 @@ export const workspaceRoutes = new Hono<AppEnv>()
       .from(installation)
       .where(installedIn(c.req.param("id"), installation.id))
       .limit(1);
+
     if (!row) return c.json({ check: null });
+
     try {
       return c.json({ check: await runnerGroupCheck(c.env, c.var.db, row) });
     } catch (error) {
@@ -351,6 +389,7 @@ export const workspaceRoutes = new Hono<AppEnv>()
         installationId: row.id,
         error,
       });
+
       return c.json({ check: null });
     }
   })
@@ -359,10 +398,12 @@ export const workspaceRoutes = new Hono<AppEnv>()
   // who can push to the repo. Answers the jobs it saved.
   .put("/:id/planned-sizes", requireUser, requireMember, async (c) => {
     const parsed = plannedSizesSchema.safeParse(await c.req.json().catch(() => null));
+
     if (!parsed.success) throw new AppError("INVALID_REQUEST");
     const id = c.req.param("id");
     const { db, user } = c.var;
     const repo = schema.githubRepository;
+
     const [found] = await db
       .select({ id: repo.id, fullName: repo.fullName })
       .from(repo)
@@ -374,12 +415,15 @@ export const workspaceRoutes = new Hono<AppEnv>()
         ),
       )
       .limit(1);
+
     if (!found) throw new AppError("NOT_FOUND");
     await assertCanEditRepo(c, found, "its jobs");
+
     const [planned, { userId, ...via }] = await Promise.all([
       planAutoJobs(db, id, found, parsed.data.jobs, user!.id),
       changeActor(c),
     ]);
+
     await Promise.all(
       planned.map((job) =>
         recordEvent(db, {
@@ -397,6 +441,7 @@ export const workspaceRoutes = new Hono<AppEnv>()
         }),
       ),
     );
+
     return c.json({
       planned: planned.map(({ workflow, job, size, first }) => ({ workflow, job, size, first })),
     });
@@ -411,10 +456,12 @@ export const workspaceRoutes = new Hono<AppEnv>()
   // only the setting.
   .get("/:id/provider-health", requireUser, requireMember, async (c) => {
     const id = c.req.param("id");
+
     const [{ skipUnhealthy: enabled }, unhealthy] = await Promise.all([
       settings(c.var.db, id),
       c.var.agent ? undefined : c.env.ROUTER.getByName(id).unhealthy(),
     ]);
+
     return c.json({ enabled, unhealthy });
   })
   // The Router page's routing outcomes over ?from=&to= (src/reports/route-outcomes.ts), a day at a time
@@ -423,16 +470,19 @@ export const workspaceRoutes = new Hono<AppEnv>()
     const query = c.req.query();
     const window = requireWindow(query, { maxDays: RAW_RETENTION_DAYS, defaultDays: 7 });
     const buckets = chartBuckets(window, query.origin);
+
     return c.json(await routeOutcomes(c.var.db, c.req.param("id"), window, buckets));
   })
   // Why the workspace's jobs couldn't route over ?from=&to= (src/reports/unroutable.ts).
   .get("/:id/unroutable", requireUser, requireMember, async (c) => {
     const window = requireWindow(c.req.query(), { maxDays: RAW_RETENTION_DAYS, defaultDays: 7 });
+
     return c.json(await unroutableReport(c.var.db, c.req.param("id"), window));
   })
   // Turns skipping on or off. Owners and admins, like the order.
   .put("/:id/provider-health", requireUser, requireMember, requireManager, async (c) => {
     const body = (await c.req.json().catch(() => null)) as { enabled?: unknown } | null;
+
     if (typeof body?.enabled !== "boolean") throw new AppError("INVALID_REQUEST");
     const { enabled } = body;
     const id = c.req.param("id");
@@ -443,21 +493,25 @@ export const workspaceRoutes = new Hono<AppEnv>()
       write: () => setWorkspace(c.var.db, id, { skipUnhealthyRunners: enabled }),
       event: { type: "settings.skip_unhealthy", data: { enabled } },
     });
+
     return c.json({ enabled, previous });
   })
   // When the workspace turned off AI features (src/ai), or null while they're on (the default), and
   // whether AI has answers saved.
   .get("/:id/ai", requireUser, requireMember, async (c) => {
     const id = c.req.param("id");
+
     const [{ aiOffAt }, saved] = await Promise.all([
       settings(c.var.db, id),
       hasAiAnswers(c.var.db, id),
     ]);
+
     return c.json({ offAt: aiOffAt, saved });
   })
   // Turns AI on or off. Owners and admins, like the order.
   .put("/:id/ai", requireUser, requireMember, requireManager, async (c) => {
     const body = (await c.req.json().catch(() => null)) as { enabled?: unknown } | null;
+
     if (typeof body?.enabled !== "boolean") throw new AppError("INVALID_REQUEST");
     const { enabled } = body;
     const id = c.req.param("id");
@@ -469,6 +523,7 @@ export const workspaceRoutes = new Hono<AppEnv>()
       write: () => setWorkspaceAi(c.var.db, id, enabled, c.var.user!.id),
       event: { type: "settings.ai", data: { enabled } },
     });
+
     return c.json({ enabled, previous });
   })
   // Deletes the answers AI saved (job types, failure causes), on or off. Owners and admins, and not
@@ -477,6 +532,7 @@ export const workspaceRoutes = new Hono<AppEnv>()
     const id = c.req.param("id");
     await deleteAiAnswers(c.var.db, id);
     await recordChange(c, id, { type: "settings.ai_answers_deleted", data: {} });
+
     return c.json({ saved: false });
   })
   // Automatic retries of jobs whose runner failed them (src/routing/retries.ts). Off until turned on.
@@ -489,6 +545,7 @@ export const workspaceRoutes = new Hono<AppEnv>()
     const previous = (await settings(c.var.db, id)).retrySettings;
     const body = (await c.req.json().catch(() => null)) as object | null;
     const parsed = retrySettingsSchema.safeParse(body && { ...previous, ...body });
+
     if (!parsed.success) throw new AppError("INVALID_REQUEST");
     const next = parsed.data;
     await changeSetting(c, id, {
@@ -497,6 +554,7 @@ export const workspaceRoutes = new Hono<AppEnv>()
       write: () => setWorkspace(c.var.db, id, { retrySettings: JSON.stringify(next) }),
       event: { type: "settings.retries", data: next },
     });
+
     return c.json({ ...next, previous });
   })
   // "Try again now": jobs go to the runner type again. Owners and admins, like the order.
@@ -507,9 +565,11 @@ export const workspaceRoutes = new Hono<AppEnv>()
     requireManager,
     async (c) => {
       const key = c.req.param("key");
+
       if (!(HOSTED_PROVIDER_IDS as readonly string[]).includes(key))
         throw new AppError("PROVIDER_UNKNOWN");
       await c.env.ROUTER.getByName(c.req.param("id")).clearHealth(key, c.req.param("label"));
+
       return c.json({ cleared: true });
     },
   );
@@ -526,6 +586,7 @@ async function settings(db: Db, workspaceId: string) {
     .from(schema.workspace)
     .where(eq(schema.workspace.id, workspaceId))
     .limit(1);
+
   return {
     autoSize: row?.autoSize ?? DEFAULT_AUTO_SIZE,
     retrySettings: readRetrySettings(row?.retrySettings),
@@ -547,7 +608,9 @@ function setWorkspace(
 async function orderRepo(db: Db, workspaceId: string, name: string | undefined) {
   if (!name) return undefined;
   const found = await findRepo(db, { workspaceId }, name);
+
   if (!found) throw new AppError("NOT_FOUND", { message: `No repo ${name} in this workspace.` });
+
   return found;
 }
 
@@ -555,6 +618,7 @@ async function orderRepo(db: Db, workspaceId: string, name: string | undefined) 
 // the repo, like its jobs' sizes: they could set its runners in the workflow files anyway.
 function assertCanChangeOrder(c: Context<AppEnv>, repo?: { id: number; fullName: string }) {
   if (repo) return assertCanEditRepo(c, repo, "its runner order");
+
   if (!canManage(c.var.role)) {
     throw new AppError("FORBIDDEN", { message: "Only owners and admins can do that." });
   }

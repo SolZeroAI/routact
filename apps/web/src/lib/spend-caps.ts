@@ -11,16 +11,21 @@ import { counted, type FreeMinutesByProvider } from "./free-minutes";
  */
 export function handoffText(prev: RunnerStep): string {
   if (prev.skipped) return "It's turned off, so jobs go on";
+
   if (prev.key === "machine") return "When every runner is busy or offline";
   const label = RUNNER_LABELS[prev.key];
+
   if ("limit" in prev && prev.limit) {
     const kind = isFreeMinutesProvider(prev.key) ? "free" : "included";
+
     return prev.limit.percent >= 100
       ? `Once ${label}'s ${kind} minutes are used`
       : `Once ${prev.limit.percent}% of ${label}'s ${kind} minutes are used`;
   }
+
   if ("spendLimit" in prev && prev.spendLimit)
     return `Once $${prev.spendLimit.usd.toLocaleString("en-US")} is spent on ${label}`;
+
   return `When ${label} can't start the job`;
 }
 
@@ -32,13 +37,18 @@ export function handoffText(prev: RunnerStep): string {
  */
 export function unreachableText(steps: RunnerStep[], index: number) {
   const step = steps[index]!;
+
   if (step.key === "machine" || step.skipped) return null;
   const cap = capOf(step);
+
   if (!cap) return null;
+
   const above = steps.slice(0, index).some((prev) => {
     const prevCap = prev.key === step.key && !prev.skipped ? capOf(prev) : null;
+
     return prevCap?.kind === cap.kind && prevCap.value >= cap.value;
   });
+
   return above
     ? `Never reached: the ${RUNNER_LABELS[step.key]} step above has the same or a higher cap.`
     : null;
@@ -46,7 +56,9 @@ export function unreachableText(steps: RunnerStep[], index: number) {
 
 function capOf(step: RunnerStep) {
   if ("limit" in step && step.limit) return { kind: "minutes", value: step.limit.percent };
+
   if ("spendLimit" in step && step.spendLimit) return { kind: "spend", value: step.spendLimit.usd };
+
   return null;
 }
 
@@ -61,13 +73,16 @@ export function spendCapReached(
   spend: Partial<Record<string, number>> | null,
 ) {
   if (!("spendLimit" in step) || !step.spendLimit) return null;
+
   const spentUsd =
     step.key !== "github"
       ? spend?.[step.key]
       : accounts.length
         ? accounts.reduce((sum, account) => sum + account.netAmount, 0)
         : undefined;
+
   const limitUsd = step.spendLimit.usd;
+
   return spentUsd !== undefined && spentUsd >= limitUsd ? { spentUsd, limitUsd } : null;
 }
 
@@ -84,14 +99,18 @@ export function capReached(
 ) {
   if ("limit" in step && step.limit) {
     const percent = step.limit.percent / 100;
+
     if (step.key === "github") {
       const past = (account: AccountUsage) =>
         account.usedMinutes >= account.quotaMinutes! * percent;
+
       if (accounts.filter(hasQuota).some(past)) return true;
     } else {
       const count = isFreeMinutesProvider(step.key) ? free[step.key] : null;
+
       if (counted(count) && count.usedMinutes >= count.quotaMinutes * percent) return true;
     }
   }
+
   return spendCapReached(step, accounts, spend) !== null;
 }

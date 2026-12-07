@@ -15,6 +15,7 @@ export function sampleActivityPage(query: ActivityQuery): ActivityPage {
   const runs = "https://github.com/relayrunner/relayrunner-ci-tests/actions/runs";
   const atticus = { login: "atticoos", member: { id: "u1", name: "Atticus White" } };
   const zach = { login: "zach", member: { id: "u2", name: "Zach Ross" } };
+
   const job = (id: number, minutesAgo: number, rest: Partial<ActivityJob>): ActivityJob => ({
     id,
     repositoryId: 1,
@@ -39,8 +40,10 @@ export function sampleActivityPage(query: ActivityQuery): ActivityPage {
     starters: { startedBy: atticus, rerunBy: null },
     ...rest,
   });
+
   const mac = { id: "m1", name: "Atticuss-MacBook-Pro.local" };
   const relay = relayInputs({ machine: ["self-hosted"], github: ["ubuntu-latest"] });
+
   const items: ActivityItem[] = [
     {
       id: 17,
@@ -420,7 +423,9 @@ export function sampleActivityPage(query: ActivityQuery): ActivityPage {
       job: null,
     },
   ];
+
   items.sort((a, b) => b.occurredAt.localeCompare(a.occurredAt));
+
   return {
     nextBefore: null,
     items: items.filter((item) => sampleMatches(item, query)),
@@ -430,30 +435,42 @@ export function sampleActivityPage(query: ActivityQuery): ActivityPage {
 // The API's filters, applied to the sample entries.
 function sampleMatches(item: ActivityItem, query: ActivityQuery) {
   if (query.filter && !item.type.startsWith(`${query.filter}.`)) return false;
+
   if (query.since && Date.parse(item.occurredAt) < query.since) return false;
+
   if (query.repository) {
     const repo = item.job?.repository ?? ("repository" in item.data ? item.data.repository : null);
+
     if (repo !== query.repository) return false;
   }
+
   if (query.machine) {
     const runner = item.job?.runner;
     const machine = item.machine?.id ?? (runner?.type === "machine" ? runner.machineId : null);
+
     if (machine !== query.machine) return false;
   }
+
   return !query.result || sampleResult(item) === query.result;
 }
 
 function sampleResult(item: ActivityItem): ActivityResult | null {
   if (item.type === "job.unroutable") return "failed";
+
   const conclusion = item.job
     ? item.job.conclusion
     : "conclusion" in item.data
       ? item.data.conclusion
       : undefined;
+
   if (conclusion === undefined) return null;
+
   if (conclusion === null) return "running";
+
   if (conclusion === "success") return "passed";
+
   if (conclusion === "failure" || conclusion === "timed_out") return "failed";
+
   return conclusion as ActivityResult;
 }
 

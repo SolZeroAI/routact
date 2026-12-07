@@ -5,12 +5,16 @@
 export function isNewerVersion(candidate: string, current: string) {
   const a = parse(candidate);
   const b = parse(current);
+
   if (!a || !b) return false;
+
   for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i]! > b[i]!;
+
   return false;
 }
 
 function parse(version: string) {
   const match = /^(\d+)\.(\d+)\.(\d+)$/.exec(version.trim());
+
   return match ? [Number(match[1]), Number(match[2]), Number(match[3])] : null;
 }

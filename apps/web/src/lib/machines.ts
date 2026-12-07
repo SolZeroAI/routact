@@ -3,6 +3,7 @@ import { queryOptions, useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import type { MachineUnhealthy } from "@relayrunner/activity";
 import type { MachineDevice, MachineVm } from "./device.ts";
+
 /**
  * A machine jobs can route to (GET /api/machines): enrolled with `relayrunner connect`, or a
  * self-hosted runner added from GitHub.
@@ -169,7 +170,9 @@ export const machinesQuery = queryOptions({
  */
 export function useWorkspaceMachine(id: string | null): Machine | null | undefined {
   const query = useQuery({ ...machinesQuery, enabled: id !== null });
+
   if (id === null || query.isError) return null;
+
   return query.data && (query.data.machines.find((machine) => machine.id === id) ?? null);
 }
 
@@ -189,6 +192,7 @@ export async function machineAccess(machineId: string) {
   const { access } = await api<{ access: string | null }>(
     `/machines/${encodeURIComponent(machineId)}/access`,
   );
+
   return access;
 }
 
@@ -240,9 +244,13 @@ export function listGithubRunners({
   fresh = false,
 }: { groups?: boolean; repo?: string; fresh?: boolean } = {}) {
   const query = new URLSearchParams();
+
   if (!groups) query.set("groups", "false");
+
   if (repo) query.set("repo", repo);
+
   if (fresh) query.set("fresh", "true");
+
   return api<{ orgs: GitHubRunners[] }>(
     `/machines/github-runners${query.size > 0 ? `?${query}` : ""}`,
   );
@@ -282,16 +290,20 @@ export function addableRunners(orgs: GitHubRunners[]): AddableRunner[] {
 /** "just now", "5 minutes ago", "3 days ago". */
 export function timeAgo(date: string | number, now = Date.now()) {
   const seconds = Math.round((new Date(date).getTime() - now) / 1000);
+
   if (seconds > -45) return "just now";
   const format = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+
   const units: [Intl.RelativeTimeFormatUnit, number][] = [
     ["day", 86_400],
     ["hour", 3_600],
     ["minute", 60],
   ];
+
   for (const [unit, size] of units) {
     if (Math.abs(seconds) >= size) return format.format(Math.round(seconds / size), unit);
   }
+
   return format.format(-1, "minute");
 }
 
@@ -378,6 +390,7 @@ export function denyDevice(userCode: string) {
 /** "ABCDEFGH" -> "ABCD-EFGH", the way the CLI prints it. */
 export function formatUserCode(userCode: string) {
   const code = userCode.replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
+
   return code.length === 8 ? `${code.slice(0, 4)}-${code.slice(4)}` : code;
 }
 

@@ -100,6 +100,7 @@ function MemberRow({
     if (role === member.role) return;
     setPending(true);
     setError(null);
+
     try {
       await updateMemberRole(workspace.id, member.id, role);
       await router.invalidate();
@@ -159,6 +160,7 @@ function Avatar({ name, image }: { name: string; image?: string | null }) {
   if (image) {
     return <img src={image} alt="" className="size-8 shrink-0 rounded-full border" />;
   }
+
   return (
     <span
       aria-hidden

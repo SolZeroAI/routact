@@ -16,6 +16,7 @@ import * as testing from "../testing.ts";
 let db: Db;
 
 const pings = vi.hoisted(() => [] as unknown[]);
+
 vi.mock("../operator/ping-queue.ts", () => ({
   enqueueOperatorPing: async (message: unknown) => {
     pings.push(message);
@@ -26,6 +27,7 @@ beforeAll(async () => {
   const env = await testing.createTestEnv();
   db = createDb(env.DB);
   const now = Date.now();
+
   const statements = [
     "insert into github_installation (id, account_id, account_login, account_type, created_at, updated_at) values (8, 11, 'rerun-org', 'Organization', ?1, ?1)",
     "insert into workspace (id, installation_id, name, slug, created_at) values ('w2', 8, 'W2', 'w2', ?1)",
@@ -35,6 +37,7 @@ beforeAll(async () => {
     `insert into route_decision (workspace_id, repository_id, run_id, run_attempt, step, runner, skipped, not_in_order, machine, github, hosted, started_by_id, started_by_login, triggered_by_id, triggered_by_login, created_at) values ('w2', 1, 9, 1, 'machine', 'rr-0123456789ab', '[]', '[]', '["macOS"]', '["macos-latest"]', '{}', 5, 'ada', 5, 'ada', ?1)`,
     `insert into route_decision (workspace_id, repository_id, run_id, run_attempt, step, runner, skipped, not_in_order, machine, github, hosted, created_at) values ('w2', 1, 9, 3, 'machine', 'rr-ffffffffffff', '[]', '[]', '["Linux"]', '[]', '{}', ?1)`,
   ];
+
   for (const sql of statements) await env.DB.prepare(sql).bind(now).run();
 });
 
@@ -45,6 +48,7 @@ test("finds the earlier attempt's pick that answered a re-run job's label", asyn
     runAttempt: 2,
     label: "rr-0123456789ab",
   });
+
   expect(pick).toMatchObject({
     runAttempt: 1,
     inputs: { machine: ["macOS"], github: ["macos-latest"] },
@@ -75,12 +79,14 @@ const context = (runAttempt = 1) => ({
   startedBy: null,
   triggeredBy: null,
 });
+
 const routed = (runner: string, skipped: { key: "machine"; reason: string }[] = []) => ({
   runner,
   step: "machine" as const,
   skipped: skipped as never,
   notInOrder: [],
 });
+
 const pick = (pickJobId: string, decision: Parameters<typeof recordPick>[1]["decision"]) =>
   recordPick(db, {
     workspaceId: "w2",
@@ -101,11 +107,13 @@ test("each pick of a run attempt keeps its own decision, and a redelivered pick 
   const none = { runner: null, reason: "No runner available.", skipped: [], notInOrder: [] };
   await pick("relay-c", none);
   await pick("relay-d", none);
+
   const rows = await db
     .select({ pickJobId: schema.routeDecision.pickJobId, runner: schema.routeDecision.runner })
     .from(schema.routeDecision)
     .where(eq(schema.routeDecision.runId, 20))
     .orderBy(schema.routeDecision.id);
+
   expect(rows).toEqual([
     { pickJobId: "relay-a", runner: "rr-aaaaaaaaaaaa" },
     { pickJobId: "relay-b", runner: "rr-bbbbbbbbbbbb" },
@@ -128,6 +136,7 @@ test("each pick of a run attempt keeps its own decision, and a redelivered pick 
     { ...key, id: 3, labels: ["rr-bbbbbbbbbbbb"] },
     { ...key, runAttempt: 1 },
   ];
+
   const picks = await picksForJobs(db, jobs);
   expect(jobs.map((job) => picks.get(pickKey(job))?.walk?.skipped)).toEqual([
     [],
@@ -165,6 +174,7 @@ test("a finished job's routed step comes from the pick that answered its label",
 
 test("queues the first-run ping only while no other run of the workspace went to that step", async () => {
   pings.length = 0;
+
   const first = (runId: number, pickJobId: string) =>
     recordPick(db, {
       workspaceId: "w3",
@@ -175,6 +185,7 @@ test("queues the first-run ping only while no other run of the workspace went to
       decision: routed("rr-aaaaaaaaaaaa"),
       reason: null,
     });
+
   // The first run's two relays both queue it (the consumer posts it once); a later run doesn't.
   await first(30, "relay-a");
   await first(30, "relay-b");

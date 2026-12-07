@@ -33,5 +33,6 @@ export function missingPermissions({
 }): MissingPermission[] {
   if (!permissions) return [];
   const rank = (level: string | undefined) => (level && RANK[level]) || 0;
+
   return NEEDED.filter(({ permission, level }) => rank(permissions[permission]) < rank(level));
 }

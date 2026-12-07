@@ -81,6 +81,7 @@ import { type SetupStep, useAwaitingSetup } from "@/lib/workspace-setup";
 const RunnerSheet = lazy(() =>
   import("@/components/runner-sheet").then((m) => ({ default: m.RunnerSheet })),
 );
+
 const WorkflowSheet = lazy(() =>
   import("@/components/workflow-sheet").then((m) => ({ default: m.WorkflowSheet })),
 );
@@ -115,6 +116,7 @@ export const Route = createFileRoute("/_authed/_workspace")({
   } => {
     const runner = textParam(search.runner);
     const wf = textParam(search.wf);
+
     return {
       // A link that names its workspace (an id or slug), such as one from `relayrunner benchmark`.
       workspace: textParam(search.workspace),
@@ -137,16 +139,20 @@ export const Route = createFileRoute("/_authed/_workspace")({
     if (authDisabled || !context.session) {
       return { current: devWorkspace, flags: await loadFlags(devWorkspace.workspace.id) };
     }
+
     // A link naming a workspace switches to it first, so it opens where it was made.
     const named = textParam((location.search as { workspace?: unknown }).workspace);
+
     const workspaceId =
       (named && (await activateNamedWorkspace(context.session, named))) ||
       (await ensureActiveWorkspace(context.session));
+
     if (!workspaceId) {
       // Keep GitHub's word on the way, such as an install request waiting on an org owner.
       const { github } = location.search as { github?: unknown };
       throw redirect({ to: "/welcome", search: isGitHubOutcome(github) ? { github } : {} });
     }
+
     try {
       // Pages name providers synchronously from the catalog, so it's loaded before any renders.
       // Both are read once and kept (lib/session.ts), so later navigations don't wait on them.
@@ -156,7 +162,9 @@ export const Route = createFileRoute("/_authed/_workspace")({
         loadProviderCatalog(),
         loadFlags(workspaceId),
       ]);
+
       setWorkspace(current.workspace);
+
       return { current, flags };
     } catch {
       // The active workspace is gone or no longer ours.
@@ -234,9 +242,12 @@ const settingsNav = [
 
 const navLink =
   "rounded-md px-2.5 py-1.5 text-[15px] text-sidebar-foreground transition-colors hover:text-sidebar-accent-foreground";
+
 const navActive = { className: "bg-sidebar-accent text-sidebar-accent-foreground" };
+
 // A page whose tabs show leaves the highlight to its open tab.
 const navActiveParent = { className: "font-medium text-sidebar-accent-foreground" };
+
 // The sidebar's collapse toggle and the phone's menu button.
 const iconButton =
   "flex items-center justify-center rounded-md text-sidebar-foreground outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50";
@@ -244,8 +255,10 @@ const iconButton =
 // Whether the sidebar is collapsed to icons, kept per browser. Phones get a top bar with a menu instead.
 // The sidebar's children style themselves off its data-collapsed attribute (the sidebar group).
 const COLLAPSED_KEY = "relayrunner:sidebar:collapsed";
+
 // Whether an operator opened the Admin group, kept per browser. Closed until they do.
 const ADMIN_OPEN_KEY = "relayrunner:sidebar:admin-open";
+
 // Whether a page's tabs show in the sidebar, kept per browser and page (the key ends in its path).
 // Until the user opens or closes them, they show only while that page is open.
 const TABS_OPEN_KEY = "relayrunner:sidebar:tabs-open";
@@ -260,6 +273,7 @@ function WorkspaceLayout() {
   // Settings has its own short nav and a way back, so it always shows in full.
   const collapsed = collapsedPref && !inSettings;
   const [switching, setSwitching] = useState(false);
+
   const toggle = () => {
     const next = !collapsedPref;
     saveFlag(COLLAPSED_KEY, next);
@@ -354,6 +368,7 @@ function MobileMenu({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const pathname = useLocation({ select: (location) => location.pathname });
   useEffect(() => setOpen(false), [pathname]);
+
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger aria-label="Menu" className={cn(iconButton, "size-9 shrink-0")}>
@@ -417,11 +432,14 @@ function AdminNav({ collapsed }: { collapsed: boolean }) {
   const [openPref, setOpenPref] = useState(() => readFlag(ADMIN_OPEN_KEY));
   const inAdmin = useMatchRoute()({ to: "/admin", fuzzy: true });
   const open = openPref || Boolean(inAdmin);
+
   const toggle = () => {
     saveFlag(ADMIN_OPEN_KEY, !open);
     setOpenPref(!open);
   };
+
   const label = open ? "Hide admin pages" : "Show admin pages";
+
   return (
     <nav aria-label="Admin" className="grid gap-0.5 px-1 group-data-[collapsed]/sidebar:px-0">
       <CollapsedTooltip label={label} collapsed={collapsed}>
@@ -450,7 +468,9 @@ function AdminNav({ collapsed }: { collapsed: boolean }) {
 function OwnerPending({ current }: { current: CurrentWorkspace }) {
   const waiting = awaitingOwner(current);
   useEffect(() => (waiting ? watchForOwner() : undefined), [waiting]);
+
   if (!waiting) return null;
+
   return (
     <p
       role="status"
@@ -496,8 +516,10 @@ const navItem =
 /** A page in the sidebar: icon and name, or just the icon with the name on hover when collapsed. */
 function NavLink({ item, collapsed }: { item: NavItem; collapsed: boolean }) {
   const awaiting = useAwaitingSetup(item.setup);
+
   if (item.tabs && !collapsed) return <NavLinkWithTabs item={item} tabs={item.tabs} />;
   const { to, label, icon: Icon } = item;
+
   return (
     <CollapsedTooltip label={awaiting ? `${label} · Set up` : label} collapsed={collapsed}>
       <Link to={to} className={cn(navLink, navItem)} activeProps={navActive}>
@@ -540,10 +562,12 @@ function NavLinkWithTabs({ item, tabs }: { item: NavItem; tabs: readonly Tab<str
   const onPage = Boolean(useMatchRoute()({ to, fuzzy: true }));
   const [openPref, setOpenPref] = useState(() => readChoice(key));
   const folded = !(openPref ?? onPage);
+
   const toggle = () => {
     saveChoice(key, folded);
     setOpenPref(folded);
   };
+
   return (
     <>
       <div className="relative">
@@ -639,6 +663,7 @@ function CollapsedTooltip({
   children: ReactNode;
 }) {
   if (!collapsed) return children;
+
   return (
     <Tooltip>
       <TooltipTrigger asChild>{children}</TooltipTrigger>
@@ -650,6 +675,7 @@ function CollapsedTooltip({
 function SidebarToggle({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
   const Icon = collapsed ? PanelLeftOpenIcon : PanelLeftCloseIcon;
   const label = collapsed ? "Expand sidebar" : "Collapse sidebar";
+
   return (
     <Tooltip>
       <TooltipTrigger asChild>

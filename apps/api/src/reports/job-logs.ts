@@ -34,6 +34,7 @@ const COMPLETED = 6;
 const CONCLUSION = { success: 2, failure: 3, skipped: 7 } as const;
 
 const RECEIVER = "twirp/results.services.receiver.Receiver/";
+
 const STEPS_UPDATE =
   "twirp/github.actions.results.api.v1.WorkflowStepUpdateService/WorkflowStepsUpdate";
 
@@ -50,11 +51,14 @@ export function jobStepLogs(
   { extra = [], summary }: { extra?: string[]; summary?: string } = {},
 ): StepLog[] {
   const ranNone = reports.every((report) => report === undefined);
+
   return steps.flatMap((step, index) => {
     if (!step.id) return [];
     const failed = ranNone && index === 0 && reason;
+
     const report =
       reports[index] ?? (failed ? { ok: false, lines: [`##[error]${reason}`, ...extra] } : null);
+
     return [
       {
         id: step.id,
@@ -88,6 +92,7 @@ export function noRunnerLogs(
     reason,
     ...(fix ? [`[Open ${fix.name}](${fix.url})`] : []),
   ].join("\n\n");
+
   return jobStepLogs(steps, [], reason, {
     extra: fix ? [`Open ${fix.name}: ${fix.url}`] : [],
     summary: `${summary}\n`,
@@ -102,6 +107,7 @@ export async function uploadJobLogs(
   signal?: AbortSignal,
 ) {
   const ids = { workflow_run_backend_id: target.planId, workflow_job_run_backend_id: target.jobId };
+
   const post = async <T>(path: string, body: unknown) => {
     const response = await fetch(new URL(path, withSlash(target.resultsUrl)), {
       method: "POST",
@@ -114,14 +120,19 @@ export async function uploadJobLogs(
       },
       body: JSON.stringify(body),
     });
+
     const text = await response.text();
+
     if (!response.ok)
       throw new Error(`${path.split("/").pop()} failed with status ${response.status}`);
+
     return (text ? JSON.parse(text) : {}) as T;
   };
+
   // Writes a blob to the signed URL the results service handed out.
   const put = async (url: string | undefined, storage: string | undefined, body: string) => {
     if (!url) throw new Error("The results service returned no upload URL");
+
     const response = await fetch(url, {
       method: "PUT",
       signal,
@@ -131,16 +142,20 @@ export async function uploadJobLogs(
       },
       body,
     });
+
     if (!response.ok) throw new Error(`Upload failed with status ${response.status}`);
   };
+
   // Asks for a signed URL, writes the log there as one block, then records it as uploaded.
   const upload = async (kind: "Step" | "Job", lines: string[], stepId?: string) => {
     const text = logText(lines, times.completedAt);
     const step = stepId ? { step_backend_id: stepId } : {};
+
     const { logs_url: url, blob_storage_type: storage } = await post<{
       logs_url?: string;
       blob_storage_type?: string;
     }>(`${RECEIVER}Get${kind}LogsSignedBlobURL`, { ...ids, ...step });
+
     await put(url, storage, text);
     await post(`${RECEIVER}Create${kind}LogsMetadata`, {
       ...ids,
@@ -164,13 +179,16 @@ export async function uploadJobLogs(
         step.ok === null ? CONCLUSION.skipped : step.ok ? CONCLUSION.success : CONCLUSION.failure,
     })),
   });
+
   // The same three calls for a step's summary: a signed URL, the upload, then its metadata.
   const uploadSummary = async (stepId: string, markdown: string) => {
     const step = { ...ids, step_backend_id: stepId };
+
     const { summary_url: url, blob_storage_type: storage } = await post<{
       summary_url?: string;
       blob_storage_type?: string;
     }>(`${RECEIVER}GetStepSummarySignedBlobURL`, step);
+
     await put(url, storage, markdown);
     await post(`${RECEIVER}CreateStepSummaryMetadata`, {
       ...step,
@@ -193,6 +211,7 @@ export async function uploadJobLogs(
 // Each log line starts with its time, as the runner writes them.
 export function logText(lines: string[], at: Date) {
   const stamp = at.toISOString().replace("Z", "0000Z");
+
   return lines
     .flatMap((line) => line.split(/\r?\n/))
     .map((line) => `${stamp} ${line}\n`)

@@ -14,6 +14,7 @@ async function workflowJob<T>(token: string, repo: string, jobId: number): Promi
  */
 export async function workflowJobRunner(token: string, repo: string, jobId: number) {
   const job = await workflowJob<{ status: string; runner_name: string | null }>(token, repo, jobId);
+
   return job ? { status: job.status, runnerName: job.runner_name || null } : null;
 }
 
@@ -25,6 +26,7 @@ export async function runAttemptStatus(
   runAttempt: number,
 ): Promise<string> {
   const path = `/repos/${repo}/actions/runs/${runId}/attempts/${runAttempt}`;
+
   return (await getJson<{ status: string }>(token, path)).status;
 }
 
@@ -59,9 +61,11 @@ export async function workflowJobSteps(
       completed_at?: string | null;
     }[];
   }>(token, repo, jobId);
+
   if (!job) return null;
   const { steps = [] } = job;
   const time = (value?: string | null) => (value ? Date.parse(value) : null);
+
   return steps.map((step) => ({
     number: step.number,
     name: step.name,
@@ -83,9 +87,11 @@ export async function runAttemptTriggeringActor(
   runAttempt: number,
 ): Promise<{ id: number; login: string } | null> {
   const path = `/repos/${repo}/actions/runs/${runId}/attempts/${runAttempt}`;
+
   const { triggering_actor: actor } = await getJson<{
     triggering_actor?: { id?: unknown; login?: unknown };
   }>(token, path);
+
   return typeof actor?.id === "number" && typeof actor.login === "string"
     ? { id: actor.id, login: actor.login }
     : null;
@@ -94,7 +100,9 @@ export async function runAttemptTriggeringActor(
 // A POST whose refusal is GitHub's message rather than an error. Null when GitHub took it.
 async function postForMessage(token: string, path: string) {
   const response = await githubFetch(token, path, { method: "POST", allow: "any" });
+
   if (response.ok) return null;
+
   return `${response.status}: ${await refusalMessage(response, `POST ${path} failed`)}`;
 }
 
@@ -134,6 +142,7 @@ export async function recentRuns(token: string, repo: string, sinceDay: string, 
     token,
     `/repos/${repo}/actions/runs?status=completed&exclude_pull_requests=true&created=%3E%3D${sinceDay}&per_page=100&page=${page}`,
   );
+
   return body.workflow_runs ?? [];
 }
 
@@ -157,8 +166,11 @@ export async function jobLog(
 ): Promise<ReadableStream<Uint8Array> | null> {
   const path = `/repos/${repo}/actions/jobs/${jobId}/logs`;
   const response = await githubFetch(token, path, { allow: [404, 410] });
+
   if (response.status === 404 || response.status === 410) return null;
+
   if (!response.body) throw new Error(`GET ${path} had no body`);
+
   return response.body;
 }
 
@@ -174,25 +186,32 @@ export async function jobLogTail(
   maxBytes: number,
 ): Promise<string | null> {
   const log = await jobLog(token, repo, jobId);
+
   if (!log) return null;
   // Keep the last chunks that cover maxBytes, dropping older ones as newer arrive.
   const chunks: Uint8Array[] = [];
   let size = 0;
   const reader = log.getReader();
+
   for (;;) {
     const { done, value } = await reader.read();
+
     if (done) break;
     chunks.push(value);
     size += value.length;
+
     while (chunks.length > 1 && size - chunks[0]!.length >= maxBytes)
       size -= chunks.shift()!.length;
   }
+
   const tail = new Uint8Array(size);
   let offset = 0;
+
   for (const chunk of chunks) {
     tail.set(chunk, offset);
     offset += chunk.length;
   }
+
   return new TextDecoder().decode(tail.subarray(Math.max(0, size - maxBytes)));
 }
 
@@ -214,6 +233,7 @@ export function jobAnnotationList(token: string, repo: string, jobId: number) {
 /** The messages of a job's annotations, where GitHub says a runner was lost (Checks read). */
 export async function jobAnnotations(token: string, repo: string, jobId: number) {
   const annotations = await jobAnnotationList(token, repo, jobId);
+
   return annotations.flatMap((a) => (typeof a.message === "string" ? [a.message] : []));
 }
 
@@ -233,11 +253,13 @@ export async function dispatchWorkflow(
   ref: string,
 ): Promise<DispatchResult> {
   const file = encodeURIComponent(workflowPath.split("/").pop() ?? workflowPath);
+
   const response = await githubFetch(token, `/repos/${repo}/actions/workflows/${file}/dispatches`, {
     method: "POST",
     body: { ref, return_run_details: true },
     allow: "any",
   });
+
   if (!response.ok)
     return {
       ok: false,
@@ -246,6 +268,7 @@ export async function dispatchWorkflow(
     };
   const body = (await response.json().catch(() => null)) as Record<string, unknown> | null;
   const runId = Number(body?.workflow_run_id ?? body?.id);
+
   return { ok: true, runId: Number.isSafeInteger(runId) && runId > 0 ? runId : null };
 }
 
@@ -261,15 +284,18 @@ export async function findDispatchedRun(
   since: number,
 ): Promise<number | null> {
   const file = encodeURIComponent(workflowPath.split("/").pop() ?? workflowPath);
+
   const body = await getJson<{
     workflow_runs?: { id: number; created_at: string; actor?: { type?: string } | null }[];
   }>(
     token,
     `/repos/${repo}/actions/workflows/${file}/runs?event=workflow_dispatch&branch=${encodeURIComponent(branch)}&per_page=10`,
   );
+
   const run = (body.workflow_runs ?? [])
     .filter((each) => Date.parse(each.created_at) >= since - 5_000 && each.actor?.type === "Bot")
     .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))[0];
+
   return run?.id ?? null;
 }
 
@@ -288,8 +314,10 @@ export async function findPushRun(
     token,
     `/repos/${repo}/actions/runs?event=push&branch=${encodeURIComponent(branch)}&head_sha=${encodeURIComponent(sha)}&per_page=20`,
   );
+
   // A run's `path` is the workflow file, with `@ref` on a reusable workflow's.
   const run = (body.workflow_runs ?? []).find((each) => each.path?.split("@")[0] === workflowPath);
+
   return run?.id ?? null;
 }
 
@@ -306,6 +334,8 @@ export async function cancelRun(
 ): Promise<string | null> {
   const path = `/repos/${repo}/actions/runs/${runId}/cancel`;
   const response = await githubFetch(token, path, { method: "POST", allow: "any" });
+
   if (response.ok || response.status === 409) return null;
+
   return `POST ${path} failed with ${response.status}`;
 }

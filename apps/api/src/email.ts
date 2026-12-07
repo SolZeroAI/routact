@@ -99,6 +99,7 @@ export function dashboardUrl(env: Pick<Env, "DASHBOARD_URL" | "BETTER_AUTH_URL">
 
 function render(env: Env, args: EmailArgs): RenderedEmail {
   const dashboard = dashboardUrl(env);
+
   switch (args.template) {
     case "welcome":
       return renderWelcomeEmail({ ...args.context, dashboardUrl: dashboard });
@@ -129,6 +130,7 @@ function render(env: Env, args: EmailArgs): RenderedEmail {
         price: rateText(usd),
         from,
       });
+
       return renderPriceCheckEmail({
         changes: args.context.changes.map(change),
         applied: args.context.applied.map(change),
@@ -139,12 +141,14 @@ function render(env: Env, args: EmailArgs): RenderedEmail {
         pricesUrl: `${dashboard}/admin/prices`,
       });
     }
+
     case "feedback":
       return renderFeedbackEmail(args.context);
     case "weekly-digest": {
       const { slug, ...digest } = args.context;
       // Links open the digest's workspace, whichever one the reader had open last.
       const page = (path: string) => `${dashboard}${path}?workspace=${encodeURIComponent(slug)}`;
+
       return renderWeeklyDigestEmail({
         ...digest,
         changes: digest.changes.map((change) => ({ ...change, url: page(change.url) })),
@@ -159,9 +163,12 @@ export async function sendEmail(env: Env, args: EmailArgs): Promise<void> {
   if (args.userId && isNotificationType(args.template)) {
     // If the setting can't be read, send: a missed notice is worse than an unwanted one.
     const wanted = await wantsEmail(createDb(env.DB), args.userId, args.template).catch(() => true);
+
     if (!wanted) return;
   }
+
   let rendered: RenderedEmail;
+
   try {
     rendered = render(env, args);
   } catch (error) {
@@ -169,12 +176,16 @@ export async function sendEmail(env: Env, args: EmailArgs): Promise<void> {
       template: args.template,
       error: message(error),
     });
+
     return;
   }
+
   if (!env.EMAIL) {
     log.warn("email.no_binding", "email not sent: no EMAIL binding", { template: args.template });
+
     return;
   }
+
   try {
     const { subject, text, html, headers } = rendered;
     await env.EMAIL.send({
@@ -211,10 +222,13 @@ type OperatorEmail = Extract<
 export async function emailOperators(env: Env, args: DistributiveOmit<OperatorEmail, "to">) {
   if (!env.EMAIL) {
     log.warn("email.no_binding", "email not sent: no EMAIL binding", { template: args.template });
+
     return;
   }
+
   const inbox = args.template === "feedback" ? env.FEEDBACK_EMAIL : env.OPERATOR_ALERT_EMAIL;
   const recipients = new Set(inbox ? [inbox] : []);
+
   try {
     for (const to of await operatorRecipients(createDb(env.DB), args.template)) recipients.add(to);
   } catch (error) {
@@ -223,5 +237,6 @@ export async function emailOperators(env: Env, args: DistributiveOmit<OperatorEm
       error: message(error),
     });
   }
+
   await Promise.all([...recipients].map((to) => sendEmail(env, { ...args, to } as EmailArgs)));
 }

@@ -48,6 +48,7 @@ describe("transient retries", () => {
 
   test("cover about 20 minutes of a GitHub outage", () => {
     let total = 0;
+
     for (let retry = 1; retry <= MAX_TRANSIENT_RETRIES; retry++)
       total += transientRetryDelayMs(retry);
     expect(total).toBeGreaterThanOrEqual(18 * 60_000);

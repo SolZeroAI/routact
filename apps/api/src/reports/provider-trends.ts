@@ -17,11 +17,14 @@ const table = schema.jobTiming;
 
 /** Lines past this many runner types would be a tangle; the rest are left out. */
 export const TREND_RUNNERS = 6;
+
 /** Fewer values than this in a bar give no percentiles, so one slow job isn't a spike. */
 export const MIN_VALUES = 3;
 
 export const PERCENTILES = [50, 75, 90, 95, 99] as const;
+
 export type Percentile = (typeof PERCENTILES)[number];
+
 /** Milliseconds at each percentile, or null when the bar had fewer than MIN_VALUES. */
 export type Percentiles = Record<`p${Percentile}`, number> | null;
 
@@ -63,6 +66,7 @@ const numbers = (list: string | null) => (list ? list.split(",").map(Number) : [
 export function percentilesOf(values: number[]): Percentiles {
   if (values.length < MIN_VALUES) return null;
   const sorted = values.toSorted((a, b) => a - b);
+
   return Object.fromEntries(
     PERCENTILES.map((p) => [`p${p}`, quantile(sorted, p / 100)!]),
   ) as Percentiles;
@@ -77,6 +81,7 @@ export async function providerTrends(
   buckets: Buckets,
 ): Promise<ProviderTrends> {
   const { bucketMs, origin } = buckets;
+
   const rows = await db.all<Row>(sql`
     select cast((${table.completedAt} - ${origin}) / ${bucketMs} as integer) as bucket,
       ${table.labels} as labels, ${table.runnerGroupName} as runner_group_name, count(*) as jobs,
@@ -89,6 +94,7 @@ export async function providerTrends(
 
   const starts = bucketStarts(window, buckets);
   const providerOf = labelProviders();
+
   const groups = new Map<
     string,
     {
@@ -97,14 +103,17 @@ export async function providerTrends(
       bars: { jobs: number; failed: number; waits: number[]; runs: number[] }[];
     }
   >();
+
   for (const row of rows) {
     if (providerOf(row.labels, row.runner_group_name) !== provider) continue;
     const env = environmentFor(JSON.parse(row.labels) as string[], row.runner_group_name, null);
+
     const group = groups.get(env.key) ?? {
       env,
       jobs: 0,
       bars: starts.map(() => ({ jobs: 0, failed: 0, waits: [], runs: [] })),
     };
+
     const bar = group.bars[Math.min(starts.length - 1, Math.max(0, Number(row.bucket)))]!;
     const jobs = Number(row.jobs);
     group.jobs += jobs;
@@ -129,5 +138,6 @@ export async function providerTrends(
         run: percentilesOf(bar.runs),
       })),
     }));
+
   return { bucketMs, runners };
 }

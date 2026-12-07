@@ -185,6 +185,7 @@ export function providerStyle(provider: Provider): ProviderStyle {
   if (provider === "machine") return { ...LOOKS.machine, name: "Self-hosted" };
   const { id, name, dashboardUrl, docsUrl, logoUrl } = providerInfo(provider);
   const look = Object.hasOwn(LOOKS, id) ? LOOKS[id as ProviderId] : addedLook(name, logoUrl);
+
   return { ...look, name, url: dashboardUrl ?? docsUrl };
 }
 
@@ -199,12 +200,15 @@ export const providerOf = ({ key }: Pick<Environment, "key">): Provider =>
  */
 export function byProvider<T extends Pick<EnvironmentSummary, "key" | "stat">>(environments: T[]) {
   const groups = new Map<Provider, T[]>();
+
   for (const env of environments.toSorted((a, b) => b.stat.runs - a.stat.runs)) {
     const provider = providerOf(env);
     const group = groups.get(provider);
+
     if (group) group.push(env);
     else groups.set(provider, [env]);
   }
+
   return [...groups].sort(([a], [b]) => Number(a === "other") - Number(b === "other"));
 }
 
@@ -215,6 +219,7 @@ export function byProvider<T extends Pick<EnvironmentSummary, "key" | "stat">>(e
  */
 export function ProviderMark({ provider, className }: { provider: Provider; className?: string }) {
   const { icon, tile, bare } = providerStyle(provider);
+
   return (
     <span
       aria-hidden
@@ -243,9 +248,11 @@ export function RunnerMark({
   className?: string;
 }) {
   const provider = providerOf(runner);
+
   if (!runner.key.startsWith("machine:") || runner.machine?.source === "github")
     return <ProviderMark provider={provider} className={className} />;
   const Icon = deviceIcon(runner.machine ?? null);
+
   return (
     <span
       aria-hidden
@@ -262,6 +269,7 @@ export function RunnerMark({
 /** A runner's label without its provider's prefix, since the provider is shown beside it. */
 export function runnerName(provider: Provider, label: string) {
   const { prefix } = providerStyle(provider);
+
   return prefix ? label.replace(prefix, "") : label;
 }
 
@@ -271,5 +279,6 @@ export function runnerSpec(
   { detail, size }: Pick<Environment, "detail" | "size">,
 ) {
   const { detail: showDetail } = providerStyle(provider);
+
   return [showDetail && detail, sizeText(size)].filter(Boolean).join(" · ") || null;
 }

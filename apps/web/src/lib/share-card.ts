@@ -18,6 +18,7 @@ export const cardRange = (range: TimeRange): TimeRange =>
 
 function getBreakdown(by: BreakdownBy, range: TimeRange, repo?: string, perDay = false) {
   const window = resolveRange(range);
+
   const query = windowQuery(window, {
     by,
     repo,
@@ -25,6 +26,7 @@ function getBreakdown(by: BreakdownBy, range: TimeRange, repo?: string, perDay =
     perDay: perDay ? "1" : undefined,
     utcOffset: String(zoneOffset(window.to)),
   });
+
   return api<Breakdown>(`/usage/breakdown?${query}`);
 }
 
@@ -36,11 +38,13 @@ export async function getCardData(range: TimeRange, repo?: string): Promise<Card
     getBreakdown("job_type", range, repo),
     getBreakdown("repository", range, repo),
   ]);
+
   return toCardData({ os, provider, job_type, repository }, resolveRange(range));
 }
 
 /** The repos a card can narrow to, busiest first. */
 export async function getCardRepos(range: TimeRange) {
   const { rows } = await getBreakdown("repository", range);
+
   return rows.map((row) => row.key);
 }

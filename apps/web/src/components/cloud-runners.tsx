@@ -30,6 +30,7 @@ export function CloudProviderCard({
   const [open, setOpen] = useState(false);
   const count = summary.runners.length;
   const runners = open ? summary.runners : summary.runners.slice(0, SHOWN);
+
   return (
     <article
       aria-label={name}
@@ -114,6 +115,7 @@ function CloudRow({
   const { label, stat } = runner;
   const { mono } = providerStyle(provider);
   const spec = runnerSpec(provider, runner);
+
   return (
     <li className="col-span-3 grid grid-cols-subgrid items-center gap-x-3 px-4 py-2.5 text-xs text-muted-foreground tabular-nums">
       <div className="grid min-w-0 gap-1.5">

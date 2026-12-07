@@ -55,8 +55,10 @@ const empty = (): OutcomeCounts => ({ first: 0, movedOn: 0, waited: 0, failed: 0
 export function moveReason(skipped: { reason: string }[]): MoveReason | null {
   for (const step of skipped) {
     const reason = MOVE_REASONS[step.reason as SkipReason];
+
     if (reason) return reason;
   }
+
   return null;
 }
 
@@ -68,6 +70,7 @@ export async function routeOutcomes(
   buckets: Buckets = chartBuckets(window),
 ): Promise<RouteOutcomes> {
   const { bucketMs, origin } = buckets;
+
   const rows = await db.all<Row>(sql`
     select cast((${table.createdAt} - ${origin}) / ${bucketMs} as integer) as bucket,
       ${table.step} is null as failed, ${table.waitedAt} is not null as waited,
@@ -81,21 +84,26 @@ export async function routeOutcomes(
     start,
     ...empty(),
   }));
+
   const totals = empty();
   const reasons = new Map<MoveReason, number>();
+
   for (const row of rows) {
     const runs = Number(row.runs);
     const bar = bars[Math.min(bars.length - 1, Math.max(0, Number(row.bucket)))]!;
     let outcome: keyof OutcomeCounts = "first";
+
     if (Number(row.failed)) outcome = "failed";
     else if (Number(row.waited)) outcome = "waited";
     else {
       const reason = moveReason(JSON.parse(row.skipped) as { reason: string }[]);
+
       if (reason) {
         outcome = "movedOn";
         reasons.set(reason, (reasons.get(reason) ?? 0) + runs);
       }
     }
+
     bar[outcome] += runs;
     totals[outcome] += runs;
   }

@@ -18,7 +18,9 @@ async function call(path: string, cookie: string, init: RequestInit = {}, base =
   const headers = new Headers(init.headers);
   headers.set("cookie", cookie);
   headers.set("Cf-Access-Jwt-Assertion", await accessJwt());
+
   if (init.body) headers.set("content-type", "application/json");
+
   return app.request(`/api/admin/${base}${path}`, { ...init, headers }, env);
 }
 
@@ -27,6 +29,7 @@ async function operator() {
   await env.DB.prepare("update user set role = 'operator' where id = ?")
     .bind(signedIn.user.id)
     .run();
+
   return signedIn;
 }
 
@@ -63,11 +66,13 @@ describe("/api/admin/providers", () => {
   test("editing a provider in code changes its text, and removing the row resets it", async () => {
     const op = await operator();
     const depot = (await providers(op.cookie)).find((p) => p.id === "depot")!;
+
     const res = await send(op.cookie, "PUT", "/depot", {
       ...depot,
       summary: "Fast hosted runners.",
       prefixes: ["nope-"],
     });
+
     expect(res.status).toBe(200);
     const edited = (await providers(op.cookie)).find((p) => p.id === "depot")!;
     expect(edited).toMatchObject({
@@ -128,18 +133,22 @@ describe("/api/admin/providers", () => {
     expect(list.find((p) => p.id === "depot")?.logoUrl).toBeUndefined();
 
     const prices = (init: RequestInit = {}) => call("", op.cookie, init, "prices");
+
     const price = (provider: string, rate: string) =>
       prices({
         method: "POST",
         body: JSON.stringify({ provider, rate, usd: 0.004, from: "2026-11-01" }),
       });
+
     expect((await price("acme-two", "runner")).status).toBe(201);
     expect((await price("acme-two", "linux")).status).toBe(400);
     expect((await price("namespace", "runner")).status).toBe(400);
     expect((await price("nobody", "runner")).status).toBe(400);
+
     const { rates } = (await (await prices()).json()) as {
       rates: { provider: string; rate: string; current: number | null }[];
     };
+
     expect(rates.find((r) => r.provider === "acme-two")).toMatchObject({
       rate: "runner",
       current: 0.004,
@@ -158,6 +167,7 @@ describe("/api/admin/providers", () => {
       labels: "zephyr-*",
       prefixes: ["zephyr-"],
     };
+
     expect((await send(op.cookie, "POST", "", zephyrBody)).status).toBe(201);
     // A provider an operator adds starts Hidden.
     expect(await find("zephyr")).toMatchObject({ status: "hidden", featured: false });

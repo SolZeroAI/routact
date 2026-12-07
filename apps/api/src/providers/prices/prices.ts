@@ -15,6 +15,7 @@ const priceBookCache = cachedRead("price rows", readPriceBook, () => BASE_BOOK);
 /** The base prices with the rows operators recorded on top, read from D1 now. */
 export async function readPriceBook(db: Db): Promise<PriceBook> {
   const recorded = await db.select().from(schema.providerPrice);
+
   // priceBook drops rows for rates it doesn't know.
   return priceBook([
     ...BASE_PRICES,
