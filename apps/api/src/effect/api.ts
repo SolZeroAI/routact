@@ -172,6 +172,96 @@ export class AdminWebhooksGroup extends HttpApiGroup.make("adminWebhooks")
     }),
   ) {}
 
+export class WorkspacesGroup extends HttpApiGroup.make("workspaces")
+  .add(HttpApiEndpoint.get("current", "/api/workspaces/current", { success: Json }))
+  .add(HttpApiEndpoint.get("enterprises", "/api/workspaces/enterprises", { success: Json }))
+  .add(
+    HttpApiEndpoint.get("currentMachineCounts", "/api/workspaces/current/machine-counts", {
+      success: Json,
+    }),
+  )
+  .add(HttpApiEndpoint.get("currentSetup", "/api/workspaces/current/setup", { success: Json }))
+  .add(
+    HttpApiEndpoint.get("byIdRunnerOrder", "/api/workspaces/:id/runner-order", { success: Json }),
+  )
+  .add(
+    HttpApiEndpoint.put("putByIdRunnerOrder", "/api/workspaces/:id/runner-order", {
+      success: Json,
+    }),
+  )
+  .add(
+    HttpApiEndpoint.delete("deleteByIdRunnerOrder", "/api/workspaces/:id/runner-order", {
+      success: Json,
+    }),
+  )
+  .add(
+    HttpApiEndpoint.get("byIdProviderApps", "/api/workspaces/:id/provider-apps", { success: Json }),
+  )
+  .add(
+    HttpApiEndpoint.get("byIdRouterSetup", "/api/workspaces/:id/router-setup", { success: Json }),
+  )
+  .add(HttpApiEndpoint.get("byIdAutoJobs", "/api/workspaces/:id/auto-jobs", { success: Json }))
+  .add(HttpApiEndpoint.put("putByIdAutoSize", "/api/workspaces/:id/auto-size", { success: Json }))
+  .add(
+    HttpApiEndpoint.put("putByIdAutoJobsByJobId", "/api/workspaces/:id/auto-jobs/:jobId", {
+      success: Json,
+    }),
+  )
+  .add(HttpApiEndpoint.get("byIdRepoChecks", "/api/workspaces/:id/repo-checks", { success: Json }))
+  .add(
+    HttpApiEndpoint.get("byIdRunnerGroupCheck", "/api/workspaces/:id/runner-group-check", {
+      success: Json,
+    }),
+  )
+  .add(
+    HttpApiEndpoint.put("putByIdPlannedSizes", "/api/workspaces/:id/planned-sizes", {
+      success: Json,
+    }),
+  )
+  .add(
+    HttpApiEndpoint.get("byIdPublicRepos", "/api/workspaces/:id/public-repos", { success: Json }),
+  )
+  .add(
+    HttpApiEndpoint.get("byIdProviderHealth", "/api/workspaces/:id/provider-health", {
+      success: Json,
+    }),
+  )
+  .add(
+    HttpApiEndpoint.get("byIdRouteOutcomes", "/api/workspaces/:id/route-outcomes", {
+      success: Json,
+    }),
+  )
+  .add(HttpApiEndpoint.get("byIdUnroutable", "/api/workspaces/:id/unroutable", { success: Json }))
+  .add(
+    HttpApiEndpoint.put("putByIdProviderHealth", "/api/workspaces/:id/provider-health", {
+      success: Json,
+    }),
+  )
+  .add(HttpApiEndpoint.get("byIdAi", "/api/workspaces/:id/ai", { success: Json }))
+  .add(HttpApiEndpoint.put("putByIdAi", "/api/workspaces/:id/ai", { success: Json }))
+  .add(
+    HttpApiEndpoint.delete("deleteByIdAiAnswers", "/api/workspaces/:id/ai/answers", {
+      success: Json,
+    }),
+  )
+  .add(
+    HttpApiEndpoint.get("byIdRetrySettings", "/api/workspaces/:id/retry-settings", {
+      success: Json,
+    }),
+  )
+  .add(
+    HttpApiEndpoint.put("putByIdRetrySettings", "/api/workspaces/:id/retry-settings", {
+      success: Json,
+    }),
+  )
+  .add(
+    HttpApiEndpoint.delete(
+      "deleteByIdProviderHealthByKeyByLabel",
+      "/api/workspaces/:id/provider-health/:key/:label",
+      { success: Json },
+    ),
+  ) {}
+
 export class RoutactApi extends HttpApi.make("routact")
   .add(HealthGroup)
   .add(StatusGroup)
@@ -186,4 +276,5 @@ export class RoutactApi extends HttpApi.make("routact")
   .add(MeGroup)
   .add(GitHubGroup)
   .add(AgentsGroup)
-  .add(AdminWebhooksGroup) {}
+  .add(AdminWebhooksGroup)
+  .add(WorkspacesGroup) {}

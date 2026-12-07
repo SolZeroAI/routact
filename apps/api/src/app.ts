@@ -19,13 +19,13 @@ import { requireUser } from "./middleware/session.ts";
 import { requireWorkspace } from "./middleware/workspace.ts";
 import { requireManager } from "./auth/roles.ts";
 import { handleEffectRequest } from "./effect/handler.ts";
+import { requireMember } from "./routes/workspaces.ts";
 import { machineRoutes } from "./routes/machines/index.ts";
 import { unsubscribeRoutes } from "./unsubscribe.ts";
 import { stripeRoutes } from "./routes/stripe.ts";
 import { providerRoutes } from "./providers/routes/providers.ts";
 import { providerAccountRoutes } from "./providers/routes/provider-account.ts";
 import { evaluationRoutes } from "./routes/evaluations.ts";
-import { workspaceRoutes } from "./routes/workspaces.ts";
 import { renameSpan } from "./tracing.ts";
 import { withLogContext } from "./log.ts";
 
@@ -109,7 +109,87 @@ app.delete("/me", requireUser, handleEffectRequest);
 
 app.get("/flags", requireUser, requireWorkspace, handleEffectRequest);
 
-app.route("/workspaces", workspaceRoutes);
+app.get("/workspaces/current", requireUser, requireWorkspace, handleEffectRequest);
+
+app.get("/workspaces/enterprises", requireUser, handleEffectRequest);
+
+app.get("/workspaces/current/machine-counts", requireUser, requireWorkspace, handleEffectRequest);
+
+app.get("/workspaces/current/setup", requireUser, requireWorkspace, handleEffectRequest);
+
+app.get("/workspaces/:id/runner-order", requireUser, requireMember, handleEffectRequest);
+
+app.put("/workspaces/:id/runner-order", requireUser, requireMember, handleEffectRequest);
+
+app.delete("/workspaces/:id/runner-order", requireUser, requireMember, handleEffectRequest);
+
+app.get("/workspaces/:id/provider-apps", requireUser, requireMember, handleEffectRequest);
+
+app.get("/workspaces/:id/router-setup", requireUser, requireMember, handleEffectRequest);
+
+app.get("/workspaces/:id/auto-jobs", requireUser, requireMember, handleEffectRequest);
+
+app.put(
+  "/workspaces/:id/auto-size",
+  requireUser,
+  requireMember,
+  requireManager,
+  handleEffectRequest,
+);
+
+app.put("/workspaces/:id/auto-jobs/:jobId", requireUser, requireMember, handleEffectRequest);
+
+app.get("/workspaces/:id/repo-checks", requireUser, requireMember, handleEffectRequest);
+
+app.get("/workspaces/:id/runner-group-check", requireUser, requireMember, handleEffectRequest);
+
+app.put("/workspaces/:id/planned-sizes", requireUser, requireMember, handleEffectRequest);
+
+app.get("/workspaces/:id/public-repos", requireUser, requireMember, handleEffectRequest);
+
+app.get("/workspaces/:id/provider-health", requireUser, requireMember, handleEffectRequest);
+
+app.get("/workspaces/:id/route-outcomes", requireUser, requireMember, handleEffectRequest);
+
+app.get("/workspaces/:id/unroutable", requireUser, requireMember, handleEffectRequest);
+
+app.put(
+  "/workspaces/:id/provider-health",
+  requireUser,
+  requireMember,
+  requireManager,
+  handleEffectRequest,
+);
+
+app.get("/workspaces/:id/ai", requireUser, requireMember, handleEffectRequest);
+
+app.put("/workspaces/:id/ai", requireUser, requireMember, requireManager, handleEffectRequest);
+
+app.delete(
+  "/workspaces/:id/ai/answers",
+  requireUser,
+  requireMember,
+  requireManager,
+  handleEffectRequest,
+);
+
+app.get("/workspaces/:id/retry-settings", requireUser, requireMember, handleEffectRequest);
+
+app.put(
+  "/workspaces/:id/retry-settings",
+  requireUser,
+  requireMember,
+  requireManager,
+  handleEffectRequest,
+);
+
+app.delete(
+  "/workspaces/:id/provider-health/:key/:label",
+  requireUser,
+  requireMember,
+  requireManager,
+  handleEffectRequest,
+);
 
 app.get("/activity", requireUser, requireWorkspace, handleEffectRequest);
 

@@ -6,6 +6,7 @@ import { HttpApiBuilder } from "effect/http-api";
 import type { Context as HonoContext } from "hono";
 import type { AppEnv } from "../app.ts";
 import { RoutactApi } from "./api.ts";
+import { WorkspacesLive } from "./workspaces.ts";
 import { AdminWebhooksLive } from "./admin-webhooks.ts";
 import { AgentsLive } from "./agents.ts";
 import { GitHubLive } from "./github.ts";
@@ -35,6 +36,7 @@ const ApiLayer = HttpApiBuilder.layer(RoutactApi).pipe(
     GitHubLive,
     AgentsLive,
     AdminWebhooksLive,
+    WorkspacesLive,
   ]),
   Layer.provide(HttpServer.layerServices),
   Layer.provide(Logger.layer([Logger.consoleJson])),

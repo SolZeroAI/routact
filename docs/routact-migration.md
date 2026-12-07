@@ -64,11 +64,11 @@ match them.
   Hono's middleware (session, workspace, roles, body limits) still runs first and hands what it
   resolved to the handlers as the `RequestScope` service. Moved so far: `health`, `status`,
   `flags`, `telemetry`, `log-bucket`, `feedback` and the reports (`activity`, `usage`,
-  `job-times`, `signals`, `runs`), `me`, `github`, `agents` and `admin/webhooks`. A moved module in `src/routes` exports plain handlers that
+  `job-times`, `signals`, `runs`), `me`, `github`, `agents`, `workspaces` and `admin/webhooks`. A moved module in `src/routes` exports plain handlers that
   take a `RequestContext` and the request's input (query, params, JSON body, headers, and a
   response status and headers to set); `fromRoute` serves them.
 - Next: the rest of the API, one module at a time: `machines` (with `evaluations`, which machines share),
-  `workspaces`, `stripe`, `auth` (Better Auth stays a raw handler) and `admin`. Each module's tests
+  `stripe`, `auth` (Better Auth stays a raw handler) and `admin`. Each module's tests
   keep passing. Once every route has moved, the shared handlers turn into Effect services and
   join `effectFiles`, leaving `inheritedFiles`. The queue consumers,
   crons and Durable Objects follow once the routes are done.

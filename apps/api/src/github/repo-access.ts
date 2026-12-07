@@ -3,8 +3,7 @@
 // as well as the workspace's owners and admins.
 import { AppError } from "@relayrunner/errors";
 import { and, eq, isNull } from "drizzle-orm";
-import type { Context } from "hono";
-import type { AppEnv } from "../app.ts";
+import type { RequestContext } from "../request-context.ts";
 import { type Db, schema } from "../db/index.ts";
 import type { Env } from "../env.ts";
 import { appInstallationToken } from "./github-app.ts";
@@ -61,7 +60,7 @@ export async function editableRepos(env: Env, db: Db, userId: string, repository
 }
 
 /** Whether the user is an owner or admin, or can push to the repo. Throws when GitHub can't be asked. */
-export async function canEditRepo(c: Context<AppEnv>, repo: { id: number }) {
+export async function canEditRepo(c: RequestContext, repo: { id: number }) {
   const { db, role, user } = c.var;
 
   return canManage(role) || (await userCanEditRepo(c.env, db, user!.id, repo.id));
@@ -72,7 +71,7 @@ export async function canEditRepo(c: Context<AppEnv>, repo: { id: number }) {
  * FORBIDDEN, naming what (`its jobs`, `its runner order`) they can't change.
  */
 export async function assertCanEditRepo(
-  c: Context<AppEnv>,
+  c: RequestContext,
   repo: { id: number; fullName: string },
   what: string,
 ) {
