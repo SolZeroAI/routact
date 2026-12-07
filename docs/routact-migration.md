@@ -86,7 +86,11 @@ match them.
   catalog and hands each batch to its queue's consumer (a `QueueConsumers` service, so tests
   inject fakes); `src/effect/scheduled.ts` picks a cron trigger's tasks with `Match` and records
   each outcome. Both run in a span with the Worker's bindings as `WorkerEnv`.
-- Next: the Durable Objects and the Workflow.
+- In progress: the Durable Objects. Each DO class stays a thin shell (storage, alarms, RPC) and
+  its work moves to `src/effect`. Done: `StrandedJob` (`src/effect/stranded-job.ts`: the one-job
+  runner's cleanup is an `Effect.ensuring`, removing the runner retries once). Next:
+  `ProviderTakeover`, `ContainerRunner`, `LintRunner`, `BlacksmithSyncer`, `PickRunner`,
+  `MachineLink`, `Router`, then the evaluation Workflow.
 
 **Stage 4: release flow.** Done: Tegami replaces changesets for the CLI and the Mac app
 (`scripts/tegami.mts`, entries in `.tegami/`, checked by `nub run tegami:lint` in CI). Its
