@@ -1,14 +1,13 @@
 import * as Cause from "effect/Cause";
-import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import * as Match from "effect/Match";
-import * as Schedule from "effect/Schedule";
 import type { CliRequest, CliResponse } from "@kinhin-relay/blacksmith-cli/protocol";
 import { BLACKSMITH_PORT } from "@kinhin-relay/blacksmith-cli/protocol";
 import type { Fields } from "@kinhin-relay/log";
 import type { Env } from "../env.ts";
 import { errorMessage } from "../errors.ts";
 import { log } from "../log.ts";
+import { timed, waitForServer } from "./container-server.ts";
 
 // 1/16 vCPU, 256 MiB: the CLI only waits on Blacksmith's API.
 const INSTANCE = "lite";
@@ -30,22 +29,6 @@ const CALL_TIMEOUT_MS = BOOT_TIMEOUT_MS + RUN_TIMEOUT_MS + 60_000;
 
 type Container = NonNullable<DurableObjectState["container"]>;
 
-/** A call to the container, or the container itself, that didn't answer in time. */
-class Unanswered extends Data.TaggedError("Unanswered")<{ readonly message: string }> {}
-
-/**
- * Runs `work` with a signal that aborts when it takes longer than `ms`, failing with what didn't
- * answer. Effect's timer is cleared when the work ends, so it doesn't keep the Durable Object up.
- */
-function timed<A>(ms: number, what: string, work: (signal: AbortSignal) => Promise<A>) {
-  const message = `${what} didn't answer within ${Math.round(ms / 1000)}s`;
-  const tooLate = Effect.fail(new Unanswered({ message }));
-
-  return Effect.tryPromise({ try: work, catch: (error) => error }).pipe(
-    Effect.timeoutOrElse({ duration: ms, orElse: () => tooLate }),
-  );
-}
-
 async function healthy(port: Fetcher, signal: AbortSignal) {
   const response = await port.fetch("http://blacksmith/health", { signal });
 
@@ -55,16 +38,14 @@ async function healthy(port: Fetcher, signal: AbortSignal) {
 }
 
 // Asks the container's server for its health every half second until it answers, for up to a
-// minute.
+// minute; each check gets a few seconds.
 function waitForHealth(port: Fetcher) {
-  const checked = timed(HEALTH_TIMEOUT_MS, "the health check", (signal) => healthy(port, signal));
-  const notStarted = Effect.fail(new Unanswered({ message: "the container didn't start" }));
+  const check = () =>
+    Effect.runPromise(
+      timed(HEALTH_TIMEOUT_MS, "the health check", (signal) => healthy(port, signal)),
+    );
 
-  return checked.pipe(
-    Effect.filterOrFail((ok) => ok),
-    Effect.retry(Schedule.spaced("500 millis")),
-    Effect.timeoutOrElse({ duration: BOOT_TIMEOUT_MS, orElse: () => notStarted }),
-  );
+  return waitForServer(check, BOOT_TIMEOUT_MS, "the container didn't start");
 }
 
 async function postRun(port: Fetcher, request: CliRequest, signal: AbortSignal) {

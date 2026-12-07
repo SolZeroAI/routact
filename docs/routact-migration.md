@@ -95,7 +95,9 @@ match them.
   (`src/effect/container-runner.ts`; its container, waitUntil and token cache reach the Effect
   code as the `ContainerHost` service), `BlacksmithSyncer` (`src/effect/blacksmith-syncer.ts`:
   timeouts with `Effect.timeoutOrElse`, the health wait as an `Effect.retry`, runs one at a time
-  behind a `Semaphore`). Next: `LintRunner`, `BlacksmithSyncer`, `PickRunner`,
+  behind a `Semaphore`), `LintRunner` (`src/effect/lint-runner.ts`). Promise-based calls run
+  through `call` (`src/effect/call.ts`), which fails with a tagged `CallFailed`, and the container
+  helpers (`timed`, `waitForServer`) are shared (`src/effect/container-server.ts`). Next: `PickRunner`,
   `MachineLink`, `Router`, then the evaluation Workflow.
 
 **Stage 4: release flow.** Done: Tegami replaces changesets for the CLI and the Mac app
