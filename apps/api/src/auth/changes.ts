@@ -1,8 +1,7 @@
 import { type NewActivityEvent, recordEvent } from "../ingest/activity-log.ts";
 import type { ActivityEvent } from "@relayrunner/activity";
-import type { Context } from "hono";
 import { agentClientName } from "./agent-auth.ts";
-import type { AppEnv } from "../app.ts";
+import type { RequestContext } from "../request-context.ts";
 
 // Settings changes in the Activity log, from the dashboard or an agent (agent-auth.ts).
 
@@ -16,7 +15,7 @@ export interface ChangeActor {
   agent?: string;
 }
 
-export async function changeActor(c: Context<AppEnv>): Promise<ChangeActor> {
+export async function changeActor(c: RequestContext): Promise<ChangeActor> {
   const { agent, user, db } = c.var;
 
   if (!agent) return { userId: user!.id, via: "dashboard" };
@@ -43,7 +42,7 @@ export type SettingsChange = {
  * where. Saving what's already set (`next` equals `previous`) writes and logs nothing.
  */
 export async function changeSetting<T>(
-  c: Context<AppEnv>,
+  c: RequestContext,
   workspaceId: string,
   change: { previous: T; next: T; write: () => Promise<unknown>; event: SettingsChange },
 ) {
@@ -53,12 +52,12 @@ export async function changeSetting<T>(
 }
 
 /** Logs a settings change that's already saved in Activity, with who made it and where. */
-export async function recordChange(c: Context<AppEnv>, workspaceId: string, event: SettingsChange) {
+export async function recordChange(c: RequestContext, workspaceId: string, event: SettingsChange) {
   await insertChange(c, workspaceId, event, await changeActor(c));
 }
 
 function insertChange(
-  c: Context<AppEnv>,
+  c: RequestContext,
   workspaceId: string,
   event: SettingsChange,
   { userId, ...via }: ChangeActor,

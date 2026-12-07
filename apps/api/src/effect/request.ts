@@ -1,0 +1,64 @@
+import { AppError } from "@relayrunner/errors";
+import * as Cause from "effect/Cause";
+import * as Effect from "effect/Effect";
+import * as Match from "effect/Match";
+import { HttpServerRequest, HttpServerResponse } from "effect/http";
+import type { RequestContext } from "../request-context.ts";
+import { RequestScope } from "./request-scope.ts";
+import { WorkerEnv } from "./worker-env.ts";
+
+/** The request's middleware variables and bindings, in the shape shared helpers take. */
+export const requestContext = Effect.gen(function* () {
+  const env = yield* WorkerEnv;
+  const scope = yield* RequestScope;
+  const context: RequestContext = { var: scope, env };
+
+  return context;
+});
+
+/** The request body as JSON, or null when it isn't JSON, like Hono's `c.req.json().catch(...)`. */
+export const jsonBody = Effect.gen(function* () {
+  const request = yield* HttpServerRequest.HttpServerRequest;
+
+  return yield* Effect.orElseSucceed(request.json, () => null);
+});
+
+const toAppError = <E>(cause: Cause.Cause<E>) =>
+  Match.value(Cause.squash(cause)).pipe(
+    Match.when(Match.instanceOf(AppError), (known) => known),
+    Match.orElse((squashed) => new AppError("INTERNAL_ERROR", { cause: squashed })),
+  );
+
+const retryAfter = (error: AppError): Record<string, string> =>
+  Match.value(error.retryAfter).pipe(
+    Match.when(Match.undefined, () => ({})),
+    Match.orElse((seconds) => ({ "retry-after": String(seconds) })),
+  );
+
+const isServerError = (error: AppError) => Effect.succeed(error.status >= 500);
+
+const logIfServerError = (error: AppError) =>
+  Effect.logError("request failed", { code: error.code, error: error.cause ?? error }).pipe(
+    Effect.when(isServerError(error)),
+  );
+
+const errorResponse = (error: AppError) =>
+  HttpServerResponse.jsonUnsafe(error.toJSON(), {
+    status: error.status,
+    headers: retryAfter(error),
+  });
+
+/**
+ * Answers an AppError (failed or thrown) with its status and body, the way the Hono app's error
+ * handler does (src/errors.ts), so moved routes answer failures exactly as before. Anything else
+ * is an INTERNAL_ERROR.
+ */
+export const answerAppErrors = Effect.catchCause(<E>(cause: Cause.Cause<E>) =>
+  Effect.succeed(toAppError(cause)).pipe(Effect.tap(logIfServerError), Effect.map(errorResponse)),
+);
+
+/** Fails with `code` (as an AppError) when `value` is null or undefined. */
+export const requirePresent = <A>(
+  value: A | null | undefined,
+  code: ConstructorParameters<typeof AppError>[0],
+) => Effect.fromNullishOr(value).pipe(Effect.mapError(() => new AppError(code)));

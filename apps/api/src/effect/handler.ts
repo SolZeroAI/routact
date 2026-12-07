@@ -9,11 +9,12 @@ import { RoutactApi } from "./api.ts";
 import { FlagsLive } from "./flags.ts";
 import { HealthLive } from "./health.ts";
 import { StatusLive } from "./status.ts";
+import { TelemetryLive } from "./telemetry.ts";
 import { RequestScope } from "./request-scope.ts";
 import { WorkerEnv } from "./worker-env.ts";
 
 const ApiLayer = HttpApiBuilder.layer(RoutactApi).pipe(
-  Layer.provide([HealthLive, StatusLive, FlagsLive]),
+  Layer.provide([HealthLive, StatusLive, FlagsLive, TelemetryLive]),
   Layer.provide(HttpServer.layerServices),
   Layer.provide(Logger.layer([Logger.consoleJson])),
 );

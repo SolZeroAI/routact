@@ -20,8 +20,7 @@ import { authRoutes } from "./routes/auth.ts";
 import { feedbackRoutes } from "./routes/feedback.ts";
 import { requireUser } from "./middleware/session.ts";
 import { requireWorkspace } from "./middleware/workspace.ts";
-import { telemetryRoutes } from "./routes/telemetry.ts";
-import { logBucketRoutes } from "./routes/log-bucket.ts";
+import { requireManager } from "./auth/roles.ts";
 import { githubRoutes } from "./routes/github.ts";
 import { handleEffectRequest } from "./effect/handler.ts";
 import { machineRoutes } from "./routes/machines/index.ts";
@@ -125,9 +124,19 @@ app.route("/agents", agentRoutes);
 
 app.route("/feedback", feedbackRoutes);
 
-app.route("/telemetry", telemetryRoutes);
-
-app.route("/log-bucket", logBucketRoutes);
+// Settings → Telemetry: members look, owners and admins change it.
+for (const path of ["/telemetry", "/log-bucket"]) {
+  app.get(path, requireUser, requireWorkspace, handleEffectRequest);
+  app.on(
+    ["PUT", "DELETE"],
+    path,
+    requireUser,
+    requireWorkspace,
+    requireManager,
+    handleEffectRequest,
+  );
+  app.post(`${path}/test`, requireUser, requireWorkspace, requireManager, handleEffectRequest);
+}
 
 // Operator admin over D1 (users, workspaces, runner prices): Access (above) and an operator
 // session.

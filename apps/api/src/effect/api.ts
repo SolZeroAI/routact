@@ -47,7 +47,26 @@ export class FlagsGroup extends HttpApiGroup.make("flags").add(
   }),
 ) {}
 
+/** The settings views and results, typed by their own modules (src/telemetry). */
+const Settings = Schema.Unknown;
+
+/**
+ * Settings → Telemetry: the OTLP endpoint (/api/telemetry) and the job log bucket
+ * (/api/log-bucket). Bodies are checked in the handlers, so a bad one answers with its own
+ * @relayrunner/errors code and message.
+ */
+export class TelemetryGroup extends HttpApiGroup.make("telemetry")
+  .add(HttpApiEndpoint.get("get", "/api/telemetry", { success: Settings }))
+  .add(HttpApiEndpoint.put("save", "/api/telemetry", { success: Settings }))
+  .add(HttpApiEndpoint.delete("delete", "/api/telemetry", { success: Settings }))
+  .add(HttpApiEndpoint.post("test", "/api/telemetry/test", { success: Settings }))
+  .add(HttpApiEndpoint.get("getBucket", "/api/log-bucket", { success: Settings }))
+  .add(HttpApiEndpoint.put("saveBucket", "/api/log-bucket", { success: Settings }))
+  .add(HttpApiEndpoint.delete("deleteBucket", "/api/log-bucket", { success: Settings }))
+  .add(HttpApiEndpoint.post("testBucket", "/api/log-bucket/test", { success: Settings })) {}
+
 export class RoutactApi extends HttpApi.make("routact")
   .add(HealthGroup)
   .add(StatusGroup)
-  .add(FlagsGroup) {}
+  .add(FlagsGroup)
+  .add(TelemetryGroup) {}
