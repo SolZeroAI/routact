@@ -1,3 +1,5 @@
+import type { RequestContext } from "../request-context.ts";
+import type { RequestInput } from "../effect/request.ts";
 /**
  * Operator admin over D1: every user and workspace, and who is an operator. Needs Cloudflare Access
  * (app.ts) and an operator session. Grant the first operator with SQL
@@ -5,23 +7,16 @@
  * repeating new-user signup and onboarding tests (src/operator/admin-delete.ts).
  */
 import { count, desc, eq } from "drizzle-orm";
-import { Hono } from "hono";
 import { z } from "zod";
 import { machineMilestones, workspaceJobs } from "../operator/admin-adoption.ts";
 import { ROUTING_RANGES, type RoutingRange, routingHealth } from "../operator/admin-routing.ts";
 import { deleteUser, deleteWorkspaces } from "../operator/admin-delete.ts";
-import type { AppEnv } from "../app.ts";
 import { createDb, schema } from "../db/index.ts";
 import { internalWorkspaceIds } from "../operator/internal-workspaces.ts";
 import { workspaceStickiness } from "../routing/stickiness.ts";
 import { JOB_COUNT_RANGES, jobCountReport } from "../ingest/job-counts.ts";
 import { parseGithubIds } from "../operator/operator-pings.ts";
-import { requireOperator, who } from "../middleware/admin.ts";
-import { requireUser } from "../middleware/session.ts";
-import { adminAiRoutes } from "./admin-ai.ts";
-import { adminPriceRoutes } from "./admin-prices.ts";
-import { adminProviderRoutes } from "../providers/routes/admin-providers.ts";
-import { adminStripeRoutes } from "./admin-stripe.ts";
+import { who } from "../middleware/admin.ts";
 import { USER_ROLES } from "../auth/roles.ts";
 import { AppError } from "@relayrunner/errors";
 import { log } from "../log.ts";
@@ -39,32 +34,24 @@ const JobsQuery = z.object({
   internal: z.enum(["0", "1"]).default("0"),
 });
 
-async function deleteOptions(request: Request) {
+async function deleteOptions(text: string) {
   // A body is optional; without one nothing is uninstalled.
-  const text = await request.text();
 
   return DeleteBody.safeParse(text ? JSON.parse(text) : {});
 }
 
-export const adminRoutes = new Hono<AppEnv>()
-  .use("*", requireUser, requireOperator)
-  .route("/ai", adminAiRoutes)
-  .route("/prices", adminPriceRoutes)
-  .route("/providers", adminProviderRoutes)
-  .route("/stripe", adminStripeRoutes)
+export const adminRoutes = {
   // Routing health across workspaces (src/operator/admin-routing.ts), over the last 24 hours or 7 days.
-  .get("/routing", async (c) => {
-    const range = (c.req.query("range") ?? "24h") as RoutingRange;
+  routing: async (c: RequestContext, input: RequestInput) => {
+    const range = (input.query.range ?? "24h") as RoutingRange;
 
     if (!Object.hasOwn(ROUTING_RANGES, range)) throw new AppError("INVALID_REQUEST");
 
-    return c.json(
-      await routingHealth(createDb(c.env.DB), range, {
-        ignoredGithubIds: parseGithubIds(c.env.OPERATOR_PINGS_IGNORE_GITHUB_IDS),
-      }),
-    );
-  })
-  .get("/users", async (c) => {
+    return await routingHealth(createDb(c.env.DB), range, {
+      ignoredGithubIds: parseGithubIds(c.env.OPERATOR_PINGS_IGNORE_GITHUB_IDS),
+    });
+  },
+  users: async (c: RequestContext) => {
     const db = createDb(c.env.DB);
 
     const users = await db
@@ -83,13 +70,13 @@ export const adminRoutes = new Hono<AppEnv>()
       .groupBy(schema.user.id)
       .orderBy(desc(schema.user.createdAt));
 
-    return c.json({ users });
-  })
-  .patch("/users/:id", async (c) => {
-    const parsed = RoleBody.safeParse(await c.req.json().catch(() => null));
+    return { users };
+  },
+  patchUsersById: async (c: RequestContext, input: RequestInput) => {
+    const parsed = RoleBody.safeParse(input.body);
 
     if (!parsed.success) throw new AppError("INVALID_REQUEST");
-    const id = c.req.param("id");
+    const id = input.params.id ?? "";
 
     // Keeps at least the caller an operator, so nobody locks the last one out by accident.
     if (id === c.var.user!.id && parsed.data.role !== "operator") {
@@ -110,13 +97,13 @@ export const adminRoutes = new Hono<AppEnv>()
       role: updated.role,
     });
 
-    return c.json({ user: updated });
-  })
-  .delete("/users/:id", async (c) => {
-    const options = await deleteOptions(c.req.raw).catch(() => null);
+    return { user: updated };
+  },
+  deleteUsersById: async (c: RequestContext, input: RequestInput) => {
+    const options = await deleteOptions(input.text).catch(() => null);
 
     if (!options?.success) throw new AppError("INVALID_REQUEST");
-    const id = c.req.param("id");
+    const id = input.params.id ?? "";
 
     if (id === c.var.user!.id) throw new AppError("CANNOT_DELETE_SELF");
     const result = await deleteUser(c.env, createDb(c.env.DB), id, options.data);
@@ -135,13 +122,13 @@ export const adminRoutes = new Hono<AppEnv>()
       workspaces: result.workspaces,
     });
 
-    return c.json({ workspaces: result.workspaces });
-  })
-  .delete("/workspaces/:id", async (c) => {
-    const options = await deleteOptions(c.req.raw).catch(() => null);
+    return { workspaces: result.workspaces };
+  },
+  deleteWorkspacesById: async (c: RequestContext, input: RequestInput) => {
+    const options = await deleteOptions(input.text).catch(() => null);
 
     if (!options?.success) throw new AppError("INVALID_REQUEST");
-    const id = c.req.param("id");
+    const id = input.params.id ?? "";
     const [deleted] = await deleteWorkspaces(c.env, createDb(c.env.DB), [id], options.data);
 
     if (!deleted) throw new AppError("NOT_FOUND");
@@ -151,10 +138,10 @@ export const adminRoutes = new Hono<AppEnv>()
       workspace: deleted,
     });
 
-    return c.json({ workspace: deleted });
-  })
-  .get("/jobs", async (c) => {
-    const query = JobsQuery.safeParse(c.req.query());
+    return { workspace: deleted };
+  },
+  jobs: async (c: RequestContext, input: RequestInput) => {
+    const query = JobsQuery.safeParse(input.query);
 
     if (!query.success) throw new AppError("INVALID_REQUEST");
     const { days, internal } = query.data;
@@ -191,7 +178,7 @@ export const adminRoutes = new Hono<AppEnv>()
       exclude: internal === "1" ? [] : ourInstallations.map((row) => row.installationId),
     });
 
-    return c.json({
+    return {
       ...report,
       days,
       internalWorkspaces: ourInstallations.length,
@@ -203,9 +190,9 @@ export const adminRoutes = new Hono<AppEnv>()
 
         return { ...counts, accountLogin, workspaceId, name: name ?? accountLogin, logo, internal };
       }),
-    });
-  })
-  .get("/workspaces", async (c) => {
+    };
+  },
+  workspaces: async (c: RequestContext) => {
     const db = createDb(c.env.DB);
 
     const [workspaces, members, installations, milestones, jobs, internal, stickiness] =
@@ -245,7 +232,7 @@ export const adminRoutes = new Hono<AppEnv>()
     const earliest = (dates: Date[]) =>
       dates.length ? new Date(Math.min(...dates.map((d) => d.getTime()))).toISOString() : null;
 
-    return c.json({
+    return {
       workspaces: workspaces.map((workspace) => {
         const workspaceMembers = membersOf.get(workspace.id) ?? [];
         const accounts = accountsOf.get(workspace.id) ?? [];
@@ -275,5 +262,6 @@ export const adminRoutes = new Hono<AppEnv>()
           stickiness: stickiness.get(workspace.id) ?? null,
         };
       }),
-    });
-  });
+    };
+  },
+};

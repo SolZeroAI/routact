@@ -1,5 +1,5 @@
+import type { RequestContext } from "../request-context.ts";
 import { gateAdmin, type AccessIdentity } from "@relayrunner/access";
-import type { Context } from "hono";
 import { createMiddleware } from "hono/factory";
 import type { AppEnv } from "../app.ts";
 import { isOperator } from "../auth/roles.ts";
@@ -33,7 +33,7 @@ export function who(identity: AccessIdentity) {
 }
 
 /** Logs an operator's change with who made it, for the audit trail in Workers Logs. */
-export function audit(c: Context<AppEnv>, msg: string, detail: object) {
+export function audit(c: RequestContext, msg: string, detail: object) {
   log.info("admin.change", msg, {
     byUserId: c.var.user!.id,
     accessId: who(c.var.accessIdentity),

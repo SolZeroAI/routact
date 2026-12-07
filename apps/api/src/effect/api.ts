@@ -433,6 +433,47 @@ export class UnsubscribeGroup extends HttpApiGroup.make("unsubscribe")
   .add(HttpApiEndpoint.get("byToken", "/api/unsubscribe/:token", { success: Json }))
   .add(HttpApiEndpoint.post("postByToken", "/api/unsubscribe/:token", { success: Json })) {}
 
+export class AdminAiGroup extends HttpApiGroup.make("adminAi")
+  .add(HttpApiEndpoint.get("list", "/api/admin/ai", { success: Json }))
+  .add(HttpApiEndpoint.put("putList", "/api/admin/ai", { success: Json }))
+  .add(HttpApiEndpoint.put("putWorkspacesById", "/api/admin/ai/workspaces/:id", { success: Json }))
+  .add(HttpApiEndpoint.post("postTest", "/api/admin/ai/test", { success: Json })) {}
+
+export class AdminPricesGroup extends HttpApiGroup.make("adminPrices")
+  .add(HttpApiEndpoint.get("list", "/api/admin/prices", { success: Json }))
+  .add(HttpApiEndpoint.post("postCheck", "/api/admin/prices/check", { success: Json }))
+  .add(HttpApiEndpoint.post("postByIdApprove", "/api/admin/prices/:id/approve", { success: Json }))
+  .add(HttpApiEndpoint.post("postByIdDismiss", "/api/admin/prices/:id/dismiss", { success: Json }))
+  .add(HttpApiEndpoint.post("postList", "/api/admin/prices", { success: Json }))
+  .add(HttpApiEndpoint.delete("deleteById", "/api/admin/prices/:id", { success: Json })) {}
+
+export class AdminStripeGroup extends HttpApiGroup.make("adminStripe").add(
+  HttpApiEndpoint.get("list", "/api/admin/stripe", { success: Json }),
+) {}
+
+export class AdminGroup extends HttpApiGroup.make("admin")
+  .add(HttpApiEndpoint.get("routing", "/api/admin/routing", { success: Json }))
+  .add(HttpApiEndpoint.get("users", "/api/admin/users", { success: Json }))
+  .add(HttpApiEndpoint.patch("patchUsersById", "/api/admin/users/:id", { success: Json }))
+  .add(HttpApiEndpoint.delete("deleteUsersById", "/api/admin/users/:id", { success: Json }))
+  .add(
+    HttpApiEndpoint.delete("deleteWorkspacesById", "/api/admin/workspaces/:id", { success: Json }),
+  )
+  .add(HttpApiEndpoint.get("jobs", "/api/admin/jobs", { success: Json }))
+  .add(HttpApiEndpoint.get("workspaces", "/api/admin/workspaces", { success: Json })) {}
+
+export class AdminProvidersGroup extends HttpApiGroup.make("adminProviders")
+  .add(HttpApiEndpoint.get("list", "/api/admin/providers", { success: Json }))
+  .add(
+    HttpApiEndpoint.put("putByIdWorkspace", "/api/admin/providers/:id/workspace", {
+      success: Json,
+    }),
+  )
+  .add(HttpApiEndpoint.post("postList", "/api/admin/providers", { success: Json }))
+  .add(HttpApiEndpoint.put("putById", "/api/admin/providers/:id", { success: Json }))
+  .add(HttpApiEndpoint.patch("patchById", "/api/admin/providers/:id", { success: Json }))
+  .add(HttpApiEndpoint.delete("deleteById", "/api/admin/providers/:id", { success: Json })) {}
+
 export class RoutactApi extends HttpApi.make("routact")
   .add(HealthGroup)
   .add(StatusGroup)
@@ -457,4 +498,9 @@ export class RoutactApi extends HttpApi.make("routact")
   .add(ProvidersGroup)
   .add(ProviderAccountGroup)
   .add(StripeGroup)
-  .add(UnsubscribeGroup) {}
+  .add(UnsubscribeGroup)
+  .add(AdminAiGroup)
+  .add(AdminPricesGroup)
+  .add(AdminStripeGroup)
+  .add(AdminGroup)
+  .add(AdminProvidersGroup) {}

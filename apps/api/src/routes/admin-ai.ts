@@ -1,3 +1,5 @@
+import type { RequestContext } from "../request-context.ts";
+import type { RequestInput } from "../effect/request.ts";
 /**
  * Operator admin for AI model calls (src/ai): the global switch, features and budgets, which
  * workspaces turned it off, a block or override per workspace, recent usage, and a test call. Needs Cloudflare Access (app.ts) and an
@@ -6,7 +8,6 @@
 import { DAY_MS, utcDay } from "../time.ts";
 import { AppError } from "@relayrunner/errors";
 import { eq, gte, sql } from "drizzle-orm";
-import { Hono } from "hono";
 import { z } from "zod";
 import { classify, DEFAULT_AI_MODEL, defineClassifier } from "../ai/classify.ts";
 import {
@@ -16,7 +17,6 @@ import {
   readAiSettings,
   saveAiSettings,
 } from "../ai/settings.ts";
-import type { AppEnv } from "../app.ts";
 import { createDb, schema } from "../db/index.ts";
 import { audit } from "../middleware/admin.ts";
 
@@ -55,8 +55,8 @@ const testCall = defineClassifier({
   cacheDays: 0,
 });
 
-export const adminAiRoutes = new Hono<AppEnv>()
-  .get("/", async (c) => {
+export const adminAiRoutes = {
+  list: async (c: RequestContext) => {
     const db = createDb(c.env.DB);
     const usage = schema.aiUsageDay;
     const today = utcDay(Date.now());
@@ -95,7 +95,7 @@ export const adminAiRoutes = new Hono<AppEnv>()
 
     const usageOf = new Map(rows.map(({ workspaceId, ...row }) => [workspaceId, row]));
 
-    return c.json({
+    return {
       binding: Boolean(c.env.AI),
       gateway: c.env.AI_GATEWAY_ID,
       model: DEFAULT_AI_MODEL,
@@ -108,22 +108,22 @@ export const adminAiRoutes = new Hono<AppEnv>()
         setting: enabled === null ? null : { enabled, features, dailyTokens },
         usage: usageOf.get(workspace.id) ?? null,
       })),
-    });
-  })
-  .put("/", async (c) => {
-    const parsed = GlobalBody.safeParse(await c.req.json().catch(() => null));
+    };
+  },
+  putList: async (c: RequestContext, input: RequestInput) => {
+    const parsed = GlobalBody.safeParse(input.body);
 
     if (!parsed.success) throw new AppError("INVALID_REQUEST");
     await saveAiSettings(createDb(c.env.DB), parsed.data, c.var.user!.id);
     audit(c, "ai settings changed", parsed.data);
 
-    return c.json({ settings: parsed.data });
-  })
-  .put("/workspaces/:id", async (c) => {
-    const parsed = WorkspaceBody.safeParse(await c.req.json().catch(() => null));
+    return { settings: parsed.data };
+  },
+  putWorkspacesById: async (c: RequestContext, input: RequestInput) => {
+    const parsed = WorkspaceBody.safeParse(input.body);
 
     if (!parsed.success) throw new AppError("INVALID_REQUEST");
-    const workspaceId = c.req.param("id");
+    const workspaceId = input.params.id ?? "";
     const db = createDb(c.env.DB);
 
     const [workspace] = await db
@@ -140,15 +140,16 @@ export const adminAiRoutes = new Hono<AppEnv>()
     forgetAiSettings();
     audit(c, "workspace ai settings changed", { workspaceId, ...parsed.data });
 
-    return c.json({ setting: parsed.data });
-  })
+    return { setting: parsed.data };
+  },
   // Runs one question for a workspace through every check, the gateway and usage logging.
-  .post("/test", async (c) => {
-    const parsed = TestBody.safeParse(await c.req.json().catch(() => null));
+  postTest: async (c: RequestContext, input: RequestInput) => {
+    const parsed = TestBody.safeParse(input.body);
 
     if (!parsed.success) throw new AppError("INVALID_REQUEST");
     const started = Date.now();
     const result = await classify(c.env, testCall, parsed.data.workspaceId, parsed.data.text);
 
-    return c.json({ result, ms: Date.now() - started });
-  });
+    return { result, ms: Date.now() - started };
+  },
+};

@@ -8,11 +8,10 @@ import type { Db, schema } from "./db/index.ts";
 import type { Env } from "./env.ts";
 import type { Flags } from "@relayrunner/api-types";
 import { respondError } from "./errors.ts";
-import { requireAccess } from "./middleware/admin.ts";
+import { requireAccess, requireOperator } from "./middleware/admin.ts";
 import { d1Session } from "./middleware/d1-session.ts";
 import { withCatalog } from "./providers/catalog/provider-catalog.ts";
 import { attachSession } from "./middleware/session.ts";
-import { adminRoutes } from "./routes/admin.ts";
 import { authRoutes } from "./routes/auth.ts";
 import { feedbackBodyLimit } from "./feedback/store.ts";
 import { requireUser } from "./middleware/session.ts";
@@ -523,7 +522,53 @@ for (const path of ["/telemetry", "/log-bucket"]) {
 
 // Operator admin over D1 (users, workspaces, runner prices): Access (above) and an operator
 // session.
-app.route("/admin", adminRoutes);
+app.get("/admin/ai", requireUser, requireOperator, handleEffectRequest);
+
+app.put("/admin/ai", requireUser, requireOperator, handleEffectRequest);
+
+app.put("/admin/ai/workspaces/:id", requireUser, requireOperator, handleEffectRequest);
+
+app.post("/admin/ai/test", requireUser, requireOperator, handleEffectRequest);
+
+app.get("/admin/prices", requireUser, requireOperator, handleEffectRequest);
+
+app.post("/admin/prices/check", requireUser, requireOperator, handleEffectRequest);
+
+app.post("/admin/prices/:id/approve", requireUser, requireOperator, handleEffectRequest);
+
+app.post("/admin/prices/:id/dismiss", requireUser, requireOperator, handleEffectRequest);
+
+app.post("/admin/prices", requireUser, requireOperator, handleEffectRequest);
+
+app.delete("/admin/prices/:id", requireUser, requireOperator, handleEffectRequest);
+
+app.get("/admin/providers", requireUser, requireOperator, handleEffectRequest);
+
+app.put("/admin/providers/:id/workspace", requireUser, requireOperator, handleEffectRequest);
+
+app.post("/admin/providers", requireUser, requireOperator, handleEffectRequest);
+
+app.put("/admin/providers/:id", requireUser, requireOperator, handleEffectRequest);
+
+app.patch("/admin/providers/:id", requireUser, requireOperator, handleEffectRequest);
+
+app.delete("/admin/providers/:id", requireUser, requireOperator, handleEffectRequest);
+
+app.get("/admin/stripe", requireUser, requireOperator, handleEffectRequest);
+
+app.get("/admin/routing", requireUser, requireOperator, handleEffectRequest);
+
+app.get("/admin/users", requireUser, requireOperator, handleEffectRequest);
+
+app.patch("/admin/users/:id", requireUser, requireOperator, handleEffectRequest);
+
+app.delete("/admin/users/:id", requireUser, requireOperator, handleEffectRequest);
+
+app.delete("/admin/workspaces/:id", requireUser, requireOperator, handleEffectRequest);
+
+app.get("/admin/jobs", requireUser, requireOperator, handleEffectRequest);
+
+app.get("/admin/workspaces", requireUser, requireOperator, handleEffectRequest);
 
 app.notFound((c) => respondError(c, new AppError("NOT_FOUND")));
 

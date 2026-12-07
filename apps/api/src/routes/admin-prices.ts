@@ -1,3 +1,6 @@
+import type { RequestContext } from "../request-context.ts";
+import type { RequestInput } from "../effect/request.ts";
+import { withStatus } from "../web-response.ts";
 /**
  * Operator admin for runner prices: each provider rate's price history, base list and recorded
  * rows together, and adding or removing recorded rows (provider_price). Needs Cloudflare Access
@@ -7,9 +10,7 @@
  */
 import { ADDED_RATE, dayMs, isDay, isProviderId, RATES, rateUnit } from "@relayrunner/providers";
 import { and, asc, eq, isNull } from "drizzle-orm";
-import { type Context, Hono } from "hono";
 import { z } from "zod";
-import type { AppEnv } from "../app.ts";
 import { createDb, schema } from "../db/index.ts";
 import { who } from "../middleware/admin.ts";
 import { checkPrices } from "../providers/prices/price-check.ts";
@@ -69,7 +70,7 @@ export interface PriceCheckStatus {
 
 // A price row change, for the audit log.
 function logPrice(
-  c: Context<AppEnv>,
+  c: RequestContext,
   msg: string,
   row: { provider: string; rate: string; usd: number; from: string },
 ) {
@@ -85,7 +86,7 @@ function logPrice(
 }
 
 // Every rate a price can be recorded for: the ones in RATES, then one per provider operators added.
-async function allRates(c: Context<AppEnv>) {
+async function allRates(c: RequestContext) {
   const added = (await readCatalog(createDb(c.env.DB)))
     .filter((p) => !isProviderId(p.id))
     .map((p) => ({ provider: p.id, rate: ADDED_RATE, per: "runner" as const }));
@@ -99,7 +100,7 @@ async function allRates(c: Context<AppEnv>) {
 
 // Records a price row; null when the rate already has one from that day.
 async function recordPrice(
-  c: Context<AppEnv>,
+  c: RequestContext,
   price: { provider: string; rate: string; usd: number; from: string; source: string | null },
 ) {
   const [row] = await createDb(c.env.DB)
@@ -116,8 +117,8 @@ async function recordPrice(
 }
 
 // Mounted under adminRoutes, which requires an operator session.
-export const adminPriceRoutes = new Hono<AppEnv>()
-  .get("/", async (c) => {
+export const adminPriceRoutes = {
+  list: async (c: RequestContext) => {
     // Read fresh, so the page shows what was just added.
     const db = createDb(c.env.DB);
 
@@ -179,21 +180,21 @@ export const adminPriceRoutes = new Hono<AppEnv>()
       error,
     }));
 
-    return c.json({ rates, pending, checks: checked });
-  })
+    return { rates, pending, checks: checked };
+  },
   // Runs the daily price check now.
-  .post("/check", async (c) => {
+  postCheck: async (c: RequestContext) => {
     log.info("admin.price_check_run", "price check run by hand", { userId: c.var.user!.id });
     await checkPrices(c.env);
 
-    return c.json({ ok: true });
-  })
-  .post("/:id/approve", async (c) => {
+    return { ok: true };
+  },
+  postByIdApprove: async (c: RequestContext, input: RequestInput) => {
     const db = createDb(c.env.DB);
 
     const finding = await db.query.priceFinding.findFirst({
       where: and(
-        eq(schema.priceFinding.id, c.req.param("id")),
+        eq(schema.priceFinding.id, input.params.id ?? ""),
         isNull(schema.priceFinding.dismissedAt),
       ),
     });
@@ -205,25 +206,28 @@ export const adminPriceRoutes = new Hono<AppEnv>()
     if (!row) throw new AppError("PRICE_EXISTS");
     await db.delete(schema.priceFinding).where(eq(schema.priceFinding.id, finding.id));
 
-    return c.json({ price: row });
-  })
+    return { price: row };
+  },
   // Kept, so the check doesn't raise the same price again.
-  .post("/:id/dismiss", async (c) => {
+  postByIdDismiss: async (c: RequestContext, input: RequestInput) => {
     const [row] = await createDb(c.env.DB)
       .update(schema.priceFinding)
       .set({ dismissedAt: new Date() })
       .where(
-        and(eq(schema.priceFinding.id, c.req.param("id")), isNull(schema.priceFinding.dismissedAt)),
+        and(
+          eq(schema.priceFinding.id, input.params.id ?? ""),
+          isNull(schema.priceFinding.dismissedAt),
+        ),
       )
       .returning();
 
     if (!row) throw new AppError("NOT_FOUND");
     logPrice(c, "price finding dismissed", row);
 
-    return c.json({ ok: true });
-  })
-  .post("/", async (c) => {
-    const parsed = PriceBody.safeParse(await c.req.json().catch(() => null));
+    return { ok: true };
+  },
+  postList: async (c: RequestContext, input: RequestInput) => {
+    const parsed = PriceBody.safeParse(input.body);
 
     if (!parsed.success) throw new AppError("PRICE_INVALID");
     const { provider, rate, usd, from, source } = parsed.data;
@@ -234,17 +238,18 @@ export const adminPriceRoutes = new Hono<AppEnv>()
 
     if (!row) throw new AppError("PRICE_EXISTS");
 
-    return c.json({ price: row }, 201);
-  })
-  .delete("/:id", async (c) => {
+    return withStatus(input.response, 201, { price: row });
+  },
+  deleteById: async (c: RequestContext, input: RequestInput) => {
     const [row] = await createDb(c.env.DB)
       .delete(schema.providerPrice)
-      .where(eq(schema.providerPrice.id, c.req.param("id")))
+      .where(eq(schema.providerPrice.id, input.params.id ?? ""))
       .returning();
 
     if (!row) throw new AppError("NOT_FOUND");
     forgetPriceBook();
     logPrice(c, "provider price removed", row);
 
-    return c.json({ ok: true });
-  });
+    return { ok: true };
+  },
+};
