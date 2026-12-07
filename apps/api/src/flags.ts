@@ -1,6 +1,6 @@
 import type { Context } from "hono";
 import { createMiddleware } from "hono/factory";
-import { FLAG_KEYS, type FlagKey, type Flags } from "@relayrunner/api-types";
+import type { FlagKey } from "@relayrunner/api-types";
 import { AppError } from "@relayrunner/errors";
 import type { AppEnv } from "./app.ts";
 import type { Env } from "./env.ts";
@@ -58,13 +58,6 @@ export async function isFlagOn(c: Context<AppEnv>, key: FlagKey): Promise<boolea
   c.set("flags", { ...c.var.flags, [key]: value });
 
   return value;
-}
-
-/** Every flag in FLAG_KEYS, evaluated together. */
-export async function evaluateFlags(c: Context<AppEnv>): Promise<Flags> {
-  const values = await Promise.all(FLAG_KEYS.map((key: FlagKey) => isFlagOn(c, key)));
-
-  return Object.fromEntries(FLAG_KEYS.map((key: FlagKey, i) => [key, values[i]])) as Flags;
 }
 
 /**
