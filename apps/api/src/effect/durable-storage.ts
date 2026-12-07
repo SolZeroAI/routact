@@ -29,3 +29,10 @@ export function wakeAt(at: number) {
     Effect.flatMap((storage) => Effect.promise(() => storage.setAlarm(at))),
   );
 }
+
+/** Deletes what is stored under `key`. */
+export function forget(key: string) {
+  return Effect.service(DurableStorage).pipe(
+    Effect.flatMap((storage) => Effect.promise(() => storage.delete(key))),
+  );
+}

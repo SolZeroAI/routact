@@ -91,8 +91,9 @@ match them.
   service (`src/effect/durable-storage.ts`). The one-job runner that claims and fails a queued job
   is shared (`src/effect/one-job-runner.ts`: cleanup is an `Effect.ensuring`, removing the runner
   retries once). Done: `StrandedJob`, `ProviderTakeover` (its phases in
-  `src/effect/provider-takeover.ts`; the class keeps the alarm and the retry count). Next:
-  `ContainerRunner`, `LintRunner`, `BlacksmithSyncer`, `PickRunner`,
+  `src/effect/provider-takeover.ts`; the class keeps the alarm and the retry count), `ContainerRunner`
+  (`src/effect/container-runner.ts`; its container, waitUntil and token cache reach the Effect
+  code as the `ContainerHost` service). Next: `LintRunner`, `BlacksmithSyncer`, `PickRunner`,
   `MachineLink`, `Router`, then the evaluation Workflow.
 
 **Stage 4: release flow.** Done: Tegami replaces changesets for the CLI and the Mac app
