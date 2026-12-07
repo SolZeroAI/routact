@@ -42,3 +42,10 @@ export function clearCookie(response: ResponseInit, name: string, options?: Cook
 export function passCookies(response: ResponseInit, from: Headers) {
   for (const cookie of from.getSetCookie()) response.headers.append("set-cookie", cookie);
 }
+
+/** Sets the answer's status and gives back `value`, for `c.json(value, status)`. */
+export function withStatus<A>(response: ResponseInit, status: number, value: A) {
+  response.status = status;
+
+  return value;
+}

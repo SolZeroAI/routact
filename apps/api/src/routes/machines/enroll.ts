@@ -137,7 +137,7 @@ export const enrollRoutes = new Hono<AppEnv>()
     const user = c.var.user!;
     const db = createDb(c.env.DB);
 
-    const code = await claimDeviceCode(c, userCode, "machine");
+    const code = await claimDeviceCode(c, c.req.raw.headers, userCode, "machine");
 
     const mine = await userWorkspaces(db, user.id);
 
@@ -165,7 +165,7 @@ export const enrollRoutes = new Hono<AppEnv>()
         .values(picked.map((workspaceId) => ({ machineId, workspaceId })));
 
     try {
-      await approveDeviceCode(c, userCode);
+      await approveDeviceCode(c, c.req.raw.headers, userCode);
     } catch (error) {
       await db.delete(schema.machine).where(eq(schema.machine.id, machineId));
       throw error;

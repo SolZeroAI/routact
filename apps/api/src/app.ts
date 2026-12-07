@@ -12,8 +12,6 @@ import { requireAccess } from "./middleware/admin.ts";
 import { d1Session } from "./middleware/d1-session.ts";
 import { withCatalog } from "./providers/catalog/provider-catalog.ts";
 import { attachSession } from "./middleware/session.ts";
-import { agentRoutes } from "./routes/agents.ts";
-import { adminWebhookRoutes } from "./routes/admin-webhooks.ts";
 import { adminRoutes } from "./routes/admin.ts";
 import { authRoutes } from "./routes/auth.ts";
 import { feedbackBodyLimit } from "./feedback/store.ts";
@@ -76,7 +74,13 @@ app.route("/unsubscribe", unsubscribeRoutes);
 // Webhook dead letters need no session or D1, so they work while D1 is down.
 app.use("/admin/*", requireAccess);
 
-app.route("/admin/webhooks", adminWebhookRoutes);
+app.get("/admin/webhooks/dead-letters", handleEffectRequest);
+
+app.post("/admin/webhooks/dead-letters/replay", handleEffectRequest);
+
+app.post("/admin/webhooks/dead-letters/:id/replay", handleEffectRequest);
+
+app.delete("/admin/webhooks/dead-letters/:id", handleEffectRequest);
 
 // Stripe's webhook: signed by Stripe, so no session; it opens D1 itself.
 app.route("/stripe", stripeRoutes);
@@ -183,7 +187,17 @@ app.get("/github/installations/:id/rate-limit", requireUser, requireWorkspace, h
 
 app.route("/machines", machineRoutes);
 
-app.route("/agents", agentRoutes);
+app.post("/agents/grants", requireUser, handleEffectRequest);
+
+app.post("/agents/device/approve", requireUser, handleEffectRequest);
+
+app.get("/agents/grants/pending", requireUser, handleEffectRequest);
+
+app.get("/agents", requireUser, requireWorkspace, handleEffectRequest);
+
+app.put("/agents/:id/changes", requireUser, requireWorkspace, handleEffectRequest);
+
+app.delete("/agents/:id", requireUser, requireWorkspace, handleEffectRequest);
 
 app.post("/feedback", feedbackBodyLimit, requireUser, handleEffectRequest);
 

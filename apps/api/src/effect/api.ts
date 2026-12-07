@@ -144,6 +144,34 @@ export class GitHubGroup extends HttpApiGroup.make("github")
     }),
   ) {}
 
+export class AgentsGroup extends HttpApiGroup.make("agents")
+  .add(HttpApiEndpoint.post("postGrants", "/api/agents/grants", { success: Json }))
+  .add(HttpApiEndpoint.post("postDeviceApprove", "/api/agents/device/approve", { success: Json }))
+  .add(HttpApiEndpoint.get("grantsPending", "/api/agents/grants/pending", { success: Json }))
+  .add(HttpApiEndpoint.get("list", "/api/agents", { success: Json }))
+  .add(HttpApiEndpoint.put("putByIdChanges", "/api/agents/:id/changes", { success: Json }))
+  .add(HttpApiEndpoint.delete("deleteById", "/api/agents/:id", { success: Json })) {}
+
+export class AdminWebhooksGroup extends HttpApiGroup.make("adminWebhooks")
+  .add(HttpApiEndpoint.get("deadLetters", "/api/admin/webhooks/dead-letters", { success: Json }))
+  .add(
+    HttpApiEndpoint.post("postDeadLettersReplay", "/api/admin/webhooks/dead-letters/replay", {
+      success: Json,
+    }),
+  )
+  .add(
+    HttpApiEndpoint.post(
+      "postDeadLettersByIdReplay",
+      "/api/admin/webhooks/dead-letters/:id/replay",
+      { success: Json },
+    ),
+  )
+  .add(
+    HttpApiEndpoint.delete("deleteDeadLettersById", "/api/admin/webhooks/dead-letters/:id", {
+      success: Json,
+    }),
+  ) {}
+
 export class RoutactApi extends HttpApi.make("routact")
   .add(HealthGroup)
   .add(StatusGroup)
@@ -156,4 +184,6 @@ export class RoutactApi extends HttpApi.make("routact")
   .add(SignalsGroup)
   .add(RunsGroup)
   .add(MeGroup)
-  .add(GitHubGroup) {}
+  .add(GitHubGroup)
+  .add(AgentsGroup)
+  .add(AdminWebhooksGroup) {}

@@ -1,7 +1,6 @@
 import { APIError } from "better-auth/api";
 import { eq } from "drizzle-orm";
-import type { Context } from "hono";
-import type { AppEnv } from "../app.ts";
+import type { RequestContext } from "../request-context.ts";
 import { createDb, schema } from "../db/index.ts";
 import { AppError, type ErrorCode } from "@relayrunner/errors";
 
@@ -15,14 +14,15 @@ import { AppError, type ErrorCode } from "@relayrunner/errors";
  * /api/machines/device, which doesn't claim them, so this is where it happens.
  */
 export async function claimDeviceCode(
-  c: Context<AppEnv>,
+  c: RequestContext,
+  headers: Headers,
   userCode: string,
   kind: "machine" | "agent",
 ) {
   try {
     await c.var.auth.api.deviceVerify({
       query: { user_code: userCode },
-      headers: c.req.raw.headers,
+      headers,
     });
   } catch (error) {
     throw deviceError(error);
@@ -47,9 +47,9 @@ export async function claimDeviceCode(
 }
 
 /** Approves a code claimed with claimDeviceCode, so its client's next poll gets its tokens. */
-export async function approveDeviceCode(c: Context<AppEnv>, userCode: string) {
+export async function approveDeviceCode(c: RequestContext, headers: Headers, userCode: string) {
   try {
-    await c.var.auth.api.deviceApprove({ body: { userCode }, headers: c.req.raw.headers });
+    await c.var.auth.api.deviceApprove({ body: { userCode }, headers });
   } catch (error) {
     throw deviceError(error);
   }

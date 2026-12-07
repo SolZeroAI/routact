@@ -1,3 +1,5 @@
+import type { RequestContext } from "../request-context.ts";
+import type { RequestInput } from "../effect/request.ts";
 /**
  * Operator admin routes for webhook dead letters, behind Cloudflare Access: app.ts runs
  * requireAccess on all of /api/admin (docs/cloudflare-access.md).
@@ -5,8 +7,6 @@
  * Previews forward /api/* to this production Worker, so replaying from a preview acts on
  * production. Replay goes back through the main queue and consumer, never around them.
  */
-import { Hono } from "hono";
-import type { AppEnv } from "../app.ts";
 import {
   discardDeadLetter,
   listDeadLetters,
@@ -29,20 +29,20 @@ function filterFrom(input: { event?: unknown; repository?: unknown }): DeadLette
   };
 }
 
-export const adminWebhookRoutes = new Hono<AppEnv>()
-  .get("/dead-letters", async (c) => {
+export const adminWebhookRoutes = {
+  deadLetters: async (c: RequestContext, input: RequestInput) => {
     const page = await listDeadLetters(c.env.DEAD_LETTERS, {
-      cursor: c.req.query("cursor"),
-      limit: Number(c.req.query("limit")) || undefined,
-      filter: filterFrom({ event: c.req.query("event"), repository: c.req.query("repository") }),
+      cursor: input.query.cursor,
+      limit: Number(input.query.limit) || undefined,
+      filter: filterFrom({ event: input.query.event, repository: input.query.repository }),
     });
 
-    return c.json(page);
-  })
+    return page;
+  },
   // Bulk replay: everything matching a filter, newest first, up to MAX_BULK_REPLAY. A filter is
   // required, so "replay everything" is never one click.
-  .post("/dead-letters/replay", async (c) => {
-    const body = (await c.req.json().catch(() => ({}))) as {
+  postDeadLettersReplay: async (c: RequestContext, input: RequestInput) => {
+    const body = (input.body ?? {}) as {
       event?: unknown;
       repository?: unknown;
     };
@@ -76,10 +76,10 @@ export const adminWebhookRoutes = new Hono<AppEnv>()
       count: replayed.length,
     });
 
-    return c.json({ replayed, more: matching.length > MAX_BULK_REPLAY });
-  })
-  .post("/dead-letters/:id/replay", async (c) => {
-    const id = c.req.param("id");
+    return { replayed, more: matching.length > MAX_BULK_REPLAY };
+  },
+  postDeadLettersByIdReplay: async (c: RequestContext, input: RequestInput) => {
+    const id = input.params.id ?? "";
     const letter = await replayDeadLetter(c.env.DEAD_LETTERS, c.env.WEBHOOK_QUEUE, id);
 
     if (!letter) throw new AppError("NOT_FOUND");
@@ -90,10 +90,10 @@ export const adminWebhookRoutes = new Hono<AppEnv>()
       event: letter.event,
     });
 
-    return c.json({ replayed: letter });
-  })
-  .delete("/dead-letters/:id", async (c) => {
-    const id = c.req.param("id");
+    return { replayed: letter };
+  },
+  deleteDeadLettersById: async (c: RequestContext, input: RequestInput) => {
+    const id = input.params.id ?? "";
 
     if (!(await discardDeadLetter(c.env.DEAD_LETTERS, id))) {
       throw new AppError("NOT_FOUND");
@@ -104,5 +104,6 @@ export const adminWebhookRoutes = new Hono<AppEnv>()
       id,
     });
 
-    return c.json({ discarded: id });
-  });
+    return { discarded: id };
+  },
+};

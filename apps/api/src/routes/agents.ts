@@ -1,14 +1,13 @@
+import type { RequestContext } from "../request-context.ts";
+import type { RequestInput } from "../effect/request.ts";
+import { withStatus } from "../web-response.ts";
 import { recordChange } from "../auth/changes.ts";
 import { and, count, desc, eq, inArray, isNull, or } from "drizzle-orm";
-import { Hono } from "hono";
 import { z } from "zod";
 import { pendingGrant } from "../auth/agent-auth.ts";
 import { approveDeviceCode, claimDeviceCode } from "../auth/device-codes.ts";
 import { normalizeUserCode } from "../machines/machines.ts";
-import type { AppEnv } from "../app.ts";
 import { createDb, schema, type Db } from "../db/index.ts";
-import { requireUser } from "../middleware/session.ts";
-import { requireWorkspace } from "../middleware/workspace.ts";
 import { AppError } from "@relayrunner/errors";
 
 const WorkspaceIds = z.array(z.string().min(1)).min(1).max(100);
@@ -25,12 +24,12 @@ const ChangesBody = z.object({ enabled: z.boolean() });
 // workspace picker's step in agent sign-in, and GET /grants/pending what the consent page names. The list, Allow changes and disconnect are Settings →
 // Agents in the active workspace: disconnecting takes this workspace out of the agent's grant, at once. When that
 // was its last workspace, it also deletes the consent and revokes the client's refresh tokens.
-export const agentRoutes = new Hono<AppEnv>()
-  .post("/grants", requireUser, async (c) => {
+export const agentRoutes = {
+  postGrants: async (c: RequestContext, input: RequestInput) => {
     const session = c.var.session;
 
     if (!session) throw new AppError("UNAUTHENTICATED");
-    const parsed = GrantBody.safeParse(await c.req.json().catch(() => null));
+    const parsed = GrantBody.safeParse(input.body);
 
     if (!parsed.success) throw new AppError("INVALID_REQUEST");
     const db = createDb(c.env.DB);
@@ -41,14 +40,14 @@ export const agentRoutes = new Hono<AppEnv>()
       grantWorkspaces(db, id, workspaceIds),
     ]);
 
-    return c.json({ id }, 201);
-  })
+    return withStatus(input.response, 201, { id });
+  },
   // An agent signing in with the OAuth device grant (a CLI, auth.ts): /device shows its code and
   // the workspace picker, and approving writes the grant with a consent that names it, which its
   // tokens find (agent-auth.ts agentGrantClaim). It then shows in Settings → Agents like any other.
   // Signing in again with the same client replaces its grant. Deny is POST /api/machines/deny.
-  .post("/device/approve", requireUser, async (c) => {
-    const parsed = DeviceApproveBody.safeParse(await c.req.json().catch(() => null));
+  postDeviceApprove: async (c: RequestContext, input: RequestInput) => {
+    const parsed = DeviceApproveBody.safeParse(input.body);
 
     if (!parsed.success) throw new AppError("INVALID_REQUEST");
     const userId = c.var.user!.id;
@@ -56,7 +55,7 @@ export const agentRoutes = new Hono<AppEnv>()
     const db = createDb(c.env.DB);
 
     const [code, workspaceIds] = await Promise.all([
-      claimDeviceCode(c, userCode, "agent"),
+      claimDeviceCode(c, input.headers, userCode, "agent"),
       memberOfAll(db, userId, parsed.data.workspaceIds),
     ]);
 
@@ -101,7 +100,7 @@ export const agentRoutes = new Hono<AppEnv>()
     ]);
 
     try {
-      await approveDeviceCode(c, userCode);
+      await approveDeviceCode(c, input.headers, userCode);
     } catch (error) {
       await db.batch([
         db.delete(schema.oauthConsent).where(eq(schema.oauthConsent.referenceId, grantId)),
@@ -110,9 +109,9 @@ export const agentRoutes = new Hono<AppEnv>()
       throw error;
     }
 
-    return c.json({ ok: true });
-  })
-  .get("/grants/pending", requireUser, async (c) => {
+    return { ok: true };
+  },
+  grantsPending: async (c: RequestContext) => {
     const db = createDb(c.env.DB);
     const grantId = await pendingGrant(db, c.var.session?.id, c.var.user!.id);
 
@@ -125,9 +124,9 @@ export const agentRoutes = new Hono<AppEnv>()
       .where(eq(schema.agentGrantWorkspace.grantId, grantId))
       .orderBy(schema.workspace.name);
 
-    return c.json({ workspaces });
-  })
-  .get("/", requireUser, requireWorkspace, async (c) => {
+    return { workspaces };
+  },
+  list: async (c: RequestContext) => {
     const rows = await c.var.db
       .select({
         id: schema.oauthConsent.id,
@@ -148,13 +147,13 @@ export const agentRoutes = new Hono<AppEnv>()
       .where(eq(schema.oauthConsent.userId, c.var.user!.id))
       .orderBy(desc(schema.oauthConsent.createdAt));
 
-    return c.json({ mcpUrl: c.env.AGENTS_MCP_URL, agents: rows });
-  })
+    return { mcpUrl: c.env.AGENTS_MCP_URL, agents: rows };
+  },
   // Allow changes: whether the agent may change settings in this workspace (agent-auth.ts
   // AGENT_WRITE_ROUTES). Anyone may allow their own agent: it can only change what they could
   // change in the dashboard, and the routes check that. Takes effect on its next request.
-  .put("/:id/changes", requireUser, requireWorkspace, async (c) => {
-    const parsed = ChangesBody.safeParse(await c.req.json().catch(() => null));
+  putByIdChanges: async (c: RequestContext, input: RequestInput) => {
+    const parsed = ChangesBody.safeParse(input.body);
 
     if (!parsed.success) throw new AppError("INVALID_REQUEST");
     const { enabled } = parsed.data;
@@ -165,7 +164,7 @@ export const agentRoutes = new Hono<AppEnv>()
       .leftJoin(schema.oauthClient, eq(schema.oauthClient.clientId, schema.oauthConsent.clientId))
       .where(
         and(
-          eq(schema.oauthConsent.id, c.req.param("id")),
+          eq(schema.oauthConsent.id, input.params.id ?? ""),
           eq(schema.oauthConsent.userId, c.var.user!.id),
         ),
       )
@@ -190,14 +189,14 @@ export const agentRoutes = new Hono<AppEnv>()
       data: { client: consent.client || "An agent", enabled },
     });
 
-    return c.json({ canWrite: enabled });
-  })
-  .delete("/:id", requireUser, requireWorkspace, async (c) => {
+    return { canWrite: enabled };
+  },
+  deleteById: async (c: RequestContext, input: RequestInput) => {
     const { db, workspace } = c.var;
     const userId = c.var.user!.id;
 
     const mine = and(
-      eq(schema.oauthConsent.id, c.req.param("id")),
+      eq(schema.oauthConsent.id, input.params.id ?? ""),
       eq(schema.oauthConsent.userId, userId),
     );
 
@@ -240,8 +239,9 @@ export const agentRoutes = new Hono<AppEnv>()
       ]);
     }
 
-    return c.json({ ok: true });
-  });
+    return { ok: true };
+  },
+};
 
 /** The workspaces, without repeats, once the user is a member of every one of them. */
 async function memberOfAll(db: Db, userId: string, ids: string[]) {
