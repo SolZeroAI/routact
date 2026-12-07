@@ -27,16 +27,20 @@ evaluation fails.
 ```ts
 import { isFlagOn, requireFlag } from "../flags.ts";
 
-// A whole router: anyone without the flag gets 404, as if the routes didn't exist.
-export const evaluationRoutes = new Hono<AppEnv>()
-  .use("*", requireUser, requireWorkspace, requireFlag("new-router"))
-  .get("/", …);
+// A whole endpoint: anyone without the flag gets 404, as if the route didn't exist.
+export const evaluationRoutes = {
+  list: async (c: RequestContext, input: RequestInput) => {
+    await requireFlag("new-router")(c);
+    …
+  },
+};
 
 // Or one branch inside a handler.
 if (await isFlagOn(c, "new-router")) { … }
 ```
 
-Run `requireFlag` after `requireUser` and `requireWorkspace`, so targeting rules see who is asking.
+Give the endpoint `UserMiddleware` and `WorkspaceMiddleware` in `apps/api/src/effect/api.ts`, so
+targeting rules see who is asking.
 Each flag is evaluated once per request.
 
 ### In the dashboard

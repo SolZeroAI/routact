@@ -8,18 +8,7 @@ import type { Db, schema } from "./db/index.ts";
 import type { Env } from "./env.ts";
 import type { Flags } from "@kinhin-relay/api-types";
 import { respondError } from "./errors.ts";
-import { requireAccess, requireOperator } from "./middleware/admin.ts";
-import { d1Session } from "./middleware/d1-session.ts";
-import { withCatalog } from "./providers/catalog/provider-catalog.ts";
-import { attachSession } from "./middleware/session.ts";
-import { feedbackBodyLimit } from "./feedback/store.ts";
-import { requireUser } from "./middleware/session.ts";
-import { requireWorkspace } from "./middleware/workspace.ts";
-import { requireManager } from "./auth/roles.ts";
 import { handleEffectRequest } from "./effect/handler.ts";
-import { requireMember } from "./routes/workspaces.ts";
-import { requireMachine } from "./middleware/machine.ts";
-import { asOwner } from "./routes/machines/machine-evaluations.ts";
 import { renameSpan } from "./tracing.ts";
 import { withLogContext } from "./log.ts";
 
@@ -66,10 +55,9 @@ app.get("/unsubscribe/:token", handleEffectRequest);
 
 app.post("/unsubscribe/:token", handleEffectRequest);
 
-// Operator admin: everything under /api/admin checks the Access JWT (docs/cloudflare-access.md).
-// Webhook dead letters need no session or D1, so they work while D1 is down.
-app.use("/admin/*", requireAccess);
-
+// Operator admin: everything under /api/admin checks the Access JWT (docs/cloudflare-access.md),
+// through AccessMiddleware on each endpoint (src/effect/api.ts). Webhook dead letters need no
+// session or D1, so they work while D1 is down.
 app.get("/admin/webhooks/dead-letters", handleEffectRequest);
 
 app.post("/admin/webhooks/dead-letters/replay", handleEffectRequest);
@@ -81,493 +69,350 @@ app.delete("/admin/webhooks/dead-letters/:id", handleEffectRequest);
 // Stripe's webhook: signed by Stripe, so no session; it opens D1 itself.
 app.post("/stripe/webhook", handleEffectRequest);
 
-// Everything below sees c.var.auth, c.var.user and c.var.session, and the provider list
-// (withCatalog).
-app.use("*", attachSession, d1Session, withCatalog);
-
+// Every route below runs SessionMiddleware (src/effect/middleware.ts), so it sees c.var.auth,
+// c.var.user, c.var.session and c.var.db, and the provider list is loaded. Each endpoint in
+// src/effect/api.ts lists the rest of its middleware.
 // Better Auth (src/effect/auth.ts): sign-in, sessions, device codes and agent OAuth.
 app.on(["GET", "POST"], "/auth/*", handleEffectRequest);
 
-app.get("/me", requireUser, handleEffectRequest);
+app.get("/me", handleEffectRequest);
 
-app.get("/me/notifications", requireUser, handleEffectRequest);
+app.get("/me/notifications", handleEffectRequest);
 
-app.put("/me/notifications/:type", requireUser, handleEffectRequest);
+app.put("/me/notifications/:type", handleEffectRequest);
 
-app.post("/me/legal", requireUser, handleEffectRequest);
+app.post("/me/legal", handleEffectRequest);
 
-app.put("/me/time-zone", requireUser, handleEffectRequest);
+app.put("/me/time-zone", handleEffectRequest);
 
-app.put("/me/analytics", requireUser, handleEffectRequest);
+app.put("/me/analytics", handleEffectRequest);
 
-app.get("/me/deletion", requireUser, handleEffectRequest);
+app.get("/me/deletion", handleEffectRequest);
 
-app.delete("/me", requireUser, handleEffectRequest);
+app.delete("/me", handleEffectRequest);
 
-app.get("/flags", requireUser, requireWorkspace, handleEffectRequest);
+app.get("/flags", handleEffectRequest);
 
-app.get("/workspaces/current", requireUser, requireWorkspace, handleEffectRequest);
+app.get("/workspaces/current", handleEffectRequest);
 
-app.get("/workspaces/enterprises", requireUser, handleEffectRequest);
+app.get("/workspaces/enterprises", handleEffectRequest);
 
-app.get("/workspaces/current/machine-counts", requireUser, requireWorkspace, handleEffectRequest);
+app.get("/workspaces/current/machine-counts", handleEffectRequest);
 
-app.get("/workspaces/current/setup", requireUser, requireWorkspace, handleEffectRequest);
+app.get("/workspaces/current/setup", handleEffectRequest);
 
-app.get("/workspaces/:id/runner-order", requireUser, requireMember, handleEffectRequest);
+app.get("/workspaces/:id/runner-order", handleEffectRequest);
 
-app.put("/workspaces/:id/runner-order", requireUser, requireMember, handleEffectRequest);
+app.put("/workspaces/:id/runner-order", handleEffectRequest);
 
-app.delete("/workspaces/:id/runner-order", requireUser, requireMember, handleEffectRequest);
+app.delete("/workspaces/:id/runner-order", handleEffectRequest);
 
-app.get("/workspaces/:id/provider-apps", requireUser, requireMember, handleEffectRequest);
+app.get("/workspaces/:id/provider-apps", handleEffectRequest);
 
-app.get("/workspaces/:id/router-setup", requireUser, requireMember, handleEffectRequest);
+app.get("/workspaces/:id/router-setup", handleEffectRequest);
 
-app.get("/workspaces/:id/auto-jobs", requireUser, requireMember, handleEffectRequest);
+app.get("/workspaces/:id/auto-jobs", handleEffectRequest);
 
-app.put(
-  "/workspaces/:id/auto-size",
-  requireUser,
-  requireMember,
-  requireManager,
-  handleEffectRequest,
-);
+app.put("/workspaces/:id/auto-size", handleEffectRequest);
 
-app.put("/workspaces/:id/auto-jobs/:jobId", requireUser, requireMember, handleEffectRequest);
+app.put("/workspaces/:id/auto-jobs/:jobId", handleEffectRequest);
 
-app.get("/workspaces/:id/repo-checks", requireUser, requireMember, handleEffectRequest);
+app.get("/workspaces/:id/repo-checks", handleEffectRequest);
 
-app.get("/workspaces/:id/runner-group-check", requireUser, requireMember, handleEffectRequest);
+app.get("/workspaces/:id/runner-group-check", handleEffectRequest);
 
-app.put("/workspaces/:id/planned-sizes", requireUser, requireMember, handleEffectRequest);
+app.put("/workspaces/:id/planned-sizes", handleEffectRequest);
 
-app.get("/workspaces/:id/public-repos", requireUser, requireMember, handleEffectRequest);
+app.get("/workspaces/:id/public-repos", handleEffectRequest);
 
-app.get("/workspaces/:id/provider-health", requireUser, requireMember, handleEffectRequest);
+app.get("/workspaces/:id/provider-health", handleEffectRequest);
 
-app.get("/workspaces/:id/route-outcomes", requireUser, requireMember, handleEffectRequest);
+app.get("/workspaces/:id/route-outcomes", handleEffectRequest);
 
-app.get("/workspaces/:id/unroutable", requireUser, requireMember, handleEffectRequest);
+app.get("/workspaces/:id/unroutable", handleEffectRequest);
 
-app.put(
-  "/workspaces/:id/provider-health",
-  requireUser,
-  requireMember,
-  requireManager,
-  handleEffectRequest,
-);
+app.put("/workspaces/:id/provider-health", handleEffectRequest);
 
-app.get("/workspaces/:id/ai", requireUser, requireMember, handleEffectRequest);
+app.get("/workspaces/:id/ai", handleEffectRequest);
 
-app.put("/workspaces/:id/ai", requireUser, requireMember, requireManager, handleEffectRequest);
+app.put("/workspaces/:id/ai", handleEffectRequest);
 
-app.delete(
-  "/workspaces/:id/ai/answers",
-  requireUser,
-  requireMember,
-  requireManager,
-  handleEffectRequest,
-);
+app.delete("/workspaces/:id/ai/answers", handleEffectRequest);
 
-app.get("/workspaces/:id/retry-settings", requireUser, requireMember, handleEffectRequest);
+app.get("/workspaces/:id/retry-settings", handleEffectRequest);
 
-app.put(
-  "/workspaces/:id/retry-settings",
-  requireUser,
-  requireMember,
-  requireManager,
-  handleEffectRequest,
-);
+app.put("/workspaces/:id/retry-settings", handleEffectRequest);
 
-app.delete(
-  "/workspaces/:id/provider-health/:key/:label",
-  requireUser,
-  requireMember,
-  requireManager,
-  handleEffectRequest,
-);
+app.delete("/workspaces/:id/provider-health/:key/:label", handleEffectRequest);
 
-app.get("/activity", requireUser, requireWorkspace, handleEffectRequest);
+app.get("/activity", handleEffectRequest);
 
-app.get("/activity/options", requireUser, requireWorkspace, handleEffectRequest);
+app.get("/activity/options", handleEffectRequest);
 
-app.get("/usage", requireUser, requireWorkspace, handleEffectRequest);
+app.get("/usage", handleEffectRequest);
 
-app.get("/usage/flow", requireUser, requireWorkspace, handleEffectRequest);
+app.get("/usage/flow", handleEffectRequest);
 
-app.get("/usage/pull-requests", requireUser, requireWorkspace, handleEffectRequest);
+app.get("/usage/pull-requests", handleEffectRequest);
 
-app.get("/usage/breakdown", requireUser, requireWorkspace, handleEffectRequest);
+app.get("/usage/breakdown", handleEffectRequest);
 
-app.get("/usage/checks", requireUser, requireWorkspace, handleEffectRequest);
+app.get("/usage/checks", handleEffectRequest);
 
-app.get("/usage/actions", requireUser, requireWorkspace, handleEffectRequest);
+app.get("/usage/actions", handleEffectRequest);
 
-app.post("/usage/actions/refresh", requireUser, requireWorkspace, handleEffectRequest);
+app.post("/usage/actions/refresh", handleEffectRequest);
 
-app.get("/signals", requireUser, requireWorkspace, handleEffectRequest);
+app.get("/signals", handleEffectRequest);
 
-app.get("/signals/runs", requireUser, requireWorkspace, handleEffectRequest);
+app.get("/signals/runs", handleEffectRequest);
 
-app.get("/job-times", requireUser, requireWorkspace, handleEffectRequest);
+app.get("/job-times", handleEffectRequest);
 
-app.get("/job-times/runs", requireUser, requireWorkspace, handleEffectRequest);
+app.get("/job-times/runs", handleEffectRequest);
 
-app.get("/job-times/workflow", requireUser, requireWorkspace, handleEffectRequest);
+app.get("/job-times/workflow", handleEffectRequest);
 
-app.get("/job-times/types", requireUser, requireWorkspace, handleEffectRequest);
+app.get("/job-times/types", handleEffectRequest);
 
-app.get("/job-times/machines", requireUser, requireWorkspace, handleEffectRequest);
+app.get("/job-times/machines", handleEffectRequest);
 
-app.get("/job-times/runner", requireUser, requireWorkspace, handleEffectRequest);
+app.get("/job-times/runner", handleEffectRequest);
 
-app.get("/runs", requireUser, requireWorkspace, handleEffectRequest);
+app.get("/runs", handleEffectRequest);
 
-app.get("/runs/filters", requireUser, requireWorkspace, handleEffectRequest);
+app.get("/runs/filters", handleEffectRequest);
 
-app.get("/runs/live", requireUser, requireWorkspace, handleEffectRequest);
+app.get("/runs/live", handleEffectRequest);
 
-app.get("/runs/jobs", requireUser, requireWorkspace, handleEffectRequest);
+app.get("/runs/jobs", handleEffectRequest);
 
-app.get("/runs/jobs/:jobId/steps", requireUser, requireWorkspace, handleEffectRequest);
+app.get("/runs/jobs/:jobId/steps", handleEffectRequest);
 
-app.get("/runs/jobs/:jobId/failure", requireUser, requireWorkspace, handleEffectRequest);
+app.get("/runs/jobs/:jobId/failure", handleEffectRequest);
 
-app.get(
-  "/runs/:repositoryId/:runId/:runAttempt/jobs",
-  requireUser,
-  requireWorkspace,
-  handleEffectRequest,
-);
+app.get("/runs/:repositoryId/:runId/:runAttempt/jobs", handleEffectRequest);
 
-app.get(
-  "/runs/:repositoryId/:runId/:runAttempt/failures",
-  requireUser,
-  requireWorkspace,
-  handleEffectRequest,
-);
+app.get("/runs/:repositoryId/:runId/:runAttempt/failures", handleEffectRequest);
 
-app.get("/providers/catalog", requireUser, handleEffectRequest);
+app.get("/providers/catalog", handleEffectRequest);
 
-app.get("/providers/connections", requireUser, requireWorkspace, handleEffectRequest);
+app.get("/providers/connections", handleEffectRequest);
 
-app.get("/providers/blacksmith/minutes", requireUser, requireWorkspace, handleEffectRequest);
+app.get("/providers/blacksmith/minutes", handleEffectRequest);
 
-app.get("/providers/checklane/minutes", requireUser, requireWorkspace, handleEffectRequest);
+app.get("/providers/checklane/minutes", handleEffectRequest);
 
-app.get("/providers/groundbox/minutes", requireUser, requireWorkspace, handleEffectRequest);
+app.get("/providers/groundbox/minutes", handleEffectRequest);
 
-app.get("/providers/spend", requireUser, requireWorkspace, handleEffectRequest);
+app.get("/providers/spend", handleEffectRequest);
 
-app.get("/providers/boat/readiness", requireUser, requireWorkspace, handleEffectRequest);
+app.get("/providers/boat/readiness", handleEffectRequest);
 
-app.get(
-  "/providers/boat/connect",
-  requireUser,
-  requireWorkspace,
-  requireManager,
-  handleEffectRequest,
-);
+app.get("/providers/boat/connect", handleEffectRequest);
 
-app.get(
-  "/providers/boat/callback",
-  requireUser,
-  requireWorkspace,
-  requireManager,
-  handleEffectRequest,
-);
+app.get("/providers/boat/callback", handleEffectRequest);
 
-app.get(
-  "/providers/groundbox/connect",
-  requireUser,
-  requireWorkspace,
-  requireManager,
-  handleEffectRequest,
-);
+app.get("/providers/groundbox/connect", handleEffectRequest);
 
-app.get(
-  "/providers/groundbox/callback",
-  requireUser,
-  requireWorkspace,
-  requireManager,
-  handleEffectRequest,
-);
+app.get("/providers/groundbox/callback", handleEffectRequest);
 
-app.put(
-  "/providers/:provider/connection",
-  requireUser,
-  requireWorkspace,
-  requireManager,
-  handleEffectRequest,
-);
+app.put("/providers/:provider/connection", handleEffectRequest);
 
-app.post(
-  "/providers/:provider/connection/test",
-  requireUser,
-  requireWorkspace,
-  requireManager,
-  handleEffectRequest,
-);
+app.post("/providers/:provider/connection/test", handleEffectRequest);
 
-app.delete(
-  "/providers/:provider/connection",
-  requireUser,
-  requireWorkspace,
-  requireManager,
-  handleEffectRequest,
-);
+app.delete("/providers/:provider/connection", handleEffectRequest);
 
-app.get("/providers", requireUser, requireWorkspace, handleEffectRequest);
+app.get("/providers", handleEffectRequest);
 
-app.get("/providers/:provider/trends", requireUser, requireWorkspace, handleEffectRequest);
+app.get("/providers/:provider/trends", handleEffectRequest);
 
-app.get("/providers/:provider", requireUser, requireWorkspace, handleEffectRequest);
+app.get("/providers/:provider", handleEffectRequest);
 
-app.get("/provider-account", requireUser, requireWorkspace, handleEffectRequest);
+app.get("/provider-account", handleEffectRequest);
 
-app.put("/provider-account", requireUser, requireWorkspace, requireManager, handleEffectRequest);
+app.put("/provider-account", handleEffectRequest);
 
-app.post(
-  "/provider-account/hide",
-  requireUser,
-  requireWorkspace,
-  requireManager,
-  handleEffectRequest,
-);
+app.post("/provider-account/hide", handleEffectRequest);
 
-app.post(
-  "/provider-account/check",
-  requireUser,
-  requireWorkspace,
-  requireManager,
-  handleEffectRequest,
-);
+app.post("/provider-account/check", handleEffectRequest);
 
-app.get("/evaluations/workflows", requireUser, requireWorkspace, handleEffectRequest);
+app.get("/evaluations/workflows", handleEffectRequest);
 
-app.get("/evaluations/history", requireUser, requireWorkspace, handleEffectRequest);
+app.get("/evaluations/history", handleEffectRequest);
 
-app.get("/evaluations/providers", requireUser, requireWorkspace, handleEffectRequest);
+app.get("/evaluations/providers", handleEffectRequest);
 
-app.get("/evaluations/provider-app", requireUser, requireWorkspace, handleEffectRequest);
+app.get("/evaluations/provider-app", handleEffectRequest);
 
-app.get("/evaluations/recent", requireUser, requireWorkspace, handleEffectRequest);
+app.get("/evaluations/recent", handleEffectRequest);
 
-app.get("/evaluations", requireUser, requireWorkspace, handleEffectRequest);
+app.get("/evaluations", handleEffectRequest);
 
-app.post("/evaluations", requireUser, requireWorkspace, requireManager, handleEffectRequest);
+app.post("/evaluations", handleEffectRequest);
 
-app.get("/evaluations/:id", requireUser, requireWorkspace, handleEffectRequest);
+app.get("/evaluations/:id", handleEffectRequest);
 
-app.get("/evaluations/:id/jobs/:jobId/failure", requireUser, requireWorkspace, handleEffectRequest);
+app.get("/evaluations/:id/jobs/:jobId/failure", handleEffectRequest);
 
-app.post(
-  "/evaluations/:id/retry",
-  requireUser,
-  requireWorkspace,
-  requireManager,
-  handleEffectRequest,
-);
+app.post("/evaluations/:id/retry", handleEffectRequest);
 
-app.post(
-  "/evaluations/:id/cancel",
-  requireUser,
-  requireWorkspace,
-  requireManager,
-  handleEffectRequest,
-);
+app.post("/evaluations/:id/cancel", handleEffectRequest);
 
-app.get("/github/install", requireUser, handleEffectRequest);
+app.get("/github/install", handleEffectRequest);
 
 app.get("/github/signup", handleEffectRequest);
 
 app.get("/github/setup", handleEffectRequest);
 
-app.get("/github/installations/:id/rate-limit", requireUser, requireWorkspace, handleEffectRequest);
+app.get("/github/installations/:id/rate-limit", handleEffectRequest);
 
-app.get("/machines/me/evaluations/workflows", requireMachine, asOwner, handleEffectRequest);
+app.get("/machines/me/evaluations/workflows", handleEffectRequest);
 
-app.get("/machines/me/evaluations/history", requireMachine, asOwner, handleEffectRequest);
+app.get("/machines/me/evaluations/history", handleEffectRequest);
 
-app.get("/machines/me/evaluations/providers", requireMachine, asOwner, handleEffectRequest);
+app.get("/machines/me/evaluations/providers", handleEffectRequest);
 
-app.get("/machines/me/evaluations/provider-app", requireMachine, asOwner, handleEffectRequest);
+app.get("/machines/me/evaluations/provider-app", handleEffectRequest);
 
-app.get("/machines/me/evaluations/recent", requireMachine, asOwner, handleEffectRequest);
+app.get("/machines/me/evaluations/recent", handleEffectRequest);
 
-app.get("/machines/me/evaluations", requireMachine, asOwner, handleEffectRequest);
+app.get("/machines/me/evaluations", handleEffectRequest);
 
-app.post("/machines/me/evaluations", requireMachine, asOwner, requireManager, handleEffectRequest);
+app.post("/machines/me/evaluations", handleEffectRequest);
 
-app.get("/machines/me/evaluations/:id", requireMachine, asOwner, handleEffectRequest);
+app.get("/machines/me/evaluations/:id", handleEffectRequest);
 
-app.get(
-  "/machines/me/evaluations/:id/jobs/:jobId/failure",
-  requireMachine,
-  asOwner,
-  handleEffectRequest,
-);
+app.get("/machines/me/evaluations/:id/jobs/:jobId/failure", handleEffectRequest);
 
-app.post(
-  "/machines/me/evaluations/:id/retry",
-  requireMachine,
-  asOwner,
-  requireManager,
-  handleEffectRequest,
-);
+app.post("/machines/me/evaluations/:id/retry", handleEffectRequest);
 
-app.post(
-  "/machines/me/evaluations/:id/cancel",
-  requireMachine,
-  asOwner,
-  requireManager,
-  handleEffectRequest,
-);
+app.post("/machines/me/evaluations/:id/cancel", handleEffectRequest);
 
-app.get("/machines/device", requireUser, handleEffectRequest);
+app.get("/machines/device", handleEffectRequest);
 
-app.post("/machines/deny", requireUser, handleEffectRequest);
+app.post("/machines/deny", handleEffectRequest);
 
-app.post("/machines/approve", requireUser, handleEffectRequest);
+app.post("/machines/approve", handleEffectRequest);
 
-app.post("/machines/claim", requireUser, handleEffectRequest);
+app.post("/machines/claim", handleEffectRequest);
 
-app.get("/machines/connect", requireMachine, handleEffectRequest);
+app.get("/machines/connect", handleEffectRequest);
 
-app.get("/machines/me", requireMachine, handleEffectRequest);
+app.get("/machines/me", handleEffectRequest);
 
-app.post("/machines/me/feedback", requireMachine, feedbackBodyLimit, handleEffectRequest);
+app.post("/machines/me/feedback", handleEffectRequest);
 
-app.put("/machines/me/sharing", requireMachine, handleEffectRequest);
+app.put("/machines/me/sharing", handleEffectRequest);
 
-app.get("/machines/me/jobs", requireMachine, handleEffectRequest);
+app.get("/machines/me/jobs", handleEffectRequest);
 
-app.get("/machines/me/jobs/:jobId", requireMachine, handleEffectRequest);
+app.get("/machines/me/jobs/:jobId", handleEffectRequest);
 
-app.get("/machines/me/jobs/:jobId/failure", requireMachine, handleEffectRequest);
+app.get("/machines/me/jobs/:jobId/failure", handleEffectRequest);
 
-app.get("/machines/me/workspaces", requireMachine, handleEffectRequest);
+app.get("/machines/me/workspaces", handleEffectRequest);
 
-app.put("/machines/me/workspaces/:workspaceId", requireMachine, handleEffectRequest);
+app.put("/machines/me/workspaces/:workspaceId", handleEffectRequest);
 
-app.delete("/machines/me/workspaces/:workspaceId", requireMachine, handleEffectRequest);
+app.delete("/machines/me/workspaces/:workspaceId", handleEffectRequest);
 
-app.put("/machines/me/providers/:provider/connection", requireMachine, handleEffectRequest);
+app.put("/machines/me/providers/:provider/connection", handleEffectRequest);
 
-app.post("/machines/me/:action{pause|resume}", requireMachine, handleEffectRequest);
+app.post("/machines/me/:action{pause|resume}", handleEffectRequest);
 
-app.post("/machines/:id/:action{pause|resume}", requireUser, requireWorkspace, handleEffectRequest);
+app.post("/machines/:id/:action{pause|resume}", handleEffectRequest);
 
-app.delete("/machines/:id/health", requireUser, requireWorkspace, handleEffectRequest);
+app.delete("/machines/:id/health", handleEffectRequest);
 
-app.put("/machines/:id/sharing", requireUser, requireWorkspace, handleEffectRequest);
+app.put("/machines/:id/sharing", handleEffectRequest);
 
-app.get("/machines/mine", requireUser, handleEffectRequest);
+app.get("/machines/mine", handleEffectRequest);
 
-app.get("/machines", requireUser, requireWorkspace, handleEffectRequest);
+app.get("/machines", handleEffectRequest);
 
-app.get(
-  "/machines/github-runners",
-  requireUser,
-  requireWorkspace,
-  requireManager,
-  handleEffectRequest,
-);
+app.get("/machines/github-runners", handleEffectRequest);
 
-app.post(
-  "/machines/github-runners",
-  requireUser,
-  requireWorkspace,
-  requireManager,
-  handleEffectRequest,
-);
+app.post("/machines/github-runners", handleEffectRequest);
 
-app.get("/machines/:id/access", requireUser, requireWorkspace, handleEffectRequest);
+app.get("/machines/:id/access", handleEffectRequest);
 
-app.post("/machines/workspace", requireUser, requireWorkspace, handleEffectRequest);
+app.post("/machines/workspace", handleEffectRequest);
 
-app.delete("/machines/:id/workspace", requireUser, requireWorkspace, handleEffectRequest);
+app.delete("/machines/:id/workspace", handleEffectRequest);
 
-app.delete("/machines/:id", requireUser, requireWorkspace, handleEffectRequest);
+app.delete("/machines/:id", handleEffectRequest);
 
-app.post("/agents/grants", requireUser, handleEffectRequest);
+app.post("/agents/grants", handleEffectRequest);
 
-app.post("/agents/device/approve", requireUser, handleEffectRequest);
+app.post("/agents/device/approve", handleEffectRequest);
 
-app.get("/agents/grants/pending", requireUser, handleEffectRequest);
+app.get("/agents/grants/pending", handleEffectRequest);
 
-app.get("/agents", requireUser, requireWorkspace, handleEffectRequest);
+app.get("/agents", handleEffectRequest);
 
-app.put("/agents/:id/changes", requireUser, requireWorkspace, handleEffectRequest);
+app.put("/agents/:id/changes", handleEffectRequest);
 
-app.delete("/agents/:id", requireUser, requireWorkspace, handleEffectRequest);
+app.delete("/agents/:id", handleEffectRequest);
 
-app.post("/feedback", feedbackBodyLimit, requireUser, handleEffectRequest);
+app.post("/feedback", handleEffectRequest);
 
 // Settings → Telemetry: members look, owners and admins change it.
 for (const path of ["/telemetry", "/log-bucket"]) {
-  app.get(path, requireUser, requireWorkspace, handleEffectRequest);
-  app.on(
-    ["PUT", "DELETE"],
-    path,
-    requireUser,
-    requireWorkspace,
-    requireManager,
-    handleEffectRequest,
-  );
-  app.post(`${path}/test`, requireUser, requireWorkspace, requireManager, handleEffectRequest);
+  app.get(path, handleEffectRequest);
+  app.on(["PUT", "DELETE"], path, handleEffectRequest);
+  app.post(`${path}/test`, handleEffectRequest);
 }
 
 // Operator admin over D1 (users, workspaces, runner prices): Access (above) and an operator
 // session.
-app.get("/admin/ai", requireUser, requireOperator, handleEffectRequest);
+app.get("/admin/ai", handleEffectRequest);
 
-app.put("/admin/ai", requireUser, requireOperator, handleEffectRequest);
+app.put("/admin/ai", handleEffectRequest);
 
-app.put("/admin/ai/workspaces/:id", requireUser, requireOperator, handleEffectRequest);
+app.put("/admin/ai/workspaces/:id", handleEffectRequest);
 
-app.post("/admin/ai/test", requireUser, requireOperator, handleEffectRequest);
+app.post("/admin/ai/test", handleEffectRequest);
 
-app.get("/admin/prices", requireUser, requireOperator, handleEffectRequest);
+app.get("/admin/prices", handleEffectRequest);
 
-app.post("/admin/prices/check", requireUser, requireOperator, handleEffectRequest);
+app.post("/admin/prices/check", handleEffectRequest);
 
-app.post("/admin/prices/:id/approve", requireUser, requireOperator, handleEffectRequest);
+app.post("/admin/prices/:id/approve", handleEffectRequest);
 
-app.post("/admin/prices/:id/dismiss", requireUser, requireOperator, handleEffectRequest);
+app.post("/admin/prices/:id/dismiss", handleEffectRequest);
 
-app.post("/admin/prices", requireUser, requireOperator, handleEffectRequest);
+app.post("/admin/prices", handleEffectRequest);
 
-app.delete("/admin/prices/:id", requireUser, requireOperator, handleEffectRequest);
+app.delete("/admin/prices/:id", handleEffectRequest);
 
-app.get("/admin/providers", requireUser, requireOperator, handleEffectRequest);
+app.get("/admin/providers", handleEffectRequest);
 
-app.put("/admin/providers/:id/workspace", requireUser, requireOperator, handleEffectRequest);
+app.put("/admin/providers/:id/workspace", handleEffectRequest);
 
-app.post("/admin/providers", requireUser, requireOperator, handleEffectRequest);
+app.post("/admin/providers", handleEffectRequest);
 
-app.put("/admin/providers/:id", requireUser, requireOperator, handleEffectRequest);
+app.put("/admin/providers/:id", handleEffectRequest);
 
-app.patch("/admin/providers/:id", requireUser, requireOperator, handleEffectRequest);
+app.patch("/admin/providers/:id", handleEffectRequest);
 
-app.delete("/admin/providers/:id", requireUser, requireOperator, handleEffectRequest);
+app.delete("/admin/providers/:id", handleEffectRequest);
 
-app.get("/admin/stripe", requireUser, requireOperator, handleEffectRequest);
+app.get("/admin/stripe", handleEffectRequest);
 
-app.get("/admin/routing", requireUser, requireOperator, handleEffectRequest);
+app.get("/admin/routing", handleEffectRequest);
 
-app.get("/admin/users", requireUser, requireOperator, handleEffectRequest);
+app.get("/admin/users", handleEffectRequest);
 
-app.patch("/admin/users/:id", requireUser, requireOperator, handleEffectRequest);
+app.patch("/admin/users/:id", handleEffectRequest);
 
-app.delete("/admin/users/:id", requireUser, requireOperator, handleEffectRequest);
+app.delete("/admin/users/:id", handleEffectRequest);
 
-app.delete("/admin/workspaces/:id", requireUser, requireOperator, handleEffectRequest);
+app.delete("/admin/workspaces/:id", handleEffectRequest);
 
-app.get("/admin/jobs", requireUser, requireOperator, handleEffectRequest);
+app.get("/admin/jobs", handleEffectRequest);
 
-app.get("/admin/workspaces", requireUser, requireOperator, handleEffectRequest);
+app.get("/admin/workspaces", handleEffectRequest);
 
 app.notFound((c) => respondError(c, new AppError("NOT_FOUND")));
 

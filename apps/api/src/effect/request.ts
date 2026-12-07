@@ -1,12 +1,14 @@
 import { AppError } from "@kinhin-relay/errors";
 import * as Arr from "effect/Array";
 import * as Cause from "effect/Cause";
+import type * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Match from "effect/Match";
+import * as Option from "effect/Option";
 import * as Record from "effect/Record";
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 import type { MachineEnv } from "../middleware/machine.ts";
-import type { RequestContext } from "../request-context.ts";
+import type { GuardContext, RequestContext } from "../request-context.ts";
 import { RequestScope } from "./request-scope.ts";
 import { WorkerEnv, WorkerExecution } from "./worker-env.ts";
 
@@ -27,6 +29,32 @@ export const requestContext = Effect.gen(function* () {
   return context;
 });
 
+// Middleware reads its per-request services through serviceOption: HttpApiBuilder builds
+// middleware with the API's layer, but toWebHandler provides these per request (handler.ts), the
+// same way it does for every handler.
+const perRequest = <I, S>(key: Context.Key<I, S>) =>
+  Effect.serviceOption(key).pipe(Effect.map(Option.getOrThrow));
+
+/** requestContext for a middleware guard, which may also set the request's variables. */
+export const guardContext = Effect.gen(function* () {
+  const env = yield* perRequest(WorkerEnv);
+  const scope = yield* perRequest(RequestScope);
+  const execution = yield* perRequest(WorkerExecution);
+
+  const context: GuardContext = {
+    var: scope,
+    env,
+    get executionCtx() {
+      return execution.executionCtx;
+    },
+    set: (key, value) => {
+      Object.assign(scope, { [key]: value });
+    },
+  };
+
+  return context;
+});
+
 /** The request body as JSON, or null when it isn't JSON, like Hono's `c.req.json().catch(...)`. */
 export const jsonBody = Effect.gen(function* () {
   const request = yield* HttpServerRequest.HttpServerRequest;
@@ -34,7 +62,7 @@ export const jsonBody = Effect.gen(function* () {
   return yield* Effect.orElseSucceed(request.json, () => null);
 });
 
-const toAppError = <E>(cause: Cause.Cause<E>) =>
+export const toAppError = <E>(cause: Cause.Cause<E>) =>
   Match.value(Cause.squash(cause)).pipe(
     Match.when(Match.instanceOf(AppError), (known) => known),
     Match.orElse((squashed) => new AppError("INTERNAL_ERROR", { cause: squashed })),
@@ -53,7 +81,7 @@ const logIfServerError = (error: AppError) =>
     Effect.when(isServerError(error)),
   );
 
-const errorResponse = (error: AppError) =>
+export const errorResponse = (error: AppError) =>
   HttpServerResponse.jsonUnsafe(error.toJSON(), {
     status: error.status,
     headers: retryAfter(error),
@@ -105,19 +133,26 @@ const webRequest = (source: HttpServerRequest.HttpServerRequest["source"]) =>
 
 const firstValue = (value: string | ReadonlyArray<string>) => Arr.ensure(value).at(0) ?? "";
 
-/** The request's input for the shared route handlers (src/routes). */
-export const requestInput = Effect.gen(function* () {
+const readInput = Effect.fn("request.input")(function* (withBody: boolean) {
   const request = yield* HttpServerRequest.HttpServerRequest;
   const search = yield* HttpServerRequest.ParsedSearchParams;
   const params = yield* HttpRouter.params;
-  const body = yield* jsonBody;
-  const text = yield* Effect.orElseSucceed(request.text, () => "");
+
+  const body = Match.value(withBody).pipe(
+    Match.when(true, () => jsonBody),
+    Match.orElse(() => Effect.succeed(null)),
+  );
+
+  const text = Match.value(withBody).pipe(
+    Match.when(true, () => Effect.orElseSucceed(request.text, () => "")),
+    Match.orElse(() => Effect.succeed("")),
+  );
 
   const input: RequestInput = {
     query: Record.map(search, firstValue),
     params,
-    body,
-    text,
+    body: yield* body,
+    text: yield* text,
     headers: new Headers(request.headers),
     url: new URL(request.originalUrl),
     method: request.method,
@@ -127,6 +162,15 @@ export const requestInput = Effect.gen(function* () {
 
   return input;
 });
+
+/** The request's input for the shared route handlers (src/routes). */
+export const requestInput = readInput(true);
+
+/**
+ * requestInput without the body, for middleware: reading it would use up the Worker's own
+ * Request, which Better Auth's handler reads after them.
+ */
+export const requestHead = readInput(false);
 
 // A 101 (a Durable Object accepting a WebSocket) carries the socket, which a copied Response would
 // lose, so it goes back as it is.

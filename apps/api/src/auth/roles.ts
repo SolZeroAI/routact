@@ -1,5 +1,4 @@
-import { createMiddleware } from "hono/factory";
-import type { AppEnv } from "../app.ts";
+import type { RequestContext } from "../request-context.ts";
 import { canManage } from "@kinhin-relay/api-types";
 import { AppError } from "@kinhin-relay/errors";
 
@@ -26,11 +25,10 @@ export function canControlMachine(
 
 // Owner or admin of the request's workspace. Reads the role set by requireWorkspace (or a
 // route's own membership middleware), so it costs no extra query. Run it after that.
-export const requireManager = createMiddleware<AppEnv>(async (c, next) => {
+export const requireManager = async (c: RequestContext) => {
   if (!canManage(c.var.role))
     throw new AppError("FORBIDDEN", { message: "Only owners and admins can do that." });
-  await next();
-});
+};
 
 // Global user roles (user.role), separate from workspace roles. Null is a regular user. Operators
 // see the dashboard's Admin section and may use the D1 admin routes (routes/admin.ts).

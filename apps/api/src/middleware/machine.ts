@@ -1,4 +1,5 @@
-import { createMiddleware } from "hono/factory";
+import type { RequestInput } from "../effect/request.ts";
+import type { GuardContext } from "../request-context.ts";
 import type { AppEnv } from "../app.ts";
 import { bearerToken } from "../auth/bearer.ts";
 import { createDb, type Db, schema } from "../db/index.ts";
@@ -17,13 +18,12 @@ export type MachineEnv = AppEnv & {
 
 // For the routes a machine calls as itself (`kinhin-relay` and Kinhin Relay for Mac):
 // `Authorization: Bearer rrm_…`. A missing, unknown or revoked token gets a 401.
-export const requireMachine = createMiddleware<MachineEnv>(async (c, next) => {
+export const requireMachine = async (c: GuardContext<MachineEnv>, input: RequestInput) => {
   const db = createDb(c.env.DB);
-  const machine = await verifyMachineToken(db, bearerToken(c.req.raw.headers));
+  const machine = await verifyMachineToken(db, bearerToken(input.headers));
 
   if (!machine) throw new AppError("UNAUTHENTICATED");
   annotate({ "kinhin-relay.machine_id": machine.id, "user.id": machine.userId });
   c.set("machine", machine);
   c.set("machineDb", db);
-  await next();
-});
+};

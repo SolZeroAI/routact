@@ -1,9 +1,8 @@
-import type { Context } from "hono";
-import { createMiddleware } from "hono/factory";
 import type { FlagKey } from "@kinhin-relay/api-types";
 import { AppError } from "@kinhin-relay/errors";
 import type { AppEnv } from "./app.ts";
 import type { Env } from "./env.ts";
+import type { GuardContext, RequestContext } from "./request-context.ts";
 import { isOperator } from "./auth/roles.ts";
 import { log } from "./log.ts";
 
@@ -23,7 +22,7 @@ import { log } from "./log.ts";
  * for one workspace, by id or by its GitHub account's login (the slug). Nothing sensitive goes
  * here: no email or names.
  */
-export function flagContext(c: Context<AppEnv>) {
+export function flagContext(c: RequestContext) {
   return flagTargeting(c.var);
 }
 
@@ -49,29 +48,32 @@ export function flagTargeting({
   return context;
 }
 
+/** A handler's or guard's context; a guard's keeps each value for the rest of the request. */
+type FlagCheckContext = RequestContext & Partial<Pick<GuardContext, "set">>;
+
 /** Whether `key` is on for this request's user and workspace. */
-export async function isFlagOn(c: Context<AppEnv>, key: FlagKey): Promise<boolean> {
+export async function isFlagOn(c: FlagCheckContext, key: FlagKey): Promise<boolean> {
   const cached = c.var.flags?.[key];
 
   if (cached !== undefined) return cached;
   const value = await evaluate(c, key);
-  c.set("flags", { ...c.var.flags, [key]: value });
+  c.set?.("flags", { ...c.var.flags, [key]: value });
 
   return value;
 }
 
 /**
- * Answers 404 unless `key` is on, so a flagged route looks like it doesn't exist. Run it after
- * requireUser, and after requireWorkspace when workspace rules should apply.
+ * Answers 404 unless `key` is on, so a flagged route looks like it doesn't exist. Call it first in
+ * a handler (`await requireFlag(key)(c)`) on an endpoint behind UserMiddleware, and
+ * WorkspaceMiddleware when workspace rules should apply.
  */
 export function requireFlag(key: FlagKey) {
-  return createMiddleware<AppEnv>(async (c, next) => {
+  return async (c: FlagCheckContext) => {
     if (!(await isFlagOn(c, key))) throw new AppError("NOT_FOUND");
-    await next();
-  });
+  };
 }
 
-function evaluate(c: Context<AppEnv>, key: string) {
+function evaluate(c: RequestContext, key: string) {
   return evaluateFlag(c.env.FLAGS, key, flagContext(c));
 }
 

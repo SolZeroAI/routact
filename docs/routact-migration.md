@@ -69,9 +69,14 @@ match them.
   sign-in limit) and `admin` (with its AI, prices, providers, Stripe and webhook dead-letter pages). A moved module in `src/routes` exports plain handlers that
   take a `RequestContext` and the request's input (query, params, JSON body, headers, and a
   response status and headers to set); `fromRoute` serves them.
-- Next: the session and workspace middleware move to `HttpApiMiddleware` (effectful-better-auth's
-  `sessionMiddleware` for the session), and handlers call Better Auth through the `BetterAuth`
-  service. Each module's tests
+- Done: the middleware runs as `HttpApiMiddleware` (`src/effect/middleware.ts`), listed per
+  endpoint in `api.ts`: Access, session (with the D1 session and provider list), user, workspace,
+  member, manager, operator, machine, machine owner and the feedback body limit. Each wraps a guard
+  in `src/middleware` that sets the request's variables, so handlers still read `c.var`. Hono is
+  left as a shell that sets the log context and lists the known paths.
+- Next: split the request's variables into typed services that the middleware provides, so
+  handlers stop reading `c.var`; handlers call Better Auth through the `BetterAuth` service; then
+  drop the Hono shell. Each module's tests
   keep passing. Once every route has moved, the shared handlers turn into Effect services and
   join `effectFiles`, leaving `inheritedFiles`. The queue consumers,
   crons and Durable Objects follow once the routes are done.

@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
-import { createMiddleware } from "hono/factory";
+import type { RequestInput } from "../../effect/request.ts";
+import type { GuardContext } from "../../request-context.ts";
 import { AppError } from "@kinhin-relay/errors";
 import { schema } from "../../db/index.ts";
 import type { MachineEnv } from "../../middleware/machine.ts";
@@ -15,7 +16,7 @@ import { chooseWorkspace } from "../../providers/connections/provider-connection
 // one. Any of the owner's workspaces works, not only the ones the machine takes jobs in.
 
 /** Sets c.var.user, c.var.workspace and c.var.role for the machine's owner. */
-export const asOwner = createMiddleware<MachineEnv>(async (c, next) => {
+export const asOwner = async (c: GuardContext<MachineEnv>, input: RequestInput) => {
   const { machine, machineDb: db } = c.var;
 
   if (!machine.userId) throw new AppError("MACHINE_NOT_OWNED");
@@ -45,10 +46,10 @@ export const asOwner = createMiddleware<MachineEnv>(async (c, next) => {
     accountLogin: row.accountLogin,
   }));
 
-  const wanted = c.req.query("workspace") || undefined;
+  const wanted = input.query.workspace || undefined;
 
   const chosen =
-    chooseWorkspace(choices, c.req.query("owner") || undefined, wanted) ??
+    chooseWorkspace(choices, input.query.owner || undefined, wanted) ??
     (!wanted && choices.length === 1 ? choices[0]! : null);
 
   const row = chosen && rows.find((r) => r.workspace.id === chosen.id);
@@ -60,5 +61,4 @@ export const asOwner = createMiddleware<MachineEnv>(async (c, next) => {
   c.set("user", user);
   c.set("workspace", row.workspace);
   c.set("role", row.role);
-  await next();
-});
+};

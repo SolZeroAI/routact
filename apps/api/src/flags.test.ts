@@ -1,8 +1,11 @@
-import { Hono } from "hono";
+import { type Context, Hono } from "hono";
+import { createMiddleware } from "hono/factory";
 import { beforeAll, describe, expect, test, vi } from "vitest";
 import { FLAG_KEYS, type FlagKey } from "@kinhin-relay/api-types";
 import type { AppEnv } from "./app.ts";
 import type { Env } from "./env.ts";
+import type { RequestInput } from "./effect/request.ts";
+import type { GuardContext } from "./request-context.ts";
 import { respondError } from "./errors.ts";
 import { isFlagOn, requireFlag } from "./flags.ts";
 import { d1Session } from "./middleware/d1-session.ts";
@@ -24,12 +27,32 @@ function stubFlags(on: string[] = [], fail = false) {
   } as unknown as Flagship & { getBooleanValue: ReturnType<typeof vi.fn> };
 }
 
-// A flagged route, behind the same middleware a real one uses.
+// The request's input, for the guards (src/middleware), from a Hono context.
+const inputOf = (c: Context<AppEnv>): RequestInput => ({
+  query: {},
+  params: {},
+  body: null,
+  text: "",
+  headers: c.req.raw.headers,
+  url: new URL(c.req.url),
+  method: c.req.method,
+  raw: c.req.raw,
+  response: { status: 200, headers: new Headers() },
+});
+
+// Runs a guard as Hono middleware: a Hono context is a GuardContext.
+const guard = (run: (c: GuardContext, input: RequestInput) => unknown) =>
+  createMiddleware<AppEnv>(async (c, next) => {
+    await run(c, inputOf(c));
+    await next();
+  });
+
+// A flagged route, behind the same guards a real one uses.
 const flagged = new Hono<AppEnv>()
   .basePath("/api")
-  .use("*", attachSession, d1Session)
-  .get("/beta", requireUser, requireWorkspace, requireFlag(BETA), async (c) =>
-    // A second check reads the value the middleware already evaluated.
+  .use("*", guard(attachSession), guard(d1Session))
+  .get("/beta", guard(requireUser), guard(requireWorkspace), guard(requireFlag(BETA)), async (c) =>
+    // A second check reads the value the guard already evaluated.
     c.json({ again: await isFlagOn(c, BETA) }),
   )
   .onError((error, c) => respondError(c, error));

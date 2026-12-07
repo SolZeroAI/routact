@@ -7,10 +7,8 @@ import {
   providerCatalog,
   type ProviderRow,
 } from "@kinhin-relay/providers/catalog";
-import { createMiddleware } from "hono/factory";
-import type { AppEnv } from "../../app.ts";
 import { cachedRead } from "../../d1-cache.ts";
-import { createDb, type Db, schema } from "../../db/index.ts";
+import { type Db, schema } from "../../db/index.ts";
 
 // The last list read, for code that works out a job's environment synchronously (reports/environments.ts).
 let latest = BASE_CATALOG;
@@ -37,18 +35,12 @@ export async function readCatalog(db: Db): Promise<CatalogProvider[]> {
 
 const catalogCache = cachedRead("provider rows", readCatalog, () => remember(BASE_CATALOG));
 
-/** readCatalog, cached per isolate; the code list alone if D1 can't be read (d1-cache.ts). */
-export const loadCatalog = catalogCache.load;
-
 /**
- * Loads the list before every API route, since environmentFor reads it synchronously. It's cached
- * per isolate, so this reads D1 at most once a minute. The queue and cron handlers load it too
- * (index.ts).
+ * readCatalog, cached per isolate; the code list alone if D1 can't be read (d1-cache.ts). The API
+ * loads it before every route (SessionMiddleware), since environmentFor reads it synchronously;
+ * the queue and cron handlers load it too (index.ts).
  */
-export const withCatalog = createMiddleware<AppEnv>(async (c, next) => {
-  await loadCatalog(createDb(c.env.DB));
-  await next();
-});
+export const loadCatalog = catalogCache.load;
 
 /** The list last loaded in this isolate. */
 export const currentProviders = () => latest;

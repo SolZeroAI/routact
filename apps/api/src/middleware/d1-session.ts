@@ -1,6 +1,7 @@
-import { getCookie, setCookie } from "hono/cookie";
-import { createMiddleware } from "hono/factory";
-import type { AppEnv } from "../app.ts";
+import { generateCookie } from "hono/cookie";
+import { readCookie } from "../web-response.ts";
+import type { RequestInput } from "../effect/request.ts";
+import type { GuardContext } from "../request-context.ts";
 import { createDb } from "../db/index.ts";
 
 // D1 read replication (https://developers.cloudflare.com/d1/best-practices/read-replication/).
@@ -10,19 +11,26 @@ import { createDb } from "../db/index.ts";
 // Durable Objects, queues and crons) uses `createDb(env.DB)` on the primary instead.
 export const BOOKMARK_COOKIE = "rr_d1_bookmark";
 
-export const d1Session = createMiddleware<AppEnv>(async (c, next) => {
-  const sent = getCookie(c, BOOKMARK_COOKIE);
+/**
+ * Opens this request's D1 session as c.var.db. The returned function runs after the response is
+ * ready and gives the bookmark's Set-Cookie, or undefined when the bookmark hasn't moved.
+ */
+export const d1Session = (c: GuardContext, input: RequestInput) => {
+  const sent = readCookie(input.headers, BOOKMARK_COOKIE);
   const session = c.env.DB.withSession(sent ?? "first-unconstrained");
   c.set("db", createDb(session));
-  await next();
-  const bookmark = session.getBookmark();
 
-  if (!bookmark || bookmark === sent) return;
-  setCookie(c, BOOKMARK_COOKIE, bookmark, {
-    path: "/api",
-    httpOnly: true,
-    secure: new URL(c.req.url).protocol === "https:",
-    sameSite: "Lax",
-    maxAge: 60 * 60,
-  });
-});
+  return () => {
+    const bookmark = session.getBookmark();
+
+    if (!bookmark || bookmark === sent) return undefined;
+
+    return generateCookie(BOOKMARK_COOKIE, bookmark, {
+      path: "/api",
+      httpOnly: true,
+      secure: input.url.protocol === "https:",
+      sameSite: "Lax",
+      maxAge: 60 * 60,
+    });
+  };
+};

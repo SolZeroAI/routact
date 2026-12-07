@@ -1,3 +1,4 @@
+import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -6,7 +7,8 @@ import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 import { AppError } from "@kinhin-relay/errors";
 import { effectApi, fullApi, type Service, toHttpEffect } from "effectful-better-auth";
 import type { Auth } from "../auth/auth.ts";
-import { answerAppErrors } from "./request.ts";
+import { openSession, withCookies } from "./middleware.ts";
+import { answerAppErrors, guardContext, requestHead } from "./request.ts";
 import { RequestScope } from "./request-scope.ts";
 import { WorkerEnv } from "./worker-env.ts";
 
@@ -72,6 +74,19 @@ const serve = Effect.fn("auth.serve")(function* () {
   );
 });
 
+// What SessionMiddleware does for the API's endpoints, then Better Auth, with the D1 bookmark's
+// cookie on its answer.
+const openAndServe = Effect.fn("auth.openAndServe")(function* () {
+  const c = yield* guardContext;
+  const input = yield* requestHead;
+  const bookmarkCookie = yield* Effect.promise(() => openSession(c, input));
+  const response = yield* serve();
+
+  return withCookies(Arr.fromNullishOr(bookmarkCookie()))(response);
+});
+
+const serveWithSession = () => answerAppErrors(openAndServe());
+
 // Its built-in error page is never shown: errors redirect to the dashboard's sign-in page
 // (auth.ts onAPIError), and an old /api/auth/error link goes there too, keeping its query.
 const errorPage = Effect.fn("auth.error")(function* () {
@@ -83,6 +98,6 @@ const errorPage = Effect.fn("auth.error")(function* () {
 
 export const AuthRoutesLive = Layer.mergeAll(
   HttpRouter.add("GET", "/api/auth/error", errorPage()),
-  HttpRouter.add("GET", "/api/auth/*", answerAppErrors(serve())),
-  HttpRouter.add("POST", "/api/auth/*", answerAppErrors(serve())),
+  HttpRouter.add("GET", "/api/auth/*", serveWithSession()),
+  HttpRouter.add("POST", "/api/auth/*", serveWithSession()),
 );

@@ -1,3 +1,15 @@
+import {
+  AccessMiddleware,
+  SessionMiddleware,
+  UserMiddleware,
+  WorkspaceMiddleware,
+  MemberMiddleware,
+  ManagerMiddleware,
+  OperatorMiddleware,
+  MachineMiddleware,
+  OwnerMiddleware,
+  FeedbackLimitMiddleware,
+} from "./middleware-tags.ts";
 /**
  * The API's Effect HttpApi. Route modules move here from Hono one group at a time
  * (docs/routact-migration.md); app.ts hands each moved path to this API's web handler.
@@ -44,7 +56,10 @@ export class StatusGroup extends HttpApiGroup.make("status").add(
 export class FlagsGroup extends HttpApiGroup.make("flags").add(
   HttpApiEndpoint.get("get", "/api/flags", {
     success: Schema.Record(Schema.String, Schema.Boolean),
-  }),
+  })
+    .middleware(WorkspaceMiddleware)
+    .middleware(UserMiddleware)
+    .middleware(SessionMiddleware),
 ) {}
 
 /** A JSON answer typed by the shared route handler that makes it (src/routes). */
@@ -59,14 +74,60 @@ const Settings = Schema.Unknown;
  * @kinhin-relay/errors code and message.
  */
 export class TelemetryGroup extends HttpApiGroup.make("telemetry")
-  .add(HttpApiEndpoint.get("get", "/api/telemetry", { success: Settings }))
-  .add(HttpApiEndpoint.put("save", "/api/telemetry", { success: Settings }))
-  .add(HttpApiEndpoint.delete("delete", "/api/telemetry", { success: Settings }))
-  .add(HttpApiEndpoint.post("test", "/api/telemetry/test", { success: Settings }))
-  .add(HttpApiEndpoint.get("getBucket", "/api/log-bucket", { success: Settings }))
-  .add(HttpApiEndpoint.put("saveBucket", "/api/log-bucket", { success: Settings }))
-  .add(HttpApiEndpoint.delete("deleteBucket", "/api/log-bucket", { success: Settings }))
-  .add(HttpApiEndpoint.post("testBucket", "/api/log-bucket/test", { success: Settings })) {}
+  .add(
+    HttpApiEndpoint.get("get", "/api/telemetry", { success: Settings })
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.put("save", "/api/telemetry", { success: Settings })
+      .middleware(ManagerMiddleware)
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.delete("delete", "/api/telemetry", { success: Settings })
+      .middleware(ManagerMiddleware)
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.post("test", "/api/telemetry/test", { success: Settings })
+      .middleware(ManagerMiddleware)
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.get("getBucket", "/api/log-bucket", { success: Settings })
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.put("saveBucket", "/api/log-bucket", { success: Settings })
+      .middleware(ManagerMiddleware)
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.delete("deleteBucket", "/api/log-bucket", { success: Settings })
+      .middleware(ManagerMiddleware)
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.post("testBucket", "/api/log-bucket/test", { success: Settings })
+      .middleware(ManagerMiddleware)
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  ) {}
 
 /**
  * POST /api/feedback: a person's message from the dashboard, or an agent's report from the MCP
@@ -74,357 +135,965 @@ export class TelemetryGroup extends HttpApiGroup.make("telemetry")
  * redacted. Hono's body limit and requireUser still run first (app.ts).
  */
 export class FeedbackGroup extends HttpApiGroup.make("feedback").add(
-  HttpApiEndpoint.post("send", "/api/feedback", { success: Schema.Unknown }),
+  HttpApiEndpoint.post("send", "/api/feedback", { success: Schema.Unknown })
+    .middleware(UserMiddleware)
+    .middleware(FeedbackLimitMiddleware)
+    .middleware(SessionMiddleware),
 ) {}
 
 export class ActivityGroup extends HttpApiGroup.make("activity")
-  .add(HttpApiEndpoint.get("list", "/api/activity", { success: Json }))
-  .add(HttpApiEndpoint.get("options", "/api/activity/options", { success: Json })) {}
+  .add(
+    HttpApiEndpoint.get("list", "/api/activity", { success: Json })
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.get("options", "/api/activity/options", { success: Json })
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  ) {}
 
 export class UsageGroup extends HttpApiGroup.make("usage")
-  .add(HttpApiEndpoint.get("list", "/api/usage", { success: Json }))
-  .add(HttpApiEndpoint.get("flow", "/api/usage/flow", { success: Json }))
-  .add(HttpApiEndpoint.get("pullRequests", "/api/usage/pull-requests", { success: Json }))
-  .add(HttpApiEndpoint.get("breakdown", "/api/usage/breakdown", { success: Json }))
-  .add(HttpApiEndpoint.get("checks", "/api/usage/checks", { success: Json }))
-  .add(HttpApiEndpoint.get("actions", "/api/usage/actions", { success: Json }))
   .add(
-    HttpApiEndpoint.post("postActionsRefresh", "/api/usage/actions/refresh", { success: Json }),
+    HttpApiEndpoint.get("list", "/api/usage", { success: Json })
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.get("flow", "/api/usage/flow", { success: Json })
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.get("pullRequests", "/api/usage/pull-requests", { success: Json })
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.get("breakdown", "/api/usage/breakdown", { success: Json })
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.get("checks", "/api/usage/checks", { success: Json })
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.get("actions", "/api/usage/actions", { success: Json })
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.post("postActionsRefresh", "/api/usage/actions/refresh", { success: Json })
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
   ) {}
 
 export class JobTimesGroup extends HttpApiGroup.make("jobTimes")
-  .add(HttpApiEndpoint.get("list", "/api/job-times", { success: Json }))
-  .add(HttpApiEndpoint.get("runs", "/api/job-times/runs", { success: Json }))
-  .add(HttpApiEndpoint.get("workflow", "/api/job-times/workflow", { success: Json }))
-  .add(HttpApiEndpoint.get("types", "/api/job-times/types", { success: Json }))
-  .add(HttpApiEndpoint.get("machines", "/api/job-times/machines", { success: Json }))
-  .add(HttpApiEndpoint.get("runner", "/api/job-times/runner", { success: Json })) {}
+  .add(
+    HttpApiEndpoint.get("list", "/api/job-times", { success: Json })
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.get("runs", "/api/job-times/runs", { success: Json })
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.get("workflow", "/api/job-times/workflow", { success: Json })
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.get("types", "/api/job-times/types", { success: Json })
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.get("machines", "/api/job-times/machines", { success: Json })
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.get("runner", "/api/job-times/runner", { success: Json })
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  ) {}
 
 export class SignalsGroup extends HttpApiGroup.make("signals")
-  .add(HttpApiEndpoint.get("list", "/api/signals", { success: Json }))
-  .add(HttpApiEndpoint.get("runs", "/api/signals/runs", { success: Json })) {}
+  .add(
+    HttpApiEndpoint.get("list", "/api/signals", { success: Json })
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.get("runs", "/api/signals/runs", { success: Json })
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  ) {}
 
 export class RunsGroup extends HttpApiGroup.make("runs")
-  .add(HttpApiEndpoint.get("list", "/api/runs", { success: Json }))
-  .add(HttpApiEndpoint.get("filters", "/api/runs/filters", { success: Json }))
-  .add(HttpApiEndpoint.get("live", "/api/runs/live", { success: Json }))
-  .add(HttpApiEndpoint.get("jobs", "/api/runs/jobs", { success: Json }))
-  .add(HttpApiEndpoint.get("jobsSteps", "/api/runs/jobs/:jobId/steps", { success: Json }))
-  .add(HttpApiEndpoint.get("jobsFailure", "/api/runs/jobs/:jobId/failure", { success: Json }))
+  .add(
+    HttpApiEndpoint.get("list", "/api/runs", { success: Json })
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.get("filters", "/api/runs/filters", { success: Json })
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.get("live", "/api/runs/live", { success: Json })
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.get("jobs", "/api/runs/jobs", { success: Json })
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.get("jobsSteps", "/api/runs/jobs/:jobId/steps", { success: Json })
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.get("jobsFailure", "/api/runs/jobs/:jobId/failure", { success: Json })
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
   .add(
     HttpApiEndpoint.get("attemptJobs", "/api/runs/:repositoryId/:runId/:runAttempt/jobs", {
       success: Json,
-    }),
+    })
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
   )
   .add(
     HttpApiEndpoint.get("attemptFailures", "/api/runs/:repositoryId/:runId/:runAttempt/failures", {
       success: Json,
-    }),
+    })
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
   ) {}
 
 export class MeGroup extends HttpApiGroup.make("me")
-  .add(HttpApiEndpoint.get("get", "/api/me", { success: Json }))
-  .add(HttpApiEndpoint.get("notifications", "/api/me/notifications", { success: Json }))
   .add(
-    HttpApiEndpoint.put("putNotificationsType", "/api/me/notifications/:type", { success: Json }),
+    HttpApiEndpoint.get("get", "/api/me", { success: Json })
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
   )
-  .add(HttpApiEndpoint.post("postLegal", "/api/me/legal", { success: Json }))
-  .add(HttpApiEndpoint.put("putTimeZone", "/api/me/time-zone", { success: Json }))
-  .add(HttpApiEndpoint.put("putAnalytics", "/api/me/analytics", { success: Json }))
-  .add(HttpApiEndpoint.get("deletion", "/api/me/deletion", { success: Json }))
-  .add(HttpApiEndpoint.delete("delete", "/api/me", { success: Json })) {}
+  .add(
+    HttpApiEndpoint.get("notifications", "/api/me/notifications", { success: Json })
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.put("putNotificationsType", "/api/me/notifications/:type", { success: Json })
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.post("postLegal", "/api/me/legal", { success: Json })
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.put("putTimeZone", "/api/me/time-zone", { success: Json })
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.put("putAnalytics", "/api/me/analytics", { success: Json })
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.get("deletion", "/api/me/deletion", { success: Json })
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.delete("delete", "/api/me", { success: Json })
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  ) {}
 
 export class GitHubGroup extends HttpApiGroup.make("github")
-  .add(HttpApiEndpoint.get("install", "/api/github/install", { success: Json }))
-  .add(HttpApiEndpoint.get("signup", "/api/github/signup", { success: Json }))
-  .add(HttpApiEndpoint.get("setup", "/api/github/setup", { success: Json }))
+  .add(
+    HttpApiEndpoint.get("install", "/api/github/install", { success: Json })
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.get("signup", "/api/github/signup", { success: Json }).middleware(
+      SessionMiddleware,
+    ),
+  )
+  .add(
+    HttpApiEndpoint.get("setup", "/api/github/setup", { success: Json }).middleware(
+      SessionMiddleware,
+    ),
+  )
   .add(
     HttpApiEndpoint.get("installationsRateLimit", "/api/github/installations/:id/rate-limit", {
       success: Json,
-    }),
+    })
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
   ) {}
 
 export class AgentsGroup extends HttpApiGroup.make("agents")
-  .add(HttpApiEndpoint.post("postGrants", "/api/agents/grants", { success: Json }))
-  .add(HttpApiEndpoint.post("postDeviceApprove", "/api/agents/device/approve", { success: Json }))
-  .add(HttpApiEndpoint.get("grantsPending", "/api/agents/grants/pending", { success: Json }))
-  .add(HttpApiEndpoint.get("list", "/api/agents", { success: Json }))
-  .add(HttpApiEndpoint.put("putByIdChanges", "/api/agents/:id/changes", { success: Json }))
-  .add(HttpApiEndpoint.delete("deleteById", "/api/agents/:id", { success: Json })) {}
+  .add(
+    HttpApiEndpoint.post("postGrants", "/api/agents/grants", { success: Json })
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.post("postDeviceApprove", "/api/agents/device/approve", { success: Json })
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.get("grantsPending", "/api/agents/grants/pending", { success: Json })
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.get("list", "/api/agents", { success: Json })
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.put("putByIdChanges", "/api/agents/:id/changes", { success: Json })
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.delete("deleteById", "/api/agents/:id", { success: Json })
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  ) {}
 
 export class AdminWebhooksGroup extends HttpApiGroup.make("adminWebhooks")
-  .add(HttpApiEndpoint.get("deadLetters", "/api/admin/webhooks/dead-letters", { success: Json }))
+  .add(
+    HttpApiEndpoint.get("deadLetters", "/api/admin/webhooks/dead-letters", {
+      success: Json,
+    }).middleware(AccessMiddleware),
+  )
   .add(
     HttpApiEndpoint.post("postDeadLettersReplay", "/api/admin/webhooks/dead-letters/replay", {
       success: Json,
-    }),
+    }).middleware(AccessMiddleware),
   )
   .add(
     HttpApiEndpoint.post(
       "postDeadLettersByIdReplay",
       "/api/admin/webhooks/dead-letters/:id/replay",
       { success: Json },
-    ),
+    ).middleware(AccessMiddleware),
   )
   .add(
     HttpApiEndpoint.delete("deleteDeadLettersById", "/api/admin/webhooks/dead-letters/:id", {
       success: Json,
-    }),
+    }).middleware(AccessMiddleware),
   ) {}
 
 export class WorkspacesGroup extends HttpApiGroup.make("workspaces")
-  .add(HttpApiEndpoint.get("current", "/api/workspaces/current", { success: Json }))
-  .add(HttpApiEndpoint.get("enterprises", "/api/workspaces/enterprises", { success: Json }))
+  .add(
+    HttpApiEndpoint.get("current", "/api/workspaces/current", { success: Json })
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.get("enterprises", "/api/workspaces/enterprises", { success: Json })
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
   .add(
     HttpApiEndpoint.get("currentMachineCounts", "/api/workspaces/current/machine-counts", {
       success: Json,
-    }),
+    })
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
   )
-  .add(HttpApiEndpoint.get("currentSetup", "/api/workspaces/current/setup", { success: Json }))
   .add(
-    HttpApiEndpoint.get("byIdRunnerOrder", "/api/workspaces/:id/runner-order", { success: Json }),
+    HttpApiEndpoint.get("currentSetup", "/api/workspaces/current/setup", { success: Json })
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.get("byIdRunnerOrder", "/api/workspaces/:id/runner-order", { success: Json })
+      .middleware(MemberMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
   )
   .add(
     HttpApiEndpoint.put("putByIdRunnerOrder", "/api/workspaces/:id/runner-order", {
       success: Json,
-    }),
+    })
+      .middleware(MemberMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
   )
   .add(
     HttpApiEndpoint.delete("deleteByIdRunnerOrder", "/api/workspaces/:id/runner-order", {
       success: Json,
-    }),
+    })
+      .middleware(MemberMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
   )
   .add(
-    HttpApiEndpoint.get("byIdProviderApps", "/api/workspaces/:id/provider-apps", { success: Json }),
+    HttpApiEndpoint.get("byIdProviderApps", "/api/workspaces/:id/provider-apps", { success: Json })
+      .middleware(MemberMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
   )
   .add(
-    HttpApiEndpoint.get("byIdRouterSetup", "/api/workspaces/:id/router-setup", { success: Json }),
+    HttpApiEndpoint.get("byIdRouterSetup", "/api/workspaces/:id/router-setup", { success: Json })
+      .middleware(MemberMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
   )
-  .add(HttpApiEndpoint.get("byIdAutoJobs", "/api/workspaces/:id/auto-jobs", { success: Json }))
-  .add(HttpApiEndpoint.put("putByIdAutoSize", "/api/workspaces/:id/auto-size", { success: Json }))
+  .add(
+    HttpApiEndpoint.get("byIdAutoJobs", "/api/workspaces/:id/auto-jobs", { success: Json })
+      .middleware(MemberMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.put("putByIdAutoSize", "/api/workspaces/:id/auto-size", { success: Json })
+      .middleware(ManagerMiddleware)
+      .middleware(MemberMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
   .add(
     HttpApiEndpoint.put("putByIdAutoJobsByJobId", "/api/workspaces/:id/auto-jobs/:jobId", {
       success: Json,
-    }),
+    })
+      .middleware(MemberMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
   )
-  .add(HttpApiEndpoint.get("byIdRepoChecks", "/api/workspaces/:id/repo-checks", { success: Json }))
+  .add(
+    HttpApiEndpoint.get("byIdRepoChecks", "/api/workspaces/:id/repo-checks", { success: Json })
+      .middleware(MemberMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
   .add(
     HttpApiEndpoint.get("byIdRunnerGroupCheck", "/api/workspaces/:id/runner-group-check", {
       success: Json,
-    }),
+    })
+      .middleware(MemberMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
   )
   .add(
     HttpApiEndpoint.put("putByIdPlannedSizes", "/api/workspaces/:id/planned-sizes", {
       success: Json,
-    }),
+    })
+      .middleware(MemberMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
   )
   .add(
-    HttpApiEndpoint.get("byIdPublicRepos", "/api/workspaces/:id/public-repos", { success: Json }),
+    HttpApiEndpoint.get("byIdPublicRepos", "/api/workspaces/:id/public-repos", { success: Json })
+      .middleware(MemberMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
   )
   .add(
     HttpApiEndpoint.get("byIdProviderHealth", "/api/workspaces/:id/provider-health", {
       success: Json,
-    }),
+    })
+      .middleware(MemberMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
   )
   .add(
     HttpApiEndpoint.get("byIdRouteOutcomes", "/api/workspaces/:id/route-outcomes", {
       success: Json,
-    }),
+    })
+      .middleware(MemberMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
   )
-  .add(HttpApiEndpoint.get("byIdUnroutable", "/api/workspaces/:id/unroutable", { success: Json }))
+  .add(
+    HttpApiEndpoint.get("byIdUnroutable", "/api/workspaces/:id/unroutable", { success: Json })
+      .middleware(MemberMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
   .add(
     HttpApiEndpoint.put("putByIdProviderHealth", "/api/workspaces/:id/provider-health", {
       success: Json,
-    }),
+    })
+      .middleware(ManagerMiddleware)
+      .middleware(MemberMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
   )
-  .add(HttpApiEndpoint.get("byIdAi", "/api/workspaces/:id/ai", { success: Json }))
-  .add(HttpApiEndpoint.put("putByIdAi", "/api/workspaces/:id/ai", { success: Json }))
+  .add(
+    HttpApiEndpoint.get("byIdAi", "/api/workspaces/:id/ai", { success: Json })
+      .middleware(MemberMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.put("putByIdAi", "/api/workspaces/:id/ai", { success: Json })
+      .middleware(ManagerMiddleware)
+      .middleware(MemberMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
   .add(
     HttpApiEndpoint.delete("deleteByIdAiAnswers", "/api/workspaces/:id/ai/answers", {
       success: Json,
-    }),
+    })
+      .middleware(ManagerMiddleware)
+      .middleware(MemberMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
   )
   .add(
     HttpApiEndpoint.get("byIdRetrySettings", "/api/workspaces/:id/retry-settings", {
       success: Json,
-    }),
+    })
+      .middleware(MemberMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
   )
   .add(
     HttpApiEndpoint.put("putByIdRetrySettings", "/api/workspaces/:id/retry-settings", {
       success: Json,
-    }),
+    })
+      .middleware(ManagerMiddleware)
+      .middleware(MemberMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
   )
   .add(
     HttpApiEndpoint.delete(
       "deleteByIdProviderHealthByKeyByLabel",
       "/api/workspaces/:id/provider-health/:key/:label",
       { success: Json },
-    ),
+    )
+      .middleware(ManagerMiddleware)
+      .middleware(MemberMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
   ) {}
 
 export class EvaluationsGroup extends HttpApiGroup.make("evaluations")
-  .add(HttpApiEndpoint.get("workflows", "/api/evaluations/workflows", { success: Json }))
-  .add(HttpApiEndpoint.get("history", "/api/evaluations/history", { success: Json }))
-  .add(HttpApiEndpoint.get("providers", "/api/evaluations/providers", { success: Json }))
-  .add(HttpApiEndpoint.get("providerApp", "/api/evaluations/provider-app", { success: Json }))
-  .add(HttpApiEndpoint.get("recent", "/api/evaluations/recent", { success: Json }))
-  .add(HttpApiEndpoint.get("list", "/api/evaluations", { success: Json }))
-  .add(HttpApiEndpoint.post("postList", "/api/evaluations", { success: Json }))
-  .add(HttpApiEndpoint.get("byId", "/api/evaluations/:id", { success: Json }))
+  .add(
+    HttpApiEndpoint.get("workflows", "/api/evaluations/workflows", { success: Json })
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.get("history", "/api/evaluations/history", { success: Json })
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.get("providers", "/api/evaluations/providers", { success: Json })
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.get("providerApp", "/api/evaluations/provider-app", { success: Json })
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.get("recent", "/api/evaluations/recent", { success: Json })
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.get("list", "/api/evaluations", { success: Json })
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.post("postList", "/api/evaluations", { success: Json })
+      .middleware(ManagerMiddleware)
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.get("byId", "/api/evaluations/:id", { success: Json })
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
   .add(
     HttpApiEndpoint.get("byIdJobsByJobIdFailure", "/api/evaluations/:id/jobs/:jobId/failure", {
       success: Json,
-    }),
+    })
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
   )
-  .add(HttpApiEndpoint.post("postByIdRetry", "/api/evaluations/:id/retry", { success: Json }))
-  .add(HttpApiEndpoint.post("postByIdCancel", "/api/evaluations/:id/cancel", { success: Json })) {}
+  .add(
+    HttpApiEndpoint.post("postByIdRetry", "/api/evaluations/:id/retry", { success: Json })
+      .middleware(ManagerMiddleware)
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.post("postByIdCancel", "/api/evaluations/:id/cancel", { success: Json })
+      .middleware(ManagerMiddleware)
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  ) {}
 
 export class MachineEvaluationsGroup extends HttpApiGroup.make("machineEvaluations")
   .add(
-    HttpApiEndpoint.get("workflows", "/api/machines/me/evaluations/workflows", { success: Json }),
+    HttpApiEndpoint.get("workflows", "/api/machines/me/evaluations/workflows", { success: Json })
+      .middleware(OwnerMiddleware)
+      .middleware(MachineMiddleware)
+      .middleware(SessionMiddleware),
   )
-  .add(HttpApiEndpoint.get("history", "/api/machines/me/evaluations/history", { success: Json }))
   .add(
-    HttpApiEndpoint.get("providers", "/api/machines/me/evaluations/providers", { success: Json }),
+    HttpApiEndpoint.get("history", "/api/machines/me/evaluations/history", { success: Json })
+      .middleware(OwnerMiddleware)
+      .middleware(MachineMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.get("providers", "/api/machines/me/evaluations/providers", { success: Json })
+      .middleware(OwnerMiddleware)
+      .middleware(MachineMiddleware)
+      .middleware(SessionMiddleware),
   )
   .add(
     HttpApiEndpoint.get("providerApp", "/api/machines/me/evaluations/provider-app", {
       success: Json,
-    }),
+    })
+      .middleware(OwnerMiddleware)
+      .middleware(MachineMiddleware)
+      .middleware(SessionMiddleware),
   )
-  .add(HttpApiEndpoint.get("recent", "/api/machines/me/evaluations/recent", { success: Json }))
-  .add(HttpApiEndpoint.get("list", "/api/machines/me/evaluations", { success: Json }))
-  .add(HttpApiEndpoint.post("postList", "/api/machines/me/evaluations", { success: Json }))
-  .add(HttpApiEndpoint.get("byId", "/api/machines/me/evaluations/:id", { success: Json }))
+  .add(
+    HttpApiEndpoint.get("recent", "/api/machines/me/evaluations/recent", { success: Json })
+      .middleware(OwnerMiddleware)
+      .middleware(MachineMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.get("list", "/api/machines/me/evaluations", { success: Json })
+      .middleware(OwnerMiddleware)
+      .middleware(MachineMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.post("postList", "/api/machines/me/evaluations", { success: Json })
+      .middleware(ManagerMiddleware)
+      .middleware(OwnerMiddleware)
+      .middleware(MachineMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.get("byId", "/api/machines/me/evaluations/:id", { success: Json })
+      .middleware(OwnerMiddleware)
+      .middleware(MachineMiddleware)
+      .middleware(SessionMiddleware),
+  )
   .add(
     HttpApiEndpoint.get(
       "byIdJobsByJobIdFailure",
       "/api/machines/me/evaluations/:id/jobs/:jobId/failure",
       { success: Json },
-    ),
+    )
+      .middleware(OwnerMiddleware)
+      .middleware(MachineMiddleware)
+      .middleware(SessionMiddleware),
   )
   .add(
     HttpApiEndpoint.post("postByIdRetry", "/api/machines/me/evaluations/:id/retry", {
       success: Json,
-    }),
+    })
+      .middleware(ManagerMiddleware)
+      .middleware(OwnerMiddleware)
+      .middleware(MachineMiddleware)
+      .middleware(SessionMiddleware),
   )
   .add(
     HttpApiEndpoint.post("postByIdCancel", "/api/machines/me/evaluations/:id/cancel", {
       success: Json,
-    }),
+    })
+      .middleware(ManagerMiddleware)
+      .middleware(OwnerMiddleware)
+      .middleware(MachineMiddleware)
+      .middleware(SessionMiddleware),
   ) {}
 
 export class EnrollGroup extends HttpApiGroup.make("enroll")
-  .add(HttpApiEndpoint.get("device", "/api/machines/device", { success: Json }))
-  .add(HttpApiEndpoint.post("postDeny", "/api/machines/deny", { success: Json }))
-  .add(HttpApiEndpoint.post("postApprove", "/api/machines/approve", { success: Json }))
-  .add(HttpApiEndpoint.post("postClaim", "/api/machines/claim", { success: Json })) {}
+  .add(
+    HttpApiEndpoint.get("device", "/api/machines/device", { success: Json })
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.post("postDeny", "/api/machines/deny", { success: Json })
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.post("postApprove", "/api/machines/approve", { success: Json })
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.post("postClaim", "/api/machines/claim", { success: Json })
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  ) {}
 
 export class MachinesGroup extends HttpApiGroup.make("machines")
-  .add(HttpApiEndpoint.post("postByIdByAction", "/api/machines/:id/:action", { success: Json }))
-  .add(HttpApiEndpoint.delete("deleteByIdHealth", "/api/machines/:id/health", { success: Json }))
-  .add(HttpApiEndpoint.put("putByIdSharing", "/api/machines/:id/sharing", { success: Json }))
-  .add(HttpApiEndpoint.get("mine", "/api/machines/mine", { success: Json }))
-  .add(HttpApiEndpoint.get("list", "/api/machines", { success: Json }))
-  .add(HttpApiEndpoint.get("githubRunners", "/api/machines/github-runners", { success: Json }))
-  .add(HttpApiEndpoint.post("postGithubRunners", "/api/machines/github-runners", { success: Json }))
-  .add(HttpApiEndpoint.get("byIdAccess", "/api/machines/:id/access", { success: Json }))
-  .add(HttpApiEndpoint.post("postWorkspace", "/api/machines/workspace", { success: Json }))
   .add(
-    HttpApiEndpoint.delete("deleteByIdWorkspace", "/api/machines/:id/workspace", { success: Json }),
+    HttpApiEndpoint.post("postByIdByAction", "/api/machines/:id/:action", { success: Json })
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
   )
-  .add(HttpApiEndpoint.delete("deleteById", "/api/machines/:id", { success: Json })) {}
+  .add(
+    HttpApiEndpoint.delete("deleteByIdHealth", "/api/machines/:id/health", { success: Json })
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.put("putByIdSharing", "/api/machines/:id/sharing", { success: Json })
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.get("mine", "/api/machines/mine", { success: Json })
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.get("list", "/api/machines", { success: Json })
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.get("githubRunners", "/api/machines/github-runners", { success: Json })
+      .middleware(ManagerMiddleware)
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.post("postGithubRunners", "/api/machines/github-runners", { success: Json })
+      .middleware(ManagerMiddleware)
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.get("byIdAccess", "/api/machines/:id/access", { success: Json })
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.post("postWorkspace", "/api/machines/workspace", { success: Json })
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.delete("deleteByIdWorkspace", "/api/machines/:id/workspace", { success: Json })
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.delete("deleteById", "/api/machines/:id", { success: Json })
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  ) {}
 
 export class MachineTokenGroup extends HttpApiGroup.make("machineToken")
-  .add(HttpApiEndpoint.get("connect", "/api/machines/connect", { success: Json }))
-  .add(HttpApiEndpoint.get("me", "/api/machines/me", { success: Json }))
-  .add(HttpApiEndpoint.post("postMeFeedback", "/api/machines/me/feedback", { success: Json }))
-  .add(HttpApiEndpoint.put("putMeSharing", "/api/machines/me/sharing", { success: Json }))
-  .add(HttpApiEndpoint.get("meJobs", "/api/machines/me/jobs", { success: Json }))
-  .add(HttpApiEndpoint.get("meJobsByJobId", "/api/machines/me/jobs/:jobId", { success: Json }))
+  .add(
+    HttpApiEndpoint.get("connect", "/api/machines/connect", { success: Json })
+      .middleware(MachineMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.get("me", "/api/machines/me", { success: Json })
+      .middleware(MachineMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.post("postMeFeedback", "/api/machines/me/feedback", { success: Json })
+      .middleware(FeedbackLimitMiddleware)
+      .middleware(MachineMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.put("putMeSharing", "/api/machines/me/sharing", { success: Json })
+      .middleware(MachineMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.get("meJobs", "/api/machines/me/jobs", { success: Json })
+      .middleware(MachineMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.get("meJobsByJobId", "/api/machines/me/jobs/:jobId", { success: Json })
+      .middleware(MachineMiddleware)
+      .middleware(SessionMiddleware),
+  )
   .add(
     HttpApiEndpoint.get("meJobsByJobIdFailure", "/api/machines/me/jobs/:jobId/failure", {
       success: Json,
-    }),
+    })
+      .middleware(MachineMiddleware)
+      .middleware(SessionMiddleware),
   )
-  .add(HttpApiEndpoint.get("meWorkspaces", "/api/machines/me/workspaces", { success: Json }))
+  .add(
+    HttpApiEndpoint.get("meWorkspaces", "/api/machines/me/workspaces", { success: Json })
+      .middleware(MachineMiddleware)
+      .middleware(SessionMiddleware),
+  )
   .add(
     HttpApiEndpoint.put(
       "putMeWorkspacesByWorkspaceId",
       "/api/machines/me/workspaces/:workspaceId",
       { success: Json },
-    ),
+    )
+      .middleware(MachineMiddleware)
+      .middleware(SessionMiddleware),
   )
   .add(
     HttpApiEndpoint.delete(
       "deleteMeWorkspacesByWorkspaceId",
       "/api/machines/me/workspaces/:workspaceId",
       { success: Json },
-    ),
+    )
+      .middleware(MachineMiddleware)
+      .middleware(SessionMiddleware),
   )
   .add(
     HttpApiEndpoint.put(
       "putMeProvidersByProviderConnection",
       "/api/machines/me/providers/:provider/connection",
       { success: Json },
-    ),
+    )
+      .middleware(MachineMiddleware)
+      .middleware(SessionMiddleware),
   )
-  .add(HttpApiEndpoint.post("postMeByAction", "/api/machines/me/:action", { success: Json })) {}
+  .add(
+    HttpApiEndpoint.post("postMeByAction", "/api/machines/me/:action", { success: Json })
+      .middleware(MachineMiddleware)
+      .middleware(SessionMiddleware),
+  ) {}
 
 export class ProvidersGroup extends HttpApiGroup.make("providers")
-  .add(HttpApiEndpoint.get("catalog", "/api/providers/catalog", { success: Json }))
-  .add(HttpApiEndpoint.get("connections", "/api/providers/connections", { success: Json }))
+  .add(
+    HttpApiEndpoint.get("catalog", "/api/providers/catalog", { success: Json })
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.get("connections", "/api/providers/connections", { success: Json })
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
   .add(
     HttpApiEndpoint.get("blacksmithMinutes", "/api/providers/blacksmith/minutes", {
       success: Json,
-    }),
+    })
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
   )
   .add(
-    HttpApiEndpoint.get("checklaneMinutes", "/api/providers/checklane/minutes", { success: Json }),
+    HttpApiEndpoint.get("checklaneMinutes", "/api/providers/checklane/minutes", { success: Json })
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
   )
   .add(
-    HttpApiEndpoint.get("groundboxMinutes", "/api/providers/groundbox/minutes", { success: Json }),
+    HttpApiEndpoint.get("groundboxMinutes", "/api/providers/groundbox/minutes", { success: Json })
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
   )
-  .add(HttpApiEndpoint.get("spend", "/api/providers/spend", { success: Json }))
-  .add(HttpApiEndpoint.get("boatReadiness", "/api/providers/boat/readiness", { success: Json }))
-  .add(HttpApiEndpoint.get("boatConnect", "/api/providers/boat/connect", { success: Json }))
-  .add(HttpApiEndpoint.get("boatCallback", "/api/providers/boat/callback", { success: Json }))
   .add(
-    HttpApiEndpoint.get("groundboxConnect", "/api/providers/groundbox/connect", { success: Json }),
+    HttpApiEndpoint.get("spend", "/api/providers/spend", { success: Json })
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.get("boatReadiness", "/api/providers/boat/readiness", { success: Json })
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.get("boatConnect", "/api/providers/boat/connect", { success: Json })
+      .middleware(ManagerMiddleware)
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.get("boatCallback", "/api/providers/boat/callback", { success: Json })
+      .middleware(ManagerMiddleware)
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.get("groundboxConnect", "/api/providers/groundbox/connect", { success: Json })
+      .middleware(ManagerMiddleware)
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
   )
   .add(
     HttpApiEndpoint.get("groundboxCallback", "/api/providers/groundbox/callback", {
       success: Json,
-    }),
+    })
+      .middleware(ManagerMiddleware)
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
   )
   .add(
     HttpApiEndpoint.put("putByProviderConnection", "/api/providers/:provider/connection", {
       success: Json,
-    }),
+    })
+      .middleware(ManagerMiddleware)
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
   )
   .add(
     HttpApiEndpoint.post(
       "postByProviderConnectionTest",
       "/api/providers/:provider/connection/test",
       { success: Json },
-    ),
+    )
+      .middleware(ManagerMiddleware)
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
   )
   .add(
     HttpApiEndpoint.delete("deleteByProviderConnection", "/api/providers/:provider/connection", {
       success: Json,
-    }),
+    })
+      .middleware(ManagerMiddleware)
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
   )
-  .add(HttpApiEndpoint.get("list", "/api/providers", { success: Json }))
   .add(
-    HttpApiEndpoint.get("byProviderTrends", "/api/providers/:provider/trends", { success: Json }),
+    HttpApiEndpoint.get("list", "/api/providers", { success: Json })
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
   )
-  .add(HttpApiEndpoint.get("byProvider", "/api/providers/:provider", { success: Json })) {}
+  .add(
+    HttpApiEndpoint.get("byProviderTrends", "/api/providers/:provider/trends", { success: Json })
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.get("byProvider", "/api/providers/:provider", { success: Json })
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  ) {}
 
 export class ProviderAccountGroup extends HttpApiGroup.make("providerAccount")
-  .add(HttpApiEndpoint.get("list", "/api/provider-account", { success: Json }))
-  .add(HttpApiEndpoint.put("putList", "/api/provider-account", { success: Json }))
-  .add(HttpApiEndpoint.post("postHide", "/api/provider-account/hide", { success: Json }))
-  .add(HttpApiEndpoint.post("postCheck", "/api/provider-account/check", { success: Json })) {}
+  .add(
+    HttpApiEndpoint.get("list", "/api/provider-account", { success: Json })
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.put("putList", "/api/provider-account", { success: Json })
+      .middleware(ManagerMiddleware)
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.post("postHide", "/api/provider-account/hide", { success: Json })
+      .middleware(ManagerMiddleware)
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.post("postCheck", "/api/provider-account/check", { success: Json })
+      .middleware(ManagerMiddleware)
+      .middleware(WorkspaceMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware),
+  ) {}
 
 export class StripeGroup extends HttpApiGroup.make("stripe").add(
   HttpApiEndpoint.post("postWebhook", "/api/stripe/webhook", { success: Json }),
@@ -435,45 +1104,183 @@ export class UnsubscribeGroup extends HttpApiGroup.make("unsubscribe")
   .add(HttpApiEndpoint.post("postByToken", "/api/unsubscribe/:token", { success: Json })) {}
 
 export class AdminAiGroup extends HttpApiGroup.make("adminAi")
-  .add(HttpApiEndpoint.get("list", "/api/admin/ai", { success: Json }))
-  .add(HttpApiEndpoint.put("putList", "/api/admin/ai", { success: Json }))
-  .add(HttpApiEndpoint.put("putWorkspacesById", "/api/admin/ai/workspaces/:id", { success: Json }))
-  .add(HttpApiEndpoint.post("postTest", "/api/admin/ai/test", { success: Json })) {}
+  .add(
+    HttpApiEndpoint.get("list", "/api/admin/ai", { success: Json })
+      .middleware(OperatorMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware)
+      .middleware(AccessMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.put("putList", "/api/admin/ai", { success: Json })
+      .middleware(OperatorMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware)
+      .middleware(AccessMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.put("putWorkspacesById", "/api/admin/ai/workspaces/:id", { success: Json })
+      .middleware(OperatorMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware)
+      .middleware(AccessMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.post("postTest", "/api/admin/ai/test", { success: Json })
+      .middleware(OperatorMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware)
+      .middleware(AccessMiddleware),
+  ) {}
 
 export class AdminPricesGroup extends HttpApiGroup.make("adminPrices")
-  .add(HttpApiEndpoint.get("list", "/api/admin/prices", { success: Json }))
-  .add(HttpApiEndpoint.post("postCheck", "/api/admin/prices/check", { success: Json }))
-  .add(HttpApiEndpoint.post("postByIdApprove", "/api/admin/prices/:id/approve", { success: Json }))
-  .add(HttpApiEndpoint.post("postByIdDismiss", "/api/admin/prices/:id/dismiss", { success: Json }))
-  .add(HttpApiEndpoint.post("postList", "/api/admin/prices", { success: Json }))
-  .add(HttpApiEndpoint.delete("deleteById", "/api/admin/prices/:id", { success: Json })) {}
+  .add(
+    HttpApiEndpoint.get("list", "/api/admin/prices", { success: Json })
+      .middleware(OperatorMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware)
+      .middleware(AccessMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.post("postCheck", "/api/admin/prices/check", { success: Json })
+      .middleware(OperatorMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware)
+      .middleware(AccessMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.post("postByIdApprove", "/api/admin/prices/:id/approve", { success: Json })
+      .middleware(OperatorMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware)
+      .middleware(AccessMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.post("postByIdDismiss", "/api/admin/prices/:id/dismiss", { success: Json })
+      .middleware(OperatorMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware)
+      .middleware(AccessMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.post("postList", "/api/admin/prices", { success: Json })
+      .middleware(OperatorMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware)
+      .middleware(AccessMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.delete("deleteById", "/api/admin/prices/:id", { success: Json })
+      .middleware(OperatorMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware)
+      .middleware(AccessMiddleware),
+  ) {}
 
 export class AdminStripeGroup extends HttpApiGroup.make("adminStripe").add(
-  HttpApiEndpoint.get("list", "/api/admin/stripe", { success: Json }),
+  HttpApiEndpoint.get("list", "/api/admin/stripe", { success: Json })
+    .middleware(OperatorMiddleware)
+    .middleware(UserMiddleware)
+    .middleware(SessionMiddleware)
+    .middleware(AccessMiddleware),
 ) {}
 
 export class AdminGroup extends HttpApiGroup.make("admin")
-  .add(HttpApiEndpoint.get("routing", "/api/admin/routing", { success: Json }))
-  .add(HttpApiEndpoint.get("users", "/api/admin/users", { success: Json }))
-  .add(HttpApiEndpoint.patch("patchUsersById", "/api/admin/users/:id", { success: Json }))
-  .add(HttpApiEndpoint.delete("deleteUsersById", "/api/admin/users/:id", { success: Json }))
   .add(
-    HttpApiEndpoint.delete("deleteWorkspacesById", "/api/admin/workspaces/:id", { success: Json }),
+    HttpApiEndpoint.get("routing", "/api/admin/routing", { success: Json })
+      .middleware(OperatorMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware)
+      .middleware(AccessMiddleware),
   )
-  .add(HttpApiEndpoint.get("jobs", "/api/admin/jobs", { success: Json }))
-  .add(HttpApiEndpoint.get("workspaces", "/api/admin/workspaces", { success: Json })) {}
+  .add(
+    HttpApiEndpoint.get("users", "/api/admin/users", { success: Json })
+      .middleware(OperatorMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware)
+      .middleware(AccessMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.patch("patchUsersById", "/api/admin/users/:id", { success: Json })
+      .middleware(OperatorMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware)
+      .middleware(AccessMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.delete("deleteUsersById", "/api/admin/users/:id", { success: Json })
+      .middleware(OperatorMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware)
+      .middleware(AccessMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.delete("deleteWorkspacesById", "/api/admin/workspaces/:id", { success: Json })
+      .middleware(OperatorMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware)
+      .middleware(AccessMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.get("jobs", "/api/admin/jobs", { success: Json })
+      .middleware(OperatorMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware)
+      .middleware(AccessMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.get("workspaces", "/api/admin/workspaces", { success: Json })
+      .middleware(OperatorMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware)
+      .middleware(AccessMiddleware),
+  ) {}
 
 export class AdminProvidersGroup extends HttpApiGroup.make("adminProviders")
-  .add(HttpApiEndpoint.get("list", "/api/admin/providers", { success: Json }))
+  .add(
+    HttpApiEndpoint.get("list", "/api/admin/providers", { success: Json })
+      .middleware(OperatorMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware)
+      .middleware(AccessMiddleware),
+  )
   .add(
     HttpApiEndpoint.put("putByIdWorkspace", "/api/admin/providers/:id/workspace", {
       success: Json,
-    }),
+    })
+      .middleware(OperatorMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware)
+      .middleware(AccessMiddleware),
   )
-  .add(HttpApiEndpoint.post("postList", "/api/admin/providers", { success: Json }))
-  .add(HttpApiEndpoint.put("putById", "/api/admin/providers/:id", { success: Json }))
-  .add(HttpApiEndpoint.patch("patchById", "/api/admin/providers/:id", { success: Json }))
-  .add(HttpApiEndpoint.delete("deleteById", "/api/admin/providers/:id", { success: Json })) {}
+  .add(
+    HttpApiEndpoint.post("postList", "/api/admin/providers", { success: Json })
+      .middleware(OperatorMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware)
+      .middleware(AccessMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.put("putById", "/api/admin/providers/:id", { success: Json })
+      .middleware(OperatorMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware)
+      .middleware(AccessMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.patch("patchById", "/api/admin/providers/:id", { success: Json })
+      .middleware(OperatorMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware)
+      .middleware(AccessMiddleware),
+  )
+  .add(
+    HttpApiEndpoint.delete("deleteById", "/api/admin/providers/:id", { success: Json })
+      .middleware(OperatorMiddleware)
+      .middleware(UserMiddleware)
+      .middleware(SessionMiddleware)
+      .middleware(AccessMiddleware),
+  ) {}
 
 export class RoutactApi extends HttpApi.make("routact")
   .add(HealthGroup)

@@ -1,4 +1,4 @@
-import type { RequestContext } from "../request-context.ts";
+import type { GuardContext, RequestContext } from "../request-context.ts";
 import type { RequestInput } from "../effect/request.ts";
 import { recordEvent } from "../ingest/activity-log.ts";
 import { inWorkspace as installedIn } from "../reports/job-sql.ts";
@@ -10,9 +10,7 @@ import {
 import { and, asc, count, eq, isNotNull, isNull } from "drizzle-orm";
 
 import { z } from "zod";
-import { createMiddleware } from "hono/factory";
 import { agentWorkspaceId } from "../auth/agent-auth.ts";
-import type { AppEnv } from "../app.ts";
 import { createDb, schema, type Db } from "../db/index.ts";
 import { isWorkspaceMember } from "../github/installations.ts";
 import { inWorkspace } from "../machines/machines.ts";
@@ -58,16 +56,16 @@ import { linkedProvider } from "../providers/catalog/provider-listing.ts";
 // Any member of the workspace in the path. Someone outside it gets a 404, so ids don't leak.
 // An agent token (agent-auth.ts) only reaches the workspaces it was granted, and changes one only
 // where it's allowed changes.
-export const requireMember = createMiddleware<AppEnv>(async (c, next) => {
-  const workspaceId = c.req.param("id") ?? "";
+export const requireMember = async (c: GuardContext, input: RequestInput) => {
+  const workspaceId = input.params.id ?? "";
   annotate({ "kinhin-relay.workspace_id": workspaceId });
 
-  if (c.var.agent && agentWorkspaceId(c.var.agent, workspaceId, c.req.method) === null) {
+  if (c.var.agent && agentWorkspaceId(c.var.agent, workspaceId, input.method) === null) {
     throw new AppError("NOT_FOUND");
   }
 
   const userId = c.var.user!.id;
-  await requireCurrentMemberships(c, userId);
+  await requireCurrentMemberships(c, input, userId);
 
   // A miss asks the primary, in case the replica hasn't caught up with a new workspace.
   const membership =
@@ -76,8 +74,7 @@ export const requireMember = createMiddleware<AppEnv>(async (c, next) => {
 
   if (!membership) throw new AppError("NOT_FOUND");
   c.set("role", membership.role);
-  await next();
-});
+};
 
 // Creating, listing and switching workspaces goes through Better Auth's organization endpoints
 // (/api/auth/organization/*). This adds the gateway's view of the active workspace.

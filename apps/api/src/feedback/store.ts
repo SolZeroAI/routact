@@ -1,6 +1,5 @@
 import { and, eq, gt, sql } from "drizzle-orm";
 import type { Context } from "hono";
-import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
 import { agentClientName, agentWorkspaceId } from "../auth/agent-auth.ts";
 import type { AppEnv } from "../app.ts";
@@ -10,6 +9,7 @@ import { FEEDBACK_CATEGORIES, FEEDBACK_LIMITS } from "@kinhin-relay/activity";
 import { FEEDBACK_RATE, sanitizeFeedback, sanitizeMessage } from "../operator/feedback.ts";
 import { inBackground } from "../middleware/session.ts";
 import type { RequestContext } from "../request-context.ts";
+import type { RequestInput } from "../effect/request.ts";
 import { membership } from "../middleware/workspace.ts";
 import { AppError } from "@kinhin-relay/errors";
 
@@ -38,12 +38,14 @@ export const MachineFeedbackBody = z.object({
 });
 
 /** Feedback bodies are small; anything bigger is refused before it's read. */
-export const feedbackBodyLimit = bodyLimit({
-  maxSize: 16 * 1024,
-  onError: () => {
-    throw new AppError("PAYLOAD_TOO_LARGE");
-  },
-});
+const FEEDBACK_MAX_BYTES = 16 * 1024;
+
+export const feedbackBodyLimit = async (_c: RequestContext, input: RequestInput) => {
+  const declared = Number(input.headers.get("content-length") ?? 0);
+  const size = Math.max(declared, new TextEncoder().encode(input.text).byteLength);
+
+  if (size > FEEDBACK_MAX_BYTES) throw new AppError("PAYLOAD_TOO_LARGE");
+};
 
 const HOUR_MS = 60 * 60 * 1000;
 

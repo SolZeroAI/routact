@@ -1,7 +1,6 @@
 import { and, eq } from "drizzle-orm";
-import type { Context } from "hono";
-import { createMiddleware } from "hono/factory";
-import type { AppEnv } from "../app.ts";
+import type { RequestInput } from "../effect/request.ts";
+import type { GuardContext, RequestContext } from "../request-context.ts";
 import { AGENT_WORKSPACE_HEADER, agentWorkspaceId } from "../auth/agent-auth.ts";
 import { createDb, schema, type Db } from "../db/index.ts";
 import { recheckMemberships } from "../github/memberships.ts";
@@ -13,11 +12,11 @@ import { annotate } from "../tracing.ts";
 // requireUser.
 // An agent token (agent-auth.ts) reads the granted workspace it asked for instead of an active one,
 // and changes it only where it's allowed changes.
-export const requireWorkspace = createMiddleware<AppEnv>(async (c, next) => {
+export const requireWorkspace = async (c: GuardContext, input: RequestInput) => {
   const { agent } = c.var;
 
   const workspaceId = agent
-    ? agentWorkspaceId(agent, c.req.header(AGENT_WORKSPACE_HEADER), c.req.method)
+    ? agentWorkspaceId(agent, input.headers.get(AGENT_WORKSPACE_HEADER) ?? undefined, input.method)
     : c.var.session?.activeOrganizationId;
 
   if (!workspaceId) {
@@ -27,7 +26,7 @@ export const requireWorkspace = createMiddleware<AppEnv>(async (c, next) => {
   annotate({ "kinhin-relay.workspace_id": workspaceId });
 
   const userId = c.var.user!.id;
-  await requireCurrentMemberships(c, userId);
+  await requireCurrentMemberships(c, input, userId);
 
   // A workspace an install made a moment ago may not be on a replica yet, so a miss asks the primary.
   const row =
@@ -39,8 +38,7 @@ export const requireWorkspace = createMiddleware<AppEnv>(async (c, next) => {
 
   c.set("workspace", row.workspace);
   c.set("role", row.role);
-  await next();
-});
+};
 
 /** The workspace and the user's role in it, or null when they aren't a member (or it's gone). */
 export async function membership(db: Db, workspaceId: string, userId: string) {
@@ -64,7 +62,11 @@ export async function membership(db: Db, workspaceId: string, userId: string) {
  * on GitHub ends here too (src/github/memberships.ts). When GitHub can't vouch for them any more
  * (its token was revoked or lapsed), the session ends and they sign in again, which syncs.
  */
-export async function requireCurrentMemberships(c: Context<AppEnv>, userId: string) {
+export async function requireCurrentMemberships(
+  c: RequestContext,
+  input: RequestInput,
+  userId: string,
+) {
   const recheck = await recheckMemberships(c.var.auth, c.var.db, userId);
 
   if (recheck !== "unverified") return;
@@ -72,11 +74,11 @@ export async function requireCurrentMemberships(c: Context<AppEnv>, userId: stri
   if (c.var.session) {
     // Sign out, clearing the cookies too, so the dashboard goes straight to its sign-in page.
     const response = await c.var.auth.api
-      .signOut({ headers: c.req.raw.headers, asResponse: true })
+      .signOut({ headers: input.headers, asResponse: true })
       .catch(() => null);
 
     for (const cookie of response?.headers.getSetCookie() ?? [])
-      c.header("set-cookie", cookie, { append: true });
+      input.response.headers.append("set-cookie", cookie);
   }
 
   throw new AppError("GITHUB_ACCESS_UNVERIFIED");
