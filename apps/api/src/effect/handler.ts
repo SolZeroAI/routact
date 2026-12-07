@@ -6,6 +6,7 @@ import { HttpApiBuilder } from "effect/http-api";
 import type { Context as HonoContext } from "hono";
 import type { AppEnv } from "../app.ts";
 import { RoutactApi } from "./api.ts";
+import { StripeLive, UnsubscribeLive } from "./public.ts";
 import { ProviderAccountLive } from "./providers.ts";
 import { ProvidersLive } from "./providers.ts";
 
@@ -49,12 +50,19 @@ const ApiLayer = HttpApiBuilder.layer(RoutactApi).pipe(
     MachineTokenLive,
     ProvidersLive,
     ProviderAccountLive,
+    StripeLive,
+    UnsubscribeLive,
   ]),
   Layer.provide(HttpServer.layerServices),
   Layer.provide(Logger.layer([Logger.consoleJson])),
 );
 
-const web = HttpRouter.toWebHandler(ApiLayer, { disableLogger: true });
+// Hono matches a path param of any length; signed tokens (unsubscribe links) run past the
+// router's default of 100 characters.
+const web = HttpRouter.toWebHandler(ApiLayer, {
+  disableLogger: true,
+  routerConfig: { maxParamLength: 4096 },
+});
 
 /**
  * Answers a request on a path the Effect API owns, with this request's Worker bindings and what

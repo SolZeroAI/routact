@@ -23,8 +23,6 @@ import { requireMember } from "./routes/workspaces.ts";
 import { requireMachine } from "./middleware/machine.ts";
 import { asOwner } from "./routes/machines/machine-evaluations.ts";
 import { connectMachine } from "./routes/machines/machine-token.ts";
-import { unsubscribeRoutes } from "./unsubscribe.ts";
-import { stripeRoutes } from "./routes/stripe.ts";
 import { renameSpan } from "./tracing.ts";
 import { withLogContext } from "./log.ts";
 
@@ -67,7 +65,9 @@ app.get("/health", handleEffectRequest);
 app.get("/status", handleEffectRequest);
 
 // Signed unsubscribe links from emails: no session, only D1 when one is used.
-app.route("/unsubscribe", unsubscribeRoutes);
+app.get("/unsubscribe/:token", handleEffectRequest);
+
+app.post("/unsubscribe/:token", handleEffectRequest);
 
 // Operator admin: everything under /api/admin checks the Access JWT (docs/cloudflare-access.md).
 // Webhook dead letters need no session or D1, so they work while D1 is down.
@@ -82,7 +82,7 @@ app.post("/admin/webhooks/dead-letters/:id/replay", handleEffectRequest);
 app.delete("/admin/webhooks/dead-letters/:id", handleEffectRequest);
 
 // Stripe's webhook: signed by Stripe, so no session; it opens D1 itself.
-app.route("/stripe", stripeRoutes);
+app.post("/stripe/webhook", handleEffectRequest);
 
 // Everything below sees c.var.auth, c.var.user and c.var.session, and the provider list
 // (withCatalog).

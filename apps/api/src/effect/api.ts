@@ -425,6 +425,14 @@ export class ProviderAccountGroup extends HttpApiGroup.make("providerAccount")
   .add(HttpApiEndpoint.post("postHide", "/api/provider-account/hide", { success: Json }))
   .add(HttpApiEndpoint.post("postCheck", "/api/provider-account/check", { success: Json })) {}
 
+export class StripeGroup extends HttpApiGroup.make("stripe").add(
+  HttpApiEndpoint.post("postWebhook", "/api/stripe/webhook", { success: Json }),
+) {}
+
+export class UnsubscribeGroup extends HttpApiGroup.make("unsubscribe")
+  .add(HttpApiEndpoint.get("byToken", "/api/unsubscribe/:token", { success: Json }))
+  .add(HttpApiEndpoint.post("postByToken", "/api/unsubscribe/:token", { success: Json })) {}
+
 export class RoutactApi extends HttpApi.make("routact")
   .add(HealthGroup)
   .add(StatusGroup)
@@ -447,4 +455,6 @@ export class RoutactApi extends HttpApi.make("routact")
   .add(MachinesGroup)
   .add(MachineTokenGroup)
   .add(ProvidersGroup)
-  .add(ProviderAccountGroup) {}
+  .add(ProviderAccountGroup)
+  .add(StripeGroup)
+  .add(UnsubscribeGroup) {}

@@ -87,6 +87,8 @@ export type RequestInput = {
   readonly query: Record<string, string>;
   readonly params: Readonly<Record<string, string | undefined>>;
   readonly body: unknown;
+  /** The raw body, for a signature over it (Stripe's webhook). */
+  readonly text: string;
   readonly headers: Headers;
   readonly url: URL;
   readonly method: string;
@@ -109,11 +111,13 @@ export const requestInput = Effect.gen(function* () {
   const search = yield* HttpServerRequest.ParsedSearchParams;
   const params = yield* HttpRouter.params;
   const body = yield* jsonBody;
+  const text = yield* Effect.orElseSucceed(request.text, () => "");
 
   const input: RequestInput = {
     query: Record.map(search, firstValue),
     params,
     body,
+    text,
     headers: new Headers(request.headers),
     url: new URL(request.originalUrl),
     method: request.method,

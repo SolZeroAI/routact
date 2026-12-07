@@ -1,3 +1,5 @@
+import type { RequestContext } from "./request-context.ts";
+import type { RequestInput } from "./effect/request.ts";
 /**
  * Unsubscribe links for emails people get on a schedule (the weekly digest), so turning one off
  * needs no sign-in. The link carries the user, the workspace and the email type, signed with
@@ -6,8 +8,6 @@
  * for that workspace. Links from the first digests carry no workspace and turn the type off.
  */
 import { escapeHtml } from "@relayrunner/email";
-import { Hono } from "hono";
-import type { AppEnv } from "./app.ts";
 import { base64url, fromBase64url } from "./base64url.ts";
 import { eq } from "drizzle-orm";
 import { createDb, schema } from "./db/index.ts";
@@ -160,9 +160,9 @@ async function linkOf(env: Env, token: string) {
     : null;
 }
 
-export const unsubscribeRoutes = new Hono<AppEnv>()
-  .get("/:token", async (c) => {
-    const link = await linkOf(c.env, c.req.param("token"));
+export const unsubscribeRoutes = {
+  byToken: async (c: RequestContext, input: RequestInput) => {
+    const link = await linkOf(c.env, input.params.token ?? "");
 
     if (!link) return notFound(c.env);
 
@@ -172,11 +172,11 @@ export const unsubscribeRoutes = new Hono<AppEnv>()
       `<p>You'll stop getting it at this address. Other emails stay as they are.</p>
 <form method="post" style="margin-bottom:20px"><button type="submit">Unsubscribe</button></form>`,
     );
-  })
+  },
   // The button above, and mail clients' one-click unsubscribe, which POSTs
   // "List-Unsubscribe=One-Click" to the List-Unsubscribe URL.
-  .post("/:token", async (c) => {
-    const link = await linkOf(c.env, c.req.param("token"));
+  postByToken: async (c: RequestContext, input: RequestInput) => {
+    const link = await linkOf(c.env, input.params.token ?? "");
 
     if (!link) return notFound(c.env);
     const db = createDb(c.env.DB);
@@ -189,4 +189,5 @@ export const unsubscribeRoutes = new Hono<AppEnv>()
       "You're unsubscribed",
       `<p>You won't get ${link.name} anymore. Turn it back on any time in your settings.</p>`,
     );
-  });
+  },
+};
