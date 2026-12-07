@@ -1,4 +1,3 @@
-import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -7,9 +6,9 @@ import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 import { AppError } from "@kinhin-relay/errors";
 import { effectApi, fullApi, type Service, toHttpEffect } from "effectful-better-auth";
 import type { Auth } from "../auth/auth.ts";
-import { openSession, withCookies } from "./middleware.ts";
-import { answerAppErrors, guardContext, requestHead } from "./request.ts";
-import { RequestScope } from "./request-scope.ts";
+import { openSession, withBookmark } from "./middleware.ts";
+import { answerAppErrors, requestContext, requestHead } from "./request.ts";
+import { CurrentSession } from "./services.ts";
 import { WorkerEnv } from "./worker-env.ts";
 
 type AuthOptions = Auth["options"];
@@ -65,24 +64,24 @@ const limitAuth = Effect.fn("auth.limit")(function* (request: HttpServerRequest.
 // Better Auth serves its own routes (sign-in, callback, session, sign-out) under /api/auth/*.
 const serve = Effect.fn("auth.serve")(function* () {
   const request = yield* HttpServerRequest.HttpServerRequest;
-  const scope = yield* RequestScope;
+  const { auth } = yield* CurrentSession;
 
   yield* limitAuth(request);
 
   return yield* toHttpEffect(BetterAuth).pipe(
-    Effect.provideService(BetterAuth, betterAuthService(scope.auth)),
+    Effect.provideService(BetterAuth, betterAuthService(auth)),
   );
 });
 
 // What SessionMiddleware does for the API's endpoints, then Better Auth, with the D1 bookmark's
 // cookie on its answer.
 const openAndServe = Effect.fn("auth.openAndServe")(function* () {
-  const c = yield* guardContext;
+  const c = yield* requestContext;
   const input = yield* requestHead;
-  const bookmarkCookie = yield* Effect.promise(() => openSession(c, input));
-  const response = yield* serve();
+  const opened = yield* Effect.promise(() => openSession(c, input));
+  const response = yield* serve().pipe(Effect.provideService(CurrentSession, opened.session));
 
-  return withCookies(Arr.fromNullishOr(bookmarkCookie()))(response);
+  return withBookmark(opened.bookmarkCookie)(response);
 });
 
 const serveWithSession = () => answerAppErrors(openAndServe());

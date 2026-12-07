@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import type { RequestInput } from "../../effect/request.ts";
-import type { GuardContext } from "../../request-context.ts";
+import type { RequestContext } from "../../request-context.ts";
 import { AppError } from "@kinhin-relay/errors";
 import { schema } from "../../db/index.ts";
 import type { MachineEnv } from "../../middleware/machine.ts";
@@ -15,8 +15,8 @@ import { chooseWorkspace } from "../../providers/connections/provider-connection
 // account of the repo the CLI runs in) picks the workspace installed there, else the owner's only
 // one. Any of the owner's workspaces works, not only the ones the machine takes jobs in.
 
-/** Sets c.var.user, c.var.workspace and c.var.role for the machine's owner. */
-export const asOwner = async (c: GuardContext<MachineEnv>, input: RequestInput) => {
+/** The machine's owner, as c.var.user, and their workspace and role in it. */
+export const asOwner = async (c: RequestContext<MachineEnv>, input: RequestInput) => {
   const { machine, machineDb: db } = c.var;
 
   if (!machine.userId) throw new AppError("MACHINE_NOT_OWNED");
@@ -58,7 +58,6 @@ export const asOwner = async (c: GuardContext<MachineEnv>, input: RequestInput) 
     throw new AppError(wanted ? "NOT_FOUND" : "EVALUATION_WORKSPACE_UNCLEAR", {
       details: { workspaces: choices.map(({ id, name, slug }) => ({ id, name, slug })) },
     });
-  c.set("user", user);
-  c.set("workspace", row.workspace);
-  c.set("role", row.role);
+
+  return { user, workspace: row.workspace, role: row.role };
 };

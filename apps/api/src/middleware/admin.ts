@@ -1,6 +1,6 @@
 import { gateAdmin, type AccessIdentity } from "@kinhin-relay/access";
 import type { RequestInput } from "../effect/request.ts";
-import type { GuardContext, RequestContext } from "../request-context.ts";
+import type { RequestContext } from "../request-context.ts";
 import { isOperator } from "../auth/roles.ts";
 import { AppError } from "@kinhin-relay/errors";
 import { log } from "../log.ts";
@@ -9,14 +9,11 @@ import { log } from "../log.ts";
 // this once for the whole prefix. This Worker's custom domains (api.relayrunner.dev) are public, so it checks the
 // Access JWT itself and never trusts the dashboard Worker to have done it. Sets
 // c.var.accessIdentity.
-// Answers with Access's own response (a 403) when the JWT is missing or wrong.
-export const requireAccess = async (c: GuardContext, input: RequestInput) => {
+// Gives Access's own response (a 403) when the JWT is missing or wrong, else who it is.
+export const requireAccess = async (c: Pick<RequestContext, "env">, input: RequestInput) => {
   const gate = await gateAdmin(new Request(input.url, { headers: input.headers }), c.env);
 
-  if ("response" in gate) return gate.response;
-  c.set("accessIdentity", gate.identity);
-
-  return undefined;
+  return "response" in gate ? gate.response : gate.identity;
 };
 
 // The signed-in user is an operator (user.role). Admin routes that read or change D1 data need

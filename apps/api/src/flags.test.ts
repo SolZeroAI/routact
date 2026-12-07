@@ -5,7 +5,6 @@ import { FLAG_KEYS, type FlagKey } from "@kinhin-relay/api-types";
 import type { AppEnv } from "./app.ts";
 import type { Env } from "./env.ts";
 import type { RequestInput } from "./effect/request.ts";
-import type { GuardContext } from "./request-context.ts";
 import { respondError } from "./errors.ts";
 import { isFlagOn, requireFlag } from "./flags.ts";
 import { d1Session } from "./middleware/d1-session.ts";
@@ -40,17 +39,27 @@ const inputOf = (c: Context<AppEnv>): RequestInput => ({
   response: { status: 200, headers: new Headers() },
 });
 
-// Runs a guard as Hono middleware: a Hono context is a GuardContext.
-const guard = (run: (c: GuardContext, input: RequestInput) => unknown) =>
+// Runs a guard as Hono middleware, setting what it resolves on c.var as the Effect API's
+// middleware provides it.
+const guard = (run: (c: Context<AppEnv>, input: RequestInput) => unknown) =>
   createMiddleware<AppEnv>(async (c, next) => {
-    await run(c, inputOf(c));
+    const resolved = await run(c, inputOf(c));
+
+    for (const [key, value] of Object.entries(resolved ?? {}))
+      c.set(key as keyof AppEnv["Variables"], value);
     await next();
   });
+
+// A fresh flag cache per request, as requestContext gives handlers.
+const flagCache = createMiddleware<AppEnv>(async (c, next) => {
+  c.set("flags", {});
+  await next();
+});
 
 // A flagged route, behind the same guards a real one uses.
 const flagged = new Hono<AppEnv>()
   .basePath("/api")
-  .use("*", guard(attachSession), guard(d1Session))
+  .use("*", flagCache, guard(attachSession), guard(d1Session))
   .get("/beta", guard(requireUser), guard(requireWorkspace), guard(requireFlag(BETA)), async (c) =>
     // A second check reads the value the guard already evaluated.
     c.json({ again: await isFlagOn(c, BETA) }),

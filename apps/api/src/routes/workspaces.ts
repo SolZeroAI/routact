@@ -1,4 +1,4 @@
-import type { GuardContext, RequestContext } from "../request-context.ts";
+import type { RequestContext } from "../request-context.ts";
 import type { RequestInput } from "../effect/request.ts";
 import { recordEvent } from "../ingest/activity-log.ts";
 import { inWorkspace as installedIn } from "../reports/job-sql.ts";
@@ -56,7 +56,7 @@ import { linkedProvider } from "../providers/catalog/provider-listing.ts";
 // Any member of the workspace in the path. Someone outside it gets a 404, so ids don't leak.
 // An agent token (agent-auth.ts) only reaches the workspaces it was granted, and changes one only
 // where it's allowed changes.
-export const requireMember = async (c: GuardContext, input: RequestInput) => {
+export const requireMember = async (c: RequestContext, input: RequestInput) => {
   const workspaceId = input.params.id ?? "";
   annotate({ "kinhin-relay.workspace_id": workspaceId });
 
@@ -73,7 +73,8 @@ export const requireMember = async (c: GuardContext, input: RequestInput) => {
     (await isWorkspaceMember(createDb(c.env.DB), workspaceId, userId));
 
   if (!membership) throw new AppError("NOT_FOUND");
-  c.set("role", membership.role);
+
+  return { role: membership.role };
 };
 
 // Creating, listing and switching workspaces goes through Better Auth's organization endpoints

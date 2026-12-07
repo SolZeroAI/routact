@@ -8,47 +8,57 @@ import * as Option from "effect/Option";
 import * as Record from "effect/Record";
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 import type { MachineEnv } from "../middleware/machine.ts";
-import type { GuardContext, RequestContext } from "../request-context.ts";
-import { RequestScope } from "./request-scope.ts";
+import type { RequestContext } from "../request-context.ts";
+import {
+  AccessIdentity,
+  CurrentMachine,
+  CurrentRole,
+  CurrentSession,
+  CurrentWorkspace,
+  MachineOwner,
+} from "./services.ts";
 import { WorkerEnv, WorkerExecution } from "./worker-env.ts";
 
-/** The request's middleware variables and bindings, in the shape shared helpers take. */
-export const requestContext = Effect.gen(function* () {
-  const env = yield* WorkerEnv;
-  const scope = yield* RequestScope;
-  const execution = yield* WorkerExecution;
-
-  const context: RequestContext = {
-    var: scope,
-    env,
-    get executionCtx() {
-      return execution.executionCtx;
-    },
-  };
-
-  return context;
-});
-
-// Middleware reads its per-request services through serviceOption: HttpApiBuilder builds
-// middleware with the API's layer, but toWebHandler provides these per request (handler.ts), the
-// same way it does for every handler.
+// Read through serviceOption: HttpApiBuilder builds middleware with the API's layer, but
+// toWebHandler provides the bindings per request (handler.ts), and each middleware provides its
+// own service to the endpoints that list it.
 const perRequest = <I, S>(key: Context.Key<I, S>) =>
   Effect.serviceOption(key).pipe(Effect.map(Option.getOrThrow));
 
-/** requestContext for a middleware guard, which may also set the request's variables. */
-export const guardContext = Effect.gen(function* () {
-  const env = yield* perRequest(WorkerEnv);
-  const scope = yield* perRequest(RequestScope);
-  const execution = yield* perRequest(WorkerExecution);
+const provided = <I, S>(key: Context.Key<I, S>) =>
+  Effect.serviceOption(key).pipe(Effect.map(Option.getOrUndefined));
 
-  const context: GuardContext = {
-    var: scope,
+/**
+ * The request's bindings and what its middleware resolved (services.ts), in the shape shared
+ * helpers take: `c.var` holds each provided service's fields.
+ */
+export const requestContext = Effect.gen(function* () {
+  const env = yield* perRequest(WorkerEnv);
+  const execution = yield* perRequest(WorkerExecution);
+  const session = yield* provided(CurrentSession);
+  const workspace = yield* provided(CurrentWorkspace);
+  const role = yield* provided(CurrentRole);
+  const machine = yield* provided(CurrentMachine);
+  const owner = yield* provided(MachineOwner);
+  const accessIdentity = yield* provided(AccessIdentity);
+
+  const variables = {
+    ...session,
+    ...workspace,
+    ...role,
+    ...machine,
+    ...owner,
+    accessIdentity,
+    flags: {},
+  };
+
+  const context: RequestContext = {
+    // SAFETY: a field is only read by handlers whose endpoint lists the middleware that provides
+    // it (api.ts), as with Hono's c.var before.
+    var: variables as RequestContext["var"],
     env,
     get executionCtx() {
       return execution.executionCtx;
-    },
-    set: (key, value) => {
-      Object.assign(scope, { [key]: value });
     },
   };
 
@@ -212,7 +222,7 @@ export function fromMachineRoute<A>(
   name: string,
   run: (c: RequestContext<MachineEnv>, input: RequestInput) => Promise<A>,
 ) {
-  // SAFETY: requireMachine runs before every route served this way and sets `machine` and
-  // `machineDb`, which RequestScope carries over from Hono's variables.
+  // SAFETY: every endpoint served this way lists MachineMiddleware (api.ts), which provides
+  // `machine` and `machineDb`.
   return fromRoute(name, run as (c: RequestContext, input: RequestInput) => Promise<A>);
 }

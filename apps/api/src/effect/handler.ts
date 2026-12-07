@@ -26,7 +26,6 @@ import { StatusLive } from "./status.ts";
 import { TelemetryLive } from "./telemetry.ts";
 import { AuthRoutesLive } from "./auth.ts";
 import { MiddlewareLive } from "./middleware.ts";
-import { RequestScope, type RequestVariables } from "./request-scope.ts";
 import { WorkerEnv, WorkerExecution } from "./worker-env.ts";
 
 const ApiLayer = Layer.mergeAll(HttpApiBuilder.layer(RoutactApi), AuthRoutesLive).pipe(
@@ -74,8 +73,7 @@ const web = HttpRouter.toWebHandler(ApiLayer, {
 });
 
 /**
- * Answers a request on a path the Effect API owns, with this request's Worker bindings and a fresh
- * record for what its middleware resolves.
+ * Answers a request on a path the Effect API owns, with this request's Worker bindings.
  */
 export function handleEffectRequest(c: HonoContext<AppEnv>): Promise<Response> {
   const execution = {
@@ -84,13 +82,7 @@ export function handleEffectRequest(c: HonoContext<AppEnv>): Promise<Response> {
     },
   };
 
-  const context = Context.make(WorkerEnv, c.env).pipe(
-    // The middleware (src/effect/middleware.ts) fills this request's variables in.
-    // SAFETY: each field is set by the middleware its endpoint lists before a handler reads it,
-    // as Hono's c.var was.
-    Context.add(RequestScope, {} as RequestVariables),
-    Context.add(WorkerExecution, execution),
-  );
+  const context = Context.make(WorkerEnv, c.env).pipe(Context.add(WorkerExecution, execution));
 
   return web.handler(c.req.raw, context);
 }

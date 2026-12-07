@@ -1,4 +1,5 @@
 import * as Arr from "effect/Array";
+import type * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
@@ -13,59 +14,63 @@ import { requireWorkspace } from "../middleware/workspace.ts";
 import { requireManager } from "../auth/roles.ts";
 import { loadCatalog } from "../providers/catalog/provider-catalog.ts";
 import { createDb } from "../db/index.ts";
-import type { GuardContext } from "../request-context.ts";
+import type { RequestContext } from "../request-context.ts";
 import { asOwner } from "../routes/machines/machine-evaluations.ts";
 import { requireMember } from "../routes/workspaces.ts";
 import {
   AccessMiddleware,
+  FeedbackLimitMiddleware,
+  MachineMiddleware,
+  ManagerMiddleware,
+  MemberMiddleware,
+  OperatorMiddleware,
+  OwnerMiddleware,
   SessionMiddleware,
   UserMiddleware,
   WorkspaceMiddleware,
-  MemberMiddleware,
-  ManagerMiddleware,
-  OperatorMiddleware,
-  MachineMiddleware,
-  OwnerMiddleware,
-  FeedbackLimitMiddleware,
 } from "./middleware-tags.ts";
 import {
   answerAppErrors,
-  guardContext,
+  requestContext,
   requestHead,
   type RequestInput,
   requestInput,
 } from "./request.ts";
+import {
+  AccessIdentity,
+  CurrentMachine,
+  CurrentRole,
+  CurrentSession,
+  CurrentWorkspace,
+  MachineOwner,
+} from "./services.ts";
 
 /**
- * The API's middleware (src/middleware's guards), attached per endpoint in api.ts. Each runs its
- * guard on the request's variables (RequestScope) before the handler, in the order the endpoint
- * lists them last to first (HttpApiBuilder wraps the handler in each one in turn). A guard that
- * fails answers with its AppError, and Set-Cookie headers a guard adds reach the response either
- * way.
+ * The API's middleware, attached per endpoint in api.ts. Each runs a guard from src/middleware on
+ * the request's context so far, and provides what it resolved as a service (services.ts) to the
+ * middleware inside it and the handler. HttpApiBuilder wraps the handler in each one in turn, so
+ * an endpoint lists them last to first. A guard that fails answers with its AppError, and the
+ * Set-Cookie headers a guard adds reach the response either way.
  */
-type Guard = (c: GuardContext, input: RequestInput) => Promise<Response | void | undefined>;
+type Check<A> = (c: RequestContext, input: RequestInput) => Promise<A>;
 
-type HttpEffect = Parameters<HttpApiMiddleware.HttpApiMiddleware<never, never, never>>[0];
+type Handler<Provides> = Parameters<HttpApiMiddleware.HttpApiMiddleware<Provides, never, never>>[0];
 
 /** Adds Set-Cookie headers to a response. */
 export const withCookies = (setCookies: ReadonlyArray<string>) =>
   HttpServerResponse.mergeCookies(Cookies.fromSetCookie(setCookies));
 
-const answerEarly = (early: Response | void | undefined, httpEffect: HttpEffect) =>
-  Match.value(early).pipe(
-    Match.when(Match.instanceOf(Response), (response) =>
-      Effect.succeed(HttpServerResponse.fromWeb(response)),
-    ),
-    Match.orElse(() => httpEffect),
-  );
-
-const guarded = (guard: Guard, read = requestHead) =>
-  Effect.fn("middleware.guard")(function* (httpEffect: HttpEffect) {
-    const c = yield* guardContext;
+const answered = <A, Provides>(
+  check: Check<A>,
+  then: (value: A, handler: Handler<Provides>) => Handler<never>,
+  read = requestHead,
+) =>
+  Effect.fn("middleware")(function* (handler: Handler<Provides>) {
+    const c = yield* requestContext;
     const input = yield* read;
 
-    const checked = Effect.promise(() => guard(c, input)).pipe(
-      Effect.flatMap((early) => answerEarly(early, httpEffect)),
+    const checked = Effect.promise(() => check(c, input)).pipe(
+      Effect.flatMap((value) => then(value, handler)),
     );
 
     const response = yield* answerAppErrors(checked);
@@ -73,53 +78,68 @@ const guarded = (guard: Guard, read = requestHead) =>
     return withCookies(input.response.headers.getSetCookie())(response);
   });
 
+/** Runs a guard that only lets the request through or fails. */
+const checking = (check: Check<void>, read = requestHead) =>
+  answered<void, never>(check, (_, handler) => handler, read);
+
+/** Runs a guard and provides what it resolved as `tag`. */
+const providing = <I, S>(tag: Context.Key<I, S>, check: Check<S>) =>
+  answered<S, I>(check, (value, handler) => Effect.provideService(handler, tag, value));
+
 // The routes a machine calls as itself read the machine's variables (MachineEnv).
-const asMachineGuard =
-  (guard: (c: GuardContext<MachineEnv>, input: RequestInput) => Promise<void>): Guard =>
+const asMachine =
+  <A>(check: (c: RequestContext<MachineEnv>, input: RequestInput) => Promise<A>): Check<A> =>
   (c, input) =>
-    // SAFETY: MachineEnv only adds `machine` and `machineDb` to the same variables record, which
-    // requireMachine sets before any guard that reads them.
-    guard(c as GuardContext<MachineEnv>, input);
+    // SAFETY: OwnerMiddleware sits inside MachineMiddleware on every endpoint (api.ts), which
+    // provides `machine` and `machineDb`.
+    check(c as RequestContext<MachineEnv>, input);
 
 /**
  * SessionMiddleware's work, which Better Auth's own routes run too (auth.ts): this request's Better
- * Auth, user and session, its D1 session, and the provider list. Gives the D1 bookmark's
- * Set-Cookie for the response.
+ * Auth, who is signed in, its D1 session, and the provider list. `bookmarkCookie` gives the D1
+ * bookmark's Set-Cookie for the response.
  */
-export async function openSession(c: GuardContext, input: RequestInput) {
-  await attachSession(c, input);
-  const bookmarkCookie = d1Session(c, input);
+export async function openSession(c: RequestContext, input: RequestInput) {
+  const signedIn = await attachSession(c, input);
+  const { db, bookmarkCookie } = d1Session(c, input);
   await loadCatalog(createDb(c.env.DB));
 
-  return bookmarkCookie;
+  return { session: { ...signedIn, db }, bookmarkCookie };
 }
 
-const session = Effect.fn("middleware.session")(function* (httpEffect: HttpEffect) {
-  const c = yield* guardContext;
-  const input = yield* requestHead;
+/** Adds the D1 bookmark's Set-Cookie, when it moved, to a response. */
+export const withBookmark = (bookmarkCookie: () => string | undefined) =>
+  HttpServerResponse.mergeCookies(Cookies.fromSetCookie(Arr.fromNullishOr(bookmarkCookie())));
 
-  const opened = Effect.promise(() => openSession(c, input));
-
-  const answered = opened.pipe(
-    Effect.flatMap((bookmarkCookie) =>
-      Effect.map(httpEffect, (response) =>
-        withCookies(Arr.fromNullishOr(bookmarkCookie()))(response),
-      ),
+const session = answered<Awaited<ReturnType<typeof openSession>>, CurrentSession>(
+  openSession,
+  (opened, handler) =>
+    Effect.provideService(handler, CurrentSession, opened.session).pipe(
+      Effect.map(withBookmark(opened.bookmarkCookie)),
     ),
-  );
+);
 
-  return yield* answerAppErrors(answered);
-});
+// Access answers with its own 403 when the JWT is missing or wrong.
+const access = answered<Awaited<ReturnType<typeof requireAccess>>, AccessIdentity>(
+  requireAccess,
+  (gate, handler) =>
+    Match.value(gate).pipe(
+      Match.when(Match.instanceOf(Response), (response) =>
+        Effect.succeed(HttpServerResponse.fromWeb(response)),
+      ),
+      Match.orElse((identity) => Effect.provideService(handler, AccessIdentity, identity)),
+    ),
+);
 
 export const MiddlewareLive = Layer.mergeAll(
-  Layer.succeed(AccessMiddleware, guarded(requireAccess)),
+  Layer.succeed(AccessMiddleware, access),
   Layer.succeed(SessionMiddleware, session),
-  Layer.succeed(UserMiddleware, guarded(requireUser)),
-  Layer.succeed(WorkspaceMiddleware, guarded(requireWorkspace)),
-  Layer.succeed(MemberMiddleware, guarded(requireMember)),
-  Layer.succeed(ManagerMiddleware, guarded(requireManager)),
-  Layer.succeed(OperatorMiddleware, guarded(requireOperator)),
-  Layer.succeed(MachineMiddleware, guarded(asMachineGuard(requireMachine))),
-  Layer.succeed(OwnerMiddleware, guarded(asMachineGuard(asOwner))),
-  Layer.succeed(FeedbackLimitMiddleware, guarded(feedbackBodyLimit, requestInput)),
+  Layer.succeed(UserMiddleware, checking(requireUser)),
+  Layer.succeed(WorkspaceMiddleware, providing(CurrentWorkspace, requireWorkspace)),
+  Layer.succeed(MemberMiddleware, providing(CurrentRole, requireMember)),
+  Layer.succeed(ManagerMiddleware, checking(requireManager)),
+  Layer.succeed(OperatorMiddleware, checking(requireOperator)),
+  Layer.succeed(MachineMiddleware, providing(CurrentMachine, requireMachine)),
+  Layer.succeed(OwnerMiddleware, providing(MachineOwner, asMachine(asOwner))),
+  Layer.succeed(FeedbackLimitMiddleware, checking(feedbackBodyLimit, requestInput)),
 );

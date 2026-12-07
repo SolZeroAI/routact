@@ -1,7 +1,7 @@
 import { generateCookie } from "hono/cookie";
 import { readCookie } from "../web-response.ts";
 import type { RequestInput } from "../effect/request.ts";
-import type { GuardContext } from "../request-context.ts";
+import type { RequestContext } from "../request-context.ts";
 import { createDb } from "../db/index.ts";
 
 // D1 read replication (https://developers.cloudflare.com/d1/best-practices/read-replication/).
@@ -12,15 +12,14 @@ import { createDb } from "../db/index.ts";
 export const BOOKMARK_COOKIE = "rr_d1_bookmark";
 
 /**
- * Opens this request's D1 session as c.var.db. The returned function runs after the response is
- * ready and gives the bookmark's Set-Cookie, or undefined when the bookmark hasn't moved.
+ * Opens this request's D1 session for c.var.db. `bookmarkCookie` runs after the response is ready
+ * and gives the bookmark's Set-Cookie, or undefined when the bookmark hasn't moved.
  */
-export const d1Session = (c: GuardContext, input: RequestInput) => {
+export const d1Session = (c: Pick<RequestContext, "env">, input: RequestInput) => {
   const sent = readCookie(input.headers, BOOKMARK_COOKIE);
   const session = c.env.DB.withSession(sent ?? "first-unconstrained");
-  c.set("db", createDb(session));
 
-  return () => {
+  const bookmarkCookie = () => {
     const bookmark = session.getBookmark();
 
     if (!bookmark || bookmark === sent) return undefined;
@@ -33,4 +32,6 @@ export const d1Session = (c: GuardContext, input: RequestInput) => {
       maxAge: 60 * 60,
     });
   };
+
+  return { db: createDb(session), bookmarkCookie };
 };

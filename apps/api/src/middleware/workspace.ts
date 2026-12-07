@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import type { RequestInput } from "../effect/request.ts";
-import type { GuardContext, RequestContext } from "../request-context.ts";
+import type { RequestContext } from "../request-context.ts";
 import { AGENT_WORKSPACE_HEADER, agentWorkspaceId } from "../auth/agent-auth.ts";
 import { createDb, schema, type Db } from "../db/index.ts";
 import { recheckMemberships } from "../github/memberships.ts";
@@ -12,7 +12,7 @@ import { annotate } from "../tracing.ts";
 // requireUser.
 // An agent token (agent-auth.ts) reads the granted workspace it asked for instead of an active one,
 // and changes it only where it's allowed changes.
-export const requireWorkspace = async (c: GuardContext, input: RequestInput) => {
+export const requireWorkspace = async (c: RequestContext, input: RequestInput) => {
   const { agent } = c.var;
 
   const workspaceId = agent
@@ -36,8 +36,7 @@ export const requireWorkspace = async (c: GuardContext, input: RequestInput) => 
   // A stale active id (workspace deleted, or membership removed) reads as no workspace.
   if (!row) throw new AppError("NO_ACTIVE_WORKSPACE");
 
-  c.set("workspace", row.workspace);
-  c.set("role", row.role);
+  return { workspace: row.workspace, role: row.role };
 };
 
 /** The workspace and the user's role in it, or null when they aren't a member (or it's gone). */

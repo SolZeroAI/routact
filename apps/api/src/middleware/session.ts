@@ -1,17 +1,23 @@
 import type { RequestInput } from "../effect/request.ts";
-import type { GuardContext, RequestContext } from "../request-context.ts";
+import type { RequestContext } from "../request-context.ts";
 import { agentBearer, agentMayCall, agentSession } from "../auth/agent-auth.ts";
 import { createAuth } from "../auth/auth.ts";
 import { AppError } from "@kinhin-relay/errors";
 import { annotate } from "../tracing.ts";
+import type { AppEnv } from "../app.ts";
 
-// Builds this request's auth instance and attaches the signed-in user and session, or null.
-// An agent access token (agent-auth.ts) attaches its user and c.var.agent instead of a session, and
+/** This request's auth instance and who is signing in with it (SessionMiddleware). */
+export type SignedIn = Pick<AppEnv["Variables"], "auth" | "user" | "session" | "agent">;
+
+// Builds this request's auth instance and reads the signed-in user and session, or null.
+// An agent access token (agent-auth.ts) gives its user and agent instead of a session, and
 // may only reach the read-only agent routes, at AGENT_LIMITER's rate.
-export const attachSession = async (c: GuardContext, input: RequestInput) => {
+export const attachSession = async (
+  c: Pick<RequestContext, "env" | "executionCtx">,
+  input: RequestInput,
+): Promise<SignedIn> => {
   const url = input.url;
   const auth = createAuth(c.env, waitUntil(c), url.hostname);
-  c.set("auth", auth);
   const token = agentBearer(input.headers);
 
   if (token) {
@@ -32,17 +38,13 @@ export const attachSession = async (c: GuardContext, input: RequestInput) => {
       throw new AppError("RATE_LIMITED", { retryAfter: 60 });
     }
 
-    c.set("user", result.user);
-    c.set("session", null);
-    c.set("agent", result.agent);
-
-    return;
+    return { auth, user: result.user, session: null, agent: result.agent };
   }
 
   const result = await auth.api.getSession({ headers: input.headers });
-  c.set("user", result?.user ?? null);
-  c.set("session", result?.session ?? null);
   annotate({ "user.id": result?.user.id });
+
+  return { auth, user: result?.user ?? null, session: result?.session ?? null };
 };
 
 // The request's waitUntil, or undefined where Hono has no ExecutionContext (app.request in tests).

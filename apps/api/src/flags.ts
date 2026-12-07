@@ -2,7 +2,7 @@ import type { FlagKey } from "@kinhin-relay/api-types";
 import { AppError } from "@kinhin-relay/errors";
 import type { AppEnv } from "./app.ts";
 import type { Env } from "./env.ts";
-import type { GuardContext, RequestContext } from "./request-context.ts";
+import type { RequestContext } from "./request-context.ts";
 import { isOperator } from "./auth/roles.ts";
 import { log } from "./log.ts";
 
@@ -48,16 +48,16 @@ export function flagTargeting({
   return context;
 }
 
-/** A handler's or guard's context; a guard's keeps each value for the rest of the request. */
-type FlagCheckContext = RequestContext & Partial<Pick<GuardContext, "set">>;
-
 /** Whether `key` is on for this request's user and workspace. */
-export async function isFlagOn(c: FlagCheckContext, key: FlagKey): Promise<boolean> {
-  const cached = c.var.flags?.[key];
+export async function isFlagOn(c: RequestContext, key: FlagKey): Promise<boolean> {
+  const { flags } = c.var;
+  const cached = flags?.[key];
 
   if (cached !== undefined) return cached;
   const value = await evaluate(c, key);
-  c.set?.("flags", { ...c.var.flags, [key]: value });
+  // Kept for the rest of the request (c.var.flags is a fresh record per request).
+
+  if (flags) Object.assign(flags, { [key]: value });
 
   return value;
 }
@@ -68,7 +68,7 @@ export async function isFlagOn(c: FlagCheckContext, key: FlagKey): Promise<boole
  * WorkspaceMiddleware when workspace rules should apply.
  */
 export function requireFlag(key: FlagKey) {
-  return async (c: FlagCheckContext) => {
+  return async (c: RequestContext) => {
     if (!(await isFlagOn(c, key))) throw new AppError("NOT_FOUND");
   };
 }
