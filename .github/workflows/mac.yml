@@ -19,7 +19,7 @@ jobs:
     env:
       HUSKY: "0"
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       # build-app.sh reads versions with Node and builds the CLI with Rust.
