@@ -97,8 +97,9 @@ match them.
   timeouts with `Effect.timeoutOrElse`, the health wait as an `Effect.retry`, runs one at a time
   behind a `Semaphore`), `LintRunner` (`src/effect/lint-runner.ts`). Promise-based calls run
   through `call` (`src/effect/call.ts`), which fails with a tagged `CallFailed`, and the container
-  helpers (`timed`, `waitForServer`) are shared (`src/effect/container-server.ts`). Next: `PickRunner`,
-  `MachineLink`, `Router`, then the evaluation Workflow.
+  helpers (`timed`, `waitForServer`) are shared (`src/effect/container-server.ts`). The evaluation Workflow's body is Effect code too (`src/effect/evaluation.ts`: each Workflow
+  step goes through the `WorkflowSteps` service, and its loops are `Effect.repeat`). Next:
+  `PickRunner`, `MachineLink`, `Router`.
 
 **Stage 4: release flow.** Done: Tegami replaces changesets for the CLI and the Mac app
 (`scripts/tegami.mts`, entries in `.tegami/`, checked by `nub run tegami:lint` in CI). Its
