@@ -1,5 +1,13 @@
 import { defineConfig } from "oxlint";
-import { agentToolIgnorePatterns, recommended } from "oxlint-plugin-solzero/config";
+import {
+  agentToolIgnorePatterns,
+  effectRules,
+  observabilityRules,
+  recommended,
+} from "oxlint-plugin-solzero/config";
+
+// Code that has moved to Effect v4: the Effect composition and observability rules apply in full.
+const effectFiles = ["apps/webhooks/src/**"];
 
 // Every directory that came from RelayRunner, before the solzero rules applied.
 const inheritedFiles = [
@@ -7,7 +15,7 @@ const inheritedFiles = [
   "apps/api/**",
   "apps/site/**",
   "apps/web/**",
-  "apps/webhooks/**",
+  "apps/webhooks/**/*.test.ts",
   "packages/access/**",
   "packages/activity/**",
   "packages/api-types/**",
@@ -44,6 +52,10 @@ export default defineConfig({
     "import/no-cycle": ["error", { ignoreTypes: true }],
   },
   overrides: [
+    {
+      files: effectFiles,
+      rules: { ...effectRules("error"), ...observabilityRules("error") },
+    },
     {
       // Migration debt: these modules came from RelayRunner before the solzero rules applied. The
       // Effect v4 rewrite (docs/routact-migration.md) replaces them module by module, and each

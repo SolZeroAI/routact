@@ -8,19 +8,36 @@
  *
  * Responses, as GitHub's Recent Deliveries shows them (failures carry a @relayrunner/errors code):
  * - 200 ping
- * - 202 accepted (queued, or an event RelayRunner doesn't act on)
+ * - 202 accepted (queued, or an event this Worker doesn't act on)
  * - 401 bad or missing signature
+ * - 404 a path that isn't a webhook endpoint; 405 a method other than POST on one
  * - 500 the path's webhook secret can't be read from the Secrets Store
  * - 503 the queue rejected the message; GitHub doesn't retry, so redeliver from the App settings
  */
 import { tracing } from "cloudflare:workers";
-import { AppError, type ErrorCode } from "@relayrunner/errors";
+import type { ErrorCode } from "@relayrunner/errors";
 import {
   toWebhookMessage,
   verifyGitHubSignature,
   type WebhookApp,
   type WebhookMessage,
 } from "@relayrunner/github-webhooks";
+import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as Logger from "effect/Logger";
+import * as Match from "effect/Match";
+import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
+import { HttpRouter, HttpServer, HttpServerRequest, HttpServerResponse } from "effect/http";
+import { HttpApiBuilder } from "effect/http-api";
+import {
+  WebhookEnqueueFailed,
+  WebhookSecretNotConfigured,
+  WebhookSignatureInvalid,
+  WebhooksApi,
+  errorBody,
+} from "./api.ts";
 
 export interface Env {
   WEBHOOK_QUEUE: Queue<WebhookMessage>;
@@ -29,6 +46,9 @@ export interface Env {
   GITHUB_CHECK_WEBHOOK_SECRET: SecretsStoreSecret;
   GITHUB_SPEND_WEBHOOK_SECRET: SecretsStoreSecret;
 }
+
+/** The Worker's bindings for the request being handled. */
+class WorkerEnv extends Context.Service<WorkerEnv, Env>()("webhooks/WorkerEnv") {}
 
 // The paths GitHub posts to, one per App, each signed with that App's own secret and taking only
 // the events that App acts on (others get a 202 and are dropped). GitHub sends check_suite to any
@@ -39,134 +59,222 @@ export interface Env {
 interface Route {
   secret: "GITHUB_WEBHOOK_SECRET" | "GITHUB_CHECK_WEBHOOK_SECRET" | "GITHUB_SPEND_WEBHOOK_SECRET";
   events: ReadonlySet<WebhookMessage["event"]>;
-  app?: WebhookApp;
+  app: WebhookApp | undefined;
 }
 
-const ROUTES: Record<string, Route> = {
-  "/api/webhooks/github": {
-    secret: "GITHUB_WEBHOOK_SECRET",
-    events: new Set([
-      "workflow_job",
-      "workflow_run",
-      "installation",
-      "installation_repositories",
-      "repository",
-      "pull_request",
-      // Someone revoked the App's sign-in authorization: the API forgets their GitHub tokens.
-      "github_app_authorization",
-    ]),
-  },
-  "/api/webhooks/github-checks": {
-    secret: "GITHUB_CHECK_WEBHOOK_SECRET",
-    events: new Set(["installation", "installation_repositories", "pull_request", "check_suite"]),
-    app: "checks",
-  },
-  // The Spend App subscribes to no events; GitHub still sends it installation events, which say
-  // which orgs installed it.
-  "/api/webhooks/github-spend": {
-    secret: "GITHUB_SPEND_WEBHOOK_SECRET",
-    events: new Set(["installation"]),
-    app: "spend",
-  },
+const MAIN_APP: Route = {
+  secret: "GITHUB_WEBHOOK_SECRET",
+  events: new Set([
+    "workflow_job",
+    "workflow_run",
+    "installation",
+    "installation_repositories",
+    "repository",
+    "pull_request",
+    // Someone revoked the App's sign-in authorization: the API forgets their GitHub tokens.
+    "github_app_authorization",
+  ]),
+  app: undefined,
 };
 
-export async function handleRequest(request: Request, env: Env): Promise<Response> {
-  const route = ROUTES[new URL(request.url).pathname];
+const CHECKS_APP: Route = {
+  secret: "GITHUB_CHECK_WEBHOOK_SECRET",
+  events: new Set(["installation", "installation_repositories", "pull_request", "check_suite"]),
+  app: "checks",
+};
 
-  if (!route) return fail("NOT_FOUND");
+// The Spend App subscribes to no events; GitHub still sends it installation events, which say
+// which orgs installed it.
+const SPEND_APP: Route = {
+  secret: "GITHUB_SPEND_WEBHOOK_SECRET",
+  events: new Set(["installation"]),
+  app: "spend",
+};
 
-  if (request.method !== "POST") return fail("METHOD_NOT_ALLOWED", { allow: "POST" });
+const WEBHOOK_PATHS = [
+  "/api/webhooks/github",
+  "/api/webhooks/github-checks",
+  "/api/webhooks/github-spend",
+] as const;
 
-  const { app } = route;
-  const event = request.headers.get("x-github-event") ?? "";
-  const deliveryId = request.headers.get("x-github-delivery") ?? "";
-  // The delivery id also tags the API's `webhook.process` span, which runs in another trace.
-  tracing.getActiveSpan()?.setAttributes({
-    "github.app": app,
-    "github.event": event,
-    "github.delivery_id": deliveryId,
-  });
+/** The fields every log line about a delivery carries. */
+type DeliverySummary = {
+  app: WebhookApp | undefined;
+  event: string;
+  deliveryId: string;
+  action?: unknown;
+  installationId?: unknown;
+  repository?: unknown;
+};
 
-  const secret = await readSecret(env[route.secret]);
+const PayloadFields = Schema.Struct({
+  action: Schema.optional(Schema.Unknown),
+  installation: Schema.optional(Schema.Struct({ id: Schema.optional(Schema.Unknown) })),
+  repository: Schema.optional(Schema.Struct({ full_name: Schema.optional(Schema.Unknown) })),
+});
 
-  if (!secret) {
-    log("error", "github webhook secret not configured", { app, event, deliveryId });
+const PONG = { ok: true } as const;
 
-    return fail("WEBHOOK_SECRET_NOT_CONFIGURED");
-  }
+const parseJson = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Unknown));
+const payloadFields = Schema.decodeUnknownOption(PayloadFields);
 
-  const body = await request.text();
+// The binding is missing when the deploy doesn't declare it, get() throws when the store has no
+// secret by that name, and an empty value is no secret. All three mean "not configured".
+const readSecret = (binding: SecretsStoreSecret | undefined) =>
+  Effect.tryPromise(async () => (await binding?.get()) ?? "").pipe(
+    Effect.filterOrFail((value) => value.length > 0),
+  );
 
-  if (!(await verifyGitHubSignature(secret, body, request.headers.get("x-hub-signature-256")))) {
-    log("warn", "github webhook signature rejected", { app, event, deliveryId });
+const withSecret = Effect.fn(function* (route: Route, delivery: Delivery) {
+  const env = yield* WorkerEnv;
 
-    return fail("WEBHOOK_SIGNATURE_INVALID");
-  }
+  return yield* readSecret(env[route.secret]).pipe(
+    Effect.tapError(() =>
+      Effect.logError("github webhook secret not configured", delivery.summary),
+    ),
+    Effect.mapError(
+      () => new WebhookSecretNotConfigured(errorBody("WEBHOOK_SECRET_NOT_CONFIGURED")),
+    ),
+  );
+});
 
-  if (event === "ping") {
-    log("log", "github webhook received", { app, event, deliveryId });
+const verify = (secret: string, delivery: Delivery) =>
+  Effect.promise(() => verifyGitHubSignature(secret, delivery.body, delivery.signature)).pipe(
+    Effect.filterOrFail(
+      (signed) => signed,
+      () => new WebhookSignatureInvalid(errorBody("WEBHOOK_SIGNATURE_INVALID")),
+    ),
+    Effect.tapError(() => Effect.logWarning("github webhook signature rejected", delivery.summary)),
+  );
 
-    return Response.json({ ok: true });
-  }
+const pong = (delivery: Delivery) =>
+  Effect.logInfo("github webhook received", delivery.summary).pipe(Effect.map(() => PONG));
 
-  let payload: unknown = null;
+const ignore = (summary: DeliverySummary) => Effect.logInfo("github webhook ignored", summary);
 
-  try {
-    payload = JSON.parse(body);
-  } catch {
-    // A signed body that isn't JSON: nothing to act on.
-  }
+const enqueue = Effect.fn(function* (message: WebhookMessage, summary: DeliverySummary) {
+  const env = yield* WorkerEnv;
 
-  const parsed = toWebhookMessage(event, deliveryId, payload);
-  const message = parsed && route.events.has(parsed.event) ? { ...parsed, app } : null;
+  return yield* Effect.tryPromise(() => env.WEBHOOK_QUEUE.send(message)).pipe(
+    Effect.tapError((error) =>
+      Effect.logError("github webhook enqueue failed", { ...summary, error: String(error.cause) }),
+    ),
+    Effect.mapError(() => new WebhookEnqueueFailed(errorBody("WEBHOOK_ENQUEUE_FAILED"))),
+    Effect.flatMap(() => Effect.logInfo("github webhook queued", summary)),
+  );
+});
 
-  const summary = {
-    app,
-    event,
-    deliveryId,
-    action: (payload as any)?.action,
-    installationId: (payload as any)?.installation?.id,
-    repository: (payload as any)?.repository?.full_name,
+/** A signed delivery that isn't a ping: queue it when its App acts on the event. */
+const accept = Effect.fn(function* (route: Route, delivery: Delivery) {
+  // A signed body that isn't JSON leaves nothing to act on.
+  const payload = Option.getOrNull(parseJson(delivery.body));
+  const fields = Option.getOrUndefined(payloadFields(payload));
+
+  const summary: DeliverySummary = {
+    ...delivery.summary,
+    action: fields?.action,
+    installationId: fields?.installation?.id,
+    repository: fields?.repository?.full_name,
   };
 
-  if (!message) {
-    log("log", "github webhook ignored", summary);
+  const message = Option.fromNullishOr(
+    toWebhookMessage(delivery.summary.event, delivery.summary.deliveryId, payload),
+  ).pipe(
+    Option.filter((parsed) => route.events.has(parsed.event)),
+    Option.map((parsed): WebhookMessage => ({ ...parsed, app: route.app })),
+  );
 
-    return new Response(null, { status: 202 });
-  }
+  return yield* Option.match(message, {
+    onNone: () => ignore(summary),
+    onSome: (queued) => enqueue(queued, summary),
+  });
+});
 
-  try {
-    await env.WEBHOOK_QUEUE.send(message);
-  } catch (error) {
-    log("error", "github webhook enqueue failed", {
-      ...summary,
-      error: error instanceof Error ? error.message : String(error),
-    });
+/** What one delivery carries, read once from the request. */
+type Delivery = { summary: DeliverySummary; body: string; signature: string | null };
 
-    return fail("WEBHOOK_ENQUEUE_FAILED");
-  }
+const readDelivery = Effect.fn(function* (route: Route) {
+  const request = yield* HttpServerRequest.HttpServerRequest;
+  const body = yield* Effect.orDie(request.text);
 
-  log("log", "github webhook queued", summary);
+  const delivery: Delivery = {
+    body,
+    signature: request.headers["x-hub-signature-256"] ?? null,
+    summary: {
+      app: route.app,
+      event: request.headers["x-github-event"] ?? "",
+      deliveryId: request.headers["x-github-delivery"] ?? "",
+    },
+  };
 
-  return new Response(null, { status: 202 });
-}
+  return delivery;
+});
 
-// The binding is missing when wrangler.jsonc doesn't declare it, and get() throws when the store has
-// no secret by that name. Both mean "not configured".
-async function readSecret(binding: SecretsStoreSecret | undefined) {
-  try {
-    return binding ? await binding.get() : null;
-  } catch {
-    return null;
-  }
-}
+const deliver = Effect.fn("webhook.deliver")(function* (route: Route) {
+  const delivery = yield* readDelivery(route);
+  const secret = yield* withSecret(route, delivery);
 
-function fail(code: ErrorCode, headers?: HeadersInit) {
-  const error = new AppError(code);
+  yield* verify(secret, delivery);
 
-  return Response.json(error.toJSON(), { status: error.status, headers });
-}
+  return yield* Match.value(delivery.summary.event).pipe(
+    Match.when("ping", () => pong(delivery)),
+    Match.orElse(() => accept(route, delivery)),
+  );
+});
 
-function log(level: "log" | "warn" | "error", msg: string, fields: Record<string, unknown>) {
-  console[level](JSON.stringify({ msg, ...fields }));
+const WebhooksLive = HttpApiBuilder.group(WebhooksApi, "webhooks", (handlers) =>
+  handlers
+    .handle("github", () => deliver(MAIN_APP))
+    .handle("githubChecks", () => deliver(CHECKS_APP))
+    .handle("githubSpend", () => deliver(SPEND_APP)),
+);
+
+const jsonError = (code: ErrorCode, status: number, headers?: Record<string, string>) =>
+  HttpServerResponse.jsonUnsafe(errorBody(code), { status, headers });
+
+/** 405 for other methods on a webhook path, and 404 for every other path. */
+const FallbackRoutes = HttpRouter.use((router) =>
+  Effect.gen(function* () {
+    yield* Effect.forEach(
+      WEBHOOK_PATHS.flatMap((path) =>
+        (["GET", "PUT", "PATCH", "DELETE"] as const).map((method) => ({ method, path })),
+      ),
+      ({ method, path }) =>
+        router.add(
+          method,
+          path,
+          Effect.succeed(jsonError("METHOD_NOT_ALLOWED", 405, { allow: "POST" })),
+        ),
+      { concurrency: 1, discard: true },
+    );
+
+    yield* router.add("*", "/*", Effect.succeed(jsonError("NOT_FOUND", 404)));
+  }),
+);
+
+const AppLayer = Layer.mergeAll(
+  HttpApiBuilder.layer(WebhooksApi).pipe(Layer.provide(WebhooksLive)),
+  FallbackRoutes,
+).pipe(Layer.provide(HttpServer.layerServices), Layer.provide(Logger.layer([Logger.consoleJson])));
+
+const web = HttpRouter.toWebHandler(AppLayer, { disableLogger: true });
+
+const ROUTES = new Map<string, Route>([
+  ["/api/webhooks/github", MAIN_APP],
+  ["/api/webhooks/github-checks", CHECKS_APP],
+  ["/api/webhooks/github-spend", SPEND_APP],
+]);
+
+/**
+ * The Worker's fetch handler. It tags the Workers trace with the delivery first; the delivery id
+ * also tags the API's `webhook.process` span, which runs in another trace.
+ */
+export function handleRequest(request: Request, env: Env): Promise<Response> {
+  tracing.getActiveSpan()?.setAttributes({
+    "github.app": ROUTES.get(new URL(request.url).pathname)?.app,
+    "github.event": request.headers.get("x-github-event") ?? "",
+    "github.delivery_id": request.headers.get("x-github-delivery") ?? "",
+  });
+
+  return web.handler(request, Context.make(WorkerEnv, env));
 }

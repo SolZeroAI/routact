@@ -49,11 +49,23 @@ Sending and the Workflow binding; build `apps/web` before deploy; add the market
 hosted-only Worker; deploy a `dev` stage and remove the `wrangler.jsonc` files once Alchemy deploys
 match them.
 
-**Stage 3: Effect v4 and HttpApi.** Add `effect` 4.1.5 with `@effect/tsgo` 0.74.1 (a non-gating
-`effect:diagnostics` script). Rewrite `apps/webhooks` first as the pattern, then the API's Hono
-routes group by group as `HttpApiGroup`s with tagged errors that map to `@relayrunner/errors`
-codes. Keep the Vitest suite as the safety net while each group moves. The Effect lint rules
-(`effectRules`, `observabilityRules`) turn on per directory as it moves.
+**Stage 3: Effect v4 and HttpApi.** In progress.
+
+- Done: `effect` 4.1.5 and `@effect/tsgo` 0.74.1 (`nub run effect:diagnostics`, not a CI gate).
+- Done: `apps/webhooks` runs on Effect. `src/api.ts` declares the three webhook endpoints as an
+  `HttpApi`, with tagged errors that keep the `@relayrunner/errors` body and status;
+  `src/ingress.ts` implements them as flat Effect pipelines, logs JSON through the Effect logger,
+  and serves through `HttpRouter.toWebHandler`. The Worker's bindings reach handlers as the
+  `WorkerEnv` service, provided per request. The existing tests pass unchanged, and the full
+  `effectRules` and `observabilityRules` lint sets apply to it (`effectFiles` in
+  `oxlint.config.ts`).
+- Next: the API (`apps/api/src/app.ts`, 24 Hono route modules, about 140 endpoints). Serve an
+  Effect `HttpApi` beside Hono and move one route module at a time, smallest and most isolated
+  first: `health`, `status`, `flags`, `feedback`, `telemetry`, `log-bucket`, then `me`, `usage`,
+  `job-times`, `activity`, `signals`, `runs`, then `github`, `machines`, `agents`, `evaluations`,
+  `workspaces`, `stripe`, `auth` (Better Auth stays a raw handler) and `admin`. Each module's tests
+  keep passing, then it joins `effectFiles` and leaves `inheritedFiles`. The queue consumers,
+  crons and Durable Objects follow once the routes are done.
 
 **Stage 4: release flow.** Tegami replaces changesets for the CLI and the Mac app, with the
 release, PR preview and PR comment workflows; Renovate replaces Dependabot. The publish workflows
