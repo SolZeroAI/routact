@@ -11,7 +11,13 @@ export function sampleFreeMinutes(provider: FreeMinutesProvider, connected: bool
     reason: connected ? null : "not_connected",
     accountLogin: connected ? "acme" : "",
     quotaMinutes: FREE_MINUTES[provider],
-    usedMinutes: connected ? (provider === "blacksmith" ? 2140 : 1260) : 0,
+    usedMinutes: connected
+      ? provider === "blacksmith"
+        ? 2140
+        : provider === "checklane"
+          ? 840
+          : 1260
+      : 0,
     burnRatePerHour: connected && provider === "blacksmith" ? 24 : null,
     cycleStart: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString(),
     syncedAt: connected ? new Date(now.getTime() - 20 * 60_000).toISOString() : null,

@@ -215,18 +215,14 @@ function RouterPage() {
               </SectionBoundary>
             }
             aside={
-              <div className="grid min-w-0 flex-[1_1_300px] content-start gap-3">
+              <div className="grid min-w-0 flex-[0_1_220px] content-start [&>*]:py-3 [&>*+*]:border-t [&>*:first-child]:pt-0">
                 <SectionBoundary>
                   <RouteOutcomesCard workspaceId={current.workspace.id} />
                 </SectionBoundary>
                 <SectionBoundary>
                   <UnroutableCard workspaceId={current.workspace.id} />
                 </SectionBoundary>
-                <SetupCard
-                  progress={progress}
-                  onRoute={() => setRouteStart({ repoId: null })}
-                  className="flex-none"
-                />
+                <SetupCard progress={progress} onRoute={() => setRouteStart({ repoId: null })} />
               </div>
             }
           />

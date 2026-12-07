@@ -41,8 +41,13 @@ const STEPS = {
   runners: (page) => hideAround(page, "studio-mini needs a runner update", "div"),
   // The setup nudge is for new workspaces, and failures aren't the runner order's story.
   router: async (page) => {
-    await hideAround(page, "Set up a repo", "section");
-    await hideAround(page, "Couldn't route", "section");
+    await page.getByText("first choice").first().waitFor();
+    await page
+      .locator('section[aria-label="Set up a repo"]')
+      .evaluateAll((els) => els.forEach((el) => el.style.setProperty("display", "none")));
+    await page
+      .locator('section[aria-label^="Couldn\'t route"]')
+      .evaluateAll((els) => els.forEach((el) => el.style.setProperty("display", "none")));
   },
   history: async (page) => {
     await page.getByText("fix(api): start a new pick runner").first().click();

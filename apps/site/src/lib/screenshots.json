@@ -1,6 +1,6 @@
 {
   "runners": { "path": "/runners", "height": 1090 },
-  "router": { "path": "/router", "height": 852 },
+  "router": { "path": "/router?sample=site", "height": 676 },
   "history": { "path": "/history", "height": 900 },
   "performance": { "path": "/performance?view=runners", "height": 820 },
   "signals": { "path": "/signals", "height": 900 },

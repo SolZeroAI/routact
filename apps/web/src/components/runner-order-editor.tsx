@@ -123,7 +123,7 @@ export function RunnerOrderEditor({
    * prices, or null when it couldn't be read (those steps then show no spend).
    */
   spend?: Partial<Record<HostedProviderId, number>> | null;
-  /** Over the order, in its column: which order it is. */
+  /** Over the order and the aside: which order it is. */
   above?: ReactNode;
   /** Under the order, in its column: the page's jobs. */
   below?: ReactNode;
@@ -195,9 +195,10 @@ export function RunnerOrderEditor({
 
   return (
     <div className="grid gap-5">
+      {/* Which order this is sits over both columns, so the order and the aside start level. */}
+      {above && <div className="-mb-2">{above}</div>}
       <div className="flex flex-wrap items-start gap-6">
         <div className="grid min-w-0 flex-[1_1_480px] gap-1.5">
-          {above}
           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
             <SortableContext
               items={items.map((item) => item.id)}

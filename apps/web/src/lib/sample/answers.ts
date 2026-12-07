@@ -157,7 +157,7 @@ const ANSWERS: [RegExp, Answer][] = [
   [/^\/providers\/connections$/, () => sampleRouterConnections()],
   [/^\/providers\/spend$/, () => sampleProviderSpend()],
   [
-    /^\/providers\/(blacksmith|groundbox)\/minutes$/,
+    /^\/providers\/(blacksmith|groundbox|checklane)\/minutes$/,
     ([, provider]) => sampleRouterFreeMinutes(provider as FreeMinutesProvider),
   ],
   [
@@ -190,7 +190,8 @@ const ANSWERS: [RegExp, Answer][] = [
   [/^\/job-times\/machines$/, (_, q) => ({ days: daysOf(q), machines: {} })],
   [/^\/job-times\/types$/, (_, q) => sampleJobTypeTimes(daysOf(q))],
   [/^\/job-times\/runner$/, (_, q) => sampleRunnerReport(q.get("key") ?? "", windowOf(q))],
-  [/^\/machines$/, () => ({ machines: SAMPLE_MACHINES, others: [] })],
+  // The site's screenshots leave out build-01, a one-slot GitHub runner.
+  [/^\/machines$/, () => ({ machines: siteMachines(), others: [] })],
   [/^\/machines\/mine$/, () => ({ machines: SAMPLE_MACHINES })],
   [/^\/workspaces\/current\/setup$/, () => ({ runners: SAMPLE_MACHINES.length > 0, routed: true })],
   [
@@ -422,4 +423,10 @@ function sampleBoatReadiness(sample: string | null) {
     unreachable: false,
     ready: runsCi && installed,
   };
+}
+
+function siteMachines() {
+  return sampleParam() === "site"
+    ? SAMPLE_MACHINES.filter((machine) => machine.name !== "build-01")
+    : SAMPLE_MACHINES;
 }

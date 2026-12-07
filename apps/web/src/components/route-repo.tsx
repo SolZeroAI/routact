@@ -30,7 +30,8 @@ import {
   SKILLS_INSTALL,
 } from "@/lib/route-repo";
 import type { RunnerGroupBlock, RunnerGroupCheck } from "@/lib/router-setup";
-import { cn } from "@/lib/utils";
+import { cn, exact } from "@/lib/utils";
+import { RAIL_HEADING, RAIL_LINE } from "@/components/rail-text";
 import { PublicRepoMark } from "@/components/public-repo";
 
 const INIT_COMMAND = "npx relayrunner init";
@@ -63,7 +64,7 @@ export type RouteRepoContext = {
   onCopied: () => void;
 };
 
-/** The Router page's setup card: how far the workspace's repos are, and the way in. */
+/** The Router page's setup line, at the foot of the rail: how far the workspace's repos are, and the way in. */
 export function SetupCard({
   progress,
   onRoute,
@@ -75,27 +76,21 @@ export function SetupCard({
 }) {
   const { routed, active, left, quiet } = progress;
   return (
-    <section
-      aria-label="Set up a repo"
-      className={cn(
-        "grid min-w-0 flex-[1_1_300px] content-start gap-2 rounded-lg border border-border/60 bg-dormant px-4 py-3.5",
-        className,
-      )}
-    >
-      <h2 className="text-sm font-semibold">Set up a repo</h2>
-      <p className="text-[12.5px] text-muted-foreground">
-        {active === 0
-          ? "Route a repo's jobs through your runner order."
-          : `${routed} of ${plural(active, "repo")} routed`}
+    <section aria-label="Set up a repo" className={cn("grid gap-1.5", className)}>
+      <h2 className={RAIL_HEADING}>Repos</h2>
+      <p className={RAIL_LINE}>
+        <span className="truncate">
+          {active === 0 ? "None routed yet" : `${routed} of ${exact(active)} routed`}
+        </span>
+        <Button
+          variant="link"
+          className="h-auto p-0 text-sm font-normal text-go hover:text-go-hover"
+          disabled={left.length + quiet.length === 0}
+          onClick={onRoute}
+        >
+          Route a repo
+        </Button>
       </p>
-      <Button
-        size="sm"
-        className="justify-self-start"
-        disabled={left.length + quiet.length === 0}
-        onClick={onRoute}
-      >
-        Route a repo
-      </Button>
     </section>
   );
 }
