@@ -87,9 +87,12 @@ match them.
   inject fakes); `src/effect/scheduled.ts` picks a cron trigger's tasks with `Match` and records
   each outcome. Both run in a span with the Worker's bindings as `WorkerEnv`.
 - In progress: the Durable Objects. Each DO class stays a thin shell (storage, alarms, RPC) and
-  its work moves to `src/effect`. Done: `StrandedJob` (`src/effect/stranded-job.ts`: the one-job
-  runner's cleanup is an `Effect.ensuring`, removing the runner retries once). Next:
-  `ProviderTakeover`, `ContainerRunner`, `LintRunner`, `BlacksmithSyncer`, `PickRunner`,
+  its work moves to `src/effect`. Storage reaches the Effect code as the `DurableStorage`
+  service (`src/effect/durable-storage.ts`). The one-job runner that claims and fails a queued job
+  is shared (`src/effect/one-job-runner.ts`: cleanup is an `Effect.ensuring`, removing the runner
+  retries once). Done: `StrandedJob`, `ProviderTakeover` (its phases in
+  `src/effect/provider-takeover.ts`; the class keeps the alarm and the retry count). Next:
+  `ContainerRunner`, `LintRunner`, `BlacksmithSyncer`, `PickRunner`,
   `MachineLink`, `Router`, then the evaluation Workflow.
 
 **Stage 4: release flow.** Done: Tegami replaces changesets for the CLI and the Mac app
