@@ -2,7 +2,6 @@ import type { RequestContext } from "../../request-context.ts";
 import type { RequestInput } from "../../effect/request.ts";
 import { withStatus } from "../../web-response.ts";
 import { eq } from "drizzle-orm";
-import type { Context } from "hono";
 import { z } from "zod";
 import { createDb, type Db, schema } from "../../db/index.ts";
 import { requestOrigin } from "../../machines/device-origin.ts";
@@ -70,7 +69,31 @@ function machineOwner(db: Db, machine: { userId: string | null }) {
     .limit(1);
 }
 
+// Routes a machine calls as itself, with its token. requireMachine runs first (app.ts), on paths of
+// their own, so the token check can't reach the dashboard's routes.
 export const machineTokenRoutes = {
+  // The machine's WebSocket: `Upgrade: websocket`, handed to its MachineLink Durable Object, whose
+  // 101 goes back untouched (fromRoute passes it through), so the socket survives. After the
+  // upgrade the machine sends `hello`, then `status` as a heartbeat (src/durable-objects/
+  // machine-session.ts has the timings and close codes). The token is checked first because a
+  // failed upgrade hides its status from the CLI, so it asks with a plain GET: 401 means sign in
+  // again, 426 means the token is fine.
+  connect: async (c: RequestContext<MachineEnv>, input: RequestInput) => {
+    const { machine } = c.var;
+
+    if (input.headers.get("upgrade")?.toLowerCase() !== "websocket")
+      throw new AppError("WEBSOCKET_REQUIRED");
+
+    const headers = new Headers(input.headers);
+    headers.delete("authorization");
+    headers.set(MACHINE_ID_HEADER, machine.id);
+    // Where the connection came from, so MachineLink can tell the owner when a connection from
+    // somewhere else takes over (request.cf doesn't reach a Durable Object).
+    headers.set(MACHINE_ORIGIN_HEADER, JSON.stringify(requestOrigin(input.raw)));
+
+    return c.env.MACHINE_LINK.getByName(machine.id).fetch(new Request(input.url, { headers }));
+  },
+
   // Who a machine token belongs to, for `kinhin-relay whoami`.
   me: async (c: RequestContext<MachineEnv>) => {
     const { machine, machineDb: db } = c.var;
@@ -308,25 +331,3 @@ async function presentWorkspaceChoice(
     others: mine.filter((workspace) => !listed.has(workspace.id)),
   };
 }
-
-// Routes a machine calls as itself, with its token. requireMachine runs first (app.ts), on paths of
-// their own, so the token check can't reach the dashboard's routes.
-// The machine's WebSocket: `Upgrade: websocket`. After the upgrade the machine sends `hello`,
-// then `status` as a heartbeat (src/durable-objects/machine-session.ts has the timings and
-// close codes). The token is checked first because a failed upgrade hides its status from the
-// CLI, so it asks with a plain GET: 401 means sign in again, 426 means the token is fine.
-export const connectMachine = async (c: Context<MachineEnv>) => {
-  const { machine } = c.var;
-
-  if (c.req.header("upgrade")?.toLowerCase() !== "websocket")
-    throw new AppError("WEBSOCKET_REQUIRED");
-
-  const headers = new Headers(c.req.raw.headers);
-  headers.delete("authorization");
-  headers.set(MACHINE_ID_HEADER, machine.id);
-  // Where the connection came from, so MachineLink can tell the owner when a connection from
-  // somewhere else takes over (request.cf doesn't reach a Durable Object).
-  headers.set(MACHINE_ORIGIN_HEADER, JSON.stringify(requestOrigin(c.req.raw)));
-
-  return c.env.MACHINE_LINK.getByName(machine.id).fetch(new Request(c.req.raw, { headers }));
-};

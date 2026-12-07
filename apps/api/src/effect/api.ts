@@ -336,6 +336,7 @@ export class MachinesGroup extends HttpApiGroup.make("machines")
   .add(HttpApiEndpoint.delete("deleteById", "/api/machines/:id", { success: Json })) {}
 
 export class MachineTokenGroup extends HttpApiGroup.make("machineToken")
+  .add(HttpApiEndpoint.get("connect", "/api/machines/connect", { success: Json }))
   .add(HttpApiEndpoint.get("me", "/api/machines/me", { success: Json }))
   .add(HttpApiEndpoint.post("postMeFeedback", "/api/machines/me/feedback", { success: Json }))
   .add(HttpApiEndpoint.put("putMeSharing", "/api/machines/me/sharing", { success: Json }))

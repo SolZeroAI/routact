@@ -128,6 +128,15 @@ export const requestInput = Effect.gen(function* () {
   return input;
 });
 
+// A 101 (a Durable Object accepting a WebSocket) carries the socket, which a copied Response would
+// lose, so it goes back as it is.
+export function fromWebResponse(response: Response) {
+  return Match.value(response.status).pipe(
+    Match.when(101, () => HttpServerResponse.raw(response)),
+    Match.orElse(() => HttpServerResponse.fromWeb(response)),
+  );
+}
+
 /**
  * An endpoint handler that runs a shared route handler (src/routes) with the request's context and
  * input, and answers with what it returns: a web Response as it is (a redirect), anything else as
@@ -143,7 +152,7 @@ export function fromRoute<A>(
     const result = yield* Effect.promise(() => run(c, input));
 
     return Match.value(result).pipe(
-      Match.when(Match.instanceOf(Response), HttpServerResponse.fromWeb),
+      Match.when(Match.instanceOf(Response), fromWebResponse),
       Match.orElse((json) => HttpServerResponse.jsonUnsafe(json, input.response)),
     );
   });

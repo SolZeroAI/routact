@@ -46,6 +46,7 @@ export const MachinesLive = HttpApiBuilder.group(RoutactApi, "machines", (handle
 
 export const MachineTokenLive = HttpApiBuilder.group(RoutactApi, "machineToken", (handlers) =>
   handlers
+    .handle("connect", fromMachineRoute("machineToken.connect", machineTokenRoutes.connect))
     .handle("me", fromMachineRoute("machineToken.me", machineTokenRoutes.me))
     .handle(
       "postMeFeedback",

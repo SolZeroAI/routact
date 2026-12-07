@@ -21,7 +21,6 @@ import { handleEffectRequest } from "./effect/handler.ts";
 import { requireMember } from "./routes/workspaces.ts";
 import { requireMachine } from "./middleware/machine.ts";
 import { asOwner } from "./routes/machines/machine-evaluations.ts";
-import { connectMachine } from "./routes/machines/machine-token.ts";
 import { renameSpan } from "./tracing.ts";
 import { withLogContext } from "./log.ts";
 
@@ -434,7 +433,7 @@ app.post("/machines/approve", requireUser, handleEffectRequest);
 
 app.post("/machines/claim", requireUser, handleEffectRequest);
 
-app.get("/machines/connect", requireMachine, connectMachine);
+app.get("/machines/connect", requireMachine, handleEffectRequest);
 
 app.get("/machines/me", requireMachine, handleEffectRequest);
 
