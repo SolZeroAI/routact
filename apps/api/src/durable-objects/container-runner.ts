@@ -1,5 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import * as Effect from "effect/Effect";
+import { runInObject } from "./run-effect.ts";
 import { MAX_LIFETIME_MS } from "../routing/container-runner.ts";
 import type { Env } from "../env.ts";
 import { appInstallationToken } from "../github/github-app.ts";
@@ -51,7 +52,7 @@ export class ContainerRunner extends DurableObject<Env> {
       Effect.provideService(ContainerHost, host),
     );
 
-    await Effect.runPromise(run);
+    await runInObject(run);
   }
 
   private async token(installationId: number) {

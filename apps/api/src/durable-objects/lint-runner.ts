@@ -1,5 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import * as Effect from "effect/Effect";
+import { runInObject } from "./run-effect.ts";
 import type { LintTool } from "@kinhin-relay/lint-runner/protocol";
 import type { Env } from "../env.ts";
 import type { LintWork } from "../checks/lint-check.ts";
@@ -26,7 +27,7 @@ export class LintRunner extends DurableObject<Env> {
       Effect.provideService(DurableStorage, this.ctx.storage),
     );
 
-    await Effect.runPromise(run);
+    await runInObject(run);
   }
 
   /**
@@ -43,6 +44,6 @@ export class LintRunner extends DurableObject<Env> {
       Effect.provideService(WorkerEnv, this.env),
     );
 
-    return Effect.runPromise(run);
+    return runInObject(run);
   }
 }

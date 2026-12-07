@@ -102,7 +102,11 @@ match them.
   clean up, retry or replace) is `src/effect/pick-runner.ts`, with each step's failure tagged by
   its stage; what it does with the claimed job stays plain code in `src/routing/pick.ts`. Its
   tests (`src/durable-objects/pick-runner.test.ts`) were written against the old class first.
-  Next: `MachineLink`, `Router`.
+  Every object runs its Effect work through `runInObject` (`src/durable-objects/run-effect.ts`),
+  which yields on microtasks instead of Effect's default `setTimeout(0)`: a timer would open the
+  object's input gate between steps that expect to run together.
+  Next: `MachineLink`, `Router`. Both lean on the input gate staying closed across storage calls
+  (MachineLink.reserve, the Router's claims), so they move with that in mind.
 
 **Stage 4: release flow.** Done: Tegami replaces changesets for the CLI and the Mac app
 (`scripts/tegami.mts`, entries in `.tegami/`, checked by `nub run tegami:lint` in CI). Its

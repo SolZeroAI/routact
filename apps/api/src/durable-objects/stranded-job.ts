@@ -1,5 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import * as Effect from "effect/Effect";
+import { runInObject } from "./run-effect.ts";
 import type { Env } from "../env.ts";
 import { endStrandedJob, type StrandedResult, type StrandedWork } from "../effect/stranded-job.ts";
 import { WorkerEnv } from "../effect/worker-env.ts";
@@ -35,8 +36,7 @@ export class StrandedJob extends DurableObject<Env> {
           "github.job_id": work.jobId,
           "github.repository": work.repo,
         },
-        () =>
-          Effect.runPromise(endStrandedJob(work).pipe(Effect.provideService(WorkerEnv, this.env))),
+        () => runInObject(endStrandedJob(work).pipe(Effect.provideService(WorkerEnv, this.env))),
       );
     } catch (error) {
       result = "error";

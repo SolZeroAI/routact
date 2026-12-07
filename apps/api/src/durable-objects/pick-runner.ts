@@ -1,5 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import * as Effect from "effect/Effect";
+import { runInObject } from "./run-effect.ts";
 import type { Env } from "../env.ts";
 import { DurableStorage } from "../effect/durable-storage.ts";
 import { PickHost, runPick } from "../effect/pick-runner.ts";
@@ -87,7 +88,7 @@ export class PickRunner extends DurableObject<Env> {
               "github.repository": work.repo,
               "kinhin-relay.pick.attempt": attempt,
             },
-            () => Effect.runPromise(run),
+            () => runInObject(run),
           ),
       );
     } finally {

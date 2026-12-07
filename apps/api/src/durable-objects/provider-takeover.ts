@@ -1,5 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import * as Effect from "effect/Effect";
+import { runInObject } from "./run-effect.ts";
 import type { Env } from "../env.ts";
 import { errorMessage } from "../errors.ts";
 import { DurableStorage } from "../effect/durable-storage.ts";
@@ -58,7 +59,7 @@ export class ProviderTakeover extends DurableObject<Env> {
       result = await traced(
         `takeover.${phase}`,
         { "github.job_id": work.jobId, "github.repository": work.repo },
-        () => Effect.runPromise(run),
+        () => runInObject(run),
       );
       await this.ctx.storage.put("failures", 0);
     } catch (error) {

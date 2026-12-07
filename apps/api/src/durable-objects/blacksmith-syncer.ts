@@ -1,5 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
-import * as Effect from "effect/Effect";
+import { runInObject } from "./run-effect.ts";
 import * as Semaphore from "effect/Semaphore";
 import type { CliRequest, CliResponse } from "@kinhin-relay/blacksmith-cli/protocol";
 import type { Env } from "../env.ts";
@@ -16,6 +16,6 @@ export class BlacksmithSyncer extends DurableObject<Env> {
   run(request: CliRequest): Promise<CliResponse> {
     const run = runBlacksmithCli(this.ctx.container, request);
 
-    return Effect.runPromise(this.oneAtATime.withPermits(1)(run));
+    return runInObject(this.oneAtATime.withPermits(1)(run));
   }
 }
