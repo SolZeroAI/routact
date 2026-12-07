@@ -1,4 +1,14 @@
 import { DurableObject } from "cloudflare:workers";
+import * as Effect from "effect/Effect";
+import { DurableStorage } from "../effect/durable-storage.ts";
+import {
+  checkSentRoute,
+  MachineSockets,
+  sendRoute,
+  type RunResult,
+} from "../effect/machine-link.ts";
+import { WorkerEnv } from "../effect/worker-env.ts";
+import { runInObject } from "./run-effect.ts";
 import { eq } from "drizzle-orm";
 import type { DisconnectReason } from "@kinhin-relay/activity";
 import { recordMachineEvent } from "../reports/activity.ts";
@@ -10,12 +20,7 @@ import {
   type JobMessage,
   type QueueEntry,
 } from "@kinhin-relay/machine-protocol";
-import { workspaceInstallationToken } from "../github/workspace-token.ts";
-import { deleteRunner, runnerOnline, type RunnerScope } from "../github/runners-api.ts";
-import { installationRunnerScope } from "../github/installations.ts";
 import { setJobUsage } from "../ingest/jobs.ts";
-import { runJob } from "../reports/run-job.ts";
-import { mintMachineRunner } from "../routing/machine-runner.ts";
 import { originFromJson, type RequestOrigin } from "../machines/device-origin.ts";
 import { sendEmail } from "../email.ts";
 import {
@@ -26,14 +31,8 @@ import {
   promotePendingToken,
   recordMacAppFirstUse,
 } from "../machines/machines.ts";
-import {
-  placeNow,
-  ROUTE_TTL_MS,
-  takeHold,
-  type MachineHold,
-  type Route,
-} from "../routing/routing.ts";
-import { jobStillQueued, LOST_GRACE_MS } from "../routing/stranded-jobs.ts";
+import { ROUTE_TTL_MS, takeHold, type MachineHold, type Route } from "../routing/routing.ts";
+import { LOST_GRACE_MS } from "../routing/stranded-jobs.ts";
 import { annotate, traced } from "../tracing.ts";
 import {
   CLOSE,
@@ -50,37 +49,16 @@ import {
   type SessionState,
 } from "./machine-session.ts";
 import { log } from "../log.ts";
-
-// "wrong_place": the machine reconnected without the place the job was routed to (placeNow).
-export type RunResult = "sent" | "already_sent" | "offline" | "wrong_place";
-
-// What MachineLink keeps for a route it handed to the machine, until the machine says the job is
-// over. Its presence stops a redelivered webhook from minting a second runner.
-interface SentRoute {
-  workspaceId: string;
-  // The job it was sent for. A re-run routed again on the same route is another job.
-  jobId?: number;
-  // Unset while the JIT config is being minted.
-  sentAt?: number;
-  // The job's runner and where it's registered, so a job that never reached it can go elsewhere
-  // (src/routing/stranded-jobs.ts). Missing from routes sent before this was kept.
-  runner?: {
-    machineId: string;
-    installationId: number;
-    repo: string;
-    id: number;
-    scope: RunnerScope;
-  };
-  // When to check that the job reached its runner, set when the machine drops (watchSent).
-  checkAt?: number;
-  // The machine said the runner is over (finished or failed), so it can't take the job.
-  runnerGone?: boolean;
-}
-
-const SENT_KEY = "sent:";
-
-// One per route holding a slot for its job (MachineHold), whichever workspace made it.
-const HOLD_KEY = "hold:";
+import {
+  attachment,
+  close,
+  HOLD_KEY,
+  isOpen,
+  OWN_CLOSE_CODES,
+  SENT_KEY,
+  shut,
+  type SentRoute,
+} from "./machine-sockets.ts";
 
 // Jobs waiting for a slot here, per workspace whose Router counted them (setWaiting): a count from
 // before the Router said which jobs, else the jobs.
@@ -313,65 +291,10 @@ export class MachineLink extends DurableObject<Env> {
     return next === Infinity ? undefined : next;
   }
 
-  // Checks one sent job now (recover). When GitHub couldn't say, returns when to look again.
-  private async checkOne(key: string, route: SentRoute, now: number) {
-    const routeId = key.slice(SENT_KEY.length);
-    // Cleared first, so a check that runs meanwhile (another job report) leaves it alone.
-    await this.ctx.storage.put<SentRoute>(key, { ...route, checkAt: undefined });
-
-    try {
-      await this.recover(routeId, route);
-
-      return undefined;
-    } catch (error) {
-      const checkAt = now + LOST_GRACE_MS;
-      await this.ctx.storage.put<SentRoute>(key, { ...route, checkAt });
-      log.warn("machine.sent_job_not_checked", "sent job not checked", { routeId, error });
-
-      return checkAt;
-    }
-  }
-
-  /**
-   * Sends a job back to its Router when it never reached the runner minted for it: GitHub still has
-   * it queued, and the runner is over or not connected to GitHub. The runner is removed first, so a
-   * machine that wakes up later can't take the job too; if GitHub won't remove it, it may have just
-   * taken the job, and this throws to look again later. A job that started stays.
-   */
-  private async recover(routeId: string, sent: SentRoute) {
-    const key = SENT_KEY + routeId;
-    const { runner, jobId } = sent;
-    let token: string | undefined;
-
-    const getToken = async () =>
-      (token ??= await workspaceInstallationToken(
-        this.env,
-        sent.workspaceId,
-        runner!.installationId,
-      ));
-
-    const stays =
-      !runner ||
-      jobId === undefined ||
-      !(await jobStillQueued(createDb(this.env.DB), getToken, runner.repo, jobId)) ||
-      (!sent.runnerGone && (await runnerOnline(await getToken(), runner.scope, runner.id)));
-
-    if (stays) {
-      // It started, or its runner is still there to take it. Kept for a redelivered webhook until
-      // the machine says the runner is over.
-      if (sent.runnerGone) await this.ctx.storage.delete(key);
-
-      return;
-    }
-
-    await deleteRunner(await getToken(), runner.scope, runner.id);
-    await this.ctx.storage.delete([key, HOLD_KEY + routeId]);
-    log.warn("machine.job_not_reached_runner", "job never reached its runner", {
-      routeId,
-      jobId,
-      runnerGone: Boolean(sent.runnerGone),
-    });
-    await this.env.ROUTER.getByName(sent.workspaceId).requeueSent(routeId, jobId, runner.machineId);
+  // Checks one sent job now (src/effect/machine-link.ts). When GitHub couldn't say, returns when
+  // to look again.
+  private checkOne(key: string, route: SentRoute, now: number) {
+    return runInObject(checkSentRoute(key, route, now).pipe(this.provided()));
   }
 
   /**
@@ -444,86 +367,19 @@ export class MachineLink extends DurableObject<Env> {
     );
   }
 
-  private async send(work: { route: Route; workspaceId: string }): Promise<RunResult> {
-    const { route, workspaceId } = work;
-    const key = SENT_KEY + route.id;
-    const sent = await this.ctx.storage.get<SentRoute>(key);
+  private send(work: { route: Route; workspaceId: string }): Promise<RunResult> {
+    return runInObject(sendRoute(work).pipe(this.provided()));
+  }
 
-    if (sent && sent.jobId === route.jobId) return "already_sent";
-    const socket = this.onlineSocket();
-
-    if (!socket) return "offline";
-
-    if (!placeOn(socket, route)) return "wrong_place";
-    await this.ctx.storage.put<SentRoute>(key, { workspaceId, jobId: route.jobId });
-
-    // Read while the runner is minted. A job the machine can't name still runs.
-    const job =
-      route.jobId === undefined
-        ? Promise.resolve(undefined)
-        : runJob(createDb(this.env.DB), workspaceId, {
-            jobId: route.jobId,
-            machineId: route.machineId,
-          }).catch((error) => {
-            log.error("machine.run_job_not_read", "run job not read", {
-              routeId: route.id,
-              jobId: route.jobId,
-              error,
-            });
-
-            return undefined;
-          });
-
-    let jit, scope;
-
-    try {
-      const token = await workspaceInstallationToken(this.env, workspaceId, route.installationId);
-      ({ jit, scope } = await mintMachineRunner(token, route, () =>
-        installationRunnerScope(createDb(this.env.DB), route.installationId, route.repo),
-      ));
-    } catch (error) {
-      // Let a retry of the webhook try again.
-      await this.ctx.storage.delete(key);
-      throw error;
-    }
-
-    const details = await job;
-    // The socket may have closed while minting; the runner then expires unused.
-    const live = this.onlineSocket() ?? socket;
-    // It may also have reconnected as something else. A job routed to a VM is never sent to a
-    // machine that would run it on itself.
-    const place = placeOn(live, route);
-
-    if (!place) {
-      await this.ctx.storage.delete(key);
-
-      return "wrong_place";
-    }
-
-    live.send(
-      encodeMessage({
-        v: PROTOCOL_VERSION,
-        type: "run",
-        routeId: route.id,
-        jitConfig: jit.encodedJitConfig,
-        ...(place === "vm" ? { isolated: true } : {}),
-        ...(details ? { job: details } : {}),
-      }),
-    );
-    await this.ctx.storage.put<SentRoute>(key, {
-      workspaceId,
-      jobId: route.jobId,
-      sentAt: Date.now(),
-      runner: {
-        machineId: route.machineId,
-        installationId: route.installationId,
-        repo: route.repo,
-        id: jit.runnerId,
-        scope,
-      },
-    });
-
-    return "sent";
+  // What the Effect work (src/effect/machine-link.ts) runs with: the bindings, this object's
+  // storage and its live socket.
+  private provided() {
+    return <A, E>(work: Effect.Effect<A, E, WorkerEnv | DurableStorage | MachineSockets>) =>
+      work.pipe(
+        Effect.provideService(WorkerEnv, this.env),
+        Effect.provideService(DurableStorage, this.ctx.storage),
+        Effect.provideService(MachineSockets, { online: () => this.onlineSocket() }),
+      );
   }
 
   /**
@@ -705,50 +561,6 @@ function recent(times: number[], now: number): number[] {
 
 function pausedFrame(paused: boolean, by: string | null) {
   return encodeMessage({ v: PROTOCOL_VERSION, type: "paused", paused, by });
-}
-
-// Close codes this side sends. When the machine echoes one back, webSocketClose sees it again.
-const OWN_CLOSE_CODES = new Set<number>(Object.values(CLOSE));
-
-function attachment(ws: WebSocket) {
-  return ws.deserializeAttachment() as SessionState | null;
-}
-
-// Whether the gateway hasn't closed this socket yet (shut).
-function isOpen(ws: WebSocket) {
-  return attachment(ws)?.closedAt === undefined;
-}
-
-// Closes a socket from this side and marks it closed, so the alarm, a late webSocketClose and a
-// later replace or revoke leave it alone even while the machine never answers the close.
-function shut(ws: WebSocket, code: number, reason: string) {
-  const session = attachment(ws);
-
-  if (session) {
-    try {
-      ws.serializeAttachment({ ...session, closedAt: Date.now() });
-    } catch {
-      // Already closed.
-    }
-  }
-
-  close(ws, code, reason);
-}
-
-// Closing an already-closed socket throws; that's fine here.
-function close(ws: WebSocket, code: number, reason: string) {
-  try {
-    ws.close(code, reason);
-  } catch {
-    // Already closed.
-  }
-}
-
-// Where the machine on this socket runs a route's job now (placeNow).
-function placeOn(ws: WebSocket, route: Route) {
-  const hello = attachment(ws)?.hello;
-
-  return hello ? placeNow(route, hello) : null;
 }
 
 // Saves what a machine's hello says about it, and returns the machine as it was. Written only when

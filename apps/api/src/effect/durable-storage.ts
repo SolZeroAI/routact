@@ -36,3 +36,10 @@ export function forget(key: string) {
     Effect.flatMap((storage) => Effect.promise(() => storage.delete(key))),
   );
 }
+
+/** Deletes what is stored under each of `keys`, in one call. */
+export function forgetAll(keys: string[]) {
+  return Effect.service(DurableStorage).pipe(
+    Effect.flatMap((storage) => Effect.promise(() => storage.delete(keys))),
+  );
+}
