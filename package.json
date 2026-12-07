@@ -27,7 +27,7 @@
   "scripts": {
     "kinhin-relay": "cargo run --quiet --manifest-path apps/cli/Cargo.toml --",
     "setup:worktree": "nub install --frozen-lockfile",
-    "typecheck": "tsrs --noEmit && nub run --filter \"./apps/*\" --filter @routact/infra --parallel typecheck",
+    "typecheck": "tsrs --noEmit && nub run --filter \"./apps/*\" --filter @kinhin-relay/infra --parallel typecheck",
     "lint": "oxlint --deny-warnings apps packages tests",
     "knip": "knip --include exports,files --no-progress",
     "format": "oxfmt",
@@ -49,9 +49,9 @@
     "tegami:lint": "node scripts/tegami-lint.mts",
     "plugin-skills:sync": "node scripts/sync-plugin-skills.mjs",
     "lint:fix": "oxlint --fix apps packages tests",
-    "infra:dev": "nub run --filter @routact/infra dev",
-    "infra:plan": "nub run --filter @routact/infra plan",
-    "infra:deploy": "nub run --filter @routact/infra deploy",
+    "infra:dev": "nub run --filter @kinhin-relay/infra dev",
+    "infra:plan": "nub run --filter @kinhin-relay/infra plan",
+    "infra:deploy": "nub run --filter @kinhin-relay/infra deploy",
     "effect:diagnostics": "nub run --filter @kinhin-relay/webhooks effect:diagnostics"
   },
   "type": "module",
