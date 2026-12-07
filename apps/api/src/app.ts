@@ -20,12 +20,13 @@ import { requireWorkspace } from "./middleware/workspace.ts";
 import { requireManager } from "./auth/roles.ts";
 import { handleEffectRequest } from "./effect/handler.ts";
 import { requireMember } from "./routes/workspaces.ts";
+import { requireMachine } from "./middleware/machine.ts";
+import { asOwner } from "./routes/machines/machine-evaluations.ts";
 import { machineRoutes } from "./routes/machines/index.ts";
 import { unsubscribeRoutes } from "./unsubscribe.ts";
 import { stripeRoutes } from "./routes/stripe.ts";
 import { providerRoutes } from "./providers/routes/providers.ts";
 import { providerAccountRoutes } from "./providers/routes/provider-account.ts";
-import { evaluationRoutes } from "./routes/evaluations.ts";
 import { renameSpan } from "./tracing.ts";
 import { withLogContext } from "./log.ts";
 
@@ -255,7 +256,39 @@ app.route("/providers", providerRoutes);
 
 app.route("/provider-account", providerAccountRoutes);
 
-app.route("/evaluations", evaluationRoutes);
+app.get("/evaluations/workflows", requireUser, requireWorkspace, handleEffectRequest);
+
+app.get("/evaluations/history", requireUser, requireWorkspace, handleEffectRequest);
+
+app.get("/evaluations/providers", requireUser, requireWorkspace, handleEffectRequest);
+
+app.get("/evaluations/provider-app", requireUser, requireWorkspace, handleEffectRequest);
+
+app.get("/evaluations/recent", requireUser, requireWorkspace, handleEffectRequest);
+
+app.get("/evaluations", requireUser, requireWorkspace, handleEffectRequest);
+
+app.post("/evaluations", requireUser, requireWorkspace, requireManager, handleEffectRequest);
+
+app.get("/evaluations/:id", requireUser, requireWorkspace, handleEffectRequest);
+
+app.get("/evaluations/:id/jobs/:jobId/failure", requireUser, requireWorkspace, handleEffectRequest);
+
+app.post(
+  "/evaluations/:id/retry",
+  requireUser,
+  requireWorkspace,
+  requireManager,
+  handleEffectRequest,
+);
+
+app.post(
+  "/evaluations/:id/cancel",
+  requireUser,
+  requireWorkspace,
+  requireManager,
+  handleEffectRequest,
+);
 
 app.get("/github/install", requireUser, handleEffectRequest);
 
@@ -264,6 +297,45 @@ app.get("/github/signup", handleEffectRequest);
 app.get("/github/setup", handleEffectRequest);
 
 app.get("/github/installations/:id/rate-limit", requireUser, requireWorkspace, handleEffectRequest);
+
+app.get("/machines/me/evaluations/workflows", requireMachine, asOwner, handleEffectRequest);
+
+app.get("/machines/me/evaluations/history", requireMachine, asOwner, handleEffectRequest);
+
+app.get("/machines/me/evaluations/providers", requireMachine, asOwner, handleEffectRequest);
+
+app.get("/machines/me/evaluations/provider-app", requireMachine, asOwner, handleEffectRequest);
+
+app.get("/machines/me/evaluations/recent", requireMachine, asOwner, handleEffectRequest);
+
+app.get("/machines/me/evaluations", requireMachine, asOwner, handleEffectRequest);
+
+app.post("/machines/me/evaluations", requireMachine, asOwner, requireManager, handleEffectRequest);
+
+app.get("/machines/me/evaluations/:id", requireMachine, asOwner, handleEffectRequest);
+
+app.get(
+  "/machines/me/evaluations/:id/jobs/:jobId/failure",
+  requireMachine,
+  asOwner,
+  handleEffectRequest,
+);
+
+app.post(
+  "/machines/me/evaluations/:id/retry",
+  requireMachine,
+  asOwner,
+  requireManager,
+  handleEffectRequest,
+);
+
+app.post(
+  "/machines/me/evaluations/:id/cancel",
+  requireMachine,
+  asOwner,
+  requireManager,
+  handleEffectRequest,
+);
 
 app.route("/machines", machineRoutes);
 

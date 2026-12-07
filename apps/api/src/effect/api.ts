@@ -262,6 +262,58 @@ export class WorkspacesGroup extends HttpApiGroup.make("workspaces")
     ),
   ) {}
 
+export class EvaluationsGroup extends HttpApiGroup.make("evaluations")
+  .add(HttpApiEndpoint.get("workflows", "/api/evaluations/workflows", { success: Json }))
+  .add(HttpApiEndpoint.get("history", "/api/evaluations/history", { success: Json }))
+  .add(HttpApiEndpoint.get("providers", "/api/evaluations/providers", { success: Json }))
+  .add(HttpApiEndpoint.get("providerApp", "/api/evaluations/provider-app", { success: Json }))
+  .add(HttpApiEndpoint.get("recent", "/api/evaluations/recent", { success: Json }))
+  .add(HttpApiEndpoint.get("list", "/api/evaluations", { success: Json }))
+  .add(HttpApiEndpoint.post("postList", "/api/evaluations", { success: Json }))
+  .add(HttpApiEndpoint.get("byId", "/api/evaluations/:id", { success: Json }))
+  .add(
+    HttpApiEndpoint.get("byIdJobsByJobIdFailure", "/api/evaluations/:id/jobs/:jobId/failure", {
+      success: Json,
+    }),
+  )
+  .add(HttpApiEndpoint.post("postByIdRetry", "/api/evaluations/:id/retry", { success: Json }))
+  .add(HttpApiEndpoint.post("postByIdCancel", "/api/evaluations/:id/cancel", { success: Json })) {}
+
+export class MachineEvaluationsGroup extends HttpApiGroup.make("machineEvaluations")
+  .add(
+    HttpApiEndpoint.get("workflows", "/api/machines/me/evaluations/workflows", { success: Json }),
+  )
+  .add(HttpApiEndpoint.get("history", "/api/machines/me/evaluations/history", { success: Json }))
+  .add(
+    HttpApiEndpoint.get("providers", "/api/machines/me/evaluations/providers", { success: Json }),
+  )
+  .add(
+    HttpApiEndpoint.get("providerApp", "/api/machines/me/evaluations/provider-app", {
+      success: Json,
+    }),
+  )
+  .add(HttpApiEndpoint.get("recent", "/api/machines/me/evaluations/recent", { success: Json }))
+  .add(HttpApiEndpoint.get("list", "/api/machines/me/evaluations", { success: Json }))
+  .add(HttpApiEndpoint.post("postList", "/api/machines/me/evaluations", { success: Json }))
+  .add(HttpApiEndpoint.get("byId", "/api/machines/me/evaluations/:id", { success: Json }))
+  .add(
+    HttpApiEndpoint.get(
+      "byIdJobsByJobIdFailure",
+      "/api/machines/me/evaluations/:id/jobs/:jobId/failure",
+      { success: Json },
+    ),
+  )
+  .add(
+    HttpApiEndpoint.post("postByIdRetry", "/api/machines/me/evaluations/:id/retry", {
+      success: Json,
+    }),
+  )
+  .add(
+    HttpApiEndpoint.post("postByIdCancel", "/api/machines/me/evaluations/:id/cancel", {
+      success: Json,
+    }),
+  ) {}
+
 export class RoutactApi extends HttpApi.make("routact")
   .add(HealthGroup)
   .add(StatusGroup)
@@ -277,4 +329,6 @@ export class RoutactApi extends HttpApi.make("routact")
   .add(GitHubGroup)
   .add(AgentsGroup)
   .add(AdminWebhooksGroup)
-  .add(WorkspacesGroup) {}
+  .add(WorkspacesGroup)
+  .add(EvaluationsGroup)
+  .add(MachineEvaluationsGroup) {}

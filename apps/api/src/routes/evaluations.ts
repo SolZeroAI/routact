@@ -1,6 +1,7 @@
-import { Hono } from "hono";
+import type { RequestContext } from "../request-context.ts";
+import type { RequestInput } from "../effect/request.ts";
+import { withStatus } from "../web-response.ts";
 import { z } from "zod";
-import type { AppEnv } from "../app.ts";
 import {
   cancelEvaluation,
   evaluationReport,
@@ -12,9 +13,7 @@ import {
   startEvaluation,
 } from "../reports/evaluations.ts";
 import { importing, runHistoryState, withGitHubWorkflows } from "../ingest/run-history.ts";
-import { requireUser } from "../middleware/session.ts";
-import { requireWorkspace } from "../middleware/workspace.ts";
-import { canManage, requireManager } from "../auth/roles.ts";
+import { canManage } from "../auth/roles.ts";
 import { jobFailure } from "../reports/job-failures.ts";
 import { workspaceProviderApps } from "../providers/connections/provider-apps.ts";
 import { AppError } from "@relayrunner/errors";
@@ -50,8 +49,8 @@ const Id = z.coerce.number().int().positive();
 // session and active workspace (evaluationRoutes); `relayrunner eval` with its machine token, as the
 // machine's owner in the workspace it names (routes/machines/machine-evaluations.ts). Both start the
 // same evaluation, so each can follow one the other started.
-export const evaluationHandlers = new Hono<AppEnv>()
-  .get("/workflows", async (c) => {
+export const evaluationHandlers = {
+  workflows: async (c: RequestContext) => {
     const { workspace } = c.var;
     const workflows = await evaluationWorkflows(c.var.db, workspace.id);
 
@@ -61,71 +60,67 @@ export const evaluationHandlers = new Hono<AppEnv>()
 
     // Still importing: add what GitHub lists, so a workflow can be picked before its runs are in.
     if (workspace.installationId && importing(history))
-      return c.json({
+      return {
         workflows: await withGitHubWorkflows(c.env, c.var.db, workspace.installationId, workflows),
-      });
+      };
 
-    return c.json({ workflows });
-  })
+    return { workflows };
+  },
   // The new installation's run history import (src/ingest/run-history.ts), which the dashboard polls.
   // Null when the workspace never had one.
-  .get("/history", async (c) => {
+  history: async (c: RequestContext) => {
     const { installationId } = c.var.workspace;
 
-    return c.json({
+    return {
       history: installationId ? await runHistoryState(c.var.db, installationId) : null,
-    });
-  })
+    };
+  },
   // The providers an evaluation can run on, with the sizes each offers and where to sign up, for
   // `relayrunner eval`'s pick (the dashboard has these in its own bundle).
-  .get("/providers", (c) =>
-    c.json({
-      providers: currentProviders()
-        .filter((p) => isEvaluable(p.id) && p.status !== "off")
-        .map((p) => ({
-          id: p.id,
-          name: p.name,
-          connectUrl: providerPlans(p.id)?.connectUrl ?? null,
-          sizes: evaluationSizes(p.id),
-        })),
-    }),
-  )
+  providers: async (_c: RequestContext) => ({
+    providers: currentProviders()
+      .filter((p) => isEvaluable(p.id) && p.status !== "off")
+      .map((p) => ({
+        id: p.id,
+        name: p.name,
+        connectUrl: providerPlans(p.id)?.connectUrl ?? null,
+        sizes: evaluationSizes(p.id),
+      })),
+  }),
   // Whether the provider's GitHub App is on the workspace's account, for the Connect step:
   // `installed` is null when GitHub can't tell (a personal account), and the person confirms it.
-  .get("/provider-app", async (c) => {
-    const provider = c.req.query("provider");
+  providerApp: async (c: RequestContext, input: RequestInput) => {
+    const provider = input.query.provider;
 
     if (!provider) throw new AppError("INVALID_REQUEST");
     const { installed, account } = await workspaceProviderApps(c.env, c.var.db, c.var.workspace.id);
 
-    return c.json({
+    return {
       installed: installed === null ? null : (installed as string[]).includes(provider),
       account,
       workspace: { id: c.var.workspace.id, name: c.var.workspace.name, slug: c.var.workspace.slug },
       canStart: canManage(c.var.role),
-    });
-  })
+    };
+  },
   // A provider's evaluations from the last 30 days, with their headline numbers, for its page.
-  .get("/recent", async (c) => {
-    const provider = c.req.query("provider");
+  recent: async (c: RequestContext, input: RequestInput) => {
+    const provider = input.query.provider;
 
     if (!provider) throw new AppError("INVALID_REQUEST");
 
-    return c.json({
+    return {
       evaluations: await recentEvaluations(c.var.db, c.var.workspace.id, provider),
-    });
-  })
-  .get("/", async (c) =>
-    c.json({
-      evaluations: await listEvaluations(
-        c.var.db,
-        c.var.workspace.id,
-        c.req.query("provider") || undefined,
-      ),
-    }),
-  )
-  .post("/", requireManager, async (c) => {
-    const body = StartBody.safeParse(await c.req.json().catch(() => null));
+    };
+  },
+  list: async (c: RequestContext, input: RequestInput) => ({
+    evaluations: await listEvaluations(
+      c.var.db,
+      c.var.workspace.id,
+      input.query.provider || undefined,
+    ),
+  }),
+  postList: async (c: RequestContext, input: RequestInput) => {
+    const body = StartBody.safeParse(input.body);
 
     if (!body.success) throw new AppError("INVALID_REQUEST");
     const { workspace } = c.var;
@@ -139,14 +134,13 @@ export const evaluationHandlers = new Hono<AppEnv>()
       userId: c.var.user?.id ?? null,
     });
 
-    return c.json({ id }, 201);
-  })
-  .get("/:id", async (c) =>
-    c.json(await evaluationReport(c.var.db, c.var.workspace.id, c.req.param("id"))),
-  )
+    return withStatus(input.response, 201, { id });
+  },
+  byId: async (c: RequestContext, input: RequestInput) =>
+    await evaluationReport(c.var.db, c.var.workspace.id, input.params.id ?? ""),
   // Why one of an evaluation's failed jobs failed, as History shows it.
-  .get("/:id/jobs/:jobId/failure", async (c) => {
-    const jobId = Id.safeParse(c.req.param("jobId"));
+  byIdJobsByJobIdFailure: async (c: RequestContext, input: RequestInput) => {
+    const jobId = Id.safeParse(input.params.jobId ?? "");
 
     if (!jobId.success) throw new AppError("INVALID_REQUEST");
 
@@ -160,23 +154,19 @@ export const evaluationHandlers = new Hono<AppEnv>()
 
     if (!failure) throw new AppError("NOT_FOUND");
 
-    return c.json(failure);
-  })
-  .post("/:id/retry", requireManager, async (c) => {
-    await retryEvaluation(c.env, c.var.db, c.var.workspace.id, c.req.param("id"));
+    return failure;
+  },
+  postByIdRetry: async (c: RequestContext, input: RequestInput) => {
+    await retryEvaluation(c.env, c.var.db, c.var.workspace.id, input.params.id ?? "");
 
-    return c.json({ ok: true });
-  })
-  .post("/:id/cancel", requireManager, async (c) => {
-    await cancelEvaluation(c.env, c.var.db, c.var.workspace.id, c.req.param("id"));
+    return { ok: true };
+  },
+  postByIdCancel: async (c: RequestContext, input: RequestInput) => {
+    await cancelEvaluation(c.env, c.var.db, c.var.workspace.id, input.params.id ?? "");
 
-    return c.json({ ok: true });
-  });
-
-/** The dashboard's: the session's user in its active workspace. */
-export const evaluationRoutes = new Hono<AppEnv>()
-  .use("*", requireUser, requireWorkspace)
-  .route("/", evaluationHandlers);
+    return { ok: true };
+  },
+};
 
 /** The sizes a provider offers for an evaluation, with the label each gets, as the dashboard lists them. */
 function evaluationSizes(provider: string) {

@@ -1,11 +1,9 @@
 import { eq } from "drizzle-orm";
-import { Hono } from "hono";
 import { createMiddleware } from "hono/factory";
 import { AppError } from "@relayrunner/errors";
 import { schema } from "../../db/index.ts";
 import type { MachineEnv } from "../../middleware/machine.ts";
 import { chooseWorkspace } from "../../providers/connections/provider-connections.ts";
-import { evaluationHandlers } from "../evaluations.ts";
 
 // `relayrunner eval`: the dashboard's evaluation routes (routes/evaluations.ts), called with the
 // machine's token as the machine's owner. The token lives on the owner's computer, so it acts as
@@ -17,7 +15,7 @@ import { evaluationHandlers } from "../evaluations.ts";
 // one. Any of the owner's workspaces works, not only the ones the machine takes jobs in.
 
 /** Sets c.var.user, c.var.workspace and c.var.role for the machine's owner. */
-const asOwner = createMiddleware<MachineEnv>(async (c, next) => {
+export const asOwner = createMiddleware<MachineEnv>(async (c, next) => {
   const { machine, machineDb: db } = c.var;
 
   if (!machine.userId) throw new AppError("MACHINE_NOT_OWNED");
@@ -64,7 +62,3 @@ const asOwner = createMiddleware<MachineEnv>(async (c, next) => {
   c.set("role", row.role);
   await next();
 });
-
-export const machineEvaluationRoutes = new Hono<MachineEnv>()
-  .use("*", asOwner)
-  .route("/", evaluationHandlers);
