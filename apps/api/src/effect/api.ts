@@ -134,6 +134,16 @@ export class MeGroup extends HttpApiGroup.make("me")
   .add(HttpApiEndpoint.get("deletion", "/api/me/deletion", { success: Json }))
   .add(HttpApiEndpoint.delete("delete", "/api/me", { success: Json })) {}
 
+export class GitHubGroup extends HttpApiGroup.make("github")
+  .add(HttpApiEndpoint.get("install", "/api/github/install", { success: Json }))
+  .add(HttpApiEndpoint.get("signup", "/api/github/signup", { success: Json }))
+  .add(HttpApiEndpoint.get("setup", "/api/github/setup", { success: Json }))
+  .add(
+    HttpApiEndpoint.get("installationsRateLimit", "/api/github/installations/:id/rate-limit", {
+      success: Json,
+    }),
+  ) {}
+
 export class RoutactApi extends HttpApi.make("routact")
   .add(HealthGroup)
   .add(StatusGroup)
@@ -145,4 +155,5 @@ export class RoutactApi extends HttpApi.make("routact")
   .add(JobTimesGroup)
   .add(SignalsGroup)
   .add(RunsGroup)
-  .add(MeGroup) {}
+  .add(MeGroup)
+  .add(GitHubGroup) {}

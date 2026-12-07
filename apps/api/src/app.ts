@@ -20,7 +20,6 @@ import { feedbackBodyLimit } from "./feedback/store.ts";
 import { requireUser } from "./middleware/session.ts";
 import { requireWorkspace } from "./middleware/workspace.ts";
 import { requireManager } from "./auth/roles.ts";
-import { githubRoutes } from "./routes/github.ts";
 import { handleEffectRequest } from "./effect/handler.ts";
 import { machineRoutes } from "./routes/machines/index.ts";
 import { unsubscribeRoutes } from "./unsubscribe.ts";
@@ -174,7 +173,13 @@ app.route("/provider-account", providerAccountRoutes);
 
 app.route("/evaluations", evaluationRoutes);
 
-app.route("/github", githubRoutes);
+app.get("/github/install", requireUser, handleEffectRequest);
+
+app.get("/github/signup", handleEffectRequest);
+
+app.get("/github/setup", handleEffectRequest);
+
+app.get("/github/installations/:id/rate-limit", requireUser, requireWorkspace, handleEffectRequest);
 
 app.route("/machines", machineRoutes);
 

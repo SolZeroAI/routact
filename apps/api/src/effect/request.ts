@@ -87,6 +87,7 @@ export type RequestInput = {
   readonly params: Readonly<Record<string, string | undefined>>;
   readonly body: unknown;
   readonly headers: Headers;
+  readonly url: URL;
   readonly response: ResponseInit;
 };
 
@@ -104,6 +105,7 @@ export const requestInput = Effect.gen(function* () {
     params,
     body,
     headers: new Headers(request.headers),
+    url: new URL(request.originalUrl),
     response: { status: 200, headers: new Headers() },
   };
 
@@ -112,8 +114,8 @@ export const requestInput = Effect.gen(function* () {
 
 /**
  * An endpoint handler that runs a shared route handler (src/routes) with the request's context and
- * input, and answers with what it returns as JSON, with the status and headers it set, or with its
- * AppError.
+ * input, and answers with what it returns: a web Response as it is (a redirect), anything else as
+ * JSON with the status and headers it set, or its AppError.
  */
 export function fromRoute<A>(
   name: string,
@@ -124,7 +126,10 @@ export function fromRoute<A>(
     const input = yield* requestInput;
     const result = yield* Effect.promise(() => run(c, input));
 
-    return HttpServerResponse.jsonUnsafe(result, input.response);
+    return Match.value(result).pipe(
+      Match.when(Match.instanceOf(Response), HttpServerResponse.fromWeb),
+      Match.orElse((json) => HttpServerResponse.jsonUnsafe(json, input.response)),
+    );
   });
 
   return () => answerAppErrors(handle());

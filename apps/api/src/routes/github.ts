@@ -1,9 +1,8 @@
 import { and, eq } from "drizzle-orm";
-import { Hono } from "hono";
-import type { Context } from "hono";
-import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { pollAccount } from "../providers/minutes/actions-billing.ts";
-import type { AppEnv } from "../app.ts";
+import type { RequestInput } from "../effect/request.ts";
+import type { RequestContext } from "../request-context.ts";
+import { clearCookie, passCookies, readCookie, redirect, writeCookie } from "../web-response.ts";
 import { createDb, schema } from "../db/index.ts";
 import { missingPermissions } from "../github/app-permissions.ts";
 import { recordEnterpriseInstallation } from "../github/enterprise.ts";
@@ -19,8 +18,6 @@ import {
 } from "../github/github.ts";
 import { ensureWorkspace, upsertInstallation, userGitHubToken } from "../github/installations.ts";
 import { syncMemberships } from "../github/memberships.ts";
-import { requireUser } from "../middleware/session.ts";
-import { requireWorkspace } from "../middleware/workspace.ts";
 import { AppError } from "@relayrunner/errors";
 import { log } from "../log.ts";
 
@@ -65,56 +62,57 @@ const INSTALL_STATE_COOKIE = "rr_install_state";
 const SIGNUP_NEXT_COOKIE = "rr_signup_next";
 const SIGNUP_COOKIE = "rr_signup";
 
-const cookieOptions = (c: Context<AppEnv>) => ({
+const cookieOptions = (url: URL) => ({
   path: "/api/github",
   httpOnly: true,
-  secure: new URL(c.req.url).protocol === "https:",
+  secure: url.protocol === "https:",
   // GitHub's redirect back is a top-level GET, which Lax cookies ride along on.
   sameSite: "Lax" as const,
   maxAge: 30 * 60,
 });
 
-export const githubRoutes = new Hono<AppEnv>()
-  .get("/install", requireUser, async (c) => {
+export const githubRoutes = {
+  install: async (c: RequestContext, { query, url, response }: RequestInput) => {
     if (!c.env.GITHUB_APP_SLUG) throw new AppError("GITHUB_APP_NOT_CONFIGURED");
 
     const state = await signInstallState(c.env.BETTER_AUTH_SECRET, c.var.user!.id, {
-      next: dashboardPath(c.req.query("next")),
-      origin: new URL(c.req.url).origin,
+      next: dashboardPath(query.next),
+      origin: url.origin,
     });
 
-    setCookie(c, INSTALL_STATE_COOKIE, state, cookieOptions(c));
+    writeCookie(response, INSTALL_STATE_COOKIE, state, cookieOptions(url));
 
-    return c.redirect(installUrl(c.env.GITHUB_APP_SLUG, state));
-  })
+    return redirect(response, installUrl(c.env.GITHUB_APP_SLUG, state));
+  },
 
   // Sign up and install in one trip, for someone with no account yet (see 3. above).
-  .get("/signup", async (c) => {
+  signup: async (c: RequestContext, { query, url, response }: RequestInput) => {
     if (!c.env.GITHUB_APP_SLUG) throw new AppError("GITHUB_APP_NOT_CONFIGURED");
     // GitHub comes back to the production host, so the cookie has to be set there.
     const production = new URL(c.env.BETTER_AUTH_URL).origin;
-    const here = new URL(c.req.url);
+    const here = url;
 
     if (here.origin !== production)
-      return c.redirect(`${production}${here.pathname}${here.search}`);
-    const next = dashboardPath(c.req.query("next"));
+      return redirect(response, `${production}${here.pathname}${here.search}`);
+    const next = dashboardPath(query.next);
 
-    if (next) setCookie(c, SIGNUP_NEXT_COOKIE, next, cookieOptions(c));
-    else deleteCookie(c, SIGNUP_NEXT_COOKIE, { path: "/api/github" });
+    if (next) writeCookie(response, SIGNUP_NEXT_COOKIE, next, cookieOptions(url));
+    else clearCookie(response, SIGNUP_NEXT_COOKIE, { path: "/api/github" });
     // A value only this browser holds, which has to come back in GitHub's state before /setup
     // will sign anyone in with the code that comes with it.
     const signup = crypto.randomUUID();
-    setCookie(c, SIGNUP_COOKIE, signup, cookieOptions(c));
+    writeCookie(response, SIGNUP_COOKIE, signup, cookieOptions(url));
     const state = await signInstallState(c.env.BETTER_AUTH_SECRET, null, { next, signup });
 
-    return c.redirect(installUrl(c.env.GITHUB_APP_SLUG, state));
-  })
+    return redirect(response, installUrl(c.env.GITHUB_APP_SLUG, state));
+  },
 
-  .get("/setup", async (c) => {
+  setup: async (c: RequestContext, input: RequestInput) => {
+    const { query, headers, url, response } = input;
     // The state only says where to land; who may join the workspace is checked against GitHub.
-    const stateParam = c.req.query("state") ?? getCookie(c, INSTALL_STATE_COOKIE);
-    const signupNext = dashboardPath(getCookie(c, SIGNUP_NEXT_COOKIE));
-    const signupCookie = getCookie(c, SIGNUP_COOKIE);
+    const stateParam = query.state ?? readCookie(headers, INSTALL_STATE_COOKIE);
+    const signupNext = dashboardPath(readCookie(headers, SIGNUP_NEXT_COOKIE));
+    const signupCookie = readCookie(headers, SIGNUP_COOKIE);
 
     const state = stateParam
       ? await verifyInstallState(c.env.BETTER_AUTH_SECRET, stateParam)
@@ -124,21 +122,21 @@ export const githubRoutes = new Hono<AppEnv>()
     // workers.dev host `relayrunner connect` links to, a preview, or the custom domain), and the
     // session cookie only lives there. Hand the request back to that origin first, or this
     // host sees no session. The origin rides in the signed state, so this isn't an open redirect.
-    const here = new URL(c.req.url);
+    const here = url;
 
     if (state?.origin && state.origin !== here.origin)
-      return c.redirect(`${state.origin}${here.pathname}${here.search}`);
+      return redirect(response, `${state.origin}${here.pathname}${here.search}`);
     // Used up either way.
-    deleteCookie(c, INSTALL_STATE_COOKIE, { path: "/api/github" });
-    deleteCookie(c, SIGNUP_NEXT_COOKIE, { path: "/api/github" });
-    deleteCookie(c, SIGNUP_COOKIE, { path: "/api/github" });
+    clearCookie(response, INSTALL_STATE_COOKIE, { path: "/api/github" });
+    clearCookie(response, SIGNUP_NEXT_COOKIE, { path: "/api/github" });
+    clearCookie(response, SIGNUP_COOKIE, { path: "/api/github" });
     // `next` in the query is how /setup comes back to itself after signing someone in (below).
-    const next = state?.next ?? signupNext ?? dashboardPath(c.req.query("next"));
-    const done = (outcome: SetupOutcome) => c.redirect(setupLanding(next, outcome));
-    const requested = c.req.query("setup_action") === "request";
+    const next = state?.next ?? signupNext ?? dashboardPath(query.next);
+    const done = (outcome: SetupOutcome) => redirect(response, setupLanding(next, outcome));
+    const requested = query.setup_action === "request";
     // A fresh install, rather than coming back after changing one ("update").
-    const installed = c.req.query("setup_action") === "install";
-    const installationId = Number(c.req.query("installation_id"));
+    const installed = query.setup_action === "install";
+    const installationId = Number(query.installation_id);
     const validId = Number.isSafeInteger(installationId) && installationId > 0;
 
     const user = c.var.user;
@@ -157,12 +155,14 @@ export const githubRoutes = new Hono<AppEnv>()
       // trip to GitHub. Only when the signup's state came back with it and matches this
       // browser's cookie: a cookie alone can be set by any page that links to /signup, and then a
       // code in someone else's link would sign this browser in to their account.
-      const code = c.req.query("code");
+      const code = query.code;
       const ownSignup = !!state?.signup && state.signup === signupCookie;
 
-      if (code && ownSignup && (await signInFromInstall(c, code))) return c.redirect(after);
+      if (code && ownSignup && (await signInFromInstall(c, input, code))) {
+        return redirect(response, after);
+      }
 
-      return signInWithGitHub(c, after);
+      return signInWithGitHub(c, input, after);
     }
 
     // An org member without admin asked an owner to approve the install. Nothing to join yet; the
@@ -207,15 +207,15 @@ export const githubRoutes = new Hono<AppEnv>()
     // The list is fresh from GitHub anyway: sync every membership it implies (#317). Signing in
     // on the way here may have synced already, so a fresh install says connected either way.
     const { joined } = await syncMemberships(db, user.id, visible);
-    await setActiveWorkspace(c, workspaceId);
+    await setActiveWorkspace(c, input, workspaceId);
 
     return done(installed || joined.includes(workspaceId) ? "connected" : "updated");
-  })
+  },
 
   // How much of the installation's GitHub API quota the App has used this hour (#166). Read live
   // from GitHub on each call; nothing is stored. Any member of the owning workspace can see it.
-  .get("/installations/:id/rate-limit", requireUser, requireWorkspace, async (c) => {
-    const installationId = Number(c.req.param("id"));
+  installationsRateLimit: async (c: RequestContext, { params }: RequestInput) => {
+    const installationId = Number(params.id);
 
     if (!Number.isSafeInteger(installationId) || installationId <= 0)
       throw new AppError("NOT_FOUND");
@@ -236,7 +236,7 @@ export const githubRoutes = new Hono<AppEnv>()
     try {
       const token = await appInstallationToken(c.env, installationId);
 
-      return c.json(await rateLimits(token));
+      return await rateLimits(token);
     } catch (error) {
       // A spent limit says so. Otherwise a suspended installation can't get a token, or GitHub is
       // down; either way the page just says it couldn't read the usage.
@@ -247,7 +247,8 @@ export const githubRoutes = new Hono<AppEnv>()
       });
       throw new AppError("GITHUB_UNAVAILABLE");
     }
-  });
+  },
+};
 
 function withParam(path: string, key: string, value: string) {
   const url = new URL(path, "https://dashboard.invalid");
@@ -295,39 +296,49 @@ export function landingAfterSignIn({
 
 // Makes `workspaceId` the session's active workspace, so the dashboard opens on the one just
 // installed. Better Auth refreshes its cached session cookie in the response; pass it on.
-async function setActiveWorkspace(c: Context<AppEnv>, workspaceId: string) {
+async function setActiveWorkspace(
+  c: RequestContext,
+  { headers, response: answer }: RequestInput,
+  workspaceId: string,
+) {
   const response = await c.var.auth.api
     .setActiveOrganization({
       body: { organizationId: workspaceId },
-      headers: c.req.raw.headers,
+      headers,
       asResponse: true,
     })
     .catch(() => null);
 
   if (!response?.ok) return;
 
-  for (const cookie of response.headers.getSetCookie())
-    c.header("set-cookie", cookie, { append: true });
+  passCookies(answer, response.headers);
 }
 
 // Creates the session from the code GitHub sent after the install (install-sign-in.ts). False
 // if GitHub won't take the code, and the caller falls back to a normal sign-in.
-async function signInFromInstall(c: Context<AppEnv>, code: string) {
+async function signInFromInstall(
+  c: RequestContext,
+  { headers, response: answer }: RequestInput,
+  code: string,
+) {
   const response = await c.var.auth.api
-    .signInFromInstall({ body: { code }, headers: c.req.raw.headers, asResponse: true })
+    .signInFromInstall({ body: { code }, headers, asResponse: true })
     .catch(() => null);
 
   if (!response?.ok) return false;
 
-  for (const cookie of response.headers.getSetCookie())
-    c.header("set-cookie", cookie, { append: true });
+  passCookies(answer, response.headers);
 
   return true;
 }
 
 // Starts Better Auth's GitHub sign-in, as the dashboard's sign-in button would, and lands on
 // `callbackURL` (a dashboard path) once signed in.
-async function signInWithGitHub(c: Context<AppEnv>, callbackURL: string) {
+async function signInWithGitHub(
+  c: RequestContext,
+  { headers, response: answer }: RequestInput,
+  callbackURL: string,
+) {
   const response = await c.var.auth.api.signInSocial({
     body: {
       provider: "github",
@@ -336,23 +347,22 @@ async function signInWithGitHub(c: Context<AppEnv>, callbackURL: string) {
       errorCallbackURL: `/login?redirect=${encodeURIComponent(callbackURL)}`,
       disableRedirect: true,
     },
-    headers: c.req.raw.headers,
+    headers,
     asResponse: true,
   });
 
   const { url } = (await response.json()) as { url?: string };
 
-  if (!url) return c.redirect(`/login?redirect=${encodeURIComponent(callbackURL)}`);
+  if (!url) return redirect(answer, `/login?redirect=${encodeURIComponent(callbackURL)}`);
 
   // Better Auth's state cookie, which its callback checks.
-  for (const cookie of response.headers.getSetCookie())
-    c.header("set-cookie", cookie, { append: true });
+  passCookies(answer, response.headers);
 
-  return c.redirect(url);
+  return redirect(answer, url);
 }
 
 // The installations GitHub shows this user, or 'reauth' if we have no usable token.
-async function visibleInstallations(c: Context<AppEnv>) {
+async function visibleInstallations(c: RequestContext) {
   const token = await userGitHubToken(c.var.auth, createDb(c.env.DB), c.var.user!.id);
 
   if (!token) return "reauth" as const;
