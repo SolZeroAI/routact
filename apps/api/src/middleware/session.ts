@@ -47,7 +47,7 @@ export const attachSession = async (
   return { auth, user: result?.user ?? null, session: result?.session ?? null };
 };
 
-// The request's waitUntil, or undefined where Hono has no ExecutionContext (app.request in tests).
+// The request's waitUntil, or undefined where there is no ExecutionContext (app.request in tests).
 export function waitUntil(c: Pick<RequestContext, "executionCtx">) {
   try {
     const ctx = c.executionCtx;

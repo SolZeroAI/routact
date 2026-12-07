@@ -67,8 +67,8 @@ const cookieOptions = (url: URL) => ({
   httpOnly: true,
   secure: url.protocol === "https:",
   // GitHub's redirect back is a top-level GET, which Lax cookies ride along on.
-  sameSite: "Lax" as const,
-  maxAge: 30 * 60,
+  sameSite: "lax" as const,
+  maxAge: "30 minutes" as const,
 });
 
 export const githubRoutes = {

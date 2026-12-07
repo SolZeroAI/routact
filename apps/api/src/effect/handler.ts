@@ -1,10 +1,13 @@
 import * as Context from "effect/Context";
 import * as Layer from "effect/Layer";
 import * as Logger from "effect/Logger";
-import { HttpRouter, HttpServer } from "effect/http";
+import { HttpRouter, HttpServer, HttpServerRequest } from "effect/http";
 import { HttpApiBuilder } from "effect/http-api";
-import type { Context as HonoContext } from "hono";
-import type { AppEnv } from "../app.ts";
+import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
+import type { Env } from "../env.ts";
+import { renameSpan } from "../tracing.ts";
+import { answerAppErrors } from "./request.ts";
 import { RoutactApi } from "./api.ts";
 import { AdminProvidersLive } from "./admin-providers.ts";
 import { AdminAiLive, AdminLive, AdminPricesLive, AdminStripeLive } from "./admin.ts";
@@ -65,24 +68,52 @@ const ApiLayer = Layer.mergeAll(HttpApiBuilder.layer(RoutactApi), AuthRoutesLive
   Layer.provide(Logger.layer([Logger.consoleJson])),
 );
 
-// Hono matches a path param of any length; signed tokens (unsubscribe links) run past the
-// router's default of 100 characters.
-const web = HttpRouter.toWebHandler(ApiLayer, {
+// Each request's trace is named after the endpoint it matched (`GET /api/machines/:id`), so traces
+// group by endpoint rather than by URL.
+const NameSpan = HttpRouter.middleware(
+  (httpEffect) =>
+    Effect.gen(function* () {
+      const response = yield* httpEffect;
+      const request = yield* HttpServerRequest.HttpServerRequest;
+      const route = yield* Effect.serviceOption(HttpRouter.RouteContext);
+
+      const path = Option.match(route, {
+        onNone: () => new URL(request.originalUrl).pathname,
+        onSome: ({ route: matched }) => matched.path,
+      });
+
+      renameSpan(`${request.method} ${path}`);
+
+      return response;
+    }),
+  { global: true },
+);
+
+// Signed tokens (unsubscribe links) run past the router's default path param length of 100
+// characters. A request no endpoint matches, and any failure an endpoint leaves unanswered, gets
+// the API's error answer.
+const web = HttpRouter.toWebHandler(Layer.mergeAll(ApiLayer, NameSpan), {
   disableLogger: true,
   routerConfig: { maxParamLength: 4096 },
+  middleware: (httpEffect) => answerAppErrors(httpEffect),
 });
 
+const noExecutionContext = (): ExecutionContext => {
+  throw new Error("This request has no ExecutionContext");
+};
+
 /**
- * Answers a request on a path the Effect API owns, with this request's Worker bindings.
+ * Answers an API request with this request's Worker bindings and execution context. Without one
+ * (tests, scripts), work after the response waits instead (inBackground).
  */
-export function handleEffectRequest(c: HonoContext<AppEnv>): Promise<Response> {
+export function handleRequest(request: Request, env: Env, executionCtx?: ExecutionContext) {
   const execution = {
     get executionCtx() {
-      return c.executionCtx;
+      return executionCtx ?? noExecutionContext();
     },
   };
 
-  const context = Context.make(WorkerEnv, c.env).pipe(Context.add(WorkerExecution, execution));
+  const context = Context.make(WorkerEnv, env).pipe(Context.add(WorkerExecution, execution));
 
-  return web.handler(c.req.raw, context);
+  return web.handler(request, context);
 }

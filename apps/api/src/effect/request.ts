@@ -6,7 +6,8 @@ import * as Effect from "effect/Effect";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Record from "effect/Record";
-import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
+import { HttpRouter, HttpServerError, HttpServerRequest, HttpServerResponse } from "effect/http";
+import { log } from "../log.ts";
 import type { MachineEnv } from "../middleware/machine.ts";
 import type { RequestContext } from "../request-context.ts";
 import {
@@ -54,7 +55,7 @@ export const requestContext = Effect.gen(function* () {
 
   const context: RequestContext = {
     // SAFETY: a field is only read by handlers whose endpoint lists the middleware that provides
-    // it (api.ts), as with Hono's c.var before.
+    // it (api.ts).
     var: variables as RequestContext["var"],
     env,
     get executionCtx() {
@@ -72,9 +73,17 @@ export const jsonBody = Effect.gen(function* () {
   return yield* Effect.orElseSucceed(request.json, () => null);
 });
 
+// No endpoint for this method and path is NOT_FOUND; any other server error is internal.
+const fromServerError = (error: HttpServerError.HttpServerError) =>
+  Match.value(error.reason).pipe(
+    Match.when(Match.instanceOf(HttpServerError.RouteNotFound), () => new AppError("NOT_FOUND")),
+    Match.orElse(() => new AppError("INTERNAL_ERROR", { cause: error })),
+  );
+
 export const toAppError = <E>(cause: Cause.Cause<E>) =>
   Match.value(Cause.squash(cause)).pipe(
     Match.when(Match.instanceOf(AppError), (known) => known),
+    Match.when(Match.instanceOf(HttpServerError.HttpServerError), fromServerError),
     Match.orElse((squashed) => new AppError("INTERNAL_ERROR", { cause: squashed })),
   );
 
@@ -87,9 +96,16 @@ const retryAfter = (error: AppError): Record<string, string> =>
 const isServerError = (error: AppError) => Effect.succeed(error.status >= 500);
 
 const logIfServerError = (error: AppError) =>
-  Effect.logError("request failed", { code: error.code, error: error.cause ?? error }).pipe(
-    Effect.when(isServerError(error)),
-  );
+  Effect.gen(function* () {
+    const request = yield* HttpServerRequest.HttpServerRequest;
+
+    log.error("http.request_failed", "request failed", {
+      code: error.code,
+      method: request.method,
+      path: new URL(request.originalUrl).pathname,
+      error: error.cause ?? error,
+    });
+  }).pipe(Effect.when(isServerError(error)));
 
 export const errorResponse = (error: AppError) =>
   HttpServerResponse.jsonUnsafe(error.toJSON(), {
@@ -98,9 +114,9 @@ export const errorResponse = (error: AppError) =>
   });
 
 /**
- * Answers an AppError (failed or thrown) with its status and body, the way the Hono app's error
- * handler does (src/errors.ts), so moved routes answer failures exactly as before. Anything else
- * is an INTERNAL_ERROR.
+ * The API's one error answer: an AppError (failed or thrown) with its status, body and retry time.
+ * A request no endpoint matches is NOT_FOUND, and anything else is an INTERNAL_ERROR, with the
+ * real error in the logs and not in the response.
  */
 export const answerAppErrors = Effect.catchCause(<E>(cause: Cause.Cause<E>) =>
   Effect.succeed(toAppError(cause)).pipe(Effect.tap(logIfServerError), Effect.map(errorResponse)),
@@ -215,7 +231,7 @@ export function fromRoute<A>(
 }
 
 /**
- * fromRoute for the routes a machine calls as itself: requireMachine (app.ts) has put the machine
+ * fromRoute for the routes a machine calls as itself: MachineMiddleware (api.ts) has put the machine
  * and its database handle on the request's variables.
  */
 export function fromMachineRoute<A>(

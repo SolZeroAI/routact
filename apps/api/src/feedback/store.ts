@@ -1,8 +1,6 @@
 import { and, eq, gt, sql } from "drizzle-orm";
-import type { Context } from "hono";
 import { z } from "zod";
 import { agentClientName, agentWorkspaceId } from "../auth/agent-auth.ts";
-import type { AppEnv } from "../app.ts";
 import { createDb, type Db, schema } from "../db/index.ts";
 import { emailOperators } from "../email.ts";
 import { FEEDBACK_CATEGORIES, FEEDBACK_LIMITS } from "@kinhin-relay/activity";
@@ -134,7 +132,7 @@ export async function sendFeedback(
  * which has no workspace.
  */
 export async function saveFeedback(
-  c: Pick<Context<AppEnv>, "env" | "executionCtx">,
+  c: Pick<RequestContext, "env" | "executionCtx">,
   db: Db,
   { user, machineId }: Sender,
   entry: Entry,

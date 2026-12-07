@@ -11,8 +11,8 @@ import {
   FeedbackLimitMiddleware,
 } from "./middleware-tags.ts";
 /**
- * The API's Effect HttpApi. Route modules move here from Hono one group at a time
- * (docs/routact-migration.md); app.ts hands each moved path to this API's web handler.
+ * The API's Effect HttpApi: every endpoint, with the middleware each runs
+ * (middleware.ts). app.ts hands every request to this API's web handler (handler.ts).
  */
 import * as Schema from "effect/Schema";
 import { HttpApi, HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
@@ -50,8 +50,8 @@ export class StatusGroup extends HttpApiGroup.make("status").add(
 ) {}
 
 /**
- * GET /api/flags: every flag's value for the signed-in user in their active workspace. Hono's
- * requireUser and requireWorkspace still run first (app.ts).
+ * GET /api/flags: every flag's value for the signed-in user in their active workspace. UserMiddleware
+ * and WorkspaceMiddleware run first.
  */
 export class FlagsGroup extends HttpApiGroup.make("flags").add(
   HttpApiEndpoint.get("get", "/api/flags", {
@@ -132,7 +132,7 @@ export class TelemetryGroup extends HttpApiGroup.make("telemetry")
 /**
  * POST /api/feedback: a person's message from the dashboard, or an agent's report from the MCP
  * server's send_feedback tool. Answers 201 with the stored id and how many secret-like values were
- * redacted. Hono's body limit and requireUser still run first (app.ts).
+ * redacted. FeedbackLimitMiddleware and UserMiddleware run first.
  */
 export class FeedbackGroup extends HttpApiGroup.make("feedback").add(
   HttpApiEndpoint.post("send", "/api/feedback", { success: Schema.Unknown })

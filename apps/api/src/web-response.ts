@@ -1,11 +1,15 @@
-import { generateCookie } from "hono/cookie";
-import { parse } from "hono/utils/cookie";
+import * as Cookies from "effect/http/Cookies";
 import type { ResponseInit } from "./effect/request.ts";
 
-// What the shared route handlers (src/routes) use in place of Hono's context helpers: redirects
-// and cookies, on the answer's status and headers (ResponseInit) that the Effect API sends.
+// What the shared route handlers (src/routes) use for redirects and cookies, on the answer's
+// status and headers (ResponseInit) that the Effect API sends.
 
-type CookieOptions = NonNullable<Parameters<typeof generateCookie>[2]>;
+export type CookieOptions = NonNullable<Cookies.Cookie["options"]>;
+
+/** A Set-Cookie header value for `name`, with its value URI-encoded. */
+export function cookieHeader(name: string, value: string, options?: CookieOptions) {
+  return Cookies.serializeCookie(Cookies.makeCookieUnsafe(name, value, options));
+}
 
 /** A 302 to `location`, carrying the headers (set-cookie) the handler set so far. */
 export function redirect(response: ResponseInit, location: string) {
@@ -16,24 +20,22 @@ export function redirect(response: ResponseInit, location: string) {
   return new Response(null, { status: 302, headers });
 }
 
-/** The request's `name` cookie, like Hono's getCookie. */
+/** The request's `name` cookie, URI-decoded. */
 export function readCookie(headers: Headers, name: string): string | undefined {
-  const cookie = headers.get("cookie");
-
-  return cookie ? parse(cookie, name)[name] : undefined;
+  return Cookies.parseHeader(headers.get("cookie") ?? "")[name];
 }
 
-/** Sets a cookie on the answer, like Hono's setCookie. */
+/** Sets a cookie on the answer. */
 export function writeCookie(
   response: ResponseInit,
   name: string,
   value: string,
   options?: CookieOptions,
 ) {
-  response.headers.append("set-cookie", generateCookie(name, value, options));
+  response.headers.append("set-cookie", cookieHeader(name, value, options));
 }
 
-/** Clears a cookie on the answer, like Hono's deleteCookie. */
+/** Clears a cookie on the answer. */
 export function clearCookie(response: ResponseInit, name: string, options?: CookieOptions) {
   writeCookie(response, name, "", { ...options, maxAge: 0 });
 }

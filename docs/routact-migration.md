@@ -72,12 +72,13 @@ match them.
 - Done: the middleware runs as `HttpApiMiddleware` (`src/effect/middleware.ts`), listed per
   endpoint in `api.ts`: Access, session (with the D1 session and provider list), user, workspace,
   member, manager, operator, machine, machine owner and the feedback body limit. Each wraps a guard
-  in `src/middleware`. Hono is
-  left as a shell that sets the log context and lists the known paths.
+  in `src/middleware`.
 - Done: each middleware provides what it resolved as a typed service (`src/effect/services.ts`:
   `CurrentSession`, `CurrentWorkspace`, `CurrentRole`, `CurrentMachine`, `MachineOwner`,
   `AccessIdentity`); `requestContext` builds `c.var` from them, so the guards return values.
-- Next: drop the Hono shell; handlers read those services instead of `c.var` and call Better
+- Done: Hono is gone. `app.ts` sets the log context and hands every request to the Effect web
+  handler; an unknown path is the Effect router's NOT_FOUND. Cookies use Effect's `Cookies`.
+- Next: handlers read those services instead of `c.var` and call Better
   Auth through the `BetterAuth` service as they turn into Effect code. Each module's tests
   keep passing. Once every route has moved, the shared handlers turn into Effect services and
   join `effectFiles`, leaving `inheritedFiles`. The queue consumers,

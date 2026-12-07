@@ -1,5 +1,4 @@
-import { generateCookie } from "hono/cookie";
-import { readCookie } from "../web-response.ts";
+import { cookieHeader, readCookie } from "../web-response.ts";
 import type { RequestInput } from "../effect/request.ts";
 import type { RequestContext } from "../request-context.ts";
 import { createDb } from "../db/index.ts";
@@ -24,12 +23,12 @@ export const d1Session = (c: Pick<RequestContext, "env">, input: RequestInput) =
 
     if (!bookmark || bookmark === sent) return undefined;
 
-    return generateCookie(BOOKMARK_COOKIE, bookmark, {
+    return cookieHeader(BOOKMARK_COOKIE, bookmark, {
       path: "/api",
       httpOnly: true,
       secure: input.url.protocol === "https:",
-      sameSite: "Lax",
-      maxAge: 60 * 60,
+      sameSite: "lax",
+      maxAge: "1 hour",
     });
   };
 

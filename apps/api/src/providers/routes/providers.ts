@@ -161,8 +161,8 @@ export const providerRoutes = {
       httpOnly: true,
       secure: here.protocol === "https:",
       // Boat's redirect back is a top-level GET, which Lax cookies ride along on.
-      sameSite: "Lax",
-      maxAge: 15 * 60,
+      sameSite: "lax",
+      maxAge: "15 minutes",
     });
 
     return redirect(input.response, authorizeUrl(c.env, { challenge, state }));
@@ -227,8 +227,8 @@ export const providerRoutes = {
       httpOnly: true,
       secure: here.protocol === "https:",
       // Groundbox's redirect back is a top-level GET, which Lax cookies ride along on.
-      sameSite: "Lax",
-      maxAge: 15 * 60,
+      sameSite: "lax",
+      maxAge: "15 minutes",
     });
 
     return redirect(input.response, groundboxAuthorizeUrl(c.env, { challenge, state }));

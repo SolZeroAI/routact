@@ -1,6 +1,6 @@
 # Kinhin Relay API
 
-The gateway backend: a [Hono](https://hono.dev) app on a Cloudflare Worker (`kinhin-relay-api`), with D1 for storage and Durable Objects for anything long-lived. It serves everything under `/api`. The browser never calls it directly: the dashboard Worker (`apps/web`) forwards `/api/*` here over a service binding, so the two share one origin.
+The gateway backend: an [Effect](https://effect.website) `HttpApi` on a Cloudflare Worker (`kinhin-relay-api`), with D1 for storage and Durable Objects for anything long-lived. It serves everything under `/api`. The browser never calls it directly: the dashboard Worker (`apps/web`) forwards `/api/*` here over a service binding, so the two share one origin.
 
 It does four jobs:
 
@@ -78,7 +78,7 @@ The same cron sweeps stale pick runners (`src/routing/pick-sweep.ts`). The hourl
 
 ## Layout
 
-- `src/effect/api.ts` declares every endpoint as an Effect `HttpApi`, with the middleware each one runs (`src/effect/middleware.ts`, over the guards in `src/middleware`). Endpoints behind `SessionMiddleware` get `c.var.auth`, `c.var.user`, `c.var.session` and `c.var.db`. The auth instance is made per request because Workers only hand out bindings per request. `src/app.ts` is a thin Hono shell that sets the log context and hands each known path to the Effect handler. Better Auth's cookie cache is on, so most session checks skip D1.
+- `src/effect/api.ts` declares every endpoint as an Effect `HttpApi`, with the middleware each one runs (`src/effect/middleware.ts`, over the guards in `src/middleware`). Endpoints behind `SessionMiddleware` get `c.var.auth`, `c.var.user`, `c.var.session` and `c.var.db`. The auth instance is made per request because Workers only hand out bindings per request. `src/app.ts` sets the log context and hands every request to the Effect handler (`src/effect/handler.ts`). Better Auth's cookie cache is on, so most session checks skip D1.
 - Workspaces are Better Auth organizations stored under gateway names: `workspace`, `workspace_member`, `workspace_invitation` and `session.active_workspace_id` (mapped in `workspaces()` in `src/auth/auth.ts`). `github_installation` is keyed by the installation id with one nullable `workspace_id`, so a workspace connects many installations and each installation belongs to at most one workspace (null while unclaimed). Routes that act on a workspace go behind `WorkspaceMiddleware` (`requireWorkspace` in `src/middleware/workspace.ts`), which checks membership in D1.
 - `src/db/schema.ts` is the Drizzle schema for D1. `pnpm db:generate` writes migrations into `migrations/`, and Wrangler applies them. See [Migrations](#migrations).
 - `src/durable-objects/` holds the Durable Objects: `PickRunner` (one per pick job), `Router` (one per workspace, holding machine reservations and routes), `MachineLink` (one per machine, holding its WebSocket), `LintRunner` (one per commit or lint job), `ContainerRunner` (one per container job) and `BlacksmithSyncer` (one per workspace, running Blacksmith's CLI in [`packages/blacksmith-cli`](../../packages/blacksmith-cli) to read the workspace's Blacksmith usage with its connected org token). Logic that doesn't need Durable Object APIs, such as `src/routing/routing.ts` and `durable-objects/machine-session.ts`, lives beside them so it can be tested on its own.

@@ -1,15 +1,9 @@
-import { type Context, Hono } from "hono";
-import { createMiddleware } from "hono/factory";
 import { beforeAll, describe, expect, test, vi } from "vitest";
 import { FLAG_KEYS, type FlagKey } from "@kinhin-relay/api-types";
-import type { AppEnv } from "./app.ts";
+import { AppError } from "@kinhin-relay/errors";
 import type { Env } from "./env.ts";
-import type { RequestInput } from "./effect/request.ts";
-import { respondError } from "./errors.ts";
+import type { RequestContext } from "./request-context.ts";
 import { isFlagOn, requireFlag } from "./flags.ts";
-import { d1Session } from "./middleware/d1-session.ts";
-import { attachSession, requireUser } from "./middleware/session.ts";
-import { requireWorkspace } from "./middleware/workspace.ts";
 import * as testing from "./testing.ts";
 
 // FLAG_KEYS starts empty, so these tests use a key of their own.
@@ -26,46 +20,6 @@ function stubFlags(on: string[] = [], fail = false) {
   } as unknown as Flagship & { getBooleanValue: ReturnType<typeof vi.fn> };
 }
 
-// The request's input, for the guards (src/middleware), from a Hono context.
-const inputOf = (c: Context<AppEnv>): RequestInput => ({
-  query: {},
-  params: {},
-  body: null,
-  text: "",
-  headers: c.req.raw.headers,
-  url: new URL(c.req.url),
-  method: c.req.method,
-  raw: c.req.raw,
-  response: { status: 200, headers: new Headers() },
-});
-
-// Runs a guard as Hono middleware, setting what it resolves on c.var as the Effect API's
-// middleware provides it.
-const guard = (run: (c: Context<AppEnv>, input: RequestInput) => unknown) =>
-  createMiddleware<AppEnv>(async (c, next) => {
-    const resolved = await run(c, inputOf(c));
-
-    for (const [key, value] of Object.entries(resolved ?? {}))
-      c.set(key as keyof AppEnv["Variables"], value);
-    await next();
-  });
-
-// A fresh flag cache per request, as requestContext gives handlers.
-const flagCache = createMiddleware<AppEnv>(async (c, next) => {
-  c.set("flags", {});
-  await next();
-});
-
-// A flagged route, behind the same guards a real one uses.
-const flagged = new Hono<AppEnv>()
-  .basePath("/api")
-  .use("*", flagCache, guard(attachSession), guard(d1Session))
-  .get("/beta", guard(requireUser), guard(requireWorkspace), guard(requireFlag(BETA)), async (c) =>
-    // A second check reads the value the guard already evaluated.
-    c.json({ again: await isFlagOn(c, BETA) }),
-  )
-  .onError((error, c) => respondError(c, error));
-
 let env: Env;
 let cookie: string;
 let workspace: { id: string; slug: string };
@@ -80,26 +34,44 @@ beforeAll(async () => {
   cookie = created.cookie;
 });
 
-const get = (path: string, flags?: Flagship) =>
-  flagged.request(path, { headers: { cookie } }, { ...env, FLAGS: flags });
+// A request's context for the signed-in user in their workspace, with a fresh flag cache.
+function contextFor(
+  flags: Flagship | undefined,
+  user: { id: string; role?: string | null } = { id: userId },
+): RequestContext {
+  const variables = { user, workspace, flags: {} };
+
+  return {
+    // SAFETY: flag targeting reads only the user's id and role and the workspace's id and slug.
+    var: variables as unknown as RequestContext["var"],
+    env: { ...env, FLAGS: flags },
+    executionCtx: {} as ExecutionContext,
+  };
+}
+
+const allowed = (c: RequestContext) =>
+  requireFlag(BETA)(c).then(
+    () => true,
+    (error: unknown) => (error instanceof AppError && error.code === "NOT_FOUND" ? false : error),
+  );
 
 describe("requireFlag", () => {
   test("answers 404 while the flag is off", async () => {
-    const res = await get("/api/beta", stubFlags());
-    expect(res.status).toBe(404);
+    expect(await allowed(contextFor(stubFlags()))).toBe(false);
   });
 
   test("lets the request through once the flag is on, evaluating it once", async () => {
     const flags = stubFlags(["beta"]);
-    const res = await get("/api/beta", flags);
-    expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ again: true });
+    const c = contextFor(flags);
+    expect(await allowed(c)).toBe(true);
+    // A second check reads the value the first one already evaluated.
+    expect(await isFlagOn(c, BETA)).toBe(true);
     expect(flags.getBooleanValue).toHaveBeenCalledTimes(1);
   });
 
   test("sends the user and workspace for targeting, and nothing else", async () => {
     const flags = stubFlags(["beta"]);
-    await get("/api/beta", flags);
+    await allowed(contextFor(flags));
     expect(flags.getBooleanValue).toHaveBeenCalledWith("beta", false, {
       targetingKey: userId,
       userId,
@@ -110,20 +82,8 @@ describe("requireFlag", () => {
 
   test("tells Flagship when the user is an operator", async () => {
     const operator = await testing.signInOperator(env);
-
-    const { cookie: operatorCookie } = await testing.createWorkspace(
-      env,
-      operator.cookie,
-      "Ops",
-      "ops",
-    );
-
     const flags = stubFlags(["beta"]);
-    await flagged.request(
-      "/api/beta",
-      { headers: { cookie: operatorCookie } },
-      { ...env, FLAGS: flags },
-    );
+    await allowed(contextFor(flags, { id: operator.user.id, role: "operator" }));
     expect(flags.getBooleanValue).toHaveBeenCalledWith(
       "beta",
       false,
@@ -133,8 +93,8 @@ describe("requireFlag", () => {
 
   test("reads as off without a binding, or when evaluation fails", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    expect((await get("/api/beta")).status).toBe(404);
-    expect((await get("/api/beta", stubFlags(["beta"], true))).status).toBe(404);
+    expect(await allowed(contextFor(undefined))).toBe(false);
+    expect(await allowed(contextFor(stubFlags(["beta"], true)))).toBe(false);
   });
 });
 

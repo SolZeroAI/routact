@@ -42,7 +42,7 @@ export const MachinesLive = HttpApiBuilder.group(RoutactApi, "machines", (handle
     .handle("deleteById", fromRoute("machines.deleteById", machineRoutes.deleteById)),
 );
 
-// The routes a machine calls as itself with its token (kinhin-relay and Kinhin Relay for Mac). requireMachine runs first in app.ts; the WebSocket upgrade (/api/machines/connect) stays a Hono route.
+// The routes a machine calls as itself with its token (kinhin-relay and Kinhin Relay for Mac). MachineMiddleware runs first (api.ts); the WebSocket upgrade (/api/machines/connect) answers with the Durable Object's 101.
 
 export const MachineTokenLive = HttpApiBuilder.group(RoutactApi, "machineToken", (handlers) =>
   handlers
