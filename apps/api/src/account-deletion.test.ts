@@ -110,6 +110,8 @@ describe("DELETE /api/me", () => {
     expect(response.status).toBe(200);
     // The session cookie is cleared in this browser.
     expect(response.headers.getSetCookie().join("\n")).toMatch(/session_token=;/);
+    // Every cookie sign-out clears comes through, not only the last.
+    expect(response.headers.getSetCookie().length).toBeGreaterThan(1);
 
     expect(await count("select count(*) as n from user where id = ?", me.user.id)).toBe(0);
 

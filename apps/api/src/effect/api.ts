@@ -122,6 +122,18 @@ export class RunsGroup extends HttpApiGroup.make("runs")
     }),
   ) {}
 
+export class MeGroup extends HttpApiGroup.make("me")
+  .add(HttpApiEndpoint.get("get", "/api/me", { success: Json }))
+  .add(HttpApiEndpoint.get("notifications", "/api/me/notifications", { success: Json }))
+  .add(
+    HttpApiEndpoint.put("putNotificationsType", "/api/me/notifications/:type", { success: Json }),
+  )
+  .add(HttpApiEndpoint.post("postLegal", "/api/me/legal", { success: Json }))
+  .add(HttpApiEndpoint.put("putTimeZone", "/api/me/time-zone", { success: Json }))
+  .add(HttpApiEndpoint.put("putAnalytics", "/api/me/analytics", { success: Json }))
+  .add(HttpApiEndpoint.get("deletion", "/api/me/deletion", { success: Json }))
+  .add(HttpApiEndpoint.delete("delete", "/api/me", { success: Json })) {}
+
 export class RoutactApi extends HttpApi.make("routact")
   .add(HealthGroup)
   .add(StatusGroup)
@@ -132,4 +144,5 @@ export class RoutactApi extends HttpApi.make("routact")
   .add(UsageGroup)
   .add(JobTimesGroup)
   .add(SignalsGroup)
-  .add(RunsGroup) {}
+  .add(RunsGroup)
+  .add(MeGroup) {}

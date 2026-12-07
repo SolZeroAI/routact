@@ -23,7 +23,6 @@ import { requireManager } from "./auth/roles.ts";
 import { githubRoutes } from "./routes/github.ts";
 import { handleEffectRequest } from "./effect/handler.ts";
 import { machineRoutes } from "./routes/machines/index.ts";
-import { meRoutes } from "./routes/me.ts";
 import { unsubscribeRoutes } from "./unsubscribe.ts";
 import { stripeRoutes } from "./routes/stripe.ts";
 import { providerRoutes } from "./providers/routes/providers.ts";
@@ -89,7 +88,21 @@ app.use("*", attachSession, d1Session, withCatalog);
 
 app.route("/auth", authRoutes);
 
-app.route("/me", meRoutes);
+app.get("/me", requireUser, handleEffectRequest);
+
+app.get("/me/notifications", requireUser, handleEffectRequest);
+
+app.put("/me/notifications/:type", requireUser, handleEffectRequest);
+
+app.post("/me/legal", requireUser, handleEffectRequest);
+
+app.put("/me/time-zone", requireUser, handleEffectRequest);
+
+app.put("/me/analytics", requireUser, handleEffectRequest);
+
+app.get("/me/deletion", requireUser, handleEffectRequest);
+
+app.delete("/me", requireUser, handleEffectRequest);
 
 app.get("/flags", requireUser, requireWorkspace, handleEffectRequest);
 

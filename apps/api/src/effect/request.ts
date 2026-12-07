@@ -73,27 +73,47 @@ export const requirePresent = <A>(
   code: ConstructorParameters<typeof AppError>[0],
 ) => Effect.fromNullishOr(value).pipe(Effect.mapError(() => new AppError(code)));
 
-/** A request's query (the first value of each name, as Hono's `c.req.query()`) and path params. */
+/** What a shared route handler sets on its answer besides the JSON body. */
+export type ResponseInit = { status: number; readonly headers: Headers };
+
+/**
+ * A request as the shared route handlers (src/routes) read it: the query (the first value of each
+ * name, as Hono's `c.req.query()`), the path params, the JSON body (null when there's none, as
+ * `c.req.json().catch(() => null)`) and the raw headers. `response` is theirs to set a status or
+ * headers (set-cookie) on.
+ */
 export type RequestInput = {
   readonly query: Record<string, string>;
   readonly params: Readonly<Record<string, string | undefined>>;
+  readonly body: unknown;
+  readonly headers: Headers;
+  readonly response: ResponseInit;
 };
 
 const firstValue = (value: string | ReadonlyArray<string>) => Arr.ensure(value).at(0) ?? "";
 
-/** The request's query and path params, for the shared route handlers (src/routes). */
+/** The request's input for the shared route handlers (src/routes). */
 export const requestInput = Effect.gen(function* () {
+  const request = yield* HttpServerRequest.HttpServerRequest;
   const search = yield* HttpServerRequest.ParsedSearchParams;
   const params = yield* HttpRouter.params;
+  const body = yield* jsonBody;
 
-  const input: RequestInput = { query: Record.map(search, firstValue), params };
+  const input: RequestInput = {
+    query: Record.map(search, firstValue),
+    params,
+    body,
+    headers: new Headers(request.headers),
+    response: { status: 200, headers: new Headers() },
+  };
 
   return input;
 });
 
 /**
  * An endpoint handler that runs a shared route handler (src/routes) with the request's context and
- * input, and answers with what it returns as JSON, or with its AppError.
+ * input, and answers with what it returns as JSON, with the status and headers it set, or with its
+ * AppError.
  */
 export function fromRoute<A>(
   name: string,
@@ -102,8 +122,9 @@ export function fromRoute<A>(
   const handle = Effect.fn(name)(function* () {
     const c = yield* requestContext;
     const input = yield* requestInput;
+    const result = yield* Effect.promise(() => run(c, input));
 
-    return yield* Effect.promise(() => run(c, input));
+    return HttpServerResponse.jsonUnsafe(result, input.response);
   });
 
   return () => answerAppErrors(handle());
