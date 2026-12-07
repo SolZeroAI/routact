@@ -8,7 +8,7 @@ import { pickJobIdFromRunnerName } from "./pick-attempts.ts";
 import { sweepOrphanedJobs } from "./orphaned-jobs.ts";
 import { log } from "../log.ts";
 import { recordOutcomes } from "../operator/health-issues.ts";
-import type { RescueResult } from "../durable-objects/pick-runner.ts";
+import type { RescueResult } from "./pick.ts";
 
 // A relay queued this long with no taker is rescued; one older than a day GitHub has given up on.
 export const STUCK_AFTER_MS = 5 * 60_000;

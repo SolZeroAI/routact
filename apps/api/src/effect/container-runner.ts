@@ -28,7 +28,7 @@ import {
   watchStep,
   type RunnerState,
 } from "../routing/container-runner.ts";
-import type { PickWork } from "../durable-objects/pick-runner.ts";
+import type { PickWork } from "../routing/pick.ts";
 import { forget, store, stored, wakeAt } from "./durable-storage.ts";
 import { WorkerEnv } from "./worker-env.ts";
 

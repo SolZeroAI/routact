@@ -98,8 +98,11 @@ match them.
   behind a `Semaphore`), `LintRunner` (`src/effect/lint-runner.ts`). Promise-based calls run
   through `call` (`src/effect/call.ts`), which fails with a tagged `CallFailed`, and the container
   helpers (`timed`, `waitForServer`) are shared (`src/effect/container-server.ts`). The evaluation Workflow's body is Effect code too (`src/effect/evaluation.ts`: each Workflow
-  step goes through the `WorkflowSteps` service, and its loops are `Effect.repeat`). Next:
-  `PickRunner`, `MachineLink`, `Router`.
+  step goes through the `WorkflowSteps` service, and its loops are `Effect.repeat`). `PickRunner`: its lifecycle (register, wait, claim,
+  clean up, retry or replace) is `src/effect/pick-runner.ts`, with each step's failure tagged by
+  its stage; what it does with the claimed job stays plain code in `src/routing/pick.ts`. Its
+  tests (`src/durable-objects/pick-runner.test.ts`) were written against the old class first.
+  Next: `MachineLink`, `Router`.
 
 **Stage 4: release flow.** Done: Tegami replaces changesets for the CLI and the Mac app
 (`scripts/tegami.mts`, entries in `.tegami/`, checked by `nub run tegami:lint` in CI). Its
