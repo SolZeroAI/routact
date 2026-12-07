@@ -1,10 +1,11 @@
 import { AUTO_SIZES } from "@relayrunner/providers";
 import { RUNNER_KEYS, RUNNER_LABELS, type RunnerKey } from "@relayrunner/runner-order";
-import { CheckIcon, ChevronDownIcon, ChevronRightIcon, PlusIcon } from "lucide-react";
+import { CheckIcon, ChevronDownIcon, ChevronRightIcon, PlusIcon, SearchIcon } from "lucide-react";
 import { useState } from "react";
 import { ProviderMark } from "@/components/providers";
 import { PublicRepoMark } from "@/components/public-repo";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -13,6 +14,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { timeAgo } from "@/lib/activity";
 import { type AutoJob, autoJobName } from "@/lib/auto-jobs";
 import { plural } from "@/lib/job-times";
 import type { RouterSetup, SetupWorkflow } from "@/lib/router-setup";
@@ -29,7 +31,8 @@ type Setting = Pick<AutoJob, "size" | "first">;
  * Every job the Router picks for, as `workflow / job` rows under their repo, each with the size it
  * gets and the runner it tries first. A job whose relay names labels is pinned in its workflow file,
  * so its row shows them and can't change. Workflows and repos that don't route yet get Add to
- * router, which opens the "Route a repo" sheet.
+ * router, which opens the "Route a repo" sheet. Repos go most recently run first, with only the first
+ * open; past five, the rest wait behind "All N repos" and a search finds any repo or job.
  */
 export function RouterJobs({
   setup,
@@ -52,34 +55,65 @@ export function RouterJobs({
   /** Opens the "Route a repo" sheet at a repo's jobs. */
   onSetUp: (repositoryId: number) => void;
 }) {
+  const [query, setQuery] = useState("");
+  const [showAll, setShowAll] = useState(false);
+  // Repos opened or shut this visit, by id. Until someone does, only the most recent repo is open.
+  const [toggled, setToggled] = useState<ReadonlySet<number>>(new Set());
+  const toggle = (id: number) =>
+    setToggled((now) => {
+      const next = new Set(now);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+
   const repos = groupByRepo(setup, jobs, toRoute);
   if (repos.length === 0) return null;
   const routed = repos.filter((repo) => repo.jobs.length > 0);
   const notRouted = repos.filter((repo) => repo.jobs.length === 0);
   const isPublic = (id: number) => setup?.repos.find((repo) => repo.id === id)?.private === false;
-  // Repos folded shut this visit. Every repo starts open.
-  const [closed, setClosed] = useState<ReadonlySet<number>>(new Set());
-  const toggle = (id: number) =>
-    setClosed((now) => {
-      const next = new Set(now);
-      if (!next.delete(id)) next.add(id);
-      return next;
-    });
+  const many = routed.length > FIRST_REPOS;
+  const search = query.trim().toLowerCase();
+  const shown = search
+    ? matching(routed, search)
+    : showAll || !many
+      ? routed
+      : routed.slice(0, FIRST_REPOS);
+  // A search opens every repo it finds; otherwise the first repo starts open and the rest shut.
+  const isOpen = (id: number) => search !== "" || (id === routed[0]?.id) !== toggled.has(id);
 
   return (
     <section
       aria-label="Jobs"
       className="grid overflow-hidden rounded-xl border bg-card px-4 pt-3.5"
     >
-      <h2 className="pb-3 text-sm font-semibold">Jobs</h2>
-      {routed.map((repo) => (
+      <div className="flex items-center justify-between gap-3 pb-3">
+        <h2 className="text-sm font-semibold">Jobs</h2>
+        {many && (
+          <label className="relative w-56 max-w-[60%]">
+            <SearchIcon
+              aria-hidden
+              className="pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-muted-foreground"
+            />
+            <Input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder={`Find one of ${routed.length} repos`}
+              aria-label="Find a repo or job"
+              className="h-7 pl-7 text-xs md:text-xs"
+            />
+          </label>
+        )}
+      </div>
+      {shown.map((repo) => (
         <div key={repo.id} className="grid">
           <RepoBand
             repository={repo.repository}
-            open={!closed.has(repo.id)}
+            open={isOpen(repo.id)}
+            summary={repoSummary(repo)}
             onToggle={() => toggle(repo.id)}
           />
-          <div hidden={closed.has(repo.id)} className="ml-4 grid divide-y">
+          <div hidden={!isOpen(repo.id)} className="ml-4 grid divide-y">
             {repo.jobs.map((job) => (
               <JobRow
                 key={job.id}
@@ -101,18 +135,34 @@ export function RouterJobs({
           </div>
         </div>
       ))}
-      {notRouted.map((repo) => (
-        <div
-          key={repo.id}
-          className="-mx-4 flex items-center justify-between gap-3 border-t bg-muted px-4 py-2"
+      {search && shown.length === 0 && (
+        <p className="-mx-4 border-t px-4 py-3 text-[13px] text-muted-foreground">
+          No repo or job matches “{query.trim()}”.
+        </p>
+      )}
+      {many && !search && !showAll && (
+        <button
+          type="button"
+          onClick={() => setShowAll(true)}
+          className="-mx-4 border-t px-4 py-2 text-left text-xs text-muted-foreground hover:text-foreground"
         >
-          <span className="flex min-w-0 items-baseline text-[13px] font-semibold">
-            <span className="truncate">{repo.repository}</span>
-            <PublicRepoMark repository={repo.repository} />
-          </span>
-          <AddButton onClick={() => onSetUp(repo.id)} />
-        </div>
-      ))}
+          All {routed.length} repos
+        </button>
+      )}
+      {!search &&
+        (!many || showAll) &&
+        notRouted.map((repo) => (
+          <div
+            key={repo.id}
+            className="-mx-4 flex items-center justify-between gap-3 border-t bg-muted px-4 py-2"
+          >
+            <span className="flex min-w-0 items-baseline text-[13px] font-semibold">
+              <span className="truncate">{repo.repository}</span>
+              <PublicRepoMark repository={repo.repository} />
+            </span>
+            <AddButton onClick={() => onSetUp(repo.id)} />
+          </div>
+        ))}
       <p className="-mx-4 border-t px-4 py-2.5 text-xs text-muted-foreground">
         Jobs show here once they run with the RelayRunner GitHub App installed.
       </p>
@@ -129,10 +179,13 @@ export function ColumnHeading({ children }: { children: React.ReactNode }) {
 function RepoBand({
   repository,
   open,
+  summary,
   onToggle,
 }: {
   repository: string;
   open: boolean;
+  /** Its jobs, last run and settings, shown while it's shut. */
+  summary: string;
   onToggle: () => void;
 }) {
   return (
@@ -153,6 +206,11 @@ function RepoBand({
         <span className="truncate">{repository}</span>
         <PublicRepoMark repository={repository} />
       </span>
+      {!open && (
+        <span className="ml-auto shrink-0 pl-3 text-xs font-normal text-muted-foreground">
+          {summary}
+        </span>
+      )}
     </button>
   );
 }
@@ -418,6 +476,30 @@ function AddButton({ onClick }: { onClick: () => void }) {
   );
 }
 
+/** How many repos show before "All N repos". */
+const FIRST_REPOS = 5;
+
+/** "4 jobs · 2h ago · 2 set": a shut repo's line. */
+function repoSummary(repo: RepoJobs) {
+  const set = repo.jobs.filter((job) => job.size !== null || job.first !== null).length;
+  return [plural(repo.jobs.length, "job"), timeAgo(lastRun(repo)), set > 0 && `${set} set`]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+const lastRun = (repo: RepoJobs) => Math.max(...repo.jobs.map((job) => job.lastSeenAt));
+
+/** Repos whose name matches, with all their jobs, and repos with a matching job, with just those. */
+function matching(repos: RepoJobs[], search: string) {
+  return repos.flatMap((repo) => {
+    if (repo.repository.toLowerCase().includes(search)) return [repo];
+    const jobs = repo.jobs.filter((job) =>
+      `${workflowShort(job)} / ${autoJobName(job)}`.toLowerCase().includes(search),
+    );
+    return jobs.length > 0 ? [{ ...repo, jobs, left: [] }] : [];
+  });
+}
+
 /** The workflow's file name: `ci.yml`, or its name when GitHub didn't say. */
 function workflowFile(job: Pick<AutoJob, "workflowPath" | "workflow">) {
   return job.workflowPath.split("/").at(-1) || job.workflow || job.workflowPath;
@@ -463,9 +545,12 @@ function groupByRepo(setup: RouterSetup | null, jobs: AutoJob[], toRoute: Set<nu
     if (routed || !toRoute.has(workflow.repositoryId)) continue;
     repoOf(workflow.repositoryId, workflow.repository).left.push(workflow);
   }
+  // Repos with jobs go most recently run first; the rest by name.
+  const recent = (repo: RepoJobs) => (repo.jobs.length > 0 ? lastRun(repo) : 0);
   return [...repos.values()].sort(
     (a, b) =>
       Number(b.jobs.length > 0) - Number(a.jobs.length > 0) ||
+      recent(b) - recent(a) ||
       a.repository.localeCompare(b.repository),
   );
 }
