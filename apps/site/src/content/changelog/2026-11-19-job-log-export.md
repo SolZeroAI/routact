@@ -1,5 +1,5 @@
 ---
-title: Send job logs to OpenTelemetry or an S3 bucket
+title: Send job logs to OpenTelemetry or S3
 date: 2026-11-19
 type: Integration
 description: Send finished jobs' logs to your OpenTelemetry tool next to their traces, or archive them in an S3-compatible bucket.

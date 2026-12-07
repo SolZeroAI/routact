@@ -33,7 +33,7 @@ final class CrashReportTests: XCTestCase {
           {"name": "other", "frames": [{"imageOffset": 1, "symbol": "secret_other_thread", "imageIndex": 1}]}
         ],
         "usedImages": [
-          {"name": "Kinhin Relay", "path": "/Users/someone/Applications/KinhinRelay.app/Contents/MacOS/KinhinRelay"},
+          {"name": "KinhinRelay", "path": "/Users/someone/Applications/KinhinRelay.app/Contents/MacOS/KinhinRelay"},
           {"name": "libdispatch.dylib", "path": "/usr/lib/system/libdispatch.dylib"}
         ]
       }
@@ -59,8 +59,8 @@ final class CrashReportTests: XCTestCase {
       Message: ~/Code/kinhin-relay/apps/mac/Sources/KinhinRelay/Connection.swift:120: Fatal error: Unexpectedly found nil
 
       Crashed thread (com.apple.main-thread):
-      0  Kinhin Relay        Connection.handle(_:) + 44
-      1  Kinhin Relay        0x3039
+      0  KinhinRelay        Connection.handle(_:) + 44
+      1  KinhinRelay        0x3039
       2  libdispatch.dylib  _dispatch_call_block_and_release + 32
       """
     )
@@ -86,8 +86,8 @@ final class CrashReportTests: XCTestCase {
     let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     defer { try? FileManager.default.removeItem(at: folder) }
-    let old = folder.appendingPathComponent("Kinhin-Relay-2026-11-20-100000.ips")
-    let new = folder.appendingPathComponent("Kinhin-Relay-2026-11-23-140212.ips")
+    let old = folder.appendingPathComponent("KinhinRelay-2026-11-20-100000.ips")
+    let new = folder.appendingPathComponent("KinhinRelay-2026-11-23-140212.ips")
     try ips().write(to: old)
     try ips().write(to: new)
     try ips().write(to: folder.appendingPathComponent("Safari-2026-11-23-140212.ips"))

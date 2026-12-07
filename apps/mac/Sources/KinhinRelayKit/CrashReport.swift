@@ -179,7 +179,7 @@ extension CrashReport {
     let recent = files
       .filter { url in
         let name = url.lastPathComponent
-        return url.pathExtension == "ips" && (name.hasPrefix("Kinhin-Relay-") || name.hasPrefix("kinhin-relay-"))
+        return url.pathExtension == "ips" && (name.hasPrefix("KinhinRelay-") || name.hasPrefix("kinhin-relay-"))
       }
       .compactMap { url -> (Date, URL)? in
         guard let modified = try? url.resourceValues(forKeys: Set(keys)).contentModificationDate,

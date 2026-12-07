@@ -5,7 +5,7 @@ sidebar:
   label: Waiting for a runner
 head:
   - tag: title
-    content: 'Fix "Waiting for a runner to pick up this job" | Kinhin Relay'
+    content: '"Waiting for a runner to pick up this job" | Kinhin Relay'
 ---
 
 "Waiting for a runner to pick up this job" means GitHub has queued the job and no runner has taken it. GitHub doesn't say why, and cancels the job after 24 hours.

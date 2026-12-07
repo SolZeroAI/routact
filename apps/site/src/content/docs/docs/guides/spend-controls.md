@@ -1,5 +1,5 @@
 ---
-title: What to do when GitHub Actions minutes run out
+title: When GitHub Actions minutes run out
 description: GitHub Actions minutes exceeded, or overage adding up? Use your included minutes first, then run jobs on your own machines to cut the cost.
 sidebar:
   label: Spend controls

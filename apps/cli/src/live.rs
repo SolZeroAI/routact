@@ -138,7 +138,10 @@ mod tests {
     #[test]
     fn titles_follow_the_state() {
         let t = |link, paused, jobs| title_for("box", link, paused, jobs);
-        assert_eq!(t("connecting", false, 0), "Kinhin Relay · box · Connecting…");
+        assert_eq!(
+            t("connecting", false, 0),
+            "Kinhin Relay · box · Connecting…"
+        );
         assert_eq!(
             t("online", false, 0),
             "Kinhin Relay · box · Waiting for jobs"

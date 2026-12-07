@@ -1306,7 +1306,10 @@ mod tests {
                 "secrets.DEPLOY_TOKEN",
             ),
             ("    runs-on: windows-latest\n", "Windows"),
-            ("    runs-on: kinhin-relay\n", "already runs on Kinhin Relay"),
+            (
+                "    runs-on: kinhin-relay\n",
+                "already runs on Kinhin Relay",
+            ),
             ("    runs-on: self-hosted\n", "self-hosted"),
             (
                 "    runs-on: my-big-runner\n",
