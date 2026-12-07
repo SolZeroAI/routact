@@ -1,5 +1,5 @@
 // Feedback agents send through the MCP server (apps/agents send_feedback) and people send from the
-// dashboard, both through routes/feedback.ts. Either may have pasted logs, configs or tool output
+// dashboard, both through feedback/store.ts. Either may have pasted logs, configs or tool output
 // into it, so it is cleaned and has anything that looks like a credential replaced before it's
 // stored or emailed.
 

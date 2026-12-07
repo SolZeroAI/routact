@@ -33,7 +33,12 @@ import {
 } from "../../machines/machine-jobs.ts";
 import { pauseResponse, SharingBody } from "./shared.ts";
 import { sanitizeMessage } from "../../operator/feedback.ts";
-import { feedbackBodyLimit, invalid, MachineFeedbackBody, saveFeedback } from "../feedback.ts";
+import {
+  feedbackBodyLimit,
+  invalid,
+  MachineFeedbackBody,
+  saveFeedback,
+} from "../../feedback/store.ts";
 import { type MachineEnv, requireMachine } from "../../middleware/machine.ts";
 import { machineEvaluationRoutes } from "./machine-evaluations.ts";
 

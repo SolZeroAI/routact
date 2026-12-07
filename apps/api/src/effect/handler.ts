@@ -6,15 +6,16 @@ import { HttpApiBuilder } from "effect/http-api";
 import type { Context as HonoContext } from "hono";
 import type { AppEnv } from "../app.ts";
 import { RoutactApi } from "./api.ts";
+import { FeedbackLive } from "./feedback.ts";
 import { FlagsLive } from "./flags.ts";
 import { HealthLive } from "./health.ts";
 import { StatusLive } from "./status.ts";
 import { TelemetryLive } from "./telemetry.ts";
 import { RequestScope } from "./request-scope.ts";
-import { WorkerEnv } from "./worker-env.ts";
+import { WorkerEnv, WorkerExecution } from "./worker-env.ts";
 
 const ApiLayer = HttpApiBuilder.layer(RoutactApi).pipe(
-  Layer.provide([HealthLive, StatusLive, FlagsLive, TelemetryLive]),
+  Layer.provide([HealthLive, StatusLive, FlagsLive, TelemetryLive, FeedbackLive]),
   Layer.provide(HttpServer.layerServices),
   Layer.provide(Logger.layer([Logger.consoleJson])),
 );
@@ -26,7 +27,16 @@ const web = HttpRouter.toWebHandler(ApiLayer, { disableLogger: true });
  * Hono's middleware resolved for it.
  */
 export function handleEffectRequest(c: HonoContext<AppEnv>): Promise<Response> {
-  const context = Context.make(WorkerEnv, c.env).pipe(Context.add(RequestScope, { ...c.var }));
+  const execution = {
+    get executionCtx() {
+      return c.executionCtx;
+    },
+  };
+
+  const context = Context.make(WorkerEnv, c.env).pipe(
+    Context.add(RequestScope, { ...c.var }),
+    Context.add(WorkerExecution, execution),
+  );
 
   return web.handler(c.req.raw, context);
 }

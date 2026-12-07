@@ -11,7 +11,7 @@
 // (AGENT_WRITE_ROUTES) in a workspace where the user turned on Allow changes for them in
 // Settings → Agents (agent_grant_workspace.can_write, read live on every request). The routes
 // themselves still check the user's access, as they do for the dashboard. POST /api/feedback
-// (routes/feedback.ts) changes no workspace state, only records what the agent reports,
+// (feedback/store.ts) changes no workspace state, only records what the agent reports,
 // rate-limited per user.
 
 import { bearerToken } from "./bearer.ts";
@@ -344,7 +344,7 @@ const AGENT_WRITE_ROUTES: Record<string, RegExp[]> = {
 };
 
 // Routes an agent may call by method: the reads, agent feedback (which only adds a row for its own
-// user, routes/feedback.ts), and the writes.
+// user, feedback/store.ts), and the writes.
 export const AGENT_ROUTES_BY_METHOD: Record<string, RegExp[]> = {
   GET: AGENT_ROUTES,
   HEAD: AGENT_ROUTES,

@@ -5,13 +5,21 @@ import * as Match from "effect/Match";
 import { HttpServerRequest, HttpServerResponse } from "effect/http";
 import type { RequestContext } from "../request-context.ts";
 import { RequestScope } from "./request-scope.ts";
-import { WorkerEnv } from "./worker-env.ts";
+import { WorkerEnv, WorkerExecution } from "./worker-env.ts";
 
 /** The request's middleware variables and bindings, in the shape shared helpers take. */
 export const requestContext = Effect.gen(function* () {
   const env = yield* WorkerEnv;
   const scope = yield* RequestScope;
-  const context: RequestContext = { var: scope, env };
+  const execution = yield* WorkerExecution;
+
+  const context: RequestContext = {
+    var: scope,
+    env,
+    get executionCtx() {
+      return execution.executionCtx;
+    },
+  };
 
   return context;
 });

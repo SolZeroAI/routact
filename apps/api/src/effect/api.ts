@@ -65,8 +65,18 @@ export class TelemetryGroup extends HttpApiGroup.make("telemetry")
   .add(HttpApiEndpoint.delete("deleteBucket", "/api/log-bucket", { success: Settings }))
   .add(HttpApiEndpoint.post("testBucket", "/api/log-bucket/test", { success: Settings })) {}
 
+/**
+ * POST /api/feedback: a person's message from the dashboard, or an agent's report from the MCP
+ * server's send_feedback tool. Answers 201 with the stored id and how many secret-like values were
+ * redacted. Hono's body limit and requireUser still run first (app.ts).
+ */
+export class FeedbackGroup extends HttpApiGroup.make("feedback").add(
+  HttpApiEndpoint.post("send", "/api/feedback", { success: Schema.Unknown }),
+) {}
+
 export class RoutactApi extends HttpApi.make("routact")
   .add(HealthGroup)
   .add(StatusGroup)
   .add(FlagsGroup)
-  .add(TelemetryGroup) {}
+  .add(TelemetryGroup)
+  .add(FeedbackGroup) {}

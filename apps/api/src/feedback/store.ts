@@ -1,14 +1,15 @@
 import { and, eq, gt, sql } from "drizzle-orm";
-import { type Context, Hono } from "hono";
+import type { Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
-import { AGENT_WORKSPACE_HEADER, agentClientName, agentWorkspaceId } from "../auth/agent-auth.ts";
+import { agentClientName, agentWorkspaceId } from "../auth/agent-auth.ts";
 import type { AppEnv } from "../app.ts";
 import { createDb, type Db, schema } from "../db/index.ts";
 import { emailOperators } from "../email.ts";
 import { FEEDBACK_CATEGORIES, FEEDBACK_LIMITS } from "@relayrunner/activity";
 import { FEEDBACK_RATE, sanitizeFeedback, sanitizeMessage } from "../operator/feedback.ts";
-import { inBackground, requireUser } from "../middleware/session.ts";
+import { inBackground } from "../middleware/session.ts";
+import type { RequestContext } from "../request-context.ts";
 import { membership } from "../middleware/workspace.ts";
 import { AppError } from "@relayrunner/errors";
 
@@ -73,58 +74,57 @@ export type Entry = {
 
 // Feedback from a person in the dashboard (the feedback popover) or from an agent (the MCP server's
 // send_feedback tool). Either way it's stored for the signed-in user, with the workspace it's
-// about, and emailed to FEEDBACK_EMAIL (and operators who opted in) with a reply-to of the person. An agent's records which
-// agent sent it, and its workspace is the one the request names; a person's records the page and
-// their active workspace. The answer never repeats what was sent, so a secret the redaction missed
-// isn't echoed back.
-export const feedbackRoutes = new Hono<AppEnv>().post(
-  "/",
-  feedbackBodyLimit,
-  requireUser,
-  async (c) => {
-    const { agent, user } = c.var;
-    const db = createDb(c.env.DB);
-    const body = await c.req.json().catch(() => null);
+// about, and emailed to FEEDBACK_EMAIL (and operators who opted in) with a reply-to of the person.
+// An agent's records which agent sent it, and its workspace is the one the request names (the
+// agent workspace header); a person's records the page and their active workspace. The answer
+// never repeats what was sent, so a secret the redaction missed isn't echoed back.
+export async function sendFeedback(
+  c: RequestContext,
+  requestedWorkspace: string | undefined,
+  body: unknown,
+) {
+  const { agent, user } = c.var;
+  const db = createDb(c.env.DB);
 
-    let workspace: () => Promise<Workspace | null>;
-    let entry: Entry;
+  let workspace: () => Promise<Workspace | null>;
+  let entry: Entry;
 
-    if (agent) {
-      const requested = c.req.header(AGENT_WORKSPACE_HEADER);
-      const workspaceId = agentWorkspaceId(agent, requested);
+  if (!user) throw new AppError("UNAUTHENTICATED");
 
-      if (requested && !workspaceId) throw new AppError("NOT_FOUND");
-      const parsed = AgentBody.safeParse(body);
+  if (agent) {
+    const workspaceId = agentWorkspaceId(agent, requestedWorkspace);
 
-      if (!parsed.success) throw invalid(parsed.error);
-      entry = {
-        ...sanitizeFeedback(parsed.data),
-        source: "agent",
-        grantId: agent.grantId,
-        clientId: agent.clientId,
-      };
-      workspace = async () => agent.workspaces.find((w) => w.id === workspaceId) ?? null;
-    } else {
-      const parsed = DashboardBody.safeParse(body);
+    if (requestedWorkspace && !workspaceId) throw new AppError("NOT_FOUND");
+    const parsed = AgentBody.safeParse(body);
 
-      if (!parsed.success) throw invalid(parsed.error);
-      entry = {
-        ...sanitizeMessage(parsed.data.message, parsed.data.page),
-        source: "dashboard",
-        // Kept for the agents' categories; the source tells a person's message apart.
-        category: "other",
-      };
-      const activeId = c.var.session?.activeOrganizationId;
-      workspace = async () =>
-        activeId ? ((await membership(db, activeId, user!.id))?.workspace ?? null) : null;
-    }
+    if (!parsed.success) throw invalid(parsed.error);
+    entry = {
+      ...sanitizeFeedback(parsed.data),
+      source: "agent",
+      grantId: agent.grantId,
+      clientId: agent.clientId,
+    };
+    workspace = async () => agent.workspaces.find((w) => w.id === workspaceId) ?? null;
+  } else {
+    const parsed = DashboardBody.safeParse(body);
 
-    // The workspace lookup (a person's active workspace) runs alongside the rate-limit count.
-    const id = await saveFeedback(c, db, { user: user! }, entry, workspace());
+    if (!parsed.success) throw invalid(parsed.error);
+    entry = {
+      ...sanitizeMessage(parsed.data.message, parsed.data.page),
+      source: "dashboard",
+      // Kept for the agents' categories; the source tells a person's message apart.
+      category: "other",
+    };
+    const activeId = c.var.session?.activeOrganizationId;
+    workspace = async () =>
+      activeId ? ((await membership(db, activeId, user.id))?.workspace ?? null) : null;
+  }
 
-    return c.json({ id, redacted: entry.redacted }, 201);
-  },
-);
+  // The workspace lookup (a person's active workspace) runs alongside the rate-limit count.
+  const id = await saveFeedback(c, db, { user }, entry, workspace());
+
+  return { id, redacted: entry.redacted };
+}
 
 /**
  * Stores feedback and emails it to the team, once its sender is under the rate limit. Returns its

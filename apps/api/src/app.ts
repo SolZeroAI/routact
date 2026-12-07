@@ -17,7 +17,7 @@ import { agentRoutes } from "./routes/agents.ts";
 import { adminWebhookRoutes } from "./routes/admin-webhooks.ts";
 import { adminRoutes } from "./routes/admin.ts";
 import { authRoutes } from "./routes/auth.ts";
-import { feedbackRoutes } from "./routes/feedback.ts";
+import { feedbackBodyLimit } from "./feedback/store.ts";
 import { requireUser } from "./middleware/session.ts";
 import { requireWorkspace } from "./middleware/workspace.ts";
 import { requireManager } from "./auth/roles.ts";
@@ -122,7 +122,7 @@ app.route("/machines", machineRoutes);
 
 app.route("/agents", agentRoutes);
 
-app.route("/feedback", feedbackRoutes);
+app.post("/feedback", feedbackBodyLimit, requireUser, handleEffectRequest);
 
 // Settings → Telemetry: members look, owners and admins change it.
 for (const path of ["/telemetry", "/log-bucket"]) {
