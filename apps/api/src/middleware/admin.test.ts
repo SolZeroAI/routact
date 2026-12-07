@@ -1,9 +1,10 @@
+import { fileURLToPath } from "node:url";
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import { parseJsonc } from "../../scripts/container-images.ts";
 
 const read = (path: string) =>
-  parseJsonc(readFileSync(new URL(path, import.meta.url), "utf8")) as {
+  parseJsonc(readFileSync(fileURLToPath(new URL(path, import.meta.url).href), "utf8")) as {
     vars: { ACCESS_AUD: string };
     previews?: { vars: { ACCESS_AUD: string } };
   };

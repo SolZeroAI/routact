@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { readFileSync } from "node:fs";
 import { parsePriceFile, PRICE_SOURCES, type PriceSource } from "@relayrunner/providers";
 import { beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
@@ -181,7 +182,9 @@ describe("price files", () => {
   test("match the published JSON Schema field for field", () => {
     const schema = JSON.parse(
       readFileSync(
-        new URL("../../../../site/public/schemas/runner-prices.json", import.meta.url),
+        fileURLToPath(
+          new URL("../../../../site/public/schemas/runner-prices.json", import.meta.url).href,
+        ),
         "utf8",
       ),
     );

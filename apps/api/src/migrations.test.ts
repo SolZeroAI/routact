@@ -1,11 +1,14 @@
+import { fileURLToPath } from "node:url";
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 
 // Migrations are named YYYYMMDDHHMMSS_name.sql (drizzle-kit's `timestamp` prefix), never 0001_name.sql.
 const dir = new URL("../migrations/", import.meta.url);
-const files = readdirSync(dir).filter((name) => name.endsWith(".sql"));
+const files = readdirSync(fileURLToPath(dir.href)).filter((name) => name.endsWith(".sql"));
 
-const journal = JSON.parse(readFileSync(new URL("meta/_journal.json", dir), "utf8")) as {
+const journal = JSON.parse(
+  readFileSync(fileURLToPath(new URL("meta/_journal.json", dir).href), "utf8"),
+) as {
   entries: { tag: string }[];
 };
 

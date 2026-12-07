@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { readdirSync, readFileSync } from "node:fs";
 import { makeSignature } from "better-auth/crypto";
 import { expect } from "vitest";
@@ -33,7 +34,7 @@ export async function createTestEnv({
     ...overrides,
   };
 
-  for (const file of readdirSync(migrations)
+  for (const file of readdirSync(fileURLToPath(migrations.href))
     .filter((name) => name.endsWith(".sql") && (!before || name < before))
     .sort())
     await applyMigration(env, file);
@@ -42,11 +43,16 @@ export async function createTestEnv({
 }
 
 const migrations = new URL("../migrations/", import.meta.url);
-const wrangler = readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8");
+
+const wrangler = readFileSync(
+  fileURLToPath(new URL("../wrangler.jsonc", import.meta.url).href),
+  "utf8",
+);
+
 const { vars } = parseJsonc(wrangler) as { vars: Env };
 
 export async function applyMigration(env: Env, file: string) {
-  for (const statement of readFileSync(new URL(file, migrations), "utf8").split(
+  for (const statement of readFileSync(fileURLToPath(new URL(file, migrations).href), "utf8").split(
     "--> statement-breakpoint",
   )) {
     if (statement.trim()) await env.DB.prepare(statement).run();
@@ -198,7 +204,10 @@ export async function joinWorkspace(env: Env, workspaceId: string, role: "admin"
 /** The columns an archive stream's schema declares (archive/<name>.schema.json), in order. */
 export function archiveFields(name: "ci_jobs" | "ci_runs"): string[] {
   const file = new URL(`../archive/${name}.schema.json`, import.meta.url);
-  const { fields } = JSON.parse(readFileSync(file, "utf8")) as { fields: { name: string }[] };
+
+  const { fields } = JSON.parse(readFileSync(fileURLToPath(file.href), "utf8")) as {
+    fields: { name: string }[];
+  };
 
   return fields.map((field) => field.name);
 }

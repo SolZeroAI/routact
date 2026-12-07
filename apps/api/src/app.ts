@@ -22,7 +22,7 @@ import { flagRoutes } from "./routes/flags.ts";
 import { telemetryRoutes } from "./routes/telemetry.ts";
 import { logBucketRoutes } from "./routes/log-bucket.ts";
 import { githubRoutes } from "./routes/github.ts";
-import { healthRoutes } from "./routes/health.ts";
+import { handleEffectRequest } from "./effect/handler.ts";
 import { machineRoutes } from "./routes/machines/index.ts";
 import { meRoutes } from "./routes/me.ts";
 import { unsubscribeRoutes } from "./unsubscribe.ts";
@@ -72,7 +72,8 @@ app.use("*", (c, next) =>
 );
 
 // Public routes. These never touch auth, and only the unsubscribe link touches D1.
-app.route("/health", healthRoutes);
+// Paths the Effect HttpApi owns (src/effect). Each Hono module moves there in turn.
+app.get("/health", (c) => handleEffectRequest(c.req.raw, c.env));
 
 app.route("/status", statusRoutes);
 

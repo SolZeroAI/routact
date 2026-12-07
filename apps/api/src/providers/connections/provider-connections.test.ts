@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { readFileSync } from "node:fs";
 import type { CliRequest, CliResponse } from "@relayrunner/blacksmith-cli/protocol";
 import { eq } from "drizzle-orm";
@@ -38,7 +39,7 @@ afterEach(() => {
 });
 
 const fixture = (name: string) =>
-  readFileSync(new URL(`./billing/fixtures/${name}`, import.meta.url), "utf8");
+  readFileSync(fileURLToPath(new URL(`./billing/fixtures/${name}`, import.meta.url).href), "utf8");
 
 const json = (body: string | object, status = 200) =>
   new Response(typeof body === "string" ? body : JSON.stringify(body), {

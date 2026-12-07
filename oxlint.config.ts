@@ -7,7 +7,12 @@ import {
 } from "oxlint-plugin-solzero/config";
 
 // Code that has moved to Effect v4: the Effect composition and observability rules apply in full.
-const effectFiles = ["apps/webhooks/src/**"];
+const effectFiles = [
+  "apps/webhooks/src/api.ts",
+  "apps/webhooks/src/index.ts",
+  "apps/webhooks/src/ingress.ts",
+  "apps/api/src/effect/**",
+];
 
 // Every directory that came from RelayRunner, before the solzero rules applied.
 const inheritedFiles = [
@@ -53,10 +58,6 @@ export default defineConfig({
   },
   overrides: [
     {
-      files: effectFiles,
-      rules: { ...effectRules("error"), ...observabilityRules("error") },
-    },
-    {
       // Migration debt: these modules came from RelayRunner before the solzero rules applied. The
       // Effect v4 rewrite (docs/routact-migration.md) replaces them module by module, and each
       // module drops out of this list as it moves. New code (packages/infra and any new package)
@@ -93,6 +94,15 @@ export default defineConfig({
     {
       files: ["apps/api/**/*.test.ts", "apps/api/scripts/**", "apps/api/container/**"],
       rules: { "no-console": "off" },
+    },
+    {
+      // Last, so it wins over inheritedFiles: code that moved to Effect gets every rule back.
+      files: effectFiles,
+      rules: {
+        ...recommended.rules,
+        ...effectRules("error"),
+        ...observabilityRules("error"),
+      },
     },
   ],
 });

@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import type { CliRequest, CliResponse } from "@relayrunner/blacksmith-cli/protocol";
@@ -12,7 +13,9 @@ import { warpbuild } from "./warpbuild.ts";
 // The fixtures follow each provider's published schema (Depot's OpenAPI spec, Namespace's protos,
 // WarpBuild's API reference). None is a captured response yet: check them against a real account.
 const fixture = (name: string) =>
-  JSON.parse(readFileSync(new URL(`./fixtures/${name}`, import.meta.url), "utf8")) as unknown;
+  JSON.parse(
+    readFileSync(fileURLToPath(new URL(`./fixtures/${name}`, import.meta.url).href), "utf8"),
+  ) as unknown;
 
 interface Call {
   url: string;

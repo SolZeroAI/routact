@@ -59,9 +59,11 @@ match them.
   `WorkerEnv` service, provided per request. The existing tests pass unchanged, and the full
   `effectRules` and `observabilityRules` lint sets apply to it (`effectFiles` in
   `oxlint.config.ts`).
-- Next: the API (`apps/api/src/app.ts`, 24 Hono route modules, about 140 endpoints). Serve an
-  Effect `HttpApi` beside Hono and move one route module at a time, smallest and most isolated
-  first: `health`, `status`, `flags`, `feedback`, `telemetry`, `log-bucket`, then `me`, `usage`,
+- Done: the API serves an Effect `HttpApi` beside Hono (`apps/api/src/effect`). `app.ts` hands each
+  moved path to `handleEffectRequest`, which provides the Worker's bindings as `WorkerEnv`.
+  `GET /api/health` is the first moved endpoint.
+- Next: the rest of the API (24 Hono route modules, about 140 endpoints), one module at a time,
+  smallest and most isolated first: `status`, `flags`, `feedback`, `telemetry`, `log-bucket`, then `me`, `usage`,
   `job-times`, `activity`, `signals`, `runs`, then `github`, `machines`, `agents`, `evaluations`,
   `workspaces`, `stripe`, `auth` (Better Auth stays a raw handler) and `admin`. Each module's tests
   keep passing, then it joins `effectFiles` and leaves `inheritedFiles`. The queue consumers,
