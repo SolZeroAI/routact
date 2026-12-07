@@ -8,13 +8,21 @@ const github = vi.hoisted(() => ({
   userCanReadRepo: vi.fn(),
   listRunners: vi.fn(),
   orgAppSlugs: vi.fn(),
+  installationTokenWithExpiry: vi.fn(),
 }));
 
-vi.mock("../github/github-app.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../github/github-app.ts")>()),
-  appInstallationToken: async () => "ghs_test",
-  orgAppSlugs: github.orgAppSlugs,
-}));
+vi.mock("../github/github-app.ts", async (importOriginal) => {
+  const original = await importOriginal<typeof import("../github/github-app.ts")>();
+
+  github.installationTokenWithExpiry.mockImplementation(original.installationTokenWithExpiry);
+
+  return {
+    ...original,
+    appInstallationToken: async () => "ghs_test",
+    orgAppSlugs: github.orgAppSlugs,
+    installationTokenWithExpiry: github.installationTokenWithExpiry,
+  };
+});
 
 vi.mock("../github/repos-api.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../github/repos-api.ts")>()),
@@ -1007,5 +1015,44 @@ describe("Router: hosted providers that can't see the repo", () => {
     expect(await router.providerSeen("groundbox", 2)).toBe(false);
     await router.providerMissed("groundbox", 1);
     expect(await router.providerSeen("groundbox", 1)).toBe(false);
+  });
+});
+
+describe("Router: the workspace's GitHub token and runner lists", () => {
+  let router: InstanceType<typeof Router>;
+
+  beforeEach(async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    github.listRunners.mockReset();
+    router = new Router(memoryState().ctx as never, (await createTestEnv()) as unknown as Env);
+  });
+
+  test("answers the installation's token with when it expires", async () => {
+    github.installationTokenWithExpiry.mockResolvedValueOnce({ token: "ghs_1", expiresAt: 99 });
+    expect(await router.installationToken(7)).toEqual({ token: "ghs_1", expiresAt: 99 });
+  });
+
+  test("answers GitHub's token limit instead of failing", async () => {
+    github.installationTokenWithExpiry.mockRejectedValueOnce(
+      new GitHubRateLimitError("POST /app/installations/7/access_tokens failed", undefined, 30),
+    );
+    expect(await router.installationToken(7)).toMatchObject({ rateLimited: true, retryAfter: 30 });
+  });
+
+  test("other token failures still fail", async () => {
+    github.installationTokenWithExpiry.mockRejectedValueOnce(new Error("bad key"));
+    await expect(router.installationToken(7)).rejects.toThrow("bad key");
+  });
+
+  test("a runner list is reused, and null when GitHub can't be asked", async () => {
+    github.listRunners.mockResolvedValueOnce([{ id: 1 }]);
+    const first = await router.githubRunners(7, { kind: "org", org: "leonel" });
+    const again = await router.githubRunners(7, { kind: "org", org: "leonel" });
+    expect(first?.runners).toEqual([{ id: 1 }]);
+    expect(again).toEqual(first);
+    expect(github.listRunners).toHaveBeenCalledTimes(1);
+
+    github.listRunners.mockRejectedValueOnce(new Error("502"));
+    expect(await router.githubRunners(7, { kind: "org", org: "other" })).toBeNull();
   });
 });
