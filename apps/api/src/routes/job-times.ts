@@ -1,9 +1,7 @@
-import { Hono } from "hono";
+import type { RequestContext } from "../request-context.ts";
+import type { RequestInput } from "../effect/request.ts";
 import { z } from "zod";
-import type { AppEnv } from "../app.ts";
 import { DEFAULT_DAYS, jobRuns, MAX_DAYS, machineJobTimes } from "../reports/job-times.ts";
-import { requireUser } from "../middleware/session.ts";
-import { requireWorkspace } from "../middleware/workspace.ts";
 import { jobTypeTimes } from "../reports/job-type-times.ts";
 import { performanceReport } from "../reports/runs.ts";
 import { parseRunFilters } from "@relayrunner/api-types";
@@ -55,28 +53,27 @@ const RunnerQuery = z
 // by the run filters (src/reports/run-filters.ts). /runs is one job's runs, for its detail chart. /workflow is one workflow on every runner it ran on. /machines is
 // each machine's typical job, for the Runners page. /runner is one runner's detail panel. /types
 // is each job's run time by day with its type, for the Job types tab.
-export const jobTimesRoutes = new Hono<AppEnv>()
-  .get("/", requireUser, requireWorkspace, async (c) => {
-    const query = c.req.query();
+export const jobTimesRoutes = {
+  list: async (c: RequestContext, { query }: RequestInput) => {
     const filters = parseRunFilters(query);
 
-    return c.json(await performanceReport(c.var.db, c.var.workspace.id, jobWindow(query), filters));
-  })
-  .get("/runs", requireUser, requireWorkspace, async (c) => {
-    const parsed = RunsQuery.safeParse(c.req.query());
+    return await performanceReport(c.var.db, c.var.workspace.id, jobWindow(query), filters);
+  },
+  runs: async (c: RequestContext, { query }: RequestInput) => {
+    const parsed = RunsQuery.safeParse(query);
 
     if (!parsed.success) throw new AppError("INVALID_REQUEST");
-    const window = jobWindow(c.req.query());
+    const window = jobWindow(query);
     const { repositoryId, workflow, name, matrix } = parsed.data;
     const job = { repositoryId, workflow: workflow ?? null, name, matrix: matrix === "true" };
 
-    return c.json(await jobRuns(c.var.db, c.var.workspace.id, job, window));
-  })
-  .get("/workflow", requireUser, requireWorkspace, async (c) => {
-    const parsed = WorkflowQuery.safeParse(c.req.query());
+    return await jobRuns(c.var.db, c.var.workspace.id, job, window);
+  },
+  workflow: async (c: RequestContext, { query }: RequestInput) => {
+    const parsed = WorkflowQuery.safeParse(query);
 
     if (!parsed.success) throw new AppError("INVALID_REQUEST");
-    const window = jobWindow(c.req.query());
+    const window = jobWindow(query);
     const { repositoryId, workflow = null } = parsed.data;
 
     const report = await workflowReport(
@@ -88,29 +85,30 @@ export const jobTimesRoutes = new Hono<AppEnv>()
 
     if (!report) throw new AppError("NOT_FOUND");
 
-    return c.json(report);
-  })
-  .get("/types", requireUser, requireWorkspace, async (c) => {
-    const parsed = TypesQuery.safeParse(c.req.query());
+    return report;
+  },
+  types: async (c: RequestContext, { query }: RequestInput) => {
+    const parsed = TypesQuery.safeParse(query);
 
     if (!parsed.success) throw new AppError("INVALID_REQUEST");
-    const window = jobWindow(c.req.query());
+    const window = jobWindow(query);
     const { utcOffset } = parsed.data;
 
-    return c.json(await jobTypeTimes(c.var.db, c.var.workspace.id, window, { utcOffset }));
-  })
-  .get("/machines", requireUser, requireWorkspace, async (c) => {
-    const parsed = DaysQuery.safeParse(c.req.query());
+    return await jobTypeTimes(c.var.db, c.var.workspace.id, window, { utcOffset });
+  },
+  machines: async (c: RequestContext, { query }: RequestInput) => {
+    const parsed = DaysQuery.safeParse(query);
 
     if (!parsed.success) throw new AppError("INVALID_REQUEST");
 
-    return c.json(await machineJobTimes(c.var.db, c.var.workspace.id, parsed.data.days));
-  })
-  .get("/runner", requireUser, requireWorkspace, async (c) => {
-    const parsed = RunnerQuery.safeParse(c.req.query());
+    return await machineJobTimes(c.var.db, c.var.workspace.id, parsed.data.days);
+  },
+  runner: async (c: RequestContext, { query }: RequestInput) => {
+    const parsed = RunnerQuery.safeParse(query);
 
     if (!parsed.success) throw new AppError("INVALID_REQUEST");
     const { key, ...options } = parsed.data;
 
-    return c.json(await runnerReport(c.var.db, c.var.workspace.id, key, options));
-  });
+    return await runnerReport(c.var.db, c.var.workspace.id, key, options);
+  },
+};

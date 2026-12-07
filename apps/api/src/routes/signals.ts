@@ -1,8 +1,6 @@
-import { Hono } from "hono";
+import type { RequestContext } from "../request-context.ts";
+import type { RequestInput } from "../effect/request.ts";
 import { z } from "zod";
-import type { AppEnv } from "../app.ts";
-import { requireUser } from "../middleware/session.ts";
-import { requireWorkspace } from "../middleware/workspace.ts";
 import {
   lastUtcDays,
   type SignalFilter,
@@ -58,31 +56,26 @@ const RowQuery = z.object({
 // over a range of days (see days() above), from the hourly rollup (src/reports/signals.ts). ?breakdown=0
 // leaves out the Breakdown, for agents that only want the signals. A filter narrows the page to
 // its runs over at most the last 30 days, and adds its trend.
-export const signalRoutes = new Hono<AppEnv>()
-  .get("/", requireUser, requireWorkspace, async (c) => {
-    const query = c.req.query();
+export const signalRoutes = {
+  list: async (c: RequestContext, { query }: RequestInput) => {
     const breakdown = query.breakdown !== "0";
     const filter = parseFilter(query);
 
-    return c.json(
-      await signalsReport(c.var.db, c.var.workspace, days(query), { breakdown, filter }),
-    );
-  })
+    return await signalsReport(c.var.db, c.var.workspace, days(query), { breakdown, filter });
+  },
   // The runs behind one signal row, newest first, within the page's filter.
-  .get("/runs", requireUser, requireWorkspace, async (c) => {
-    const query = c.req.query();
+  runs: async (c: RequestContext, { query }: RequestInput) => {
     const row = RowQuery.safeParse(query);
 
     if (!row.success) throw new AppError("INVALID_REQUEST");
     const { signal, in: repository, subject } = row.data;
 
-    return c.json(
-      await signalRuns(
-        c.var.db,
-        c.var.workspace.installationId,
-        { signal, repository, subject },
-        days(query),
-        { filter: parseFilter(query) },
-      ),
+    return await signalRuns(
+      c.var.db,
+      c.var.workspace.installationId,
+      { signal, repository, subject },
+      days(query),
+      { filter: parseFilter(query) },
     );
-  });
+  },
+};

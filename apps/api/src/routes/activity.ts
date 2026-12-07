@@ -1,10 +1,8 @@
 import { ACTIVITY_FILTERS, ACTIVITY_RESULTS, parseActivityCursor } from "@relayrunner/activity";
-import { Hono } from "hono";
+import type { RequestContext } from "../request-context.ts";
+import type { RequestInput } from "../effect/request.ts";
 import { z } from "zod";
 import { activityOptions, listActivity } from "../reports/activity.ts";
-import type { AppEnv } from "../app.ts";
-import { requireUser } from "../middleware/session.ts";
-import { requireWorkspace } from "../middleware/workspace.ts";
 import { AppError } from "@relayrunner/errors";
 
 const ActivityQuery = z.object({
@@ -27,14 +25,13 @@ const ActivityQuery = z.object({
 // The Activity page: the active workspace's audit log, newest first. Page with
 // ?before=<nextBefore from the previous page>, narrow with ?filter=job|check|machine|member,
 // ?since, ?repository, ?result and ?machine. /options lists the repos and machines to pick from.
-export const activityRoutes = new Hono<AppEnv>()
-  .get("/", requireUser, requireWorkspace, async (c) => {
-    const parsed = ActivityQuery.safeParse(c.req.query());
+export const activityRoutes = {
+  list: async (c: RequestContext, { query }: RequestInput) => {
+    const parsed = ActivityQuery.safeParse(query);
 
     if (!parsed.success) throw new AppError("INVALID_REQUEST");
 
-    return c.json(await listActivity(c.var.db, c.var.workspace.id, parsed.data));
-  })
-  .get("/options", requireUser, requireWorkspace, async (c) =>
-    c.json(await activityOptions(c.var.db, c.var.workspace.id)),
-  );
+    return await listActivity(c.var.db, c.var.workspace.id, parsed.data);
+  },
+  options: async (c: RequestContext) => await activityOptions(c.var.db, c.var.workspace.id),
+};

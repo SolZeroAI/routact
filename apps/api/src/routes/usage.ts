@@ -1,14 +1,12 @@
-import { Hono } from "hono";
+import type { RequestContext } from "../request-context.ts";
+import type { RequestInput } from "../effect/request.ts";
 import {
   refreshWorkspaceUsage,
   workspaceActionsUsage,
 } from "../providers/minutes/actions-billing.ts";
-import type { AppEnv } from "../app.ts";
 import { freeCheckSavings } from "../checks/free-checks.ts";
 import { usageReport } from "../ingest/job-timings.ts";
 import { JOB_TIMING_RETENTION_DAYS, RAW_RETENTION_DAYS } from "../time.ts";
-import { requireUser } from "../middleware/session.ts";
-import { requireWorkspace } from "../middleware/workspace.ts";
 import { pullRequestReport } from "../reports/pull-request-minutes.ts";
 import { requireWindow, UtcOffset } from "../reports/report-window.ts";
 import {
@@ -57,9 +55,8 @@ const PullRequestQuery = z.object({
 // As far back as job_timing_daily and activity_event keep.
 const USAGE_RANGE = { maxDays: JOB_TIMING_RETENTION_DAYS, defaultDays: 30 };
 
-export const usageRoutes = new Hono<AppEnv>()
-  .get("/", requireUser, requireWorkspace, async (c) => {
-    const query = c.req.query();
+export const usageRoutes = {
+  list: async (c: RequestContext, { query }: RequestInput) => {
     const window = requireWindow(query, USAGE_RANGE);
     const filters = parseRunFilters(query);
 
@@ -68,59 +65,53 @@ export const usageRoutes = new Hono<AppEnv>()
       routedTotals(c.var.db, c.var.workspace.id, window, filters),
     ]);
 
-    return c.json({ ...report, routed });
-  })
+    return { ...report, routed };
+  },
   // Each repo's jobs by how the router placed them and the provider that ran them
   // (src/reports/router-flow.ts). A range past RAW_RETENTION_DAYS reads its last days.
-  .get("/flow", requireUser, requireWorkspace, async (c) => {
-    const query = c.req.query();
+  flow: async (c: RequestContext, { query }: RequestInput) => {
     const window = requireWindow(query, USAGE_RANGE);
 
-    return c.json(await routerFlow(c.var.db, c.var.workspace.id, window, parseRunFilters(query)));
-  })
+    return await routerFlow(c.var.db, c.var.workspace.id, window, parseRunFilters(query));
+  },
   // CI minutes per pull request (src/reports/pull-request-minutes.ts), as far back as job_timing
   // keeps its own rows.
-  .get("/pull-requests", requireUser, requireWorkspace, async (c) => {
-    const query = c.req.query();
+  pullRequests: async (c: RequestContext, { query }: RequestInput) => {
     const parsed = PullRequestQuery.safeParse(query);
 
     if (!parsed.success) throw new AppError("INVALID_REQUEST");
     const window = requireWindow(query, { ...USAGE_RANGE, maxDays: RAW_RETENTION_DAYS });
     const { repo, ...page } = parsed.data;
 
-    return c.json(
-      await pullRequestReport(c.var.db, c.var.workspace.installationId, window, {
-        repository: repo,
-        agent: parseRunFilters(query).agent,
-        ...page,
-      }),
-    );
-  })
-  .get("/breakdown", requireUser, requireWorkspace, async (c) => {
-    const query = c.req.query();
+    return await pullRequestReport(c.var.db, c.var.workspace.installationId, window, {
+      repository: repo,
+      agent: parseRunFilters(query).agent,
+      ...page,
+    });
+  },
+  breakdown: async (c: RequestContext, { query }: RequestInput) => {
     const parsed = BreakdownQuery.safeParse(query);
 
     if (!parsed.success) throw new AppError("INVALID_REQUEST");
     const window = requireWindow(query, { ...USAGE_RANGE, maxDays: RAW_RETENTION_DAYS });
 
-    return c.json(
-      await breakdown(c.var.db, c.var.workspace.id, window, {
-        ...parsed.data,
-        filters: parseRunFilters(query),
-      }),
-    );
-  })
-  .get("/checks", requireUser, requireWorkspace, async (c) => {
-    const window = requireWindow(c.req.query(), USAGE_RANGE);
+    return await breakdown(c.var.db, c.var.workspace.id, window, {
+      ...parsed.data,
+      filters: parseRunFilters(query),
+    });
+  },
+  checks: async (c: RequestContext, { query }: RequestInput) => {
+    const window = requireWindow(query, USAGE_RANGE);
 
-    return c.json(await freeCheckSavings(c.var.db, c.var.workspace.id, window));
-  })
-  .get("/actions", requireUser, requireWorkspace, async (c) => {
-    return c.json(await workspaceActionsUsage(c.var.db, c.var.workspace.id));
-  })
+    return await freeCheckSavings(c.var.db, c.var.workspace.id, window);
+  },
+  actions: async (c: RequestContext) => {
+    return await workspaceActionsUsage(c.var.db, c.var.workspace.id);
+  },
   // Reads GitHub billing again now (at most once a minute per account), then answers as GET does.
-  .post("/actions/refresh", requireUser, requireWorkspace, async (c) => {
+  postActionsRefresh: async (c: RequestContext) => {
     await refreshWorkspaceUsage(c.env, c.var.workspace.id);
 
-    return c.json(await workspaceActionsUsage(c.var.db, c.var.workspace.id));
-  });
+    return await workspaceActionsUsage(c.var.db, c.var.workspace.id);
+  },
+};

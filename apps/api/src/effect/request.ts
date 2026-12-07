@@ -1,8 +1,10 @@
 import { AppError } from "@relayrunner/errors";
+import * as Arr from "effect/Array";
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import * as Match from "effect/Match";
-import { HttpServerRequest, HttpServerResponse } from "effect/http";
+import * as Record from "effect/Record";
+import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 import type { RequestContext } from "../request-context.ts";
 import { RequestScope } from "./request-scope.ts";
 import { WorkerEnv, WorkerExecution } from "./worker-env.ts";
@@ -70,3 +72,39 @@ export const requirePresent = <A>(
   value: A | null | undefined,
   code: ConstructorParameters<typeof AppError>[0],
 ) => Effect.fromNullishOr(value).pipe(Effect.mapError(() => new AppError(code)));
+
+/** A request's query (the first value of each name, as Hono's `c.req.query()`) and path params. */
+export type RequestInput = {
+  readonly query: Record<string, string>;
+  readonly params: Readonly<Record<string, string | undefined>>;
+};
+
+const firstValue = (value: string | ReadonlyArray<string>) => Arr.ensure(value).at(0) ?? "";
+
+/** The request's query and path params, for the shared route handlers (src/routes). */
+export const requestInput = Effect.gen(function* () {
+  const search = yield* HttpServerRequest.ParsedSearchParams;
+  const params = yield* HttpRouter.params;
+
+  const input: RequestInput = { query: Record.map(search, firstValue), params };
+
+  return input;
+});
+
+/**
+ * An endpoint handler that runs a shared route handler (src/routes) with the request's context and
+ * input, and answers with what it returns as JSON, or with its AppError.
+ */
+export function fromRoute<A>(
+  name: string,
+  run: (c: RequestContext, input: RequestInput) => Promise<A>,
+) {
+  const handle = Effect.fn(name)(function* () {
+    const c = yield* requestContext;
+    const input = yield* requestInput;
+
+    return yield* Effect.promise(() => run(c, input));
+  });
+
+  return () => answerAppErrors(handle());
+}

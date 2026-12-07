@@ -12,7 +12,6 @@ import { requireAccess } from "./middleware/admin.ts";
 import { d1Session } from "./middleware/d1-session.ts";
 import { withCatalog } from "./providers/catalog/provider-catalog.ts";
 import { attachSession } from "./middleware/session.ts";
-import { activityRoutes } from "./routes/activity.ts";
 import { agentRoutes } from "./routes/agents.ts";
 import { adminWebhookRoutes } from "./routes/admin-webhooks.ts";
 import { adminRoutes } from "./routes/admin.ts";
@@ -26,14 +25,10 @@ import { handleEffectRequest } from "./effect/handler.ts";
 import { machineRoutes } from "./routes/machines/index.ts";
 import { meRoutes } from "./routes/me.ts";
 import { unsubscribeRoutes } from "./unsubscribe.ts";
-import { jobTimesRoutes } from "./routes/job-times.ts";
-import { signalRoutes } from "./routes/signals.ts";
 import { stripeRoutes } from "./routes/stripe.ts";
 import { providerRoutes } from "./providers/routes/providers.ts";
 import { providerAccountRoutes } from "./providers/routes/provider-account.ts";
 import { evaluationRoutes } from "./routes/evaluations.ts";
-import { runRoutes } from "./routes/runs.ts";
-import { usageRoutes } from "./routes/usage.ts";
 import { workspaceRoutes } from "./routes/workspaces.ts";
 import { renameSpan } from "./tracing.ts";
 import { withLogContext } from "./log.ts";
@@ -100,15 +95,65 @@ app.get("/flags", requireUser, requireWorkspace, handleEffectRequest);
 
 app.route("/workspaces", workspaceRoutes);
 
-app.route("/activity", activityRoutes);
+app.get("/activity", requireUser, requireWorkspace, handleEffectRequest);
 
-app.route("/usage", usageRoutes);
+app.get("/activity/options", requireUser, requireWorkspace, handleEffectRequest);
 
-app.route("/signals", signalRoutes);
+app.get("/usage", requireUser, requireWorkspace, handleEffectRequest);
 
-app.route("/job-times", jobTimesRoutes);
+app.get("/usage/flow", requireUser, requireWorkspace, handleEffectRequest);
 
-app.route("/runs", runRoutes);
+app.get("/usage/pull-requests", requireUser, requireWorkspace, handleEffectRequest);
+
+app.get("/usage/breakdown", requireUser, requireWorkspace, handleEffectRequest);
+
+app.get("/usage/checks", requireUser, requireWorkspace, handleEffectRequest);
+
+app.get("/usage/actions", requireUser, requireWorkspace, handleEffectRequest);
+
+app.post("/usage/actions/refresh", requireUser, requireWorkspace, handleEffectRequest);
+
+app.get("/signals", requireUser, requireWorkspace, handleEffectRequest);
+
+app.get("/signals/runs", requireUser, requireWorkspace, handleEffectRequest);
+
+app.get("/job-times", requireUser, requireWorkspace, handleEffectRequest);
+
+app.get("/job-times/runs", requireUser, requireWorkspace, handleEffectRequest);
+
+app.get("/job-times/workflow", requireUser, requireWorkspace, handleEffectRequest);
+
+app.get("/job-times/types", requireUser, requireWorkspace, handleEffectRequest);
+
+app.get("/job-times/machines", requireUser, requireWorkspace, handleEffectRequest);
+
+app.get("/job-times/runner", requireUser, requireWorkspace, handleEffectRequest);
+
+app.get("/runs", requireUser, requireWorkspace, handleEffectRequest);
+
+app.get("/runs/filters", requireUser, requireWorkspace, handleEffectRequest);
+
+app.get("/runs/live", requireUser, requireWorkspace, handleEffectRequest);
+
+app.get("/runs/jobs", requireUser, requireWorkspace, handleEffectRequest);
+
+app.get("/runs/jobs/:jobId/steps", requireUser, requireWorkspace, handleEffectRequest);
+
+app.get("/runs/jobs/:jobId/failure", requireUser, requireWorkspace, handleEffectRequest);
+
+app.get(
+  "/runs/:repositoryId/:runId/:runAttempt/jobs",
+  requireUser,
+  requireWorkspace,
+  handleEffectRequest,
+);
+
+app.get(
+  "/runs/:repositoryId/:runId/:runAttempt/failures",
+  requireUser,
+  requireWorkspace,
+  handleEffectRequest,
+);
 
 app.route("/providers", providerRoutes);
 

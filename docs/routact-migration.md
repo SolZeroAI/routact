@@ -63,11 +63,13 @@ match them.
   moved path to `handleEffectRequest`, which provides the Worker's bindings as `WorkerEnv`.
   Hono's middleware (session, workspace, roles, body limits) still runs first and hands what it
   resolved to the handlers as the `RequestScope` service. Moved so far: `health`, `status`,
-  `flags`, `telemetry`, `log-bucket` and `feedback`.
-- Next: the rest of the API, one module at a time: `me`, `usage`,
-  `job-times`, `activity`, `signals`, `runs`, then `github`, `machines`, `agents`, `evaluations`,
+  `flags`, `telemetry`, `log-bucket`, `feedback` and the reports (`activity`, `usage`,
+  `job-times`, `signals`, `runs`). A moved module in `src/routes` exports plain handlers that
+  take a `RequestContext` and the request's query and params; `fromRoute` serves them.
+- Next: the rest of the API, one module at a time: `me`, then `github`, `machines`, `agents`, `evaluations`,
   `workspaces`, `stripe`, `auth` (Better Auth stays a raw handler) and `admin`. Each module's tests
-  keep passing, then it joins `effectFiles` and leaves `inheritedFiles`. The queue consumers,
+  keep passing. Once every route has moved, the shared handlers turn into Effect services and
+  join `effectFiles`, leaving `inheritedFiles`. The queue consumers,
   crons and Durable Objects follow once the routes are done.
 
 **Stage 4: release flow.** Tegami replaces changesets for the CLI and the Mac app, with the

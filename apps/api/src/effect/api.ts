@@ -47,6 +47,9 @@ export class FlagsGroup extends HttpApiGroup.make("flags").add(
   }),
 ) {}
 
+/** A JSON answer typed by the shared route handler that makes it (src/routes). */
+const Json = Schema.Unknown;
+
 /** The settings views and results, typed by their own modules (src/telemetry). */
 const Settings = Schema.Unknown;
 
@@ -74,9 +77,59 @@ export class FeedbackGroup extends HttpApiGroup.make("feedback").add(
   HttpApiEndpoint.post("send", "/api/feedback", { success: Schema.Unknown }),
 ) {}
 
+export class ActivityGroup extends HttpApiGroup.make("activity")
+  .add(HttpApiEndpoint.get("list", "/api/activity", { success: Json }))
+  .add(HttpApiEndpoint.get("options", "/api/activity/options", { success: Json })) {}
+
+export class UsageGroup extends HttpApiGroup.make("usage")
+  .add(HttpApiEndpoint.get("list", "/api/usage", { success: Json }))
+  .add(HttpApiEndpoint.get("flow", "/api/usage/flow", { success: Json }))
+  .add(HttpApiEndpoint.get("pullRequests", "/api/usage/pull-requests", { success: Json }))
+  .add(HttpApiEndpoint.get("breakdown", "/api/usage/breakdown", { success: Json }))
+  .add(HttpApiEndpoint.get("checks", "/api/usage/checks", { success: Json }))
+  .add(HttpApiEndpoint.get("actions", "/api/usage/actions", { success: Json }))
+  .add(
+    HttpApiEndpoint.post("postActionsRefresh", "/api/usage/actions/refresh", { success: Json }),
+  ) {}
+
+export class JobTimesGroup extends HttpApiGroup.make("jobTimes")
+  .add(HttpApiEndpoint.get("list", "/api/job-times", { success: Json }))
+  .add(HttpApiEndpoint.get("runs", "/api/job-times/runs", { success: Json }))
+  .add(HttpApiEndpoint.get("workflow", "/api/job-times/workflow", { success: Json }))
+  .add(HttpApiEndpoint.get("types", "/api/job-times/types", { success: Json }))
+  .add(HttpApiEndpoint.get("machines", "/api/job-times/machines", { success: Json }))
+  .add(HttpApiEndpoint.get("runner", "/api/job-times/runner", { success: Json })) {}
+
+export class SignalsGroup extends HttpApiGroup.make("signals")
+  .add(HttpApiEndpoint.get("list", "/api/signals", { success: Json }))
+  .add(HttpApiEndpoint.get("runs", "/api/signals/runs", { success: Json })) {}
+
+export class RunsGroup extends HttpApiGroup.make("runs")
+  .add(HttpApiEndpoint.get("list", "/api/runs", { success: Json }))
+  .add(HttpApiEndpoint.get("filters", "/api/runs/filters", { success: Json }))
+  .add(HttpApiEndpoint.get("live", "/api/runs/live", { success: Json }))
+  .add(HttpApiEndpoint.get("jobs", "/api/runs/jobs", { success: Json }))
+  .add(HttpApiEndpoint.get("jobsSteps", "/api/runs/jobs/:jobId/steps", { success: Json }))
+  .add(HttpApiEndpoint.get("jobsFailure", "/api/runs/jobs/:jobId/failure", { success: Json }))
+  .add(
+    HttpApiEndpoint.get("attemptJobs", "/api/runs/:repositoryId/:runId/:runAttempt/jobs", {
+      success: Json,
+    }),
+  )
+  .add(
+    HttpApiEndpoint.get("attemptFailures", "/api/runs/:repositoryId/:runId/:runAttempt/failures", {
+      success: Json,
+    }),
+  ) {}
+
 export class RoutactApi extends HttpApi.make("routact")
   .add(HealthGroup)
   .add(StatusGroup)
   .add(FlagsGroup)
   .add(TelemetryGroup)
-  .add(FeedbackGroup) {}
+  .add(FeedbackGroup)
+  .add(ActivityGroup)
+  .add(UsageGroup)
+  .add(JobTimesGroup)
+  .add(SignalsGroup)
+  .add(RunsGroup) {}
