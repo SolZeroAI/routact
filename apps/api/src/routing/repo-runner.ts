@@ -1,4 +1,4 @@
-// One-job runners RelayRunner creates (pick and machine runners) register on the job's own repo,
+// One-job runners Kinhin Relay creates (pick and machine runners) register on the job's own repo,
 // never in an org runner group. A repo runner only ever gets that repo's jobs, and the org's runner
 // group settings (which repos, public or not) don't apply to it, so nothing in the customer's org
 // has to be set up or changed for it.

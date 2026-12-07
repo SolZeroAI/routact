@@ -1,6 +1,6 @@
 // Why a job failed, in one word, from what job-failures.ts already read from GitHub: the failed
 // step, the annotations and the end of the log. Advisory only: nothing acts on it yet.
-import type { FailureCause, FailureCauseKind } from "@relayrunner/api-types";
+import type { FailureCause, FailureCauseKind } from "@kinhin-relay/api-types";
 import type { Env } from "../env.ts";
 import type { JobFailure } from "../reports/job-failures.ts";
 import { classify, defineClassifier } from "./classify.ts";

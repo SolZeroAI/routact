@@ -12,7 +12,7 @@
 import { purgeBefore } from "../ingest/purge.ts";
 import { environmentFor, nameMachines } from "./environments.ts";
 import { DURATION_MS, inWorkspace, PICK, RAN_ON_RUNNER } from "./job-sql.ts";
-import type { RouteWalk } from "@relayrunner/activity";
+import type { RouteWalk } from "@kinhin-relay/activity";
 import {
   agentColumn,
   explicitAgents,
@@ -20,8 +20,8 @@ import {
   type RunAgent,
   type RunFilters,
   runAgent,
-} from "@relayrunner/api-types";
-import type { WebhookMessage } from "@relayrunner/github-webhooks";
+} from "@kinhin-relay/api-types";
+import type { WebhookMessage } from "@kinhin-relay/github-webhooks";
 import { and, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { type Db, schema } from "../db/index.ts";
 import { findInstallation } from "../github/installations.ts";
@@ -176,7 +176,7 @@ export interface Run {
   jobMs: number;
   /** Where its jobs ran, as environment keys. */
   environments: string[];
-  /** A RelayRunner pick chose its runners. */
+  /** A Kinhin Relay pick chose its runners. */
   routed: boolean;
   /** The workflow's usual time: the p90 of its successful runs, with FEW_RUNS+ of them. */
   usualMs: number | null;
@@ -733,7 +733,7 @@ export type RunHeader = Pick<
  * One run attempt's jobs from job_timing, picks left out: finished ones and ones still queued or
  * running. Oldest queued first. Jobs that wait on others (`needs:`) only show once GitHub queues
  * them, since GitHub doesn't create them before. `run` is null when nothing of the run is known.
- * `walk` is how the run's pick walked the runner order, for a run RelayRunner routed.
+ * `walk` is how the run's pick walked the runner order, for a run Kinhin Relay routed.
  */
 export async function runJobs(
   db: Db,

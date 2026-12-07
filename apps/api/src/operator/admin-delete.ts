@@ -6,7 +6,7 @@
  * D1's foreign keys do most of the work (a workspace goes with its installation, and members,
  * invites, machines, activity, route decisions, sessions, sign-in accounts and device codes with
  * theirs). This adds what they can't reach: Durable Object storage, other users' active-workspace
- * pointers, RelayRunner's label on adopted GitHub runners, and, when asked, the GitHub App
+ * pointers, Kinhin Relay's label on adopted GitHub runners, and, when asked, the GitHub App
  * installation itself.
  */
 import { and, eq, inArray, sql } from "drizzle-orm";

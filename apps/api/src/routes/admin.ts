@@ -18,7 +18,7 @@ import { JOB_COUNT_RANGES, jobCountReport } from "../ingest/job-counts.ts";
 import { parseGithubIds } from "../operator/operator-pings.ts";
 import { who } from "../middleware/admin.ts";
 import { USER_ROLES } from "../auth/roles.ts";
-import { AppError } from "@relayrunner/errors";
+import { AppError } from "@kinhin-relay/errors";
 import { log } from "../log.ts";
 
 const RoleBody = z.object({ role: z.enum(USER_ROLES).nullable() });

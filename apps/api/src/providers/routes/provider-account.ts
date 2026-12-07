@@ -7,8 +7,8 @@ import type { RequestInput } from "../../effect/request.ts";
  * listing. Going live, labels and featuring stay with operators (routes/admin-providers.ts). Every
  * change shows in the workspace's Activity.
  */
-import { AppError } from "@relayrunner/errors";
-import type { CatalogProvider } from "@relayrunner/providers/catalog";
+import { AppError } from "@kinhin-relay/errors";
+import type { CatalogProvider } from "@kinhin-relay/providers/catalog";
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { recordChange } from "../../auth/changes.ts";

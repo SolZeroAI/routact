@@ -2,7 +2,7 @@
  * The webhook dead-letter archive: one R2 object per GitHub delivery that reached the DLQ, so
  * someone can see what failed and replay it (`/api/admin/webhooks/*`, the `/admin/webhooks` page).
  *
- * It lives in R2 (`relayrunner-webhook-dead-letters`), not the API's D1, on purpose: D1 failing is
+ * It lives in R2 (`kinhin-relay-webhook-dead-letters`), not the API's D1, on purpose: D1 failing is
  * the likeliest reason processing failed, and a dead letter written to D1 would fail with it.
  *
  * Keys are `YYYY/MM/DD/<delivery-id>.json`, dated when the message was dead-lettered. A bucket
@@ -13,7 +13,7 @@
  * written by the main consumer and folded into the dead letter, because a DLQ message doesn't
  * carry why it failed. The lifecycle rule cleans up any left behind.
  */
-import type { WebhookMessage } from "@relayrunner/github-webhooks";
+import type { WebhookMessage } from "@kinhin-relay/github-webhooks";
 import { log } from "../log.ts";
 
 export const RETENTION_DAYS = 30;

@@ -19,16 +19,16 @@ export function blockedReason(block: Block, access: GroupAccess, repo: string) {
     not_selected: [`${repo} isn't in ${group}`, `add ${repo} to Repository access`],
   }[block];
 
-  return `${cause}, so GitHub never offers ${repo}'s relay job to RelayRunner. An org owner can ${fix} under Settings → Actions → Runner groups → ${access.groupName}.`;
+  return `${cause}, so GitHub never offers ${repo}'s relay job to Kinhin Relay. An org owner can ${fix} under Settings → Actions → Runner groups → ${access.groupName}.`;
 }
 
 /** The failed check run that puts the reason on the commit, next to the stuck run. */
 export function pickAccessCheckRun(headSha: string, runUrl: string, reason: string) {
   return {
-    name: "RelayRunner",
+    name: "Kinhin Relay",
     headSha,
     conclusion: "failure" as const,
-    title: "RelayRunner can't pick a runner for this repository",
+    title: "Kinhin Relay can't pick a runner for this repository",
     summary: `The relay job in [this run](${runUrl}) will stay queued: ${reason}\n\nOnce the repository is allowed, cancel the run and re-run it. GitHub can take up to half an hour to apply a runner group change.`,
   };
 }

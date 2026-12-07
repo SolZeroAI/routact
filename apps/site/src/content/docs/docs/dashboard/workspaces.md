@@ -3,11 +3,11 @@ title: Workspaces and members
 description: One workspace per GitHub install, its roles, and where members come from.
 ---
 
-A workspace is one install of the RelayRunner GitHub App. Install it on an organization or personal account and that account becomes a workspace, named after it, with its own runner order, activity and members. Your machines aren't tied to one: each takes your jobs in every workspace you're in.
+A workspace is one install of the Kinhin Relay GitHub App. Install it on an organization or personal account and that account becomes a workspace, named after it, with its own runner order, activity and members. Your machines aren't tied to one: each takes your jobs in every workspace you're in.
 
 ## GitHub installation
 
-Installing the App makes the workspace, and the person who installed it is its owner. **Settings → GitHub** links to the install on GitHub, where you choose which repos RelayRunner sees. Uninstalling the App deletes the workspace.
+Installing the App makes the workspace, and the person who installed it is its owner. **Settings → GitHub** links to the install on GitHub, where you choose which repos Kinhin Relay sees. Uninstalling the App deletes the workspace.
 
 If the App was installed by someone who isn't an org owner, GitHub sends the owners a request. The workspace appears once an owner accepts it.
 
@@ -31,7 +31,7 @@ Organizations and personal accounts both work. A few things only work for organi
 
 ## Members
 
-Membership comes from GitHub. Anyone who can see the workspace's installation on GitHub joins as a member when they sign in to RelayRunner, and leaves when GitHub stops showing it to them, for example when they leave the org. There are no invites: to add someone, give them access to the org on GitHub. Owners and admins change roles under **Settings → Members**.
+Membership comes from GitHub. Anyone who can see the workspace's installation on GitHub joins as a member when they sign in to Kinhin Relay, and leaves when GitHub stops showing it to them, for example when they leave the org. There are no invites: to add someone, give them access to the org on GitHub. Owners and admins change roles under **Settings → Members**.
 
 Leaving a workspace doesn't remove your machines. They stop taking that workspace's jobs and keep working in your other workspaces.
 

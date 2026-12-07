@@ -1,4 +1,4 @@
-import { DEFAULT_RUNNER_ORDER } from "@relayrunner/runner-order";
+import { DEFAULT_RUNNER_ORDER } from "@kinhin-relay/runner-order";
 import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, test, vi } from "vitest";
 import { createDb, schema } from "../db/index.ts";

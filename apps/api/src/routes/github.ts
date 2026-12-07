@@ -18,14 +18,14 @@ import {
 } from "../github/github.ts";
 import { ensureWorkspace, upsertInstallation, userGitHubToken } from "../github/installations.ts";
 import { syncMemberships } from "../github/memberships.ts";
-import { AppError } from "@relayrunner/errors";
+import { AppError } from "@kinhin-relay/errors";
 import { log } from "../log.ts";
 
 // GitHub App installations, each of which is a workspace (#316).
 //
 // 1. "Connect GitHub account" links to GET /install, which sends the user to the App's install
 //    page with a signed `state` naming who started it, an optional `?next=<dashboard path>` to land
-//    on afterwards (the /device page while `relayrunner connect` onboards a new user), and the
+//    on afterwards (the /device page while `kinhin-relay connect` onboards a new user), and the
 //    origin /install ran on, so /setup can hand the request back there when GitHub's fixed Setup
 //    URL is another host. GitHub may also sign the user in during the install ("Request user
 //    authorization (OAuth) during installation"). Then it sends them to the App's first callback
@@ -36,7 +36,7 @@ import { log } from "../log.ts";
 //    GET /user/installations. Then /setup records the installation, makes its workspace (unless
 //    the installation webhook got there first), syncs the user's memberships from that same list
 //    (src/github/memberships.ts), and makes the workspace active.
-// 3. A brand-new user from `relayrunner connect` has no account yet. /device sends them to
+// 3. A brand-new user from `kinhin-relay connect` has no account yet. /device sends them to
 //    GET /signup, which goes straight to the install with a signed `state` holding a random
 //    value, and leaves that value and the page to come back to in cookies. /setup then finds them
 //    signed out and signs them in with the code GitHub sent (install-sign-in.ts), but only when
@@ -119,7 +119,7 @@ export const githubRoutes = {
       : null;
 
     // GitHub's Setup URL is one fixed host, but the install may have started on another (the
-    // workers.dev host `relayrunner connect` links to, a preview, or the custom domain), and the
+    // workers.dev host `kinhin-relay connect` links to, a preview, or the custom domain), and the
     // session cookie only lives there. Hand the request back to that origin first, or this
     // host sees no session. The origin rides in the signed state, so this isn't an open redirect.
     const here = url;

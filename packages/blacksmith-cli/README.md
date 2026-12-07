@@ -1,8 +1,8 @@
-# @relayrunner/blacksmith-cli
+# @kinhin-relay/blacksmith-cli
 
 The container that reads a workspace's Blacksmith usage with Blacksmith's own CLI, and the protocol the API uses to talk to it.
 
-Blacksmith has no public usage API. Its CLI does have `blacksmith usage` and `blacksmith jobs list`, and an organization token (`blacksmith org-token create`, made by an org admin on their own machine) lets it read the whole organization. A workspace connects that token in Settings › Providers or with `relayrunner blacksmith connect`. The API stores it encrypted, like every provider token.
+Blacksmith has no public usage API. Its CLI does have `blacksmith usage` and `blacksmith jobs list`, and an organization token (`blacksmith org-token create`, made by an org admin on their own machine) lets it read the whole organization. A workspace connects that token in Settings › Providers or with `kinhin-relay blacksmith connect`. The API stores it encrypted, like every provider token.
 
 The API's `BlacksmithSyncer` Durable Object (one per workspace) starts this container (a Cloudflare Container, `lite`, with internet access), POSTs one request to `/run`, and stops the container once it answers. For each request the server:
 
@@ -22,7 +22,7 @@ The API's adapter (`apps/api/src/providers/connections/billing/blacksmith.ts`) r
 
 ## Files
 
-- `src/protocol.ts` (exported as `@relayrunner/blacksmith-cli/protocol`): the port and the request and response types.
+- `src/protocol.ts` (exported as `@kinhin-relay/blacksmith-cli/protocol`): the port and the request and response types.
 - `src/commands.ts`: the CLI arguments, how far back `jobs list` reaches, when paging stops, and how errors are classified and scrubbed.
 - `src/server.ts`: the HTTP server the container runs. Node runs it as TypeScript directly (type stripping), so it uses no TypeScript-only syntax.
 - `Dockerfile`: the image. `apps/api/wrangler.jsonc` points at it, and deploying the API builds and pushes it when anything in this folder changed (and then needs Docker).

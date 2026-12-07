@@ -1,8 +1,8 @@
 // Usage › Overview's flow chart (GET /api/usage/flow): each repo's jobs, by how the router placed
 // them and the provider or runner size that ran them, laid out as three columns of nodes joined by
 // ribbons.
-import type { FlowLink, FlowRoute, RouterFlow, RunFilters } from "@relayrunner/api-types";
-import { FLOW_ROUTES } from "@relayrunner/api-types";
+import type { FlowLink, FlowRoute, RouterFlow, RunFilters } from "@kinhin-relay/api-types";
+import { FLOW_ROUTES } from "@kinhin-relay/api-types";
 import { api } from "./api";
 import { rangeQuery, type TimeRange } from "./time-range";
 

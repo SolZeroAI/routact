@@ -1,7 +1,7 @@
 // When each pull request opened, merged and closed, who opened it, its branches and size, from the
 // main App's pull_request deliveries (opened, reopened, synchronize, edited and closed all carry
 // them), for the Usage page's Pull requests table (src/reports/pull-request-minutes.ts).
-import type { WebhookMessage } from "@relayrunner/github-webhooks";
+import type { WebhookMessage } from "@kinhin-relay/github-webhooks";
 import { sql } from "drizzle-orm";
 import { type Db, isMissingColumn, isMissingTable, schema } from "../db/index.ts";
 import { findInstallation } from "../github/installations.ts";
@@ -11,7 +11,7 @@ const table = schema.pullRequest;
 
 type PullRequestMessage = Extract<WebhookMessage, { event: "pull_request" }>;
 
-/** Stores the pull request's row. False when its installation isn't one RelayRunner knows. */
+/** Stores the pull request's row. False when its installation isn't one Kinhin Relay knows. */
 export async function recordPullRequest(db: Db, message: PullRequestMessage): Promise<boolean> {
   const { installationId, repository, pullRequest, receivedAt } = message;
 

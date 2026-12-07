@@ -1,4 +1,4 @@
-import { legalToAgree, type LegalDocument } from "@relayrunner/activity";
+import { legalToAgree, type LegalDocument } from "@kinhin-relay/activity";
 import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { BrandedPage } from "@/components/agent-sign-in";
@@ -13,7 +13,7 @@ import { usePageTitle } from "@/lib/page-title";
 type AgreeSearch = { redirect?: string };
 
 // Everyone agrees to the Terms of Service and Privacy Policy before using the dashboard: once after
-// signing up, and again when either changes (@relayrunner/activity LEGAL_VERSIONS). Route guards
+// signing up, and again when either changes (@kinhin-relay/activity LEGAL_VERSIONS). Route guards
 // send people here with agreedSession (lib/legal.ts), whichever way they signed in.
 export const Route = createFileRoute("/agree")({
   validateSearch: (search: Record<string, unknown>): AgreeSearch => ({

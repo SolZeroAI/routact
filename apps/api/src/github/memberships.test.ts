@@ -1,4 +1,4 @@
-import { toWebhookMessage } from "@relayrunner/github-webhooks";
+import { toWebhookMessage } from "@kinhin-relay/github-webhooks";
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { app } from "../app.ts";
 import { createAuth } from "../auth/auth.ts";

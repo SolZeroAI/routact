@@ -1,4 +1,4 @@
-import { type FreeMinutesProvider, RUNNER_LABELS } from "@relayrunner/runner-order";
+import { type FreeMinutesProvider, RUNNER_LABELS } from "@kinhin-relay/runner-order";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { QuotaMeter } from "@/components/quota-meter";

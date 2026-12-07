@@ -9,8 +9,8 @@
  * night; a runner added from GitHub is the org's, so it always counts.
  */
 import { and, eq, inArray, isNotNull, isNull, or } from "drizzle-orm";
-import { LOW_DISK_MB } from "@relayrunner/api-types";
-import type { WorkspaceProblem } from "@relayrunner/email";
+import { LOW_DISK_MB } from "@kinhin-relay/api-types";
+import type { WorkspaceProblem } from "@kinhin-relay/email";
 import { addedRunnerScope, runnerListKey } from "../github/github-runners.ts";
 import { type Db, schema } from "../db/index.ts";
 import type { Env } from "../env.ts";

@@ -1,4 +1,4 @@
-import { ERRORS } from "@relayrunner/errors";
+import { ERRORS } from "@kinhin-relay/errors";
 
 /** Every API error code, A to Z, for the Errors page (<ErrorTable />). */
 export const ERROR_ROWS = Object.entries(ERRORS)

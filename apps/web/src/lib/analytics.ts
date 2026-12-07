@@ -10,11 +10,11 @@
 //
 // Events carry ids, never names: identify() and group() send no person, workspace or repo names.
 // Events go to /ingest on this origin (worker/index.ts forwards them). It only runs in production
-// builds on our own domains (@relayrunner/posthog-proxy/hosts), so a copy of this repo deployed
+// builds on our own domains (@kinhin-relay/posthog-proxy/hosts), so a copy of this repo deployed
 // elsewhere sends nothing. Nothing is sent when the browser asks with Global Privacy Control, for
 // operators, or for anyone who turned analytics off in Settings › Profile.
 import type { CaptureResult, PostHog } from "posthog-js";
-import { analyticsEnabled } from "@relayrunner/posthog-proxy/hosts";
+import { analyticsEnabled } from "@kinhin-relay/posthog-proxy/hosts";
 import { useRouter } from "@tanstack/react-router";
 import type { Session } from "@/lib/auth-client";
 

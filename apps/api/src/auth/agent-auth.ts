@@ -18,7 +18,7 @@ import { bearerToken } from "./bearer.ts";
 import { mcp } from "@better-auth/mcp";
 import { extendOAuthProvider } from "@better-auth/oauth-provider";
 import type { BetterAuthPlugin } from "better-auth";
-import { AppError } from "@relayrunner/errors";
+import { AppError } from "@kinhin-relay/errors";
 import { APIError } from "better-auth/api";
 import { verifyJwsAccessToken } from "better-auth/oauth2";
 import { decodeProtectedHeader } from "jose";
@@ -34,7 +34,7 @@ const AGENT_READ_SCOPE = "workspace:read";
 const GRANT_CLAIM = "grant_id";
 
 // Which of its workspaces an agent request reads. Optional when the grant has only one.
-export const AGENT_WORKSPACE_HEADER = "x-relayrunner-workspace";
+export const AGENT_WORKSPACE_HEADER = "x-kinhin-relay-workspace";
 
 // How long after the picker consent may still pick up its grant.
 const PENDING_GRANT_MS = 30 * 60 * 1000;

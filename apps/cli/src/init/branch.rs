@@ -1,7 +1,7 @@
-//! `relayrunner benchmark` on a workflow that doesn't go through a relay on the default branch: the
+//! `kinhin-relay benchmark` on a workflow that doesn't go through a relay on the default branch: the
 //! workflow is routed on a branch of its own, so nothing changes on the default branch. In a
 //! temporary worktree at the remote default branch's head, the workflow's jobs are routed as `init`
-//! routes them, and a push to `relayrunner/benchmark-*` is added to its triggers. GitHub reads a
+//! routes them, and a push to `kinhin-relay/benchmark-*` is added to its triggers. GitHub reads a
 //! push's triggers from the pushed commit, so pushing the branch runs the routed workflow, and the
 //! evaluation adopts that run (apps/api/src/reports/evaluations.ts). The commit is made before the
 //! evaluation starts and pushed after, so the run's first relay job finds the evaluation.
@@ -14,14 +14,14 @@ use std::process::Command;
 use yaml_rust2::{Yaml, YamlLoader};
 
 /// The branches a benchmark pushes, which the added trigger names.
-pub const BRANCH_PATTERN: &str = "relayrunner/benchmark-*";
+pub const BRANCH_PATTERN: &str = "kinhin-relay/benchmark-*";
 
 /// The routed workflow, committed in a temporary worktree and ready to push. The worktree goes
 /// away when this is dropped.
 pub struct Prepared {
     root: PathBuf,
     worktree: PathBuf,
-    /// `relayrunner/benchmark-<provider>`.
+    /// `kinhin-relay/benchmark-<provider>`.
     pub branch: String,
     /// The commit to push, whose push run is the evaluation's run 1.
     pub sha: String,
@@ -98,7 +98,7 @@ pub fn prepare(
     .map_err(|e| format!("Couldn't fetch {base}: {e}"))?;
     let head = git(&root, &["rev-parse", "FETCH_HEAD"])?;
     let worktree =
-        std::env::temp_dir().join(format!("relayrunner-benchmark-{}", std::process::id()));
+        std::env::temp_dir().join(format!("kinhin-relay-benchmark-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&worktree);
     git(
         &root,
@@ -115,7 +115,7 @@ pub fn prepare(
     let mut prepared = Prepared {
         root,
         worktree,
-        branch: format!("relayrunner/benchmark-{provider}"),
+        branch: format!("kinhin-relay/benchmark-{provider}"),
         sha: String::new(),
         base,
         summary: String::new(),
@@ -149,7 +149,7 @@ pub fn prepare(
             "--quiet",
             "--no-verify",
             "-m",
-            &format!("ci: try {provider_name} with relayrunner benchmark"),
+            &format!("ci: try {provider_name} with kinhin-relay benchmark"),
         ],
     )
     .map_err(|e| format!("Couldn't commit the change: {e}"))?;
@@ -383,11 +383,11 @@ mod tests {
     fn routes_the_jobs_and_adds_the_branch_push() {
         let after = route(CI, ".github/workflows/ci.yml").unwrap().source;
         assert!(
-            after.contains("branches: [\"relayrunner/benchmark-*\"]"),
+            after.contains("branches: [\"kinhin-relay/benchmark-*\"]"),
             "{after}"
         );
         assert!(
-            after.contains("relayrunner/actions/.github/workflows/relay.yml@"),
+            after.contains("kinhin-relay/actions/.github/workflows/relay.yml@"),
             "{after}"
         );
         assert!(
@@ -536,13 +536,13 @@ mod tests {
             "Boat",
         )
         .unwrap();
-        assert_eq!(prepared.branch, "relayrunner/benchmark-boat");
+        assert_eq!(prepared.branch, "kinhin-relay/benchmark-boat");
         assert_eq!(prepared.base, "main");
         assert_eq!(prepared.sha.len(), 40);
         assert!(
             prepared
                 .diff
-                .contains("+    branches: [\"relayrunner/benchmark-*\"]")
+                .contains("+    branches: [\"kinhin-relay/benchmark-*\"]")
         );
         // The checkout itself is untouched.
         assert_eq!(
@@ -553,7 +553,7 @@ mod tests {
         let pushed = prepared.push().unwrap();
         let on_remote = git(
             &remote,
-            &["rev-parse", "refs/heads/relayrunner/benchmark-boat"],
+            &["rev-parse", "refs/heads/kinhin-relay/benchmark-boat"],
         )
         .unwrap();
         assert_eq!(on_remote, prepared.sha);
@@ -567,7 +567,7 @@ mod tests {
                     "rev-parse",
                     "--verify",
                     "--quiet",
-                    "refs/heads/relayrunner/benchmark-boat"
+                    "refs/heads/kinhin-relay/benchmark-boat"
                 ]
             )
             .is_err()

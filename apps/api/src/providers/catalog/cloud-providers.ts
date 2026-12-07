@@ -4,7 +4,7 @@ import {
   BASE_CATALOG,
   type CatalogProvider,
   catalogProviderOf,
-} from "@relayrunner/providers/catalog";
+} from "@kinhin-relay/providers/catalog";
 
 export type CloudProvider = { id: string; name: string; label: string };
 

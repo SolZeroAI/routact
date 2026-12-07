@@ -1,4 +1,4 @@
-// Providers a workspace can connect with a read-only API token, so RelayRunner reads what they
+// Providers a workspace can connect with a read-only API token, so Kinhin Relay reads what they
 // actually billed instead of estimating it from job times. The API's adapters
 // (apps/api/src/providers/connections/billing) and the dashboard's Settings → Providers page share this list.
 
@@ -31,7 +31,7 @@ export interface BillingProviderInfo {
   tokenUrl: string;
   /** How to make one, in a sentence. */
   tokenHelp: string;
-  /** What RelayRunner reads with it. */
+  /** What Kinhin Relay reads with it. */
   reads: string;
   /**
    * The scopes the token needs, each with what it's for, when the provider asks for them as the
@@ -58,7 +58,7 @@ export const BILLING_PROVIDERS: Record<BillingProviderId, BillingProviderInfo> =
     tokenUrl: "https://docs.blacksmith.sh/blacksmith-cli/overview",
     tokenHelp:
       "As a Blacksmith org admin, run `blacksmith org-token create`, approve it for this workspace's GitHub organization, and paste the token it prints.",
-    command: "npx relayrunner blacksmith connect",
+    command: "npx kinhin-relay blacksmith connect",
     reads: "Billable minutes and cost per day, and each job's billable minutes.",
     githubOrganization: true,
   },

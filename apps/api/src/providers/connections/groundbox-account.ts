@@ -8,8 +8,8 @@
 // connection (Settings › Providers) right before the step takes a job, and reused for a minute.
 // Without a connection, with a key Groundbox refuses, or when the read fails, the step takes the
 // job as it always has: a missing number shouldn't stall CI.
-import type { ProviderHeld } from "@relayrunner/activity";
-import { FREE_MINUTES } from "@relayrunner/runner-order";
+import type { ProviderHeld } from "@kinhin-relay/activity";
+import { FREE_MINUTES } from "@kinhin-relay/runner-order";
 import { and, eq } from "drizzle-orm";
 import { cycleStart } from "../minutes/actions-billing.ts";
 import { type Db, schema } from "../../db/index.ts";

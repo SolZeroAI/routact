@@ -1,4 +1,4 @@
-import type { JobLogChoice } from "@relayrunner/activity";
+import type { JobLogChoice } from "@kinhin-relay/activity";
 import { changeSetting, recordChange } from "../auth/changes.ts";
 import type { RequestContext } from "../request-context.ts";
 import type { DestinationChange } from "./otlp.ts";

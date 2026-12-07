@@ -1,5 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
-import { isAutoRelay, relayInputs } from "@relayrunner/runner-order";
+import { isAutoRelay, relayInputs } from "@kinhin-relay/runner-order";
 import { autoPick, relayJobOf, touchPinnedJob } from "../routing/auto-jobs.ts";
 import type { Env } from "../env.ts";
 import { runAttemptTriggeringActor, workflowJobStatus } from "../github/actions-api.ts";
@@ -16,7 +16,7 @@ import {
   decodeJitConfig,
   waitForJob,
 } from "../routing/runner-protocol.ts";
-import { RELAYRUNNER_LABEL } from "../routing/labels.ts";
+import { KINHIN_RELAY_LABEL } from "../routing/labels.ts";
 import { eq } from "drizzle-orm";
 import { createDb, schema } from "../db/index.ts";
 import { isOverloaded } from "../db/retry.ts";
@@ -100,12 +100,12 @@ export type PickStage =
 export type RescueResult = "rescued" | "active" | "exhausted";
 
 // One per queued `pick` job, addressed by job id. Acts as a one-job runner: registers a JIT runner
-// on the `relayrunner` label, claims a job, and reports the route as its `runner` output without
+// on the `kinhin-relay` label, claims a job, and reports the route as its `runner` output without
 // running any steps. GitHub hands a runner any pending job with its label, so the job it claims
 // may be another repo's in the same org. A personal account has no org runners, so its runner
 // registers on the job's own repo and can only claim that repo's jobs. The route is for the
 // claimed job's own repo and run.
-// A claimed job whose steps are RelayRunner checks (src/checks/native-checks.ts) is answered here instead:
+// A claimed job whose steps are Kinhin Relay checks (src/checks/native-checks.ts) is answered here instead:
 // the check runs in this object and the job completes as passed or failed, with no route.
 //
 // Because the runner can take another job, or time out, the job it was made for could be left with
@@ -170,7 +170,7 @@ export class PickRunner extends DurableObject<Env> {
               "github.job_id": work.jobId,
               "github.installation_id": work.installationId,
               "github.repository": work.repo,
-              "relayrunner.pick.attempt": attempt,
+              "kinhin-relay.pick.attempt": attempt,
             },
             () => this.run(work, attempt, retries),
           ),
@@ -220,12 +220,12 @@ export class PickRunner extends DurableObject<Env> {
         work.repo,
         {
           name: pickRunnerName(work.jobId, attempt + retries),
-          labels: [RELAYRUNNER_LABEL],
+          labels: [KINHIN_RELAY_LABEL],
         },
         {
           fallbackScope: async () => scope!,
           log: {
-            msg: "relayrunner pick runner registered on the org",
+            msg: "kinhin-relay pick runner registered on the org",
             jobId: work.jobId,
             installationId: work.installationId,
             attempt,
@@ -437,8 +437,8 @@ export class PickRunner extends DurableObject<Env> {
     }
 
     annotate({
-      "relayrunner.pick.result": String(outcome.result),
-      "relayrunner.runner": typeof outcome.runner === "string" ? outcome.runner : undefined,
+      "kinhin-relay.pick.result": String(outcome.result),
+      "kinhin-relay.runner": typeof outcome.runner === "string" ? outcome.runner : undefined,
     });
 
     const next =
@@ -564,7 +564,7 @@ async function pickRunner(
   if (!parsed)
     return {
       runner: null,
-      reason: `${NO_RUNNER}: RelayRunner couldn't read this job's repository and run.`,
+      reason: `${NO_RUNNER}: Kinhin Relay couldn't read this job's repository and run.`,
     };
   const db = createDb(env.DB);
 
@@ -577,7 +577,7 @@ async function pickRunner(
   if (!installation || !workspaceId)
     return {
       runner: null,
-      reason: `${NO_RUNNER}: RelayRunner hasn't set up a workspace for this GitHub App installation yet.`,
+      reason: `${NO_RUNNER}: Kinhin Relay hasn't set up a workspace for this GitHub App installation yet.`,
       repo: context.repo,
     };
 
@@ -591,7 +591,7 @@ async function pickRunner(
   const repo = await findRepo(db, installationId, context.repo);
 
   if (!repo) {
-    const reason = `${NO_RUNNER}: RelayRunner doesn't have access to ${context.repo}.`;
+    const reason = `${NO_RUNNER}: Kinhin Relay doesn't have access to ${context.repo}.`;
 
     return {
       runner: null,
@@ -748,7 +748,7 @@ class PickBlocked extends Error {
 
 /**
  * Why the org's Default runner group won't deliver this job to a pick runner, or null when it will.
- * A repo RelayRunner hasn't recorded is left to the claimed job's own checks.
+ * A repo Kinhin Relay hasn't recorded is left to the claimed job's own checks.
  */
 async function blockedByRunnerGroup(env: Env, token: string, work: PickWork) {
   const [repo, access] = await Promise.all([

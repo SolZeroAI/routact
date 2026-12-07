@@ -1,4 +1,4 @@
-import { dayMs, type ProviderPlan, providerPlans } from "@relayrunner/providers";
+import { dayMs, type ProviderPlan, providerPlans } from "@kinhin-relay/providers";
 
 const dayText = (day: string) =>
   new Date(dayMs(day)).toLocaleDateString("en-US", {

@@ -1,4 +1,4 @@
-import type { ActivityPage } from "@relayrunner/activity";
+import type { ActivityPage } from "@kinhin-relay/activity";
 import { eq, sql } from "drizzle-orm";
 import { beforeAll, describe, expect, test } from "vitest";
 import { createDb, schema } from "../db/index.ts";
@@ -154,7 +154,7 @@ describe("free check savings", () => {
       conclusion: "failure",
     });
     await recordRepoCheck(db, "lint/public", { ...lint, pullRequest: null, conclusion: "success" });
-    // A repo RelayRunner doesn't know isn't counted anywhere.
+    // A repo Kinhin Relay doesn't know isn't counted anywhere.
     expect(
       await recordRepoCheck(db, "elsewhere/app", {
         ...lint,

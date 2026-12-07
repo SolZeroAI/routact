@@ -1,4 +1,4 @@
-import { AppError } from "@relayrunner/errors";
+import { AppError } from "@kinhin-relay/errors";
 import * as Arr from "effect/Array";
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";

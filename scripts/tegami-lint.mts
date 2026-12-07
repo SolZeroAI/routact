@@ -1,12 +1,12 @@
 // Fails when a .tegami entry names any package other than the two that are released, the CLI
-// (`relayrunner` on npm) and the Mac app (apps/mac/scripts/release.sh), or has no heading for
+// (`kinhin-relay` on npm) and the Mac app (apps/mac/scripts/release.sh), or has no heading for
 // Tegami to read. Versioning a package nobody releases is a mistake, and an entry Tegami can't
 // read is silently skipped, so either would surprise someone after merge. This catches it in the
 // pull request instead.
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-const RELEASED = ["npm:relayrunner", "npm:@relayrunner/mac"];
+const RELEASED = ["npm:kinhin-relay", "npm:@kinhin-relay/mac"];
 const BUMPS = ["major", "minor", "patch"];
 const dir = join(import.meta.dirname, "..", ".tegami");
 

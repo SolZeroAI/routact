@@ -229,7 +229,7 @@ export async function syncMemberships(
 
 /**
  * Records who installed the App (the `installation.created` webhook's sender) and, if they've
- * signed in to RelayRunner before, makes them the workspace's owner now rather than at their next
+ * signed in to Kinhin Relay before, makes them the workspace's owner now rather than at their next
  * sync.
  */
 export async function recordInstaller(db: Db, installationId: number, githubId: number) {

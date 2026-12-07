@@ -26,7 +26,7 @@ import {
   type PullRequestSort,
   RAW_RETENTION_DAYS,
   type RunFilters,
-} from "@relayrunner/api-types";
+} from "@kinhin-relay/api-types";
 import { PullRequestUsage } from "@/components/pull-request-usage";
 import { getPullRequests, PULL_REQUEST_RANGES, sortSearchParam } from "@/lib/pull-requests";
 import {
@@ -348,7 +348,7 @@ function Overview({ loaded }: { loaded: UsageData }) {
             ubuntu-latest $0.006, windows-latest $0.010, macOS $0.062) and other providers' list
             prices. Standard runners in public repos and self-hosted runners are free. Larger GitHub
             runners are priced as ubuntu-latest, so their cost is a floor. Skipped jobs, jobs
-            cancelled before a runner took them, and relayrunner pick jobs aren't counted.
+            cancelled before a runner took them, and kinhin-relay pick jobs aren't counted.
           </p>
         </>
       )}

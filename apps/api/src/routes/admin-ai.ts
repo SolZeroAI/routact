@@ -6,7 +6,7 @@ import type { RequestInput } from "../effect/request.ts";
  * operator session (admin.ts). Changes apply at once in this isolate and within a minute in others.
  */
 import { DAY_MS, utcDay } from "../time.ts";
-import { AppError } from "@relayrunner/errors";
+import { AppError } from "@kinhin-relay/errors";
 import { eq, gte, sql } from "drizzle-orm";
 import { z } from "zod";
 import { classify, DEFAULT_AI_MODEL, defineClassifier } from "../ai/classify.ts";

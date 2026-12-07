@@ -20,13 +20,13 @@ API requests are named after the route they matched, such as `GET /api/machines/
 
 Requests and spans carry ids, never emails, names or logins, so you can find everything one user, workspace or machine did:
 
-| Attribute                    | Set on                                                                                          |
-| ---------------------------- | ----------------------------------------------------------------------------------------------- |
-| `user.id`                    | API requests from a dashboard session, an agent token or a machine token (the owner), MCP calls |
-| `relayrunner.workspace_id`   | API requests for a workspace, `router.route`, `machine.run`                                     |
-| `relayrunner.agent_grant_id` | API requests and MCP calls made with an agent token                                             |
-| `relayrunner.machine_id`     | Machine-token API requests, the machine's WebSocket messages, `machine.run`                     |
-| `github.installation_id`     | `webhook.process`, `router.route`, `pick.run`                                                   |
+| Attribute                     | Set on                                                                                          |
+| ----------------------------- | ----------------------------------------------------------------------------------------------- |
+| `user.id`                     | API requests from a dashboard session, an agent token or a machine token (the owner), MCP calls |
+| `kinhin-relay.workspace_id`   | API requests for a workspace, `router.route`, `machine.run`                                     |
+| `kinhin-relay.agent_grant_id` | API requests and MCP calls made with an agent token                                             |
+| `kinhin-relay.machine_id`     | Machine-token API requests, the machine's WebSocket messages, `machine.run`                     |
+| `github.installation_id`      | `webhook.process`, `router.route`, `pick.run`                                                   |
 
 These land on the request's root span (or on the custom span that ran), and Workers Issues shows them with each occurrence. To filter, open **Workers & Pages** > **Observability**, pick **Traces** or the Query Builder, and add a filter such as `user.id = <id>`. A log line belongs to its invocation's trace, so open the trace from the log to see these ids.
 
@@ -34,7 +34,7 @@ To add a span, wrap the work in `traced(name, attributes, fn)`. Use `annotate(at
 
 ## Logs
 
-The API logs through `@relayrunner/log` (`apps/api/src/log.ts`), never `console.*` directly (oxlint's `no-console` rule enforces it outside tests and scripts). Each line is one JSON object:
+The API logs through `@kinhin-relay/log` (`apps/api/src/log.ts`), never `console.*` directly (oxlint's `no-console` rule enforces it outside tests and scripts). Each line is one JSON object:
 
 ```json
 {
@@ -80,7 +80,7 @@ A wide event is one line per unit of work, written when its outcome is known, wi
 Never sample wide events, so their counts stay exact. In Grafana, count them with LogQL, for example routing decisions by hour:
 
 ```logql
-sum by (result) (count_over_time({service_name="relayrunner-api"} | json | event="routing.decision" [1h]))
+sum by (result) (count_over_time({service_name="kinhin-relay-api"} | json | event="routing.decision" [1h]))
 ```
 
 ### Relay claims
@@ -91,9 +91,9 @@ The 15-minute sweep logs `sweep.relays_waiting`: relays queued over 5 minutes th
 
 ```logql
 # Claim failures by stage, per 10 minutes
-sum by (stage) (count_over_time({service_name="relayrunner-api"} |= "pick.finished" | json | result="error" [10m]))
+sum by (stage) (count_over_time({service_name="kinhin-relay-api"} |= "pick.finished" | json | result="error" [10m]))
 # Time to claim, p95
-quantile_over_time(0.95, {service_name="relayrunner-api"} |= "pick.finished" | json | result=~"routed|no_runner|check_passed|check_failed" | unwrap queuedForMs [15m])
+quantile_over_time(0.95, {service_name="kinhin-relay-api"} |= "pick.finished" | json | result=~"routed|no_runner|check_passed|check_failed" | unwrap queuedForMs [15m])
 ```
 
 ### Installation tokens
@@ -102,14 +102,14 @@ GitHub lets the App mint 2,000 installation tokens an hour across every installa
 
 ```logql
 # Installation tokens minted per hour (the App's limit is 2,000)
-sum(count_over_time({service_name="relayrunner-api"} |= "github.installation_token_minted" [1h]))
+sum(count_over_time({service_name="kinhin-relay-api"} |= "github.installation_token_minted" [1h]))
 ```
 
 Only `service_name` (and the level) are stream labels. Ids stay in the line, so filter on them after `| json` rather than grouping by them.
 
 ## Grafana Cloud
 
-The API exports its logs and traces to RelayRunner's Grafana Cloud stack over OTLP, alongside Workers Observability, which keeps its own copy (`persist: true`). Logs land in Loki, and traces in Tempo.
+The API exports its logs and traces to Kinhin Relay's Grafana Cloud stack over OTLP, alongside Workers Observability, which keeps its own copy (`persist: true`). Logs land in Loki, and traces in Tempo.
 
 ### Export
 
@@ -118,4 +118,4 @@ The API exports its logs and traces to RelayRunner's Grafana Cloud stack over OT
 
 The token lives in the destination, never in the repo. Every request is traced today. If volume outgrows the plan, set `traces.head_sampling_rate` (for example `0.1`).
 
-Logs from the API have `service_name="relayrunner-api"`. Query them by selecting the stream with `{service_name="relayrunner-api"}` and read the line's fields after `| json`.
+Logs from the API have `service_name="kinhin-relay-api"`. Query them by selecting the stream with `{service_name="kinhin-relay-api"}` and read the line's fields after `| json`.

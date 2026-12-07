@@ -20,7 +20,7 @@ export const LIVE_MS = 30_000;
 
 // Bump to drop everything cached when a cached shape changes.
 const VERSION = 1;
-const ORIGIN = "https://report-cache.relayrunner.internal";
+const ORIGIN = "https://report-cache.kinhin-relay.internal";
 
 // Memory holds small answers only; bigger ones stay in the Cache API, so an isolate's memory
 // stays a few MB however big the workspaces it serves.

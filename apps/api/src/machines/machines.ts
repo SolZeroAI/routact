@@ -7,17 +7,17 @@ import type { Env } from "../env.ts";
 import { appInstallationToken } from "../github/github-app.ts";
 import { removeRunnerLabel, type RunnerScope } from "../github/runners-api.ts";
 import { addedRunnerScope, matchLabels, parseStoredLabels } from "../github/github-runners.ts";
-import { type Device, isNewerVersion } from "@relayrunner/machine-protocol";
+import { type Device, isNewerVersion } from "@kinhin-relay/machine-protocol";
 // The CLI on main is the one npm has: the Release workflow publishes it when its version lands.
 import cliPackage from "../../../cli/package.json" with { type: "json" };
 import { type RunnerRelease, runnerUpdate } from "./runner-releases.ts";
-import type { MachineSharing } from "@relayrunner/activity";
+import type { MachineSharing } from "@kinhin-relay/activity";
 import { isolatedLabels, machineLabels } from "../routing/routing.ts";
 import { log } from "../log.ts";
 import { sha256Hex } from "../hash.ts";
 import { enqueueOperatorPing } from "../operator/ping-queue.ts";
 
-// Machine tokens: what `relayrunner connect` holds after enrolling, and sends on the MachineLink
+// Machine tokens: what `kinhin-relay connect` holds after enrolling, and sends on the MachineLink
 // WebSocket upgrade. Only their SHA-256 is stored, so a leaked database can't impersonate a
 // machine. The prefix makes them easy to spot in logs and secret scanners.
 export const MACHINE_TOKEN_PREFIX = "rrm_";
@@ -447,7 +447,7 @@ export function presentMachine(machine: Machine, pausedBy: string | null = null)
     isolatedLabels: isolatedLabels(machine),
     // 'connect' (enrolled with the CLI) or 'github' (added from GitHub).
     source: machine.source === "github" ? ("github" as const) : ("connect" as const),
-    // The label RelayRunner added to a GitHub runner to route jobs to it.
+    // The label Kinhin Relay added to a GitHub runner to route jobs to it.
     routingLabel: machine.routingLabel,
     lastSeenAt: machine.lastSeenAt,
     revokedAt: machine.revokedAt,
@@ -776,7 +776,7 @@ export async function addedMachineScope(db: Db, machine: Machine): Promise<Runne
   return addedRunnerScope(machine, installation.org, repo?.fullName);
 }
 
-// Takes RelayRunner's label off a removed GitHub runner, so jobs can't reach it through the label.
+// Takes Kinhin Relay's label off a removed GitHub runner, so jobs can't reach it through the label.
 // Best effort: the machine row is already revoked, so routing never picks it again either way.
 export async function removeRoutingLabel(env: Env, db: Db, machine: Machine) {
   if (!machine.installationId || !machine.githubRunnerId || !machine.routingLabel) return;

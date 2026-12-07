@@ -1,6 +1,6 @@
 import { generateJitConfig, type RunnerScope } from "../github/runners-api.ts";
 import { mintRepoFirst } from "./repo-runner.ts";
-import { machineRunnerName } from "@relayrunner/machine-protocol";
+import { machineRunnerName } from "@kinhin-relay/machine-protocol";
 import { routeLabel, type Route } from "./routing.ts";
 
 /**

@@ -1,4 +1,4 @@
-//! `relayrunner init` end to end: each folder in tests/init is a repo with one workflow,
+//! `kinhin-relay init` end to end: each folder in tests/init is a repo with one workflow,
 //! `input.yml`. The test copies it into a fresh git checkout, runs the real binary with
 //! `init --apply all --json` (plus the folder's `args`, if any), and compares what it wrote with
 //! `expected.yml`, what it printed with `expected.json`, and the plan before it with `plan.txt`.
@@ -11,7 +11,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-const BIN: &str = env!("CARGO_BIN_EXE_relayrunner");
+const BIN: &str = env!("CARGO_BIN_EXE_kinhin-relay");
 
 fn relay_ref() -> String {
     let json = include_str!("../../../packages/providers/src/relay.json");
@@ -30,7 +30,7 @@ fn run(repo: &Path, args: &[&str]) -> String {
         .unwrap();
     assert!(
         out.status.success(),
-        "relayrunner {args:?} failed:\n{}{}",
+        "kinhin-relay {args:?} failed:\n{}{}",
         String::from_utf8_lossy(&out.stdout),
         String::from_utf8_lossy(&out.stderr)
     );

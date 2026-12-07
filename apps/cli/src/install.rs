@@ -136,7 +136,7 @@ fn latest_release() -> Result<Value, Error> {
     };
     // Tests point this at a stand-in. The archive still has to come from GitHub.
     let url =
-        std::env::var("RELAYRUNNER_RUNNER_RELEASE_URL").unwrap_or_else(|_| LATEST_RELEASE.into());
+        std::env::var("KINHIN_RELAY_RUNNER_RELEASE_URL").unwrap_or_else(|_| LATEST_RELEASE.into());
     let mut response = agent()
         .get(&url)
         .header("accept", "application/vnd.github+json")
@@ -270,7 +270,7 @@ pub fn install(root: &Path, download: &Download) -> Result<(), Error> {
             ));
         }
         match std::fs::rename(&unpacked, root.join(&download.version)) {
-            // Another relayrunner installed the same version first. Theirs is just as good.
+            // Another kinhin-relay installed the same version first. Theirs is just as good.
             Err(e) if root.join(&download.version).join("run.sh").exists() => drop(e),
             other => other.map_err(io)?,
         }

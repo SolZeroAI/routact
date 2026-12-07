@@ -135,14 +135,14 @@ describe("runner scope", () => {
       kind: "repo",
       repo: "atticoos/side-project",
     });
-    expect(runnerScope("Organization", "relayrunner/relayrunner")).toEqual({
+    expect(runnerScope("Organization", "kinhin-relay/kinhin-relay")).toEqual({
       kind: "org",
-      org: "relayrunner",
+      org: "kinhin-relay",
     });
-    // An installation RelayRunner hasn't recorded keeps the old org behavior.
-    expect(runnerScope(undefined, "relayrunner/relayrunner")).toEqual({
+    // An installation Kinhin Relay hasn't recorded keeps the old org behavior.
+    expect(runnerScope(undefined, "kinhin-relay/kinhin-relay")).toEqual({
       kind: "org",
-      org: "relayrunner",
+      org: "kinhin-relay",
     });
   });
 });
@@ -164,7 +164,7 @@ describe("JIT runners by scope", () => {
       });
 
       return Response.json({
-        runner: { id: 7, labels: [{ name: "relayrunner" }] },
+        runner: { id: 7, labels: [{ name: "kinhin-relay" }] },
         encoded_jit_config: "abc",
         busy: true,
       });
@@ -173,17 +173,17 @@ describe("JIT runners by scope", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   const repo = { kind: "repo", repo: "atticoos/side-project" } as const;
-  const org = { kind: "org", org: "relayrunner" } as const;
+  const org = { kind: "org", org: "kinhin-relay" } as const;
 
   test("a repo runner uses the repo endpoints and the Default group", async () => {
     const jit = await generateJitConfig("t", repo, {
       name: "pick",
-      labels: ["relayrunner"],
+      labels: ["kinhin-relay"],
     });
 
     expect(jit).toEqual({
       runnerId: 7,
-      labels: ["relayrunner"],
+      labels: ["kinhin-relay"],
       encodedJitConfig: "abc",
     });
     await runnerBusy("t", repo, 7);
@@ -220,13 +220,13 @@ describe("JIT runners by scope", () => {
     });
     await generateJitConfig("t", org, {
       name: "pick",
-      labels: ["relayrunner"],
+      labels: ["kinhin-relay"],
     });
     await deleteRunner("t", org, 7);
     expect(calls.map((call) => `${call.method} ${call.url}`)).toEqual([
-      "POST https://api.github.com/orgs/relayrunner/actions/runners/generate-jitconfig",
-      "POST https://api.github.com/orgs/relayrunner/actions/runners/generate-jitconfig",
-      "DELETE https://api.github.com/orgs/relayrunner/actions/runners/7",
+      "POST https://api.github.com/orgs/kinhin-relay/actions/runners/generate-jitconfig",
+      "POST https://api.github.com/orgs/kinhin-relay/actions/runners/generate-jitconfig",
+      "DELETE https://api.github.com/orgs/kinhin-relay/actions/runners/7",
     ]);
     expect(calls.map((call) => call.body?.runner_group_id)).toEqual([4, 1, undefined]);
   });

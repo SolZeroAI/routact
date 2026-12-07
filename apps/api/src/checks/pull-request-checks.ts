@@ -2,9 +2,9 @@
 // "PR title" (a Conventional Commit title) and "PR description" (the PR says what it changes). No
 // runner, no workflow and no code read, so they work on public repos, cost no Actions minute and
 // are open to every repo. A repo turns them on with `checks: pr-title` and `checks: pr-description`
-// in relayrunner.yml (src/checks/repo-config.ts).
+// in kinhin-relay.yml (src/checks/repo-config.ts).
 
-import type { WebhookMessage } from "@relayrunner/github-webhooks";
+import type { WebhookMessage } from "@kinhin-relay/github-webhooks";
 import { createDb } from "../db/index.ts";
 import type { Env } from "../env.ts";
 import { postFreeCheck } from "./free-checks.ts";
@@ -85,7 +85,7 @@ function descriptionText(body: string) {
     .trim();
 }
 
-// A relayrunner.yml that doesn't parse fails the "PR title" check with the reason, since the repo
+// A kinhin-relay.yml that doesn't parse fails the "PR title" check with the reason, since the repo
 // meant to configure something. One check says it, not one per check.
 function invalidConfigRun(config: Extract<ConfigResult, { kind: "invalid" }>, headSha: string) {
   return checkRun(
@@ -93,7 +93,7 @@ function invalidConfigRun(config: Extract<ConfigResult, { kind: "invalid" }>, he
     headSha,
     false,
     `${config.path} is invalid`,
-    `RelayRunner couldn't read ${config.path} on the default branch: ${config.error}`,
+    `Kinhin Relay couldn't read ${config.path} on the default branch: ${config.error}`,
   );
 }
 

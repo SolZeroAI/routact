@@ -21,7 +21,7 @@
 // (resumeWaitingEvaluations).
 //
 // A repo that doesn't route the workflow on its default branch is evaluated on a branch instead:
-// `relayrunner benchmark` commits the relay jobs and a push trigger for that branch, starts the
+// `kinhin-relay benchmark` commits the relay jobs and a push trigger for that branch, starts the
 // evaluation with the branch and commit, then pushes. Step 1 then waits for that push's run
 // rather than dispatching, and adopts it as attempt 1 from whichever comes first: the run's
 // `requested` event (resumeWaitingEvaluations), its first relay job (evaluationRunner), or GitHub's
@@ -37,9 +37,9 @@ import {
   type PriceBook,
   providerPlans,
   runnerSize,
-} from "@relayrunner/providers";
-import { AppError } from "@relayrunner/errors";
-import type { WebhookMessage } from "@relayrunner/github-webhooks";
+} from "@kinhin-relay/providers";
+import { AppError } from "@kinhin-relay/errors";
+import type { WebhookMessage } from "@kinhin-relay/github-webhooks";
 import { and, desc, eq, gte, inArray, isNull, lt, notInArray, sql } from "drizzle-orm";
 import { type Db, schema } from "../db/index.ts";
 import type { Env } from "../env.ts";
@@ -188,7 +188,7 @@ export interface StartRequest {
   /** The workflow's name, when the dashboard knows it from GitHub rather than from runs. */
   workflowName?: string | null;
   /**
-   * A branch and the commit about to be pushed to it, from `relayrunner benchmark`: attempt 1 is
+   * A branch and the commit about to be pushed to it, from `kinhin-relay benchmark`: attempt 1 is
    * that push's run instead of a dispatch on the default branch.
    */
   push?: { branch: string; sha: string };
@@ -217,7 +217,7 @@ export async function startEvaluation(env: Env, db: Db, request: StartRequest) {
     )
     .get();
 
-  if (!repo) throw new AppError("NOT_FOUND", { message: "RelayRunner can't see that repo." });
+  if (!repo) throw new AppError("NOT_FOUND", { message: "Kinhin Relay can't see that repo." });
   await expirePushWaits(db, request.repositoryId, request.workflowPath);
 
   const active = await db
@@ -1397,7 +1397,7 @@ async function baselineSpans(
 }
 
 const isPick = (job: Pick<JobRow, "labels">) =>
-  job.labels.some((label) => label.toLowerCase() === "relayrunner");
+  job.labels.some((label) => label.toLowerCase() === "kinhin-relay");
 
 function splitOf(job: JobRow): Split | null {
   if (!job.startedAt || !job.completedAt) return null;

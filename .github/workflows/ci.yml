@@ -57,11 +57,11 @@ jobs:
           [ "$static" -eq 0 ] && [ "$test" -eq 0 ]
       # Keeps page code out of the dashboard's first load (scripts/web-entry-size.mjs).
       - name: Check the dashboard's first load
-        run: nub run --filter @relayrunner/web build && node scripts/web-entry-size.mjs
+        run: nub run --filter @kinhin-relay/web build && node scripts/web-entry-size.mjs
       # Builds the public site and checks every page in its sitemap for what search engines flag:
       # long titles, descriptions out of range, missing alt text (apps/site/scripts/seo-check.mjs).
       - name: Check the site's pages for search engines
-        run: nub run --filter @relayrunner/site build:site && nub run --filter @relayrunner/site seo-check
+        run: nub run --filter @kinhin-relay/site build:site && nub run --filter @kinhin-relay/site seo-check
       # A Tegami entry naming anything but the CLI or the Mac app, or one Tegami can't read,
       # would surprise someone after merge, so catch it here.
       - run: nub run tegami:lint
@@ -106,7 +106,7 @@ jobs:
           cargo fmt --check
           cargo clippy --locked --all-targets -- -D warnings
           cargo test --locked
-      # What npm ships: `relayrunner` and the package with this platform's binary, checked
+      # What npm ships: `kinhin-relay` and the package with this platform's binary, checked
       # through the launcher with scripts/smoke-cli-binary.sh. Pull requests pack a debug build,
       # which reuses what the tests compiled; the size-optimized release build runs on main.
       - name: Verify npm packages
@@ -115,7 +115,7 @@ jobs:
           CLI_PROFILE: ${{ github.event_name == 'pull_request' && 'debug' || 'release' }}
         run: bash scripts/smoke-npm-package.sh
 
-  # The Mac app's RelayRunnerKit (what it reads from `relayrunner connect --events` and the CLI's
+  # The Mac app's KinhinRelayKit (what it reads from `kinhin-relay connect --events` and the CLI's
   # other JSON) builds on Linux, so its tests run here on every change to it or to the CLI. They
   # read apps/cli/fixtures/events.jsonl, which the CLI's own tests check it still writes.
   mac-kit:

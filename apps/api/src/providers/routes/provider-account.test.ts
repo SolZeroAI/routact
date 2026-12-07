@@ -1,4 +1,4 @@
-import type { CatalogProvider } from "@relayrunner/providers/catalog";
+import type { CatalogProvider } from "@kinhin-relay/providers/catalog";
 import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
 import { app } from "../../app.ts";
 import { createDb } from "../../db/index.ts";

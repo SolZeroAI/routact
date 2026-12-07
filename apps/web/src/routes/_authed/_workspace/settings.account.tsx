@@ -219,7 +219,7 @@ function AnalyticsCard({ offAt: loaded }: { offAt: Date | null }) {
           />
           <span className="grid gap-0.5">
             <span className="font-medium">
-              Share how you use RelayRunner
+              Share how you use Kinhin Relay
               {!on && loaded && (
                 <span className="font-normal text-muted-foreground">
                   {` · Off since ${formatDate(loaded)}`}

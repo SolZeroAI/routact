@@ -11,7 +11,7 @@ import {
   type MinutesUsage,
   type NotSharedMachine,
   type RouteWalk,
-} from "@relayrunner/activity";
+} from "@kinhin-relay/activity";
 import {
   noSizeText,
   notProviderLabelText,
@@ -19,13 +19,13 @@ import {
   publicRepoText,
   RUNNER_LABELS,
   type RunnerKey,
-} from "@relayrunner/runner-order";
+} from "@kinhin-relay/runner-order";
 
 // How the Activity page explains where a job went: a short reason after the runner, and one line
 // per step when the reason is opened. Worded here from the stored walk, so the copy can change
 // without touching stored data.
 
-export type { RouteWalk } from "@relayrunner/activity";
+export type { RouteWalk } from "@kinhin-relay/activity";
 
 const ANY_MACHINE = "self-hosted";
 

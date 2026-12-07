@@ -19,7 +19,7 @@
  * (OPERATOR_PINGS_IGNORE_GITHUB_IDS): their signups, their personal account's install, and
  * workspaces where everyone is a test account or an operator.
  */
-import { HOSTED_PROVIDER_IDS, providerName } from "@relayrunner/providers";
+import { HOSTED_PROVIDER_IDS, providerName } from "@kinhin-relay/providers";
 import { and, asc, desc, eq, gte, inArray, isNull, lt, ne, sql } from "drizzle-orm";
 import { type Db, createDb, isMissingTable, schema } from "../db/index.ts";
 import type { Env } from "../env.ts";

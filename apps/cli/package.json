@@ -1,11 +1,11 @@
 {
-  "name": "relayrunner",
+  "name": "kinhin-relay",
   "version": "0.28.0",
-  "description": "Run GitHub Actions jobs on your machine through the RelayRunner gateway.",
+  "description": "Run GitHub Actions jobs on your machine through the Kinhin Relay gateway.",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/relayrunner/relayrunner.git",
+    "url": "git+https://github.com/SolZeroAI/routact.git",
     "directory": "apps/cli"
   },
   "type": "module",
@@ -13,7 +13,7 @@
     "node": ">=22"
   },
   "bin": {
-    "relayrunner": "./bin/relayrunner.js"
+    "kinhin-relay": "./bin/kinhin-relay.js"
   },
   "files": [
     "bin"

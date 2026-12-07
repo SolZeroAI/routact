@@ -1,4 +1,4 @@
-import type { RetrySettings } from "@relayrunner/runner-order";
+import type { RetrySettings } from "@kinhin-relay/runner-order";
 import { api } from "@/lib/api";
 
 const path = (workspaceId: string) =>

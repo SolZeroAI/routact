@@ -1,10 +1,10 @@
-import { machineRunnerName } from "@relayrunner/machine-protocol";
+import { machineRunnerName } from "@kinhin-relay/machine-protocol";
 import {
   relayInputs,
   type RunnerKey,
   type RunnerOrder,
   runnerOrderSchema,
-} from "@relayrunner/runner-order";
+} from "@kinhin-relay/runner-order";
 import type { AccountUsage } from "../providers/minutes/actions-billing.ts";
 import type { MinutesUsage } from "./minutes-rule.ts";
 import { describe, expect, test, vi } from "vitest";
@@ -53,7 +53,7 @@ const route: Route = {
   machineId: "m1",
   machineName: "Atticus's MacBook",
   installationId: 7,
-  repo: "relayrunner/relayrunner-ci-tests",
+  repo: "kinhin-relay/kinhin-relay-ci-tests",
   repositoryId: 100,
   runId: 9,
   createdAt: 1_000,
@@ -69,7 +69,7 @@ describe("route labels", () => {
 
   test("ignores case, and anything that isn't a route label, including rr-test", () => {
     expect(routeIdFromLabels(["RR-0123456789AB"])).toBe("0123456789ab");
-    expect(routeIdFromLabels(["rr-test", "relayrunner", "ubuntu-latest", "rr-0123"])).toBeNull();
+    expect(routeIdFromLabels(["rr-test", "kinhin-relay", "ubuntu-latest", "rr-0123"])).toBeNull();
   });
 });
 
@@ -494,18 +494,18 @@ describe("jobContext", () => {
     expect(
       jobContext(
         github([
-          ["repository", "relayrunner/relayrunner-ci-tests"],
+          ["repository", "kinhin-relay/kinhin-relay-ci-tests"],
           ["run_id", "41902043823"],
           ["run_attempt", "2"],
-          ["workflow", "RelayRunner dev"],
+          ["workflow", "Kinhin Relay dev"],
           ["event_name", "workflow_dispatch"],
         ]),
       ),
     ).toEqual({
-      repo: "relayrunner/relayrunner-ci-tests",
+      repo: "kinhin-relay/kinhin-relay-ci-tests",
       runId: 41902043823,
       runAttempt: 2,
-      workflow: "RelayRunner dev",
+      workflow: "Kinhin Relay dev",
       workflowPath: null,
       ...relayInputs({ machine: [], github: [] }),
       startedBy: null,
@@ -607,14 +607,14 @@ describe("jobContext", () => {
     });
   });
 
-  // From a claimed relay job (relay v1.0.0-beta.2, relayrunner-ci-tests run 42078905012): the
+  // From a claimed relay job (relay v1.0.0-beta.2, kinhin-relay-ci-tests run 42078905012): the
   // `inputs` entry exactly as logged. The `github` context is cut down to what we read, because
   // the real one carries the job's token.
   const claimed = {
     github: {
       t: 2,
       d: [
-        { k: "repository", v: "relayrunner/relayrunner-ci-tests" },
+        { k: "repository", v: "kinhin-relay/kinhin-relay-ci-tests" },
         { k: "run_id", v: "42078905012" },
       ],
     },
@@ -629,7 +629,7 @@ describe("jobContext", () => {
 
   test("reads the relay's machine and github inputs", () => {
     expect(jobContext(claimed)).toEqual({
-      repo: "relayrunner/relayrunner-ci-tests",
+      repo: "kinhin-relay/kinhin-relay-ci-tests",
       runId: 42078905012,
       runAttempt: 1,
       workflow: null,

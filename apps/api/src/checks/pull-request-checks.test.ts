@@ -8,7 +8,7 @@ import { parseRepoConfig, type ConfigResult } from "./repo-config.ts";
 
 type Config = Extract<ConfigResult, { kind: "config" }>;
 
-const config = (text: string) => parseRepoConfig("relayrunner.yml", text) as Config;
+const config = (text: string) => parseRepoConfig("kinhin-relay.yml", text) as Config;
 const on = config("checks:\n  pr-title: true\n");
 
 describe("prTitleCheckRun", () => {
@@ -118,9 +118,9 @@ describe("pullRequestCheckRuns", () => {
   });
 
   test("fails once with the reason when the config is invalid", () => {
-    const bad = parseRepoConfig("relayrunner.yml", "checks:\n  pr-titel: true\n");
+    const bad = parseRepoConfig("kinhin-relay.yml", "checks:\n  pr-titel: true\n");
     expect(pullRequestCheckRuns(bad, pr)).toEqual([
-      expect.objectContaining({ conclusion: "failure", title: "relayrunner.yml is invalid" }),
+      expect.objectContaining({ conclusion: "failure", title: "kinhin-relay.yml is invalid" }),
     ]);
   });
 });
@@ -129,7 +129,7 @@ describe("parseRepoConfig", () => {
   test("reads pr-title as on, off, or with types", () => {
     expect(on).toEqual({
       kind: "config",
-      path: "relayrunner.yml",
+      path: "kinhin-relay.yml",
       prTitle: { types: [] },
       prDescription: null,
       lint: null,

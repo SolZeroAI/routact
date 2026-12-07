@@ -14,7 +14,7 @@ Give the relay an exact label for each provider the job may use, and leave out `
 ```yaml
 jobs:
   relay-test:
-    uses: relayrunner/actions/.github/workflows/relay.yml@v1
+    uses: kinhin-relay/actions/.github/workflows/relay.yml@v1
     with:
       blacksmith: blacksmith-2vcpu-ubuntu-2404
       github: ubuntu-latest
@@ -36,7 +36,7 @@ If the relay fails, `test` still runs, on `ubuntu-latest`. Without `!cancelled()
 
 Make `test` the required check, not the relay.
 
-The fallback only helps once the relay has ended. If the Router can't answer at all, the relay stays queued. See [When RelayRunner can't answer](/docs/concepts/routing#when-relayrunner-cant-answer).
+The fallback only helps once the relay has ended. If the Router can't answer at all, the relay stays queued. See [When Kinhin Relay can't answer](/docs/concepts/routing#when-kinhin-relay-cant-answer).
 
 ## What the Router receives
 

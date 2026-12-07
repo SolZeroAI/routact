@@ -8,9 +8,9 @@
 // are older than REVALIDATE_MS, when the tab comes back, and when the API answers 401 or
 // `no_active_workspace`). If the answer changed, the router re-runs the guards, which redirect as
 // before: to /login when signed out, to /agree for new terms, to /welcome without a workspace.
-import type { AccountDeletionPlan } from "@relayrunner/api-types";
+import type { AccountDeletionPlan } from "@kinhin-relay/api-types";
 import { resetAnalytics, stopAnalytics } from "@/lib/analytics";
-import { AppError } from "@relayrunner/errors";
+import { AppError } from "@kinhin-relay/errors";
 import { api, onApiError } from "@/lib/api";
 import { forgetFlags } from "@/lib/flags";
 import { clearWorkspaceCaches } from "./workspace-cache.ts";
@@ -285,7 +285,7 @@ export async function ensureActiveWorkspace(current: Session): Promise<string | 
 
 /**
  * Makes the workspace a link names (`?workspace=`, an id or slug) the active one, as links from
- * `relayrunner benchmark` do, so they open in the workspace they were made in. Returns its id, or null
+ * `kinhin-relay benchmark` do, so they open in the workspace they were made in. Returns its id, or null
  * when the user isn't a member of one by that name (the active workspace then stays as it is).
  */
 export async function activateNamedWorkspace(

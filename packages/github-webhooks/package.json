@@ -1,5 +1,5 @@
 {
-  "name": "@relayrunner/github-webhooks",
+  "name": "@kinhin-relay/github-webhooks",
   "private": true,
   "license": "Apache-2.0",
   "type": "module",

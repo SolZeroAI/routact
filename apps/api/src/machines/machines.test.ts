@@ -1,5 +1,5 @@
 import cliPackage from "../../../cli/package.json" with { type: "json" };
-import type { ActivityPage } from "@relayrunner/activity";
+import type { ActivityPage } from "@kinhin-relay/activity";
 import { eq } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { app } from "../app.ts";
@@ -60,9 +60,9 @@ function fromEdge(request: Request, edge?: { ip?: string; country?: string; city
   return request;
 }
 
-// What `relayrunner connect` does first.
+// What `kinhin-relay connect` does first.
 async function requestCode(
-  clientId = "relayrunner-cli",
+  clientId = "kinhin-relay-cli",
   edge?: { ip?: string; country?: string; city?: string },
 ) {
   const request = new Request("http://localhost/api/auth/device/code", {
@@ -93,7 +93,7 @@ async function pollToken(deviceCode: string) {
       body: JSON.stringify({
         grant_type: "urn:ietf:params:oauth:grant-type:device_code",
         device_code: deviceCode,
-        client_id: "relayrunner-cli",
+        client_id: "kinhin-relay-cli",
       }),
     },
     env,
@@ -210,7 +210,7 @@ describe("helloChanged", () => {
 });
 
 describe("machine enrollment", () => {
-  test("device codes are only issued to the relayrunner CLI", async () => {
+  test("device codes are only issued to the kinhin-relay CLI", async () => {
     const { status, body } = await requestCode("someone-else");
     expect(status).toBe(400);
     expect(body.error).toBe("invalid_client");
@@ -338,7 +338,7 @@ describe("machine enrollment", () => {
   test("the approval page sees where the code was requested from", async () => {
     const viewer = await owner("enroll-origin");
 
-    const { body: code } = await requestCode("relayrunner-cli", {
+    const { body: code } = await requestCode("kinhin-relay-cli", {
       ip: "203.0.113.7",
       country: "PT",
       city: "Lisbon",
@@ -1199,7 +1199,7 @@ describe("choosing a machine's workspaces (#363)", () => {
     expect((await put({ token: "1234|secret-part" }, "rrm_nope")).status).toBe(401);
   });
 
-  test("`relayrunner eval` reads the same evaluations as the dashboard, as the machine's owner", async () => {
+  test("`kinhin-relay eval` reads the same evaluations as the dashboard, as the machine's owner", async () => {
     const { team, own, user } = await ownAndJoined("eval");
     const { token } = await enrollAs(own.cookie, own.workspace.id, "studio");
     await createDb(env.DB).insert(schema.evaluation).values({
@@ -1321,10 +1321,10 @@ describe("the machine WebSocket", () => {
 
     expect(await response.text()).toBe("upgraded");
     const forwarded = link(machine.id).fetch.mock.calls[0]![0];
-    expect(forwarded.headers.get("x-relayrunner-machine-id")).toBe(machine.id);
+    expect(forwarded.headers.get("x-kinhin-relay-machine-id")).toBe(machine.id);
     expect(forwarded.headers.get("authorization")).toBeNull();
     // Where it came from, for MachineLink's takeover check.
-    expect(JSON.parse(forwarded.headers.get("x-relayrunner-machine-origin")!)).toEqual({
+    expect(JSON.parse(forwarded.headers.get("x-kinhin-relay-machine-origin")!)).toEqual({
       ip: "203.0.113.9",
       country: null,
       city: null,
@@ -1719,7 +1719,7 @@ describe("feedback from the machine's own CLI", () => {
       {
         category: "bug",
         message:
-          "RelayRunner for Mac 0.6.0 crashed: EXC_BAD_ACCESS (SIGSEGV)\n\nMessage: token=ghp_abcdefghijklmnopqrstuvwxyz0123456789",
+          "Kinhin Relay for Mac 0.6.0 crashed: EXC_BAD_ACCESS (SIGSEGV)\n\nMessage: token=ghp_abcdefghijklmnopqrstuvwxyz0123456789",
       },
       withEmail,
     );
@@ -1736,7 +1736,7 @@ describe("feedback from the machine's own CLI", () => {
       source: "machine",
       category: "bug",
       workspace_id: null,
-      summary: "RelayRunner for Mac 0.6.0 crashed: EXC_BAD_ACCESS (SIGSEGV)",
+      summary: "Kinhin Relay for Mac 0.6.0 crashed: EXC_BAD_ACCESS (SIGSEGV)",
       details: expect.stringContaining("token=[redacted]"),
     });
 
@@ -1750,7 +1750,7 @@ describe("feedback from the machine's own CLI", () => {
     expect(send).toHaveBeenCalledOnce();
     const message = (send.mock.calls[0] as unknown[])[0] as { subject: string; text: string };
     expect(message.subject).toBe(
-      "[feedback] bug: RelayRunner for Mac 0.6.0 crashed: EXC_BAD_ACCESS (SIGSEGV)",
+      "[feedback] bug: Kinhin Relay for Mac 0.6.0 crashed: EXC_BAD_ACCESS (SIGSEGV)",
     );
     expect(message.text).toContain("Machine: studio");
   });
@@ -1762,7 +1762,7 @@ describe("feedback from the machine's own CLI", () => {
 
     const response = await feedback(
       token,
-      { category: "bug", message: "RelayRunner for Mac 0.6.0 crashed", contact: false },
+      { category: "bug", message: "Kinhin Relay for Mac 0.6.0 crashed", contact: false },
       withEmail,
     );
 

@@ -1,12 +1,12 @@
 /**
  * Queue consumer for GitHub webhooks. The ingress Worker (apps/webhooks) verifies each delivery and
- * sends a compact WebhookMessage to `relayrunner-github-webhooks`; this Worker processes it.
+ * sends a compact WebhookMessage to `kinhin-relay-github-webhooks`; this Worker processes it.
  *
  * Each message in a batch runs at the same time and is acked or retried on its own, so one
  * failing delivery never re-runs its batchmates. Retries back off exponentially (see queue-retry.ts), so the retry budget spans
  * about half an hour: long enough to roll back a bad API deploy before anything is dead-lettered.
  *
- * After max_retries a message moves to `relayrunner-github-webhooks-dlq`. The DLQ consumer archives
+ * After max_retries a message moves to `kinhin-relay-github-webhooks-dlq`. The DLQ consumer archives
  * it to R2 (src/ingest/dead-letters.ts) and acks it only once the write succeeds; a failed write leaves it
  * unacked, so the DLQ retries it rather than losing it. `/admin/webhooks` lists and replays them.
  *
@@ -15,9 +15,9 @@
  * keyed on the job's state, not on arrival order.
  */
 import { sendUninstallEvent } from "../operator/product-events.ts";
-import { usesRelayRunner } from "../routing/labels.ts";
+import { usesKinhinRelay } from "../routing/labels.ts";
 import { retryDelaySeconds } from "../queue-retry.ts";
-import { WEBHOOK_DLQ, type WebhookMessage } from "@relayrunner/github-webhooks";
+import { WEBHOOK_DLQ, type WebhookMessage } from "@kinhin-relay/github-webhooks";
 import { and, eq, isNull } from "drizzle-orm";
 import { archiveDeadLetter, recordLastError } from "./dead-letters.ts";
 import { createDb, type Db, schema } from "../db/index.ts";
@@ -51,13 +51,13 @@ import { routingLabelFromLabels } from "../github/github-runners.ts";
 import { routeIdFromLabels, routeLabel } from "../routing/routing.ts";
 import { pickedLabel, routedStep } from "../routing/route-decisions.ts";
 import { strandedJobName } from "../routing/stranded-jobs.ts";
-import { hostedProviderOf } from "@relayrunner/providers";
+import { hostedProviderOf } from "@kinhin-relay/providers";
 import { takeoverName } from "../routing/provider-takeover.ts";
 import { exportJob, exportRun } from "../telemetry/export.ts";
 import { traced } from "../tracing.ts";
 import { errorMessage } from "../errors.ts";
 import { log, logDispatch, withLogContext } from "../log.ts";
-import type { Fields } from "@relayrunner/log";
+import type { Fields } from "@kinhin-relay/log";
 import { advanceEvaluation, resumeWaitingEvaluations } from "../reports/evaluations.ts";
 import { forgetGitHubTokens } from "../github/user-tokens.ts";
 
@@ -242,9 +242,9 @@ export async function processWebhook(
   // A delivery tried before, which may have been overtaken by the job's later events.
   { retry = false } = {},
 ): Promise<Fields> {
-  // The RelayRunner Checks App (lint check runs) has its own installations and credentials, so its
+  // The Kinhin Relay Checks App (lint check runs) has its own installations and credentials, so its
   // deliveries never take the main App's paths below.
-  // The RelayRunner Spend App (org billing) only sends installation events, which say which
+  // The Kinhin Relay Spend App (org billing) only sends installation events, which say which
   // accounts installed it.
   if (message.app === "spend") {
     if (message.event === "installation") await recordSpendInstallation(createDb(env.DB), message);
@@ -263,10 +263,10 @@ export async function processWebhook(
 
   switch (message.event) {
     case "workflow_job": {
-      // A job that asks for RelayRunner (`runs-on: relayrunner`) is a pick: it routes its run. The
+      // A job that asks for Kinhin Relay (`runs-on: kinhin-relay`) is a pick: it routes its run. The
       // run's other jobs are stored for the Activity page (they ran where the pick sent them), and
       // every other job the App sees is some other runner's, so recordWorkflowJob drops it.
-      const isPick = usesRelayRunner(message.job.labels);
+      const isPick = usesKinhinRelay(message.job.labels);
       const db = createDb(env.DB);
 
       // Read once here instead of by each step below.
@@ -665,7 +665,7 @@ async function recordInstallation(
   await removeRepositories(db, installation.id, message.removed, observedAt);
 }
 
-// Starts a ContainerRunner for a queued `runs-on: relayrunner-container` job from an allowed org.
+// Starts a ContainerRunner for a queued `runs-on: kinhin-relay-container` job from an allowed org.
 async function startContainerRunner(
   env: Env,
   message: Extract<WebhookMessage, { event: "workflow_job" }>,

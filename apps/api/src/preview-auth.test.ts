@@ -7,10 +7,10 @@ import { createTestEnv } from "./testing.ts";
 // Sign-in from a dashboard preview, end to end through the oAuthProxy plugin, with GitHub's OAuth
 // endpoints stubbed. Uses the production BETTER_AUTH_URL and the PREVIEW_ORIGINS from wrangler.jsonc.
 const production = "https://app.relayrunner.dev";
-const preview = "https://feature-x-relayrunner-app.relayrun.workers.dev";
+const preview = "https://feature-x-kinhin-relay-app.relayrun.workers.dev";
 
 // The old workers.dev dashboard, which older CLIs still open, signs in the same way.
-const oldDashboard = "https://relayrunner-app.relayrun.workers.dev";
+const oldDashboard = "https://kinhin-relay-app.relayrun.workers.dev";
 
 let env: Env;
 
@@ -148,7 +148,7 @@ describe("preview sign-in", () => {
     // Better Auth skips its Origin/CSRF check under vitest (and only enforces it when cookies are
     // sent), so this checks the plugin's own guard: an untrusted request host is never used as the
     // hand-off target, the profile goes back to production instead.
-    const evil = "https://feature-x-relayrunner-app.evil.workers.dev";
+    const evil = "https://feature-x-kinhin-relay-app.evil.workers.dev";
     const started = await startSignIn(evil);
 
     const state = new URL(((await started.json()) as { url: string }).url).searchParams.get(
@@ -200,8 +200,8 @@ describe("preview sign-in", () => {
 describe("sharedCookieDomain", () => {
   const env = { SESSION_COOKIE_DOMAIN: "relayrun.workers.dev" };
   test.each([
-    ["relayrunner-app.relayrun.workers.dev", "relayrun.workers.dev"],
-    ["feature-x-relayrunner-app.relayrun.workers.dev", "relayrun.workers.dev"],
+    ["kinhin-relay-app.relayrun.workers.dev", "relayrun.workers.dev"],
+    ["feature-x-kinhin-relay-app.relayrun.workers.dev", "relayrun.workers.dev"],
     ["relayrun.workers.dev", undefined],
     ["evilrelayrun.workers.dev", undefined],
     ["relayrun.workers.dev.evil.com", undefined],
@@ -212,6 +212,6 @@ describe("sharedCookieDomain", () => {
   });
 
   test("is off without SESSION_COOKIE_DOMAIN", () => {
-    expect(sharedCookieDomain({}, "relayrunner-app.relayrun.workers.dev")).toBeUndefined();
+    expect(sharedCookieDomain({}, "kinhin-relay-app.relayrun.workers.dev")).toBeUndefined();
   });
 });

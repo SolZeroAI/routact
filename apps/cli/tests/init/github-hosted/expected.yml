@@ -6,7 +6,7 @@ on:
 
 jobs:
   relay-lint:
-    uses: relayrunner/actions/.github/workflows/relay.yml@<relay>
+    uses: kinhin-relay/actions/.github/workflows/relay.yml@<relay>
     with:
       os: linux
 
@@ -17,7 +17,7 @@ jobs:
       - run: npm run lint
 
   relay-test:
-    uses: relayrunner/actions/.github/workflows/relay.yml@<relay>
+    uses: kinhin-relay/actions/.github/workflows/relay.yml@<relay>
     with:
       os: linux
 
@@ -28,7 +28,7 @@ jobs:
       - run: npm test
 
   relay-arm:
-    uses: relayrunner/actions/.github/workflows/relay.yml@<relay>
+    uses: kinhin-relay/actions/.github/workflows/relay.yml@<relay>
     with:
       os: linux
       arch: arm64
@@ -40,7 +40,7 @@ jobs:
       - run: npm test
 
   relay-mac:
-    uses: relayrunner/actions/.github/workflows/relay.yml@<relay>
+    uses: kinhin-relay/actions/.github/workflows/relay.yml@<relay>
     with:
       os: macos
 
@@ -51,7 +51,7 @@ jobs:
       - run: swift test
 
   relay-mac-intel:
-    uses: relayrunner/actions/.github/workflows/relay.yml@<relay>
+    uses: kinhin-relay/actions/.github/workflows/relay.yml@<relay>
     with:
       os: macos
       arch: x64
@@ -63,7 +63,7 @@ jobs:
       - run: swift test
 
   relay-mac-large:
-    uses: relayrunner/actions/.github/workflows/relay.yml@<relay>
+    uses: kinhin-relay/actions/.github/workflows/relay.yml@<relay>
     with:
       os: macos
       arch: x64
@@ -75,7 +75,7 @@ jobs:
       - run: swift test
 
   relay-mac-xlarge:
-    uses: relayrunner/actions/.github/workflows/relay.yml@<relay>
+    uses: kinhin-relay/actions/.github/workflows/relay.yml@<relay>
     with:
       os: macos
 

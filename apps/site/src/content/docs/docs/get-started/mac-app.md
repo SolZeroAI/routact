@@ -1,15 +1,15 @@
 ---
-title: RelayRunner for Mac
+title: Kinhin Relay for Mac
 description: A menu bar app that turns your Mac into a GitHub Actions runner with one switch.
 sidebar:
   label: Mac app
 ---
 
-RelayRunner for Mac puts your Mac online from the menu bar, with nothing to keep open in a terminal. It does what `relayrunner connect` does, and the CLI is built in. It needs a Mac with Apple silicon and macOS 14 or newer.
+Kinhin Relay for Mac puts your Mac online from the menu bar, with nothing to keep open in a terminal. It does what `kinhin-relay connect` does, and the CLI is built in. It needs a Mac with Apple silicon and macOS 14 or newer.
 
 ## Install
 
-[Download RelayRunner for Mac](/mac/download), open the DMG and drag RelayRunner to Applications.
+[Download Kinhin Relay for Mac](/mac/download), open the DMG and drag Kinhin Relay to Applications.
 
 Or install it with Homebrew:
 
@@ -21,7 +21,7 @@ If Homebrew asks you to trust the tap first, run `brew trust relayrunner/tap` an
 
 ## Turn it on
 
-Click the robot head in the menu bar and turn RelayRunner on. The first time, it asks who can run jobs on this Mac and opens your browser to sign it in, the same as `connect`.
+Click the robot head in the menu bar and turn Kinhin Relay on. The first time, it asks who can run jobs on this Mac and opens your browser to sign it in, the same as `connect`.
 
 While it's on, the Mac takes jobs, each in its own Linux VM. The head is faded while the Mac isn't taking jobs and shows a dot while a job runs.
 
@@ -33,7 +33,7 @@ Each running job shows its name, workflow and repo, how long it has run and a ba
 
 Under the jobs, a line counts how many jobs the Mac ran today, and how many it has run in all and for how long. Hover over it to see when it started counting.
 
-Below that are **Pause New Jobs**, **Jobs…**, **Open Dashboard**, **Settings…** and **Quit RelayRunner**.
+Below that are **Pause New Jobs**, **Jobs…**, **Open Dashboard**, **Settings…** and **Quit Kinhin Relay**.
 
 ### Jobs window
 
@@ -53,8 +53,8 @@ The **Workspaces** tab picks which workspaces the Mac takes jobs from and who ca
 
 ## With the CLI
 
-The app and the CLI share their sign-in, so a Mac you already connected with `npx relayrunner connect` is signed in already. Only one of them runs at a time: quit `connect` before you turn the app on. They share their job history too, which [`relayrunner history`](/docs/reference/cli#history) lists.
+The app and the CLI share their sign-in, so a Mac you already connected with `npx kinhin-relay connect` is signed in already. Only one of them runs at a time: quit `connect` before you turn the app on. They share their job history too, which [`kinhin-relay history`](/docs/reference/cli#history) lists.
 
 ## Updates
 
-The app checks for updates about once a day and offers to install them. With Homebrew, `brew upgrade --cask relayrunner` works too. To check now, open Settings › About and click **Check for Updates…**. **Show Log** is there too.
+The app checks for updates about once a day and offers to install them. With Homebrew, `brew upgrade --cask kinhin-relay` works too. To check now, open Settings › About and click **Check for Updates…**. **Show Log** is there too.

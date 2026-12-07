@@ -1,4 +1,4 @@
-import { HOSTED_PROVIDER_IDS, type HostedProviderId } from "@relayrunner/providers";
+import { HOSTED_PROVIDER_IDS, type HostedProviderId } from "@kinhin-relay/providers";
 import { z } from "zod";
 import {
   DEFAULT_RETRY_SETTINGS,
@@ -71,7 +71,7 @@ export const runnerStepSchema = z.discriminatedUnion("key", [
     spendLimit: spendLimitSchema.optional(),
     skipped,
   }),
-  // Blacksmith and Groundbox: hosted providers whose free minutes RelayRunner can count, once
+  // Blacksmith and Groundbox: hosted providers whose free minutes Kinhin Relay can count, once
   // connected.
   z.object({
     key: z.enum(FREE_MINUTES_PROVIDERS),

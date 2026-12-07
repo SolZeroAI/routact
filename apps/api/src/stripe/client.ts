@@ -6,7 +6,7 @@
  * how we move to a newer version, and the webhook endpoint in Stripe should be set to the same one.
  */
 import Stripe from "stripe";
-import { AppError } from "@relayrunner/errors";
+import { AppError } from "@kinhin-relay/errors";
 import type { Env } from "../env.ts";
 
 export type StripeMode = "test" | "live";
@@ -50,7 +50,7 @@ export async function stripeClient(
     httpClient: Stripe.createFetchHttpClient(fetchFn),
     // A failed call retries twice, with Stripe's idempotency keys, so a retry never repeats a write.
     maxNetworkRetries: 2,
-    appInfo: { name: "RelayRunner", url: "https://relayrunner.dev" },
+    appInfo: { name: "Kinhin Relay", url: "https://relayrunner.dev" },
   });
 }
 

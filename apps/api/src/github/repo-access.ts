@@ -1,7 +1,7 @@
 // Whether a person can push to a repo on GitHub. Settings that belong to one repo's jobs, such as
 // an auto job's size, follow it: anyone who could edit the repo's workflow files can change them,
 // as well as the workspace's owners and admins.
-import { AppError } from "@relayrunner/errors";
+import { AppError } from "@kinhin-relay/errors";
 import { and, eq, isNull } from "drizzle-orm";
 import type { RequestContext } from "../request-context.ts";
 import { type Db, schema } from "../db/index.ts";

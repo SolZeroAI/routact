@@ -20,7 +20,7 @@ export interface PriceSource {
   page: string;
   parse(body: string): FoundPrice[];
   /**
-   * The provider publishes this file for RelayRunner (price-file.ts), so the check applies its
+   * The provider publishes this file for Kinhin Relay (price-file.ts), so the check applies its
    * changes on its own within limits instead of holding every one for an operator.
    */
   fromProvider?: boolean;
@@ -109,7 +109,7 @@ export const PRICE_SOURCES: PriceSource[] = [
     url: "https://www.warpbuild.com/pricing.json",
     page: "https://www.warpbuild.com/pricing",
     // Every runner type with its platform, vCPUs and price; the smallest of each platform sets
-    // the rate. Arm's "xfast" types are a separate, pricier line RelayRunner doesn't price.
+    // the rate. Arm's "xfast" types are a separate, pricier line Kinhin Relay doesn't price.
     parse(json) {
       const { runners } = JSON.parse(json) as {
         runners: { runner_type: string; per_minute_usd: number; platform: string; vcpu: number }[];

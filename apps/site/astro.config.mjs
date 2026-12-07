@@ -37,13 +37,13 @@ export default defineConfig({
       serialize: (item) => ({ ...item, lastmod: lastmod(item.url) }),
     }),
     starlight({
-      title: "RelayRunner",
+      title: "Kinhin Relay",
       // The header logo is the site favicon, not a separate copy.
-      logo: { src: "./public/favicon.png", alt: "RelayRunner" },
+      logo: { src: "./public/favicon.png", alt: "Kinhin Relay" },
       favicon: "/favicon.png",
       social: [
-        { icon: "github", label: "GitHub", href: "https://github.com/relayrunner/relayrunner" },
-        { icon: "x.com", label: "RelayRunner on X", href: "https://x.com/relayrunnerCI" },
+        { icon: "github", label: "GitHub", href: "https://github.com/SolZeroAI/routact" },
+        { icon: "x.com", label: "Kinhin Relay on X", href: "https://x.com/relayrunnerCI" },
       ],
       customCss: [
         // Landing tokens (and its fonts) and the shared header, then the Starlight theme.

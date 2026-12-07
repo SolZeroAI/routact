@@ -190,7 +190,7 @@ export function ActionsMinutes({
 /** The link that fixes why an account's minutes can't be judged, when there is one. */
 function fixLink(usage: AccountUsage) {
   if (needsSpendApp(usage))
-    return { label: "Install RelayRunner Spend", href: SPEND_APP_INSTALL_URL, external: true };
+    return { label: "Install Kinhin Relay Spend", href: SPEND_APP_INSTALL_URL, external: true };
 
   // GitHub's install page lists the enterprise as a target for its owners.
   if (usage.reason === "enterprise")

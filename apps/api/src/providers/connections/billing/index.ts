@@ -1,4 +1,4 @@
-import type { BillingProviderId } from "@relayrunner/providers";
+import type { BillingProviderId } from "@kinhin-relay/providers";
 import { blacksmith } from "./blacksmith.ts";
 import { boat } from "./boat.ts";
 import { depot } from "./depot.ts";

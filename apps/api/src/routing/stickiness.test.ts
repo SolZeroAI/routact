@@ -54,15 +54,15 @@ describe("stickinessOf", () => {
   test("a relay only on the connect PR is trying, however busy the rest of the repo is", () => {
     const state = stateOf([
       run(30, "main", false),
-      run(20, "relayrunner", true),
+      run(20, "kinhin-relay", true),
       run(19, "main", false),
       run(18, "fix-login", false),
       run(17, "main", false),
       run(16, "main", false),
-      run(15, "relayrunner", true),
+      run(15, "kinhin-relay", true),
     ]);
 
-    expect(state).toMatchObject({ state: "trying", branch: "relayrunner" });
+    expect(state).toMatchObject({ state: "trying", branch: "kinhin-relay" });
     expect(state?.since).toBe(new Date(NOW - 20 * HOUR).toISOString());
   });
 
@@ -70,22 +70,22 @@ describe("stickinessOf", () => {
     const relayAt = NOW - TRIAL_IDLE_MS - HOUR;
 
     const state = stateOf([
-      { ...run(0, "relayrunner", true), startedAt: relayAt, seenAt: relayAt },
+      { ...run(0, "kinhin-relay", true), startedAt: relayAt, seenAt: relayAt },
       run(2, "main", false),
     ]);
 
-    expect(state).toMatchObject({ state: "trial_abandoned", branch: "relayrunner" });
+    expect(state).toMatchObject({ state: "trial_abandoned", branch: "kinhin-relay" });
     expect(state?.since).toBe(new Date(relayAt + TRIAL_IDLE_MS).toISOString());
   });
 
   test("a relay on the default branch adopts", () => {
-    const state = stateOf([run(20, "relayrunner", true), run(10, "main", true)]);
+    const state = stateOf([run(20, "kinhin-relay", true), run(10, "main", true)]);
     expect(state).toMatchObject({ state: "adopted", branch: null });
     expect(state?.since).toBe(new Date(NOW - 10 * HOUR).toISOString());
   });
 
   test("a relay on a second branch adopts a workflow that only runs on pull requests", () => {
-    const state = stateOf([run(20, "relayrunner", true), run(10, "new-feature", true)]);
+    const state = stateOf([run(20, "kinhin-relay", true), run(10, "new-feature", true)]);
     expect(state?.state).toBe("adopted");
   });
 
@@ -119,7 +119,7 @@ describe("stickinessOf", () => {
   test("a workflow that never relayed on the default branch is never removed", () => {
     // Only routes its pull requests, or the relay was never merged: new branches can't tell.
     const state = stateOf([
-      run(30, "relayrunner", true),
+      run(30, "kinhin-relay", true),
       run(20, "feature", true),
       run(7, "fresh-1", false),
       run(6, "fresh-2", false),
@@ -174,7 +174,7 @@ describe("stickinessOf", () => {
   test("branches cut before the merge don't count against it", () => {
     const state = stateOf([
       run(40, "old-feature", false),
-      run(30, "relayrunner", true),
+      run(30, "kinhin-relay", true),
       run(20, "main", true),
       run(10, "old-feature", false),
       run(9, "old-feature", false),
@@ -187,7 +187,7 @@ describe("stickinessOf", () => {
   test("a gated relay skipped on new branches doesn't count against it", () => {
     // Main still relays; PR branches whose changes don't reach the relay job run without a pick.
     const state = stateOf([
-      run(30, "relayrunner", true),
+      run(30, "kinhin-relay", true),
       run(20, "main", true),
       run(10, "fresh-1", false),
       run(9, "fresh-2", false),
@@ -256,7 +256,7 @@ describe("stickinessOf", () => {
 
   test("runs stored before paths match newer runs of the same name", () => {
     const state = stateOf([
-      run(20, "relayrunner", true, { workflowPath: null }),
+      run(20, "kinhin-relay", true, { workflowPath: null }),
       run(10, "main", true),
     ]);
 
@@ -265,7 +265,7 @@ describe("stickinessOf", () => {
 
   test("without a stored default branch, main or master is the default", () => {
     const state = stateOf([
-      run(20, "relayrunner", true, { defaultBranch: null }),
+      run(20, "kinhin-relay", true, { defaultBranch: null }),
       run(10, "master", true, { defaultBranch: null }),
     ]);
 
@@ -301,7 +301,7 @@ describe("workspaceStickiness", () => {
     const at = (hoursAgo: number) => new Date(now - hoursAgo * HOUR);
 
     const runs = [
-      { id: 501, branch: "relayrunner", hoursAgo: 20 },
+      { id: 501, branch: "kinhin-relay", hoursAgo: 20 },
       { id: 502, branch: "main", hoursAgo: 10 },
     ];
 
@@ -332,7 +332,7 @@ describe("workspaceStickiness", () => {
         runAttempt: 1,
         kind: "pick",
         name: "relay",
-        labels: ["relayrunner"],
+        labels: ["kinhin-relay"],
         headSha: "abc",
         status: "completed",
         githubCreatedAt: at(r.hoursAgo),

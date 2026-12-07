@@ -26,12 +26,12 @@ export const serverCard = (mcpUrl: string) => ({
   $schema: "https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json",
   name: SERVER_NAME,
   version: SERVER_VERSION,
-  title: "RelayRunner",
+  title: "Kinhin Relay",
   description:
-    "Read and change your RelayRunner workspace: runners, workflow runs, routing and CI usage.",
+    "Read and change your Kinhin Relay workspace: runners, workflow runs, routing and CI usage.",
   websiteUrl: "https://relayrunner.dev/docs/reference/mcp",
   repository: {
-    url: "https://github.com/relayrunner/relayrunner",
+    url: "https://github.com/SolZeroAI/routact",
     source: "github",
     subfolder: "apps/agents",
   },

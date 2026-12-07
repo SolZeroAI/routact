@@ -1,5 +1,5 @@
 {
-  "name": "@relayrunner/agents",
+  "name": "@kinhin-relay/agents",
   "private": true,
   "license": "Apache-2.0",
   "type": "module",
@@ -10,11 +10,11 @@
   },
   "dependencies": {
     "@modelcontextprotocol/server": "^2.4.0",
-    "@relayrunner/activity": "workspace:*",
-    "@relayrunner/api-types": "workspace:*",
-    "@relayrunner/errors": "workspace:*",
-    "@relayrunner/providers": "workspace:*",
-    "@relayrunner/runner-order": "workspace:*",
+    "@kinhin-relay/activity": "workspace:*",
+    "@kinhin-relay/api-types": "workspace:*",
+    "@kinhin-relay/errors": "workspace:*",
+    "@kinhin-relay/providers": "workspace:*",
+    "@kinhin-relay/runner-order": "workspace:*",
     "zod": "catalog:"
   },
   "devDependencies": {

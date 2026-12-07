@@ -17,20 +17,20 @@ export const GET: APIRoute = async ({ site }) => {
 
   const providers = KNOWN_PROVIDERS.map((id) => PROVIDERS[id].name).join(", ");
 
-  const body = `# RelayRunner: one router for every CI runner
+  const body = `# Kinhin Relay: one router for every CI runner
 
 > Send each GitHub Actions job to the first free runner in your order: your own machines, self-hosted runners, a hosted provider, or GitHub-hosted. You change the order in the dashboard, not in your workflows.
 
-RelayRunner is open source. Turn any Mac or Linux computer into a runner with one command:
+Kinhin Relay is open source. Turn any Mac or Linux computer into a runner with one command:
 
 \`\`\`sh
-npx relayrunner connect
+npx kinhin-relay connect
 \`\`\`
 
 Then, in your repo, pick the jobs to route:
 
 \`\`\`sh
-npx relayrunner init
+npx kinhin-relay init
 \`\`\`
 
 Or paste this into Claude Code, Codex or Cursor and your agent does the setup:
@@ -43,7 +43,7 @@ ${setupPrompt(site!)}
 
 Connect a laptop, Mac mini or home server and it starts taking jobs. Close the lid and jobs go to the next runner in your order. It's your personal runner, taking only your jobs, until you share it with your team.
 
-On a Mac, [RelayRunner for Mac](${abs("/docs/get-started/mac-app")}) does the same with one switch. [Download it](${abs("/download")}) or run \`brew install --cask relayrunner/tap/relayrunner\`.
+On a Mac, [Kinhin Relay for Mac](${abs("/docs/get-started/mac-app")}) does the same with one switch. [Download it](${abs("/download")}) or run \`brew install --cask relayrunner/tap/relayrunner\`.
 
 ## Providers
 
@@ -96,10 +96,10 @@ See the [changelog](${abs(`/${CHANGELOG_ID}`)}) for every update and release.
 - [Docs for agents (llms.txt)](${abs("/llms.txt")})
 - [MCP server](${abs("/docs/reference/mcp")})
 - [API](${abs("/docs/reference/api")}) and its [OpenAPI spec](${abs("/openapi.json")})
-- [CLI](${abs("/docs/reference/cli")}) ([npm](https://www.npmjs.com/package/relayrunner))
+- [CLI](${abs("/docs/reference/cli")}) ([npm](https://www.npmjs.com/package/kinhin-relay))
 - [Mac app](${abs("/docs/get-started/mac-app")}) ([download](${abs("/download")}))
-- [GitHub](https://github.com/relayrunner/relayrunner)
-- [GitHub App](https://github.com/apps/relayrunner)
+- [GitHub](https://github.com/SolZeroAI/routact)
+- [GitHub App](https://github.com/apps/kinhin-relay)
 `;
 
   return new Response(body, { headers: { "Content-Type": "text/markdown; charset=utf-8" } });

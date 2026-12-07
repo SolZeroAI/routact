@@ -1,8 +1,8 @@
-import type { WebhookMessage } from "@relayrunner/github-webhooks";
+import type { WebhookMessage } from "@kinhin-relay/github-webhooks";
 import { and, asc, eq, gte, isNotNull, isNull, lt, ne, not, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
-import type { Environment } from "@relayrunner/api-types";
-import { type PriceBook, providerOfEnvironment } from "@relayrunner/providers";
+import type { Environment } from "@kinhin-relay/api-types";
+import { type PriceBook, providerOfEnvironment } from "@kinhin-relay/providers";
 import { type Db, prepare, schema } from "../db/index.ts";
 import { routedDayRollup } from "../reports/routed-jobs.ts";
 import { purgeBefore } from "./purge.ts";
@@ -10,9 +10,9 @@ import { BILLED_MINUTES, DURATION_MS, PICK } from "../reports/job-sql.ts";
 import { environmentFor, nameMachines } from "../reports/environments.ts";
 import { jobPerMinute } from "../reports/provider-report.ts";
 import { isCatalogProvider } from "../providers/catalog/provider-catalog.ts";
-import { RELAYRUNNER_LABEL } from "../routing/labels.ts";
+import { KINHIN_RELAY_LABEL } from "../routing/labels.ts";
 import { jobFilterSql } from "../reports/run-filters.ts";
-import { hasRunFilters, type RunFilters } from "@relayrunner/api-types";
+import { hasRunFilters, type RunFilters } from "@kinhin-relay/api-types";
 import {
   classRate,
   cents,
@@ -712,7 +712,7 @@ async function dailyUsage(db: Db, book: PriceBook, workspaceId: string, { from, 
         eq(schema.workspace.id, workspaceId),
         gte(daily.day, new Date(from)),
         lt(daily.day, new Date(to)),
-        sql`lower(${daily.labels}) not like ${`%"${RELAYRUNNER_LABEL}"%`}`,
+        sql`lower(${daily.labels}) not like ${`%"${KINHIN_RELAY_LABEL}"%`}`,
       ),
     )
     .groupBy(

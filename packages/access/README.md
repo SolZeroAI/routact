@@ -1,4 +1,4 @@
-# @relayrunner/access
+# @kinhin-relay/access
 
 Verifies the JWT that [Cloudflare Access](https://developers.cloudflare.com/cloudflare-one/policies/access/) adds to every request it lets through (`Cf-Access-Jwt-Assertion`), and gates the operator `/admin` views on it. Access already blocks unauthenticated requests at the edge; checking the token in the Worker too means a route stays closed if the Access app is removed or misconfigured, and tells the Worker who the caller is: a person or a service token.
 
@@ -9,7 +9,7 @@ Used by [`apps/api`](../../apps/api) and [`apps/web`](../../apps/web).
 ## Usage
 
 ```ts
-import { gateAdmin, isAdminPath } from "@relayrunner/access";
+import { gateAdmin, isAdminPath } from "@kinhin-relay/access";
 
 if (isAdminPath(url.pathname)) {
   const gate = await gateAdmin(request, env);
@@ -26,7 +26,7 @@ For other routes, `accessConfig(env)` reads the config and `verifyAccessRequest(
 
 | Variable             | What it is                                                                                      |
 | -------------------- | ----------------------------------------------------------------------------------------------- |
-| `ACCESS_TEAM_DOMAIN` | The Zero Trust team domain, such as `relayrunner.cloudflareaccess.com`.                         |
+| `ACCESS_TEAM_DOMAIN` | The Zero Trust team domain, such as `kinhin-relay.cloudflareaccess.com`.                        |
 | `ACCESS_AUD`         | Comma-separated Application Audience (AUD) tags of the Access apps allowed to reach the Worker. |
 
 See [docs/cloudflare-access.md](../../docs/cloudflare-access.md) for what is protected and how agents get in.

@@ -7,7 +7,7 @@ import {
   type GitHubRunner,
   githubRate,
   type PriceBook,
-} from "@relayrunner/providers";
+} from "@kinhin-relay/providers";
 import { asksForSelfHosted } from "../routing/routing.ts";
 
 // GitHub bills a job by the minute, rounded up. A job that finishes in under this is the free-checks
@@ -16,7 +16,7 @@ export const SHORT_JOB_SECONDS = 60;
 
 /**
  * Which per-minute rate a job pays. GitHub-hosted classes follow GitHub's standard runner prices;
- * `self-hosted` covers a self-hosted runner (including RelayRunner's own picks and machines), which
+ * `self-hosted` covers a self-hosted runner (including Kinhin Relay's own picks and machines), which
  * GitHub doesn't charge for. `other` is a label we can't price, such as a larger runner, and is
  * counted at the `ubuntu-latest` rate, so the estimate is a floor.
  */

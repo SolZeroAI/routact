@@ -3,7 +3,7 @@ import type {
   ActivityOptions,
   ActivityPage,
   ActivityQuery,
-} from "@relayrunner/activity";
+} from "@kinhin-relay/activity";
 import { api } from "@/lib/api";
 import { elapsed } from "@/lib/utils";
 
@@ -18,7 +18,7 @@ export type {
   ActivityRunner,
   ActivityStarter,
   ActivityStarters,
-} from "@relayrunner/activity";
+} from "@kinhin-relay/activity";
 
 import { formatDate } from "@/lib/time-zone";
 

@@ -1,4 +1,4 @@
-import { relayInputs } from "@relayrunner/runner-order";
+import { relayInputs } from "@kinhin-relay/runner-order";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { Env } from "../env.ts";
 import { createTestEnv } from "../testing.ts";

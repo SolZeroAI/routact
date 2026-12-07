@@ -27,7 +27,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { AppError } from "@relayrunner/errors";
+import { AppError } from "@kinhin-relay/errors";
 import {
   addGithubRunners,
   listGithubRunners,
@@ -39,7 +39,7 @@ import { DOCS_URL } from "@/components/site-footer";
 import { cn } from "@/lib/utils";
 import { useCopy } from "@/lib/use-copy";
 
-export const CONNECT_COMMAND = "npx relayrunner connect";
+export const CONNECT_COMMAND = "npx kinhin-relay connect";
 
 /**
  * "Add runner" menu on the Runners page: a self-hosted runner already registered on GitHub, a
@@ -119,7 +119,7 @@ type Loaded =
 
 /**
  * Picks self-hosted runners already registered in the workspace's connected org, or on its private
- * repos, and adds them. RelayRunner puts one label on each runner on GitHub; nothing changes on the
+ * repos, and adds them. Kinhin Relay puts one label on each runner on GitHub; nothing changes on the
  * machine.
  */
 export function GithubRunnersDialog({
@@ -323,8 +323,8 @@ export function GithubRunnersDialog({
         <DialogHeader>
           <DialogTitle>Add runners from GitHub</DialogTitle>
           <DialogDescription>
-            Self-hosted runners already registered in your org or on your private repos. RelayRunner
-            adds one label to each runner on GitHub. Nothing changes on the machine.
+            Self-hosted runners already registered in your org or on your private repos. Kinhin
+            Relay adds one label to each runner on GitHub. Nothing changes on the machine.
           </DialogDescription>
         </DialogHeader>
 
@@ -479,7 +479,7 @@ function RunnerOption({
         {runner.labels.length > 0 && <RunnerLabels labels={runner.labels} />}
         {blocked ? (
           <span className="text-xs text-run">
-            Its group only allows selected workflows, so RelayRunner can't route to it yet.
+            Its group only allows selected workflows, so Kinhin Relay can't route to it yet.
           </span>
         ) : (
           runner.access && <span className="text-xs text-muted-foreground">{runner.access}</span>

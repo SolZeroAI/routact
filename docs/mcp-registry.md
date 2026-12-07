@@ -17,7 +17,7 @@ On a Mac, use OpenSSL 3 (`brew install openssl@3`), since the system LibreSSL ca
 ```sh
 OPENSSL="$(brew --prefix openssl@3)/bin/openssl"
 "$OPENSSL" genpkey -algorithm Ed25519 -out mcp-registry.pem
-gh secret set MCP_REGISTRY_PRIVATE_KEY_PEM --repo relayrunner/relayrunner < mcp-registry.pem
+gh secret set MCP_REGISTRY_PRIVATE_KEY_PEM --repo SolZeroAI/routact < mcp-registry.pem
 echo "v=MCPv1; k=ed25519; p=$("$OPENSSL" pkey -in mcp-registry.pem -pubout -outform DER | tail -c 32 | base64)"
 ```
 

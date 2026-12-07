@@ -17,14 +17,14 @@ import {
   setMachineSharing,
   userWorkspaces,
 } from "../../machines/machines.ts";
-import { isBillingProvider } from "@relayrunner/providers";
+import { isBillingProvider } from "@kinhin-relay/providers";
 import {
   chooseWorkspace,
   connectProvider,
   managedWorkspaces,
   parseOptions,
 } from "../../providers/connections/provider-connections.ts";
-import { AppError } from "@relayrunner/errors";
+import { AppError } from "@kinhin-relay/errors";
 import { machineJobFailure } from "../../reports/job-failures.ts";
 import {
   JOB_RESULTS,
@@ -71,7 +71,7 @@ function machineOwner(db: Db, machine: { userId: string | null }) {
 }
 
 export const machineTokenRoutes = {
-  // Who a machine token belongs to, for `relayrunner whoami`.
+  // Who a machine token belongs to, for `kinhin-relay whoami`.
   me: async (c: RequestContext<MachineEnv>) => {
     const { machine, machineDb: db } = c.var;
 
@@ -89,7 +89,7 @@ export const machineTokenRoutes = {
       enrolledBy: enrolledBy ?? null,
     };
   },
-  // `relayrunner feedback`, which RelayRunner for Mac uses to send a crash report the person saw and
+  // `kinhin-relay feedback`, which Kinhin Relay for Mac uses to send a crash report the person saw and
   // chose to send. Stored and emailed as the machine owner's feedback, like the dashboard's, with
   // the machine named in the email. With `contact: false` it carries no name or email: only the
   // machine, which the rate limit counts.
@@ -119,7 +119,7 @@ export const machineTokenRoutes = {
 
     return withStatus(input.response, 201, { id, redacted: entry.redacted });
   },
-  // Sharing from the machine itself, for `relayrunner share` and `connect --share` (#244). Only an
+  // Sharing from the machine itself, for `kinhin-relay share` and `connect --share` (#244). Only an
   // owner may change sharing, and the token lives on the owner's computer, so the change is logged
   // as theirs.
   putMeSharing: async (c: RequestContext<MachineEnv>, input: RequestInput) => {
@@ -144,7 +144,7 @@ export const machineTokenRoutes = {
       },
     };
   },
-  // The jobs this machine ran, for RelayRunner for Mac, newest first; `before` (ms, from `next`)
+  // The jobs this machine ran, for Kinhin Relay for Mac, newest first; `before` (ms, from `next`)
   // continues. A machine sees only its own jobs.
   meJobs: async (c: RequestContext<MachineEnv>, input: RequestInput) => {
     const { machine, machineDb: db } = c.var;
@@ -195,7 +195,7 @@ export const machineTokenRoutes = {
 
     return failure;
   },
-  // The machine's workspaces, for `relayrunner workspaces` (#366). `workspaces` are the ones it
+  // The machine's workspaces, for `kinhin-relay workspaces` (#366). `workspaces` are the ones it
   // takes jobs in, `others` its owner's other ones.
   meWorkspaces: async (c: RequestContext<MachineEnv>) => {
     const { machine, machineDb: db } = c.var;
@@ -223,7 +223,7 @@ export const machineTokenRoutes = {
 
     return await presentWorkspaceChoice(db, machine);
   },
-  // Connects a provider account for one of the owner's workspaces, for `relayrunner blacksmith
+  // Connects a provider account for one of the owner's workspaces, for `kinhin-relay blacksmith
   // connect`. The owner must own or administer that workspace, as in Settings → Providers.
   // `workspace` (an id, slug or name) picks one; without it, the workspace installed on the
   // provider's organization, or the owner's only one.
@@ -274,8 +274,8 @@ export const machineTokenRoutes = {
       connection: result.connection,
     };
   },
-  // `relayrunner eval`, as the machine's owner (machine-evaluations.ts).
-  // Pausing from the machine itself, for `relayrunner pause` and `resume`.
+  // `kinhin-relay eval`, as the machine's owner (machine-evaluations.ts).
+  // Pausing from the machine itself, for `kinhin-relay pause` and `resume`.
   postMeByAction: async (c: RequestContext<MachineEnv>, input: RequestInput) => {
     const { machine, machineDb: db } = c.var;
 
@@ -286,7 +286,7 @@ export const machineTokenRoutes = {
   },
 };
 
-// What `relayrunner workspaces` shows: the machine, the owner's workspaces it takes jobs in, and
+// What `kinhin-relay workspaces` shows: the machine, the owner's workspaces it takes jobs in, and
 // their others.
 async function presentWorkspaceChoice(
   db: ReturnType<typeof createDb>,

@@ -21,7 +21,7 @@ struct Live {
 
 static LIVE: Mutex<Option<Live>> = Mutex::new(None);
 
-/// The title for a state, such as "RelayRunner · M3P0 · Waiting for jobs".
+/// The title for a state, such as "Kinhin Relay · M3P0 · Waiting for jobs".
 pub fn title_for(machine: &str, link: &str, paused: bool, jobs: usize) -> String {
     let running = if jobs == 1 {
         "Running a job".to_string()
@@ -37,7 +37,7 @@ pub fn title_for(machine: &str, link: &str, paused: bool, jobs: usize) -> String
         _ if paused => "Paused".to_string(),
         _ => "Waiting for jobs".to_string(),
     };
-    format!("RelayRunner · {machine} · {status}")
+    format!("Kinhin Relay · {machine} · {status}")
 }
 
 fn title_sequence(title: &str) -> String {
@@ -138,24 +138,24 @@ mod tests {
     #[test]
     fn titles_follow_the_state() {
         let t = |link, paused, jobs| title_for("box", link, paused, jobs);
-        assert_eq!(t("connecting", false, 0), "RelayRunner · box · Connecting…");
+        assert_eq!(t("connecting", false, 0), "Kinhin Relay · box · Connecting…");
         assert_eq!(
             t("online", false, 0),
-            "RelayRunner · box · Waiting for jobs"
+            "Kinhin Relay · box · Waiting for jobs"
         );
-        assert_eq!(t("online", true, 0), "RelayRunner · box · Paused");
-        assert_eq!(t("online", false, 1), "RelayRunner · box · Running a job");
+        assert_eq!(t("online", true, 0), "Kinhin Relay · box · Paused");
+        assert_eq!(t("online", false, 1), "Kinhin Relay · box · Running a job");
         assert_eq!(
             t("online", true, 2),
-            "RelayRunner · box · Running 2 jobs, then paused"
+            "Kinhin Relay · box · Running 2 jobs, then paused"
         );
         assert_eq!(
             t("reconnecting", false, 1),
-            "RelayRunner · box · Running a job, reconnecting…"
+            "Kinhin Relay · box · Running a job, reconnecting…"
         );
         assert_eq!(
             t("reconnecting", false, 0),
-            "RelayRunner · box · Reconnecting…"
+            "Kinhin Relay · box · Reconnecting…"
         );
     }
 

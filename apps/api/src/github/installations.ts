@@ -212,7 +212,7 @@ export async function isWorkspaceMember(db: Db, workspaceId: string, userId: str
 
 /**
  * Where an installation's one-job runner for `repo` registers (see runnerScope). An installation
- * RelayRunner hasn't recorded is treated as an org, as every installation was before personal
+ * Kinhin Relay hasn't recorded is treated as an org, as every installation was before personal
  * accounts.
  */
 export async function installationRunnerScope(db: Db, installationId: number, repo: string) {

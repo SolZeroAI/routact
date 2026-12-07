@@ -1,6 +1,6 @@
 ---
 title: AI
-description: What AI does in RelayRunner, what it reads, and how to turn it on or off.
+description: What AI does in Kinhin Relay, what it reads, and how to turn it on or off.
 ---
 
 AI tells you why a job failed and what each job does. It's on for every workspace, and an owner or admin can turn it off.
@@ -20,7 +20,7 @@ AI never reads your code.
 
 ## Where it goes
 
-Cloudflare's Clef decision models answer: Clef sorts job types and the faster Clef-flash reads failures. Cloudflare hosts them on Workers AI, the same platform the rest of RelayRunner runs on. Your data doesn't go to any other AI company.
+Cloudflare's Clef decision models answer: Clef sorts job types and the faster Clef-flash reads failures. Cloudflare hosts them on Workers AI, the same platform the rest of Kinhin Relay runs on. Your data doesn't go to any other AI company.
 
 - **Nothing is kept.** Cloudflare doesn't keep what we send once it answers, and we don't keep it either. We only save the answer, such as "flaky test".
 - **Nothing trains models.** Cloudflare doesn't train on it, and neither do we.

@@ -1,6 +1,6 @@
 // One row per kind of Activity event: jobs, checks, retries, routing failures and settings changes.
 import { Link } from "@tanstack/react-router";
-import { RUNNER_LABELS, stepText } from "@relayrunner/runner-order";
+import { RUNNER_LABELS, stepText } from "@kinhin-relay/runner-order";
 import {
   Archive,
   Bot,
@@ -88,7 +88,7 @@ function sentence(item: ActivityItem) {
     case "machine.workspace_removed":
       return "was taken out of this workspace";
     case "machine.revoked":
-      return item.data.source === "github" ? "was removed from RelayRunner" : "was revoked";
+      return item.data.source === "github" ? "was removed from Kinhin Relay" : "was revoked";
     case "job.routed":
       return "routed a job";
     case "job.unroutable":
@@ -350,7 +350,7 @@ function Row({
 const QUIET = "text-muted-foreground hover:text-foreground";
 
 // A repo with GitHub's mark, by its name without the owner (the filter and hover show it all), and
-// the branch after it: "relayrunner · main". The name opens the repo on GitHub.
+// the branch after it: "kinhin-relay · main". The name opens the repo on GitHub.
 function RepoCell({ repository, branch }: { repository: string; branch?: string | null }) {
   const name = repository.slice(repository.indexOf("/") + 1);
 
@@ -711,9 +711,9 @@ export function CheckRow({
 }
 
 // A run whose relay failed fast because nothing in the runner order could take it, told as the jobs
-// that couldn't run: "RelayRunner dev / build and test couldn't run no idle machine with macOS ·
+// that couldn't run: "Kinhin Relay dev / build and test couldn't run no idle machine with macOS ·
 // repo". The relay itself isn't named: it's how routing works, not a job anyone thinks about. Until
-// GitHub reports the jobs skipped, it's the run: "RelayRunner dev couldn't run".
+// GitHub reports the jobs skipped, it's the run: "Kinhin Relay dev couldn't run".
 export function UnroutableRow({
   item,
   now,
@@ -768,7 +768,7 @@ const RETRY_REASONS = {
 
 const RETRY_RUNNERS = { any: "", same: " on the same runner", other: " on a different runner" };
 
-// A job the Router re-ran because its runner failed it: "RelayRunner dev / test was retried
+// A job the Router re-ran because its runner failed it: "Kinhin Relay dev / test was retried
 // because atticus-mbp went offline · repo".
 export function RetryRow({
   item,

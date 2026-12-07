@@ -1,6 +1,6 @@
 // Routing a job to a machine, kept free of Durable Object APIs so it can be tested on its own.
 //
-// 1. A `runs-on: relayrunner` pick job is claimed by a PickRunner, which asks the workspace's
+// 1. A `runs-on: kinhin-relay` pick job is claimed by a PickRunner, which asks the workspace's
 //    Router where the job's run should go. The Router walks the workspace's runner order
 //    (decideRoute). A machine step records a route and answers its one-time label
 //    `rr-<route id>`; a github or hosted provider step answers the job's own label for it.
@@ -9,7 +9,7 @@
 // 3. The `queued` webhook for that job claims the route (same repo, same run) and the machine's
 //    MachineLink mints an org JIT runner on the label and sends the machine a `run` message.
 
-import { usesRelayRunner } from "./labels.ts";
+import { usesKinhinRelay } from "./labels.ts";
 import {
   type HostedProviderId,
   isProviderLabel,
@@ -21,7 +21,7 @@ import {
   SKIPS_PERSONAL_ACCOUNTS,
   SKIPS_PUBLIC_REPOS,
   sellsPlatform,
-} from "@relayrunner/providers";
+} from "@kinhin-relay/providers";
 import {
   AUTO,
   byRunnerKey,
@@ -40,7 +40,7 @@ import {
   type FreeMinutesProvider,
   MACHINE_RUNNER_NOUNS,
   type MachineRunners,
-} from "@relayrunner/runner-order";
+} from "@kinhin-relay/runner-order";
 import type {
   RouteWalk,
   FullMachine,
@@ -48,7 +48,7 @@ import type {
   MachineSharing,
   MachineUnhealthy,
   NotSharedMachine,
-} from "@relayrunner/activity";
+} from "@kinhin-relay/activity";
 import type { AccountUsage } from "../providers/minutes/actions-billing.ts";
 import { minutesCheck, type MinutesSkip, type MinutesUsage } from "./minutes-rule.ts";
 import { context, dictionary, scalar } from "./pipeline-context.ts";
@@ -117,12 +117,12 @@ export function routeIdFromLabels(labels: string[]): string | null {
 
 /**
  * Whether the labels ask for a self-hosted runner by name: a `self-hosted` label, a pick
- * (`runs-on: relayrunner`) or a route to a machine.
+ * (`runs-on: kinhin-relay`) or a route to a machine.
  */
 export function asksForSelfHosted(labels: string[]) {
   return (
     labels.some((label) => label.toLowerCase() === "self-hosted") ||
-    usesRelayRunner(labels) ||
+    usesKinhinRelay(labels) ||
     routeIdFromLabels(labels) !== null
   );
 }
@@ -743,7 +743,7 @@ export const sameLogin = (a: string, b: string) => a.toLowerCase() === b.toLower
 // more than one label; a runs-on from an output holds one), not_provider_label (a hosted provider's
 // input names a label that provider doesn't serve, so the job would sit queued). Shared with the
 // Activity page, which explains each.
-export type { SkipReason } from "@relayrunner/activity";
+export type { SkipReason } from "@kinhin-relay/activity";
 
 import {
   accessText,
@@ -759,7 +759,7 @@ import {
   type SkipReason,
   type SpendUsage,
   type StartLimit,
-} from "@relayrunner/activity";
+} from "@kinhin-relay/activity";
 
 export interface SkippedStep {
   // A Self-hosted step narrowed to personal or shared runners.
@@ -1051,7 +1051,7 @@ export async function decideRoute(
       else if (!isProviderLabel(key, labels[0]))
         skipped.push({ key, reason: "not_provider_label" });
       else {
-        // A provider that can't see the repo would leave the job queued until RelayRunner moves it.
+        // A provider that can't see the repo would leave the job queued until Kinhin Relay moves it.
         // A provider that only missed the repo lately is checked against its limits too, so it
         // can still take the job when nothing else can (below).
         const cannot = await access(key);
@@ -1323,8 +1323,8 @@ export function fullText(machines: FullMachine[]): string {
 const count = (n: number) => Math.round(n).toLocaleString("en-US");
 
 /**
- * "relayrunner has used 1,640 of its 2,000 included minutes (82%), past the 80% limit", or for
- * Blacksmith "relayrunner has used 2,450 of its 3,000 free Blacksmith minutes (82%), …".
+ * "kinhin-relay has used 1,640 of its 2,000 included minutes (82%), past the 80% limit", or for
+ * Blacksmith "kinhin-relay has used 2,450 of its 3,000 free Blacksmith minutes (82%), …".
  */
 export function minutesText(
   reason: "minutes_limit" | "minutes_runway",

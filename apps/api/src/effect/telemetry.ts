@@ -1,5 +1,5 @@
-import { JOB_LOG_CHOICES } from "@relayrunner/activity";
-import { AppError } from "@relayrunner/errors";
+import { JOB_LOG_CHOICES } from "@kinhin-relay/activity";
+import { AppError } from "@kinhin-relay/errors";
 import * as Effect from "effect/Effect";
 import { HttpApiBuilder } from "effect/http-api";
 import { z } from "zod";

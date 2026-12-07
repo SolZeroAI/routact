@@ -3,12 +3,12 @@ title: relay.yml inputs
 description: Every input and output of the relay, a reusable GitHub Actions workflow.
 ---
 
-The relay is a reusable workflow in [relayrunner/actions](https://github.com/relayrunner/actions). Add one in front of each job you want routed.
+The relay is a reusable workflow in [kinhin-relay/actions](https://github.com/kinhin-relay/actions). Add one in front of each job you want routed.
 
 ```yaml
 jobs:
   relay-test:
-    uses: relayrunner/actions/.github/workflows/relay.yml@v1
+    uses: kinhin-relay/actions/.github/workflows/relay.yml@v1
     with:
       os: linux
       cpus: 4
@@ -81,7 +81,7 @@ With `auto`, you change a job's size on the dashboard instead of in the workflow
 ```yaml
 jobs:
   relay-test:
-    uses: relayrunner/actions/.github/workflows/relay.yml@v1
+    uses: kinhin-relay/actions/.github/workflows/relay.yml@v1
     with:
       machine: auto
       blacksmith: auto
@@ -99,7 +99,7 @@ jobs:
 - **A provider without that size** uses its next size up. If it has nothing that big, the job skips it, and the Activity page says why. GitHub-hosted has standard runners up to 2 vCPU.
 - **Runs on**, next to the size, sends one job to a provider before the rest of your runner order. Only providers in the order can be picked. If the provider is in the order more than once, only its first step moves up.
 - A job whose relay names its labels shows under **Jobs** as set in its workflow file. Its size and runner stay in the file.
-- A job shows under **Jobs** once it has run with the RelayRunner GitHub App installed.
+- A job shows under **Jobs** once it has run with the Kinhin Relay GitHub App installed.
 - Auto sizes are Linux x64 unless the relay sets `os` or `arch`.
 
 ## Output
@@ -110,15 +110,15 @@ jobs:
 
 ## Requirements
 
-- The [RelayRunner GitHub App](https://github.com/apps/relayrunner) is installed on the repo's owner and connected to a workspace.
-- If your organization limits which actions and reusable workflows can run, allow `relayrunner/actions/*`.
+- The [Kinhin Relay GitHub App](https://github.com/apps/kinhin-relay) is installed on the repo's owner and connected to a workspace.
+- If your organization limits which actions and reusable workflows can run, allow `kinhin-relay/actions/*`.
 
 ## Versions
 
-`@v1` gets fixes and new features without breaking changes. See [releases](https://github.com/relayrunner/actions/releases).
+`@v1` gets fixes and new features without breaking changes. See [releases](https://github.com/kinhin-relay/actions/releases).
 
 ## Good to know
 
 - **One relay per job.** Jobs that share one relay's output won't all run. Give each job its own relay.
-- **It shows as `relay-<job> / RelayRunner`** in the workflow run, and finishes in about a second.
-- **No minutes.** The relay runs on `runs-on: relayrunner`, which needs no runner. Don't give any runner of your own the `relayrunner` label, or it may take relays instead.
+- **It shows as `relay-<job> / Kinhin Relay`** in the workflow run, and finishes in about a second.
+- **No minutes.** The relay runs on `runs-on: kinhin-relay`, which needs no runner. Don't give any runner of your own the `kinhin-relay` label, or it may take relays instead.

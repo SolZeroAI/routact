@@ -1,4 +1,4 @@
-import { AppError, parseError } from "@relayrunner/errors";
+import { AppError, parseError } from "@kinhin-relay/errors";
 
 let errorListener: ((error: AppError, path: string) => void) | undefined;
 

@@ -1,5 +1,5 @@
 // The icon for a self-hosted runner: a server for runners added from GitHub (and runner groups),
-// and for a `relayrunner connect` machine, its device when the CLI said what it is.
+// and for a `kinhin-relay connect` machine, its device when the CLI said what it is.
 import {
   BoxIcon,
   CpuIcon,

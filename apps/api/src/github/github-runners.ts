@@ -1,5 +1,5 @@
-// Self-hosted runners an org already has, added to RelayRunner as they are: registered in the org
-// (#159) or on one of its repos (#162). RelayRunner
+// Self-hosted runners an org already has, added to Kinhin Relay as they are: registered in the org
+// (#159) or on one of its repos (#162). Kinhin Relay
 // never talks to the machine. It reads the runner from GitHub, adds one label of its own to it
 // (`rr-runner-<hex>`, kept for as long as the runner is added), and a pick that chooses the runner
 // answers that label. GitHub then hands the job to the runner through its normal long poll.
@@ -20,7 +20,7 @@ import {
   type RunnerGroup,
   type RunnerScope,
 } from "./runners-api.ts";
-import { hostedProviderOf } from "@relayrunner/providers";
+import { hostedProviderOf } from "@kinhin-relay/providers";
 import { routeIdFromLabels } from "../routing/routing.ts";
 
 export const ROUTING_LABEL_PREFIX = "rr-runner-";
@@ -46,12 +46,12 @@ export function routingLabelFromLabels(labels: string[]): string | null {
 }
 
 /**
- * Whether a runner is one RelayRunner runs itself: a pick runner (`relayrunner`) or a one-job runner
+ * Whether a runner is one Kinhin Relay runs itself: a pick runner (`kinhin-relay`) or a one-job runner
  * minted for a connected machine (`rr-<route id>`). Those are never offered for adding.
  */
 export function isOwnRunner(runner: { labels: string[] }) {
   return (
-    runner.labels.some((label) => label.toLowerCase() === "relayrunner") ||
+    runner.labels.some((label) => label.toLowerCase() === "kinhin-relay") ||
     routeIdFromLabels(runner.labels) !== null
   );
 }
@@ -102,7 +102,7 @@ export function runnerArch(runner: { labels: string[] }) {
   return null;
 }
 
-/** The labels a job's `machine:` input matches: GitHub's own, without RelayRunner's routing label. */
+/** The labels a job's `machine:` input matches: GitHub's own, without Kinhin Relay's routing label. */
 export function matchLabels(labels: string[]) {
   return labels.filter((label) => !ROUTING_LABEL.test(label.toLowerCase()));
 }

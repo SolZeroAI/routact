@@ -1,7 +1,7 @@
 import { recordEvent } from "../ingest/activity-log.ts";
-import { type GithubActor, RouteWalk } from "@relayrunner/activity";
-import { HOSTED_PROVIDER_IDS } from "@relayrunner/providers";
-import { relayInputs } from "@relayrunner/runner-order";
+import { type GithubActor, RouteWalk } from "@kinhin-relay/activity";
+import { HOSTED_PROVIDER_IDS } from "@kinhin-relay/providers";
+import { relayInputs } from "@kinhin-relay/runner-order";
 import { and, asc, desc, eq, inArray, isNotNull, lt, lte, max, ne, sql } from "drizzle-orm";
 import { type Db, schema } from "../db/index.ts";
 import { enqueueOperatorPing } from "../operator/ping-queue.ts";
@@ -12,7 +12,7 @@ const table = schema.routeDecision;
 // What a pick knew when it answered, for the Activity page.
 export interface PickRecord {
   workspaceId: string;
-  // GitHub's repository id, or null when RelayRunner can't see the repo.
+  // GitHub's repository id, or null when Kinhin Relay can't see the repo.
   repositoryId: number | null;
   context: JobContext;
   // The relay job's name, e.g. "relay".

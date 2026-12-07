@@ -6,12 +6,12 @@ import { workflowJobSteps } from "../github/actions-api.ts";
 import { appInstallationToken } from "../github/github-app.ts";
 import { jobSource, listRuns, liveJobs, runJobs } from "../reports/runs.ts";
 import { runFilterOptions } from "../reports/run-filters.ts";
-import { parseRunFilters } from "@relayrunner/api-types";
+import { parseRunFilters } from "@kinhin-relay/api-types";
 import { jobFailure, runFailures } from "../reports/job-failures.ts";
 import { jobWindow } from "./job-times.ts";
 import { requireWindow } from "../reports/report-window.ts";
 import { JOB_TIMING_RETENTION_DAYS } from "../time.ts";
-import { AppError } from "@relayrunner/errors";
+import { AppError } from "@kinhin-relay/errors";
 
 const Id = z.coerce.number().int().positive();
 const FILTER_WINDOW = { maxDays: JOB_TIMING_RETENTION_DAYS, defaultDays: 14 };

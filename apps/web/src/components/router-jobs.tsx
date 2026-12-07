@@ -1,5 +1,5 @@
-import { AUTO_SIZES } from "@relayrunner/providers";
-import { RUNNER_KEYS, RUNNER_LABELS, type RunnerKey } from "@relayrunner/runner-order";
+import { AUTO_SIZES } from "@kinhin-relay/providers";
+import { RUNNER_KEYS, RUNNER_LABELS, type RunnerKey } from "@kinhin-relay/runner-order";
 import { CheckIcon, ChevronDownIcon, ChevronRightIcon, PlusIcon, SearchIcon } from "lucide-react";
 import { useState } from "react";
 import { ProviderMark } from "@/components/providers";
@@ -170,7 +170,7 @@ export function RouterJobs({
           </div>
         ))}
       <p className="-mx-4 border-t px-4 py-2.5 text-xs text-muted-foreground">
-        Jobs show here once they run with the RelayRunner GitHub App installed.
+        Jobs show here once they run with the Kinhin Relay GitHub App installed.
       </p>
     </section>
   );

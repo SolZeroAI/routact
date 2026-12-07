@@ -1,11 +1,11 @@
 import { queryOptions } from "@tanstack/react-query";
-import type { HeldReason } from "@relayrunner/activity";
-import { FREE_MINUTES_PROVIDERS, type FreeMinutesProvider } from "@relayrunner/runner-order";
+import type { HeldReason } from "@kinhin-relay/activity";
+import { FREE_MINUTES_PROVIDERS, type FreeMinutesProvider } from "@kinhin-relay/runner-order";
 import { api } from "./api";
 
 // A hosted provider's free minutes this month (GET /api/providers/<provider>/minutes), counted
 // from the workspace's connection in Settings › Providers: Blacksmith's from its hourly usage
-// sync, Groundbox's read live from its account, and Checklane's counted from the jobs RelayRunner
+// sync, Groundbox's read live from its account, and Checklane's counted from the jobs Kinhin Relay
 // saw finish there, with nothing to connect. The Router's step for that provider can stop at a
 // share of them. The shape mirrors BlacksmithMinutes (apps/api/src/providers/minutes/blacksmith-minutes.ts) and
 // GroundboxMinutesView (apps/api/src/providers/connections/groundbox-account.ts).

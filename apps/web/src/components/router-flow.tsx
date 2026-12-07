@@ -1,7 +1,7 @@
 // Usage › Overview's "Where jobs went": each repo's jobs, through how the router placed them, to the
 // provider or runner size that ran them, sized by jobs, billed minutes or estimated spend.
 import { useEffect, useMemo, useState } from "react";
-import { RAW_RETENTION_DAYS, type RunFilters } from "@relayrunner/api-types";
+import { RAW_RETENTION_DAYS, type RunFilters } from "@kinhin-relay/api-types";
 import {
   ChartTip,
   countStat,

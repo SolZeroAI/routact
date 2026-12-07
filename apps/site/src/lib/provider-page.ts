@@ -1,8 +1,8 @@
 // What a provider's page at /integrations/<id> shows besides its copy: the price card, benchmarks
 // against GitHub-hosted, plan cards, its machines and prices, and how it behaves on its own versus
-// with your machines. Built from @relayrunner/providers, the RunnersBench snapshot in
+// with your machines. Built from @kinhin-relay/providers, the RunnersBench snapshot in
 // src/data/runnersbench.json and the strengths in ./strengths.ts.
-import { providerPlans, type ProviderPlan } from "@relayrunner/providers";
+import { providerPlans, type ProviderPlan } from "@kinhin-relay/providers";
 import {
   cellKey,
   entryPlan,
@@ -11,7 +11,7 @@ import {
   TABLE_SIZES,
   type RunnerCell,
   type TablePlatform,
-} from "@relayrunner/providers/runner-table";
+} from "@kinhin-relay/providers/runner-table";
 import bench from "../data/runnersbench.json";
 import type { IntegrationId } from "./integrations";
 

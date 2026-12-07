@@ -75,14 +75,14 @@ const structuredData = {
     {
       "@type": "Organization",
       "@id": `${site}/#organization`,
-      name: "RelayRunner",
+      name: "Kinhin Relay",
       url: `${site}/`,
       logo: `${site}/favicon.png`,
-      sameAs: ["https://github.com/relayrunner", "https://www.npmjs.com/package/relayrunner"],
+      sameAs: ["https://github.com/kinhin-relay", "https://www.npmjs.com/package/kinhin-relay"],
     },
     {
       "@type": "SoftwareApplication",
-      name: "RelayRunner",
+      name: "Kinhin Relay",
       url: `${site}/`,
       description:
         "Send each GitHub Actions job to the first free runner in your order: your own machines, self-hosted runners, a hosted provider or GitHub-hosted.",
@@ -95,7 +95,7 @@ const structuredData = {
         "@type": "Offer",
         price: "0",
         priceCurrency: "USD",
-        url: `${site}/docs/reference/faq#is-relayrunner-free`,
+        url: `${site}/docs/reference/faq#is-kinhin-relay-free`,
       },
       softwareHelp: `${site}/docs`,
       publisher: { "@id": `${site}/#organization` },
@@ -108,7 +108,7 @@ const structuredData = {
 <html lang="en">
   <head>
     <PageMeta
-      title="RelayRunner: one router for every GitHub Actions runner"
+      title="Kinhin Relay: one router for every GitHub Actions runner"
       description="Send each GitHub Actions job to the first free runner in your order, from your machines to hosted runners. Change runners and sizes without editing workflows."
       shareDescription="Send each GitHub Actions job to the first free runner in your order, from your machines to hosted runners. Change runners and sizes without editing workflows."
       path="/"
@@ -127,18 +127,18 @@ const structuredData = {
     <main id="main">
       <!-- Hero -->
       <section class="hero wrap" id="top">
-        <img class="mascot" src="/mascot.webp" alt="The RelayRunner mascot" width="240" height="317" />
+        <img class="mascot" src="/mascot.webp" alt="The Kinhin Relay mascot" width="240" height="317" />
         <h1>One router for <span class="hl">every CI&nbsp;runner</span></h1>
         <p class="lede">
           Route GitHub Actions jobs across multiple runners. Use your included minutes, self-hosted
           machines and hosted providers together. Change runners and specs any time with zero code
           changes.
-          <a href="https://github.com/relayrunner/relayrunner">Open source on GitHub</a>.
+          <a href="https://github.com/SolZeroAI/routact">Open source on GitHub</a>.
         </p>
         <div class="hero-actions">
           <a class="btn-go btn-lg" href="https://app.relayrunner.dev">Get started with GitHub</a>
-          <button class="cmd" type="button" data-copy-inline="npx relayrunner connect">
-            <span aria-hidden="true">$</span> <code>npx relayrunner connect</code>
+          <button class="cmd" type="button" data-copy-inline="npx kinhin-relay connect">
+            <span aria-hidden="true">$</span> <code>npx kinhin-relay connect</code>
             <span class="visually-hidden">Copy command</span>
           </button>
         </div>
@@ -164,7 +164,7 @@ const structuredData = {
             <div class="term">
               <div class="term-bar">~/acme-api</div>
               <div class="term-body">
-                <div><span class="mute">$</span> npx relayrunner connect</div>
+                <div><span class="mute">$</span> npx kinhin-relay connect</div>
                 <div class="go-text">✓ Online. Waiting for jobs.</div>
                 <div><span class="mute">$</span> git push</div>
                 <div class="mute">→ ci / test · PR #<span data-pr>482</span></div>
@@ -264,7 +264,7 @@ const structuredData = {
           <div class="term" aria-hidden="true">
             <div class="term-bar">~/acme-api</div>
             <div class="term-body">
-              <div><span class="mute">$</span> npx relayrunner connect</div>
+              <div><span class="mute">$</span> npx kinhin-relay connect</div>
               <div class="go-text">✓ Ada's MacBook Pro is online</div>
               <div class="mute">→ ci / test · running here</div>
               <div class="mute">→ ci / typecheck · done in 48s</div>
@@ -320,8 +320,8 @@ const structuredData = {
                 <small>For Apple silicon</small>
               </div>
               <div>
-                <button class="cmd" type="button" data-copy-inline="npx relayrunner connect">
-                  <span aria-hidden="true">$</span> <code>npx relayrunner connect</code>
+                <button class="cmd" type="button" data-copy-inline="npx kinhin-relay connect">
+                  <span aria-hidden="true">$</span> <code>npx kinhin-relay connect</code>
                   <span class="visually-hidden">Copy command</span>
                 </button>
                 <small>Any Mac or Linux machine</small>
@@ -551,7 +551,7 @@ const structuredData = {
       <section class="section wrap feature feature-flip" id="agents">
         <div class="panel" aria-hidden="true">
           <div class="term">
-            <div class="term-bar">Claude Code · relayrunner MCP</div>
+            <div class="term-bar">Claude Code · kinhin-relay MCP</div>
             <div class="term-body chat">
               <p><span class="mute">&gt;</span> What's making our CI slow this week?</p>
               <p class="mute">
@@ -639,8 +639,8 @@ const structuredData = {
         heading="Get started in two commands."
         body="Connect a computer, then choose which jobs to route. Your current runners stay as the fallback."
         steps={[
-          { label: "Turn this computer into a runner", command: "npx relayrunner connect" },
-          { label: "In your repo, pick the jobs to route", command: "npx relayrunner init" },
+          { label: "Turn this computer into a runner", command: "npx kinhin-relay connect" },
+          { label: "In your repo, pick the jobs to route", command: "npx kinhin-relay init" },
         ]}
       />
     </main>

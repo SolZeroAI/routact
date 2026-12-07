@@ -91,7 +91,7 @@ export function toText(entry: DocsEntry, all: DocsEntry[], site: URL) {
     .join("\n");
 
   return [
-    `RelayRunner docs: ${entry.data.title}`,
+    `Kinhin Relay docs: ${entry.data.title}`,
     `Page: ${abs(pagePath(entry))}`,
     `Markdown: ${abs(markdownPath(entry))}`,
     `All pages: ${abs("/docs/llms.txt")}`,
@@ -127,12 +127,12 @@ export function llmsIndex(all: DocsEntry[], site: URL) {
   ];
 
   return [
-    "# RelayRunner",
+    "# Kinhin Relay",
     "",
-    "> RelayRunner routes GitHub Actions jobs to the first free runner in your order: your own Mac or Linux machines, self-hosted runners, hosted runner providers, or GitHub-hosted runners. It's open source, and you change the order in the dashboard, not in your workflows.",
+    "> Kinhin Relay routes GitHub Actions jobs to the first free runner in your order: your own Mac or Linux machines, self-hosted runners, hosted runner providers, or GitHub-hosted runners. It's open source, and you change the order in the dashboard, not in your workflows.",
     "",
     // llms.txt allows only H2 sections of links, so the guidance before them has no headings.
-    "**When to use RelayRunner.** Reach for it when someone wants to:",
+    "**When to use Kinhin Relay.** Reach for it when someone wants to:",
     "",
     "- Run GitHub Actions jobs on their own laptop, Mac mini or home server, with GitHub-hosted runners as the fallback when it's offline.",
     "- Stop running out of GitHub Actions minutes, or cap how much of their included minutes CI uses.",
@@ -144,8 +144,8 @@ export function llmsIndex(all: DocsEntry[], site: URL) {
     "",
     "**How an agent should use it:**",
     "",
-    "- Install the agent skills with `npx skills add relayrunner/relayrunner`: one for the CLI, one for routing a repo's jobs, one for the MCP server.",
-    `- To set it up in a repository, follow ${abs("/setup.md")}. The CLI (\`npx relayrunner\`) does the work, and every command has a \`--json\` flag.`,
+    "- Install the agent skills with `npx skills add SolZeroAI/routact`: one for the CLI, one for routing a repo's jobs, one for the MCP server.",
+    `- To set it up in a repository, follow ${abs("/setup.md")}. The CLI (\`npx kinhin-relay\`) does the work, and every command has a \`--json\` flag.`,
     `- To answer questions about a workspace's runners, runs and usage, connect the MCP server at ${MCP_URL} (${abs("/docs/reference/mcp")}).`,
     `- Prefer the MCP server. Only if you're writing your own OAuth client, call the same read-only API over HTTP: ${abs("/openapi.json")} (${abs("/docs/reference/api")}).`,
     "",
@@ -157,9 +157,9 @@ export function llmsIndex(all: DocsEntry[], site: URL) {
     "",
     `- [MCP server](${abs("/docs/reference/mcp.md")}): ${MCP_URL}, Streamable HTTP with OAuth sign-in. Discovery: ${abs("/.well-known/ai-catalog.json")}`,
     `- [API](${abs("/docs/reference/api.md")}): the read-only API behind the MCP server, for your own OAuth clients, described by ${abs("/openapi.json")}`,
-    `- [CLI](${abs("/docs/reference/cli.md")}): the \`relayrunner\` npm package, https://www.npmjs.com/package/relayrunner`,
+    `- [CLI](${abs("/docs/reference/cli.md")}): the \`kinhin-relay\` npm package, https://www.npmjs.com/package/kinhin-relay`,
     `- [Mac app](${abs("/docs/get-started/mac-app.md")}): a menu bar app that runs \`connect\` for you, ${abs("/mac/download")}`,
-    "- [Source code](https://github.com/relayrunner/relayrunner): the GitHub repository",
+    "- [Source code](https://github.com/SolZeroAI/routact): the GitHub repository",
     "",
     ...docSections,
     "## Solutions",

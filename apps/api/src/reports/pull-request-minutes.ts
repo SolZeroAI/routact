@@ -33,7 +33,7 @@ import {
   mergeAgents,
   runAgent,
   type RunAgent,
-} from "@relayrunner/api-types";
+} from "@kinhin-relay/api-types";
 import { and, eq, gte, lt, sql } from "drizzle-orm";
 import { type Db, isMissingColumn, isMissingTable, schema } from "../db/index.ts";
 import { loadPriceBook } from "../providers/prices/prices.ts";

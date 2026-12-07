@@ -29,8 +29,8 @@ import { onboardingStep, shouldOpenInstall } from "@/lib/onboarding";
 import { cn } from "@/lib/utils";
 import { usePageTitle } from "@/lib/page-title";
 
-// Where `relayrunner connect` sends the browser: /device?user_code=ABCDEFGH&name=<hostname>.
-// It doubles as onboarding for someone who has never used RelayRunner, so the CLI's one link
+// Where `kinhin-relay connect` sends the browser: /device?user_code=ABCDEFGH&name=<hostname>.
+// It doubles as onboarding for someone who has never used Kinhin Relay, so the CLI's one link
 // walks them through every step and back here each time:
 //
 // 1. Connect GitHub, one click (#221). Signed out, the GitHub step is "Continue with GitHub": one
@@ -110,7 +110,7 @@ export const Route = createFileRoute("/device")({
         userCode: deps.userCode,
         origin: null,
         workspaces: [
-          { id: "dev", name: "relayrunner", joined: false },
+          { id: "dev", name: "kinhin-relay", joined: false },
           { id: "personal", name: "atticoos", joined: false },
           { id: "acme", name: "acme-labs", joined: true },
         ],
@@ -162,7 +162,7 @@ function DevicePage() {
   return (
     <main className="grid min-h-screen place-items-center p-4">
       <div className="flex w-full max-w-sm flex-col items-center gap-6">
-        <Link to="/" aria-label="relayrunner home" className="rounded-md">
+        <Link to="/" aria-label="kinhin-relay home" className="rounded-md">
           <Brand />
         </Link>
         {loaded.kind === "enter" && <EnterCode />}
@@ -386,7 +386,7 @@ function SignInStep() {
     <Card className="w-full">
       <CardHeader>
         <CardTitle>Connect GitHub</CardTitle>
-        <CardDescription>Sign up and install the RelayRunner GitHub App.</CardDescription>
+        <CardDescription>Sign up and install the Kinhin Relay GitHub App.</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         <Button asChild size="lg" className="w-full font-bold">
@@ -424,7 +424,7 @@ function ConnectGitHubStep({ outcome }: { outcome?: GitHubOutcome }) {
       <CardHeader>
         <CardTitle>Connect GitHub</CardTitle>
         <CardDescription>
-          Install the RelayRunner GitHub App on the org or personal account whose jobs this machine
+          Install the Kinhin Relay GitHub App on the org or personal account whose jobs this machine
           should run. GitHub sends you back here afterwards.
         </CardDescription>
       </CardHeader>
@@ -658,7 +658,7 @@ function Message({ title, body, action }: { title: string; body: string; action?
 }
 
 /**
- * Where and when `relayrunner connect` asked for this code. Anyone can start a sign-in and send
+ * Where and when `kinhin-relay connect` asked for this code. Anyone can start a sign-in and send
  * the link to someone else, so a request from another country gets a warning to stop and check.
  */
 function RequestOrigin({
@@ -688,7 +688,7 @@ function RequestOrigin({
             "Only approve it if you just signed in from a terminal yourself. Someone else would be able to read your workspaces."
           ) : (
             <>
-              Only approve it if you just ran <code>relayrunner connect</code> yourself. Someone
+              Only approve it if you just ran <code>kinhin-relay connect</code> yourself. Someone
               else's machine would get your jobs and their secrets.
             </>
           )}

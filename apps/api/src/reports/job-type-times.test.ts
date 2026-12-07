@@ -77,7 +77,7 @@ describe("jobTypeTimes", () => {
     await job("verify", NOW - 2 * DAY_MS, 30_000);
     await job("misc", NOW - 60_000, 10_000);
     // A pick only routes its run: left out.
-    await job("relay / RelayRunner", NOW - 60_000, 5_000, ["relayrunner"]);
+    await job("relay / Kinhin Relay", NOW - 60_000, 5_000, ["kinhin-relay"]);
     // Before the window: only counts toward the change.
     await job("test (node 22)", NOW - 9 * DAY_MS, 90_000);
 

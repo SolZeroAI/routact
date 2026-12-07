@@ -4,7 +4,7 @@
 import { matrixName, windowWhere } from "./job-sql.ts";
 import { DAY_MS } from "../time.ts";
 import { sql } from "drizzle-orm";
-import type { JobType } from "@relayrunner/api-types";
+import type { JobType } from "@kinhin-relay/api-types";
 import { jobTypeKey, readJobTypes } from "../ai/job-type.ts";
 import { aiAccess } from "../ai/settings.ts";
 import { type Db, schema } from "../db/index.ts";

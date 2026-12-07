@@ -157,7 +157,7 @@ async function ciRun(installationId: number, seenAt: Date, relayed: boolean, bra
     runAttempt: 1,
     kind: "pick",
     name: "relay",
-    labels: ["relayrunner"],
+    labels: ["kinhin-relay"],
     headSha: "abc",
     status: "completed",
     githubCreatedAt: seenAt,
@@ -222,7 +222,7 @@ function batchOf(...bodies: OperatorPingMessage[]) {
   }));
 
   const batch = {
-    queue: "relayrunner-operator-pings",
+    queue: "kinhin-relay-operator-pings",
     messages,
     ackAll: () => acked.push(...bodies),
     retryAll: () => retried.push(...bodies),

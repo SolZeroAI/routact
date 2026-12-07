@@ -29,7 +29,7 @@ export async function checkDeadLetterGrowth(
   const threshold = alertThreshold(env);
 
   if (count < threshold) return { count, alerted: false };
-  const text = `RelayRunner: ${count} GitHub webhook deliveries were dead-lettered in the past hour (alert at ${threshold}). Inspect and replay them at /admin/webhooks in the dashboard.`;
+  const text = `Kinhin Relay: ${count} GitHub webhook deliveries were dead-lettered in the past hour (alert at ${threshold}). Inspect and replay them at /admin/webhooks in the dashboard.`;
   log.error("webhook.dead_letters_rising", "webhook dead letters rising", {
     count,
     threshold,

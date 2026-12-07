@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "kinhin-relay": {
+      "type": "http",
+      "url": "https://agents.relayrunner.app/mcp"
+    }
+  }
+}

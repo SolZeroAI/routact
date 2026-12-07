@@ -5,7 +5,7 @@ import type {
   Stat,
   JobType,
   WorkflowReport,
-} from "@relayrunner/api-types";
+} from "@kinhin-relay/api-types";
 import { api } from "@/lib/api";
 import { type RangeOptions, reportQuery, type TimeRange } from "./time-range.ts";
 import { count } from "@/lib/utils";
@@ -23,7 +23,7 @@ export type {
   WorkflowReport,
   WorkflowRunner,
   WorkflowRunPoint,
-} from "@relayrunner/api-types";
+} from "@kinhin-relay/api-types";
 
 export type JobTimesReport = PerformanceReport;
 

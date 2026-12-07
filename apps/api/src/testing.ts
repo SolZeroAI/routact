@@ -25,7 +25,7 @@ export async function createTestEnv({
     BETTER_AUTH_SECRET: "test-secret-test-secret-test-secret",
     GITHUB_APP_CLIENT_ID: "id",
     GITHUB_APP_CLIENT_SECRET: "secret",
-    GITHUB_APP_SLUG: "relayrunner-test",
+    GITHUB_APP_SLUG: "kinhin-relay-test",
     // Messages sent to it go nowhere; a test that reads them passes its own.
     INSTALLATION_TASKS: {
       send: async () => {},

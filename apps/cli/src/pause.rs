@@ -1,4 +1,4 @@
-//! `relayrunner pause` and `resume`: stop or start routing jobs to this machine
+//! `kinhin-relay pause` and `resume`: stop or start routing jobs to this machine
 //! (POST /api/machines/me/pause|resume). The machine stays connected either way.
 
 use crate::api::{self, Reply};
@@ -43,7 +43,7 @@ pub fn command(credentials: &Credentials, paused: bool) -> Result<(), Error> {
                 ""
             };
             println!(
-                "Paused {name}. It stays connected, and new jobs will skip it.{busy}\nRun `relayrunner resume` to take jobs again."
+                "Paused {name}. It stays connected, and new jobs will skip it.{busy}\nRun `kinhin-relay resume` to take jobs again."
             );
             Ok(())
         }

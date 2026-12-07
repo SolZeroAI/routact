@@ -10,7 +10,7 @@ import {
   type RunFilterKey,
   type RunFilterOptions,
   type RunFilters,
-} from "@relayrunner/api-types";
+} from "@kinhin-relay/api-types";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ListFilterIcon, XIcon } from "lucide-react";
 import { useState } from "react";

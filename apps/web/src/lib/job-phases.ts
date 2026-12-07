@@ -7,7 +7,7 @@ import {
   type PartTimes,
   type SetupItem,
   type WorkKind,
-} from "@relayrunner/api-types";
+} from "@kinhin-relay/api-types";
 
 export type { Part, PartTimes, SetupItem, WorkKind };
 

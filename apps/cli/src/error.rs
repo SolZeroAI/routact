@@ -1,4 +1,4 @@
-//! A failure with one of the CLI's error codes (SCREAMING_SNAKE, as in @relayrunner/errors), which
+//! A failure with one of the CLI's error codes (SCREAMING_SNAKE, as in @kinhin-relay/errors), which
 //! `--events` reports as is.
 
 use std::fmt;

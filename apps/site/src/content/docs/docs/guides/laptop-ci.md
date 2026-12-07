@@ -10,17 +10,17 @@ Your laptop is idle most of the time you're coding, and it's usually faster than
 ## 1. Connect the laptop
 
 ```sh
-npx relayrunner connect
+npx kinhin-relay connect
 ```
 
-Sign up and install the GitHub App when it asks. Leave `connect` running in a terminal tab, or use [RelayRunner for Mac](/docs/get-started/mac-app) to keep a Mac online from the menu bar.
+Sign up and install the GitHub App when it asks. Leave `connect` running in a terminal tab, or use [Kinhin Relay for Mac](/docs/get-started/mac-app) to keep a Mac online from the menu bar.
 
 ## 2. Route your jobs
 
 In your repo's checkout:
 
 ```sh
-npx relayrunner init
+npx kinhin-relay init
 ```
 
 Pick the jobs to route, then commit and push.
@@ -41,7 +41,7 @@ That's what you want: the laptop when it's free, GitHub otherwise.
 - **When the lid closes** or you stop `connect`, jobs go to GitHub, with nothing to change.
 - **A job running at that moment** stops with the laptop. Use **Re-run all jobs** to send it to GitHub, or **Re-run failed jobs** to run it on the laptop again once it's back. With [automatic retries](/docs/concepts/routing#automatic-retries) on, the Router re-runs it for you.
 
-To keep the laptop free for a while, without going offline, press `p` in the `connect` terminal or run `relayrunner pause`.
+To keep the laptop free for a while, without going offline, press `p` in the `connect` terminal or run `kinhin-relay pause`.
 
 ## Keep it to your own jobs
 

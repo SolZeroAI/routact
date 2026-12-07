@@ -6,12 +6,12 @@ import { agentClientName, agentWorkspaceId } from "../auth/agent-auth.ts";
 import type { AppEnv } from "../app.ts";
 import { createDb, type Db, schema } from "../db/index.ts";
 import { emailOperators } from "../email.ts";
-import { FEEDBACK_CATEGORIES, FEEDBACK_LIMITS } from "@relayrunner/activity";
+import { FEEDBACK_CATEGORIES, FEEDBACK_LIMITS } from "@kinhin-relay/activity";
 import { FEEDBACK_RATE, sanitizeFeedback, sanitizeMessage } from "../operator/feedback.ts";
 import { inBackground } from "../middleware/session.ts";
 import type { RequestContext } from "../request-context.ts";
 import { membership } from "../middleware/workspace.ts";
-import { AppError } from "@relayrunner/errors";
+import { AppError } from "@kinhin-relay/errors";
 
 // Raw input may run a little over the stored limits (whitespace, invisible characters) before
 // cleaning trims it; anything far over is refused rather than silently cut.
@@ -29,7 +29,7 @@ const DashboardBody = z.object({
   page: z.string().max(slack(FEEDBACK_LIMITS.page)).optional(),
 });
 
-/** `relayrunner feedback`, and RelayRunner for Mac's crash reports through it. */
+/** `kinhin-relay feedback`, and Kinhin Relay for Mac's crash reports through it. */
 export const MachineFeedbackBody = z.object({
   message: z.string().min(1).max(slack(FEEDBACK_LIMITS.details)),
   category: z.enum(FEEDBACK_CATEGORIES).default("other"),
@@ -128,7 +128,7 @@ export async function sendFeedback(
 
 /**
  * Stores feedback and emails it to the team, once its sender is under the rate limit. Returns its
- * id. Shared with the machine route (`relayrunner feedback`, RelayRunner for Mac's crash reports),
+ * id. Shared with the machine route (`kinhin-relay feedback`, Kinhin Relay for Mac's crash reports),
  * which has no workspace.
  */
 export async function saveFeedback(

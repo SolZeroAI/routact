@@ -1,4 +1,4 @@
-import { isFreeMinutesProvider, RUNNER_LABELS, type RunnerStep } from "@relayrunner/runner-order";
+import { isFreeMinutesProvider, RUNNER_LABELS, type RunnerStep } from "@kinhin-relay/runner-order";
 import { hasQuota, type AccountUsage } from "./actions-usage";
 import { counted, type FreeMinutesByProvider } from "./free-minutes";
 

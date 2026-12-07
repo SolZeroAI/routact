@@ -1,4 +1,4 @@
-import type { HostedProviderId } from "@relayrunner/providers";
+import type { HostedProviderId } from "@kinhin-relay/providers";
 import { api } from "@/lib/api";
 
 /** A hosted provider runner type the Router skips because its last jobs weren't picked up. */

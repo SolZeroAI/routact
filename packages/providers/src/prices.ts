@@ -1,5 +1,5 @@
 // List prices for hosted runners, in USD, read from each service's public price page. They are
-// estimates: RelayRunner never sees the bill, so plan allowances, credits and discounts are left
+// estimates: Kinhin Relay never sees the bill, so plan allowances, credits and discounts are left
 // out.
 //
 // Code says how prices are shaped: which rates a provider has and how a runner label turns into
@@ -567,7 +567,7 @@ const isRunnerRate = (provider: string, rate: string) =>
   Object.hasOwn(RATES, provider) &&
   (RATES[provider as PricedProvider] as Record<string, string>)[rate] === "runner";
 
-/** Whether RelayRunner knows a hosted provider's list prices, so it can count what jobs cost. */
+/** Whether Kinhin Relay knows a hosted provider's list prices, so it can count what jobs cost. */
 export const hasListPrices = (provider: string) =>
   provider !== "github" && Object.hasOwn(RATES, provider);
 
@@ -717,7 +717,7 @@ const namedRunner = (label: string) => {
 };
 
 /**
- * The rate a label is priced at and its vCPU count, or null when RelayRunner can't tell. Tests
+ * The rate a label is priced at and its vCPU count, or null when Kinhin Relay can't tell. Tests
  * check labels against this rather than against prices, which change.
  */
 export function labelRate(
@@ -828,7 +828,7 @@ export function labelRate(
 /**
  * What a minute cost on a runner type at `at` (epoch ms, now by default), at list price, by the
  * label that names it (as the Job times environment carries it, lowercase), or null when
- * RelayRunner doesn't know: Namespace profiles, Groundbox's auto size and RunsOn don't say their
+ * Kinhin Relay doesn't know: Namespace profiles, Groundbox's auto size and RunsOn don't say their
  * size in the label, and GitHub's runners are priced by githubRate.
  */
 export function listRate(
@@ -864,7 +864,7 @@ const GITHUB_SIZES: Partial<Record<string, RunnerSize>> = {
   ...Object.fromEntries(GITHUB_LARGER.map(({ rate, size }) => [rate, size])),
 };
 
-// Cloudflare Containers instance types RelayRunner runs jobs on.
+// Cloudflare Containers instance types Kinhin Relay runs jobs on.
 const CLOUDFLARE_SIZES: Partial<Record<string, RunnerSize>> = {
   "standard-1": { vcpus: 0.5, memoryGb: 4 },
   "standard-2": { vcpus: 1, memoryGb: 6 },
@@ -879,7 +879,7 @@ const count = (match: RegExpExecArray | null) => (match ? Number(match[1]) || nu
 
 /**
  * A runner's size by its provider and the label that names it (lowercase, as the Job times
- * environment carries it), or null when RelayRunner can't tell, such as a Namespace profile.
+ * environment carries it), or null when Kinhin Relay can't tell, such as a Namespace profile.
  */
 export function runnerSize(provider: string, label: string): RunnerSize | null {
   switch (provider) {

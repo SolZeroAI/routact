@@ -145,7 +145,7 @@ describe("classify", () => {
       { model: "clef-flash", state: { name: "lint" }, questions: jobType.questions },
       expect.objectContaining({
         gateway: expect.objectContaining({
-          id: "relayrunner-ai-gateway",
+          id: "kinhin-relay-ai-gateway",
           collectLog: false,
           metadata: { workspace: workspaceId, feature: "job_type" },
         }),

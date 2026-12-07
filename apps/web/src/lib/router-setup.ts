@@ -1,5 +1,5 @@
-import type { RunnerKey } from "@relayrunner/runner-order";
-import type { HostedProviderId } from "@relayrunner/providers";
+import type { RunnerKey } from "@kinhin-relay/runner-order";
+import type { HostedProviderId } from "@kinhin-relay/providers";
 import { api } from "@/lib/api";
 
 /** One workflow in one repo over the window, and how many of its runs went through a relay. */
@@ -44,7 +44,7 @@ export function getRouterSetup(workspaceId: string) {
   return api<RouterSetup>(`/workspaces/${encodeURIComponent(workspaceId)}/router-setup`);
 }
 
-/** Why the org's Default runner group keeps a repo's relay job from RelayRunner. */
+/** Why the org's Default runner group keeps a repo's relay job from Kinhin Relay. */
 export type RunnerGroupBlock = "public" | "private_only" | "not_selected";
 
 /** The repos the org's Default runner group leaves out. */

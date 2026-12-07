@@ -1,4 +1,4 @@
-import { LEGAL_VERSIONS } from "@relayrunner/activity";
+import { LEGAL_VERSIONS } from "@kinhin-relay/activity";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { accountDeletionPlan, canDeleteAccount, deleteAccount } from "../account-deletion.ts";
@@ -15,7 +15,7 @@ import {
   setNotification,
   setWorkspaceNotification,
 } from "../notifications.ts";
-import { AppError } from "@relayrunner/errors";
+import { AppError } from "@kinhin-relay/errors";
 import { log } from "../log.ts";
 
 // With a workspace, the choice for that workspace only (emails about a workspace).

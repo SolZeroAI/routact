@@ -1,4 +1,4 @@
-import type { CatalogProvider } from "@relayrunner/providers/catalog";
+import type { CatalogProvider } from "@kinhin-relay/providers/catalog";
 import type { PriceCheckStatus, ProviderFields } from "@/lib/admin";
 import { api } from "@/lib/api";
 

@@ -8,7 +8,7 @@ import { pendingGrant } from "../auth/agent-auth.ts";
 import { approveDeviceCode, claimDeviceCode } from "../auth/device-codes.ts";
 import { normalizeUserCode } from "../machines/machines.ts";
 import { createDb, schema, type Db } from "../db/index.ts";
-import { AppError } from "@relayrunner/errors";
+import { AppError } from "@kinhin-relay/errors";
 
 const WorkspaceIds = z.array(z.string().min(1)).min(1).max(100);
 const GrantBody = z.object({ workspaceIds: WorkspaceIds });

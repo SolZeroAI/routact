@@ -1,11 +1,11 @@
 // The dev preview's API (VITE_AUTH_DISABLED): what each GET answers with sample data instead of the
 // gateway. lib/api.ts imports this only in that mode, so none of it ships in the real dashboard.
-import { HOSTED_PROVIDER_IDS } from "@relayrunner/providers";
+import { HOSTED_PROVIDER_IDS } from "@kinhin-relay/providers";
 import type { ActivityFilter, ActivityResult } from "@/lib/activity";
 import type { RoutingRange } from "@/lib/admin-routing";
 import { EVALUATION_RUNS } from "@/lib/evaluations";
-import { BASE_CATALOG } from "@relayrunner/providers/catalog";
-import { DEFAULT_RETRY_SETTINGS, type FreeMinutesProvider } from "@relayrunner/runner-order";
+import { BASE_CATALOG } from "@kinhin-relay/providers/catalog";
+import { DEFAULT_RETRY_SETTINGS, type FreeMinutesProvider } from "@kinhin-relay/runner-order";
 import { allFlags } from "@/lib/flags";
 import { DAY_MS } from "@/lib/job-times";
 import type { ProviderHealth } from "@/lib/provider-health";

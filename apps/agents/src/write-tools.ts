@@ -1,14 +1,14 @@
 import type { McpServer, ServerContext } from "@modelcontextprotocol/server";
-import { MACHINE_SHARING } from "@relayrunner/activity";
-import { AppError } from "@relayrunner/errors";
-import { AUTO_SIZE_MESSAGE, isAutoSize } from "@relayrunner/providers";
+import { MACHINE_SHARING } from "@kinhin-relay/activity";
+import { AppError } from "@kinhin-relay/errors";
+import { AUTO_SIZE_MESSAGE, isAutoSize } from "@kinhin-relay/providers";
 import {
   RETRY_RUNNERS,
   RUNNER_KEYS,
   type RetrySettings,
   runnerStepSchema,
   stepText,
-} from "@relayrunner/runner-order";
+} from "@kinhin-relay/runner-order";
 import { z } from "zod";
 import {
   answer,
@@ -69,7 +69,7 @@ export function registerWriteTools(server: McpServer, context: ToolContext) {
     {
       title: "Router settings",
       description:
-        "The workspace's settings beside the runner order: the default size (vCPUs) for auto jobs, each auto job (a relay that lets RelayRunner pick its runner) with its own size, the provider it tries first (null is the default) and whether you may change it (canEdit), automatic retries of jobs a runner failed, whether AI features are on, and whether the Router skips hosted runner types that stop picking up jobs (skipStalled).",
+        "The workspace's settings beside the runner order: the default size (vCPUs) for auto jobs, each auto job (a relay that lets Kinhin Relay pick its runner) with its own size, the provider it tries first (null is the default) and whether you may change it (canEdit), automatic retries of jobs a runner failed, whether AI features are on, and whether the Router skips hosted runner types that stop picking up jobs (skipStalled).",
       inputSchema: z.object({ workspace: workspaceArg }),
       annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
     },
@@ -384,7 +384,7 @@ export function registerWriteTools(server: McpServer, context: ToolContext) {
     {
       title: "Your emails",
       description:
-        "The emails RelayRunner sends you, the person this connection acts for, and whether each is on: machine-connected (you connected a machine), integration-problem, runner-offline (a shared runner that isn't a laptop stayed offline 15 minutes), runner-problem (low disk, removed on GitHub, failing jobs in setup), routing-problem (3+ jobs an hour found no runner) and weekly-digest (Mondays). Emails about a workspace list each of this connection's workspaces you own or admin, with whether it's on there. Operators also see their alert types.",
+        "The emails Kinhin Relay sends you, the person this connection acts for, and whether each is on: machine-connected (you connected a machine), integration-problem, runner-offline (a shared runner that isn't a laptop stayed offline 15 minutes), runner-problem (low disk, removed on GitHub, failing jobs in setup), routing-problem (3+ jobs an hour found no runner) and weekly-digest (Mondays). Emails about a workspace list each of this connection's workspaces you own or admin, with whether it's on there. Operators also see their alert types.",
       annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
     },
     () => answer(() => notifications()),

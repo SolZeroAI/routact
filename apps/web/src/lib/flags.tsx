@@ -9,8 +9,8 @@
 //
 // A flag is only a way to hide UI: the API answers 404 on a flagged feature's own routes too.
 import { redirect, useRouteContext } from "@tanstack/react-router";
-import type { FlagKey, Flags } from "@relayrunner/api-types";
-import { FLAG_KEYS } from "@relayrunner/api-types";
+import type { FlagKey, Flags } from "@kinhin-relay/api-types";
+import { FLAG_KEYS } from "@kinhin-relay/api-types";
 import type { ReactNode } from "react";
 import { api } from "@/lib/api";
 

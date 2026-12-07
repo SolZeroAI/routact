@@ -344,7 +344,7 @@ export function PassedSection({ report }: { report: SignalsReport }) {
   );
 }
 
-// Where to go next for a signal: the fix in RelayRunner first, GitHub's docs second.
+// Where to go next for a signal: the fix in Kinhin Relay first, GitHub's docs second.
 export function SignalLinks({ id }: { id: SignalId }) {
   const { action, docs } = SIGNAL_COPY[id];
 
@@ -497,7 +497,7 @@ function SubjectName({ row }: { row: SignalRow }) {
     <span className="inline-flex min-w-0 items-center gap-2">
       <span className="sm:truncate">
         {row.runnerName}
-        <span className="text-muted-foreground">, routed by RelayRunner</span>
+        <span className="text-muted-foreground">, routed by Kinhin Relay</span>
       </span>
       {row.labels && <RunnerLabels labels={row.labels} />}
     </span>

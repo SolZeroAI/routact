@@ -4,7 +4,7 @@
 // while AI is on for it (classifyJobTypes); job-times.ts adds the answer to each job's row.
 import { matrixName, PICK } from "../reports/job-sql.ts";
 import { DAY_MS } from "../time.ts";
-import type { JobType } from "@relayrunner/api-types";
+import type { JobType } from "@kinhin-relay/api-types";
 import { and, eq, gte, sql } from "drizzle-orm";
 import { createDb, type Db, schema } from "../db/index.ts";
 import type { Env } from "../env.ts";

@@ -1,4 +1,4 @@
-// Talking to GitHub as the RelayRunner App: App JWTs, installation tokens, the App's installations
+// Talking to GitHub as the Kinhin Relay App: App JWTs, installation tokens, the App's installations
 // and the token's rate limits. Signed-in-user calls live in github.ts; the request core in
 // github-api.ts.
 

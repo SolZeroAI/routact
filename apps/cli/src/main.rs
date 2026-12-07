@@ -1,6 +1,6 @@
-//! `relayrunner` in Rust: `connect` (with sign-in, runner install and updates, and VMs), `init`,
+//! `kinhin-relay` in Rust: `connect` (with sign-in, runner install and updates, and VMs), `init`,
 //! `login`, `whoami`, `pause`, `resume`, `share`, `workspaces`, `firewall`, `history`, `jobs`,
-//! `benchmark` (once `eval`), `blacksmith` and `feedback`. It shares ~/.relayrunner with older (TypeScript) versions.
+//! `benchmark` (once `eval`), `blacksmith` and `feedback`. It shares ~/.kinhin-relay with older (TypeScript) versions.
 
 mod api;
 mod blacksmith;
@@ -34,11 +34,11 @@ mod workspaces;
 
 use std::sync::LazyLock;
 
-pub const VERSION: &str = env!("RELAYRUNNER_VERSION");
-pub static USER_AGENT: LazyLock<String> = LazyLock::new(|| format!("relayrunner-cli/{VERSION}"));
+pub const VERSION: &str = env!("KINHIN_RELAY_VERSION");
+pub static USER_AGENT: LazyLock<String> = LazyLock::new(|| format!("kinhin-relay-cli/{VERSION}"));
 
 const SERVER_HELP: &str =
-    "RelayRunner URL (default: $RELAYRUNNER_URL or https://app.relayrunner.dev)";
+    "Kinhin Relay URL (default: $KINHIN_RELAY_URL or https://app.relayrunner.dev)";
 const SHARE_HELP: &str = "Who can run jobs on this machine: only-me (jobs you started) or anyone in your workspaces. Skips the question.";
 
 /// A command's name, what it does, its usage line, and its options with what each does.
@@ -53,7 +53,7 @@ const COMMANDS: &[Command] = &[
     (
         "connect",
         "Put this machine online for your workspaces, as a personal runner unless you share it, and run the jobs the gateway sends it. Signs in on first run; Ctrl-C takes the machine offline.",
-        "relayrunner connect [options]",
+        "kinhin-relay connect [options]",
         &[
             ("--server URL", SERVER_HELP),
             (
@@ -125,8 +125,8 @@ const COMMANDS: &[Command] = &[
     ),
     (
         "init",
-        "Route this repo's GitHub Actions jobs through RelayRunner, so they run on your machine when it's online. Edits workflow files; never commits.",
-        "relayrunner init [--plan] [--apply <jobs>] [--exact] [--allow-deploy <jobs>] [--json]",
+        "Route this repo's GitHub Actions jobs through Kinhin Relay, so they run on your machine when it's online. Edits workflow files; never commits.",
+        "kinhin-relay init [--plan] [--apply <jobs>] [--exact] [--allow-deploy <jobs>] [--json]",
         &[
             (
                 "--plan",
@@ -152,8 +152,8 @@ const COMMANDS: &[Command] = &[
     ),
     (
         "login",
-        "Sign this machine in without putting it online. You pick its workspaces when you approve it. Run `relayrunner connect` afterwards to take jobs.",
-        "relayrunner login [--server URL] [--name NAME] [--share only-me|anyone]",
+        "Sign this machine in without putting it online. You pick its workspaces when you approve it. Run `kinhin-relay connect` afterwards to take jobs.",
+        "kinhin-relay login [--server URL] [--name NAME] [--share only-me|anyone]",
         &[
             ("--server URL", SERVER_HELP),
             (
@@ -166,11 +166,11 @@ const COMMANDS: &[Command] = &[
     (
         "whoami",
         "Show which machine this computer is signed in as and the workspaces it's in, checked with the gateway.",
-        "relayrunner whoami [--server URL] [--json]",
+        "kinhin-relay whoami [--server URL] [--json]",
         &[
             (
                 "--server URL",
-                "Only report a sign-in for this RelayRunner URL (default: the saved one)",
+                "Only report a sign-in for this Kinhin Relay URL (default: the saved one)",
             ),
             ("--json", "Print the result as JSON"),
         ],
@@ -178,43 +178,43 @@ const COMMANDS: &[Command] = &[
     (
         "pause",
         "Stop new jobs routing to this machine. It stays connected and finishes a job it's running.",
-        "relayrunner pause",
+        "kinhin-relay pause",
         &[],
     ),
     (
         "resume",
-        "Let jobs route to this machine again after `relayrunner pause`.",
-        "relayrunner resume",
+        "Let jobs route to this machine again after `kinhin-relay pause`.",
+        "kinhin-relay resume",
         &[],
     ),
     (
         "share",
         "Show or change who can run jobs on this machine: only-me (a personal runner: jobs you started) or anyone in your workspaces (a shared runner).",
-        "relayrunner share [only-me|anyone]",
+        "kinhin-relay share [only-me|anyone]",
         &[],
     ),
     (
         "workspaces",
         "Show or change which of your workspaces this machine runs jobs in: `list` (the default), `add <name>`, `remove <name>`.",
-        "relayrunner workspaces [list [--json] | add [name] | remove [name]]",
+        "kinhin-relay workspaces [list [--json] | add [name] | remove [name]]",
         &[("--json", "With list: print the result as JSON")],
     ),
     (
         "firewall",
         "Show or change the firewall on this Mac that keeps isolated jobs off the Mac and your local network.",
-        "relayrunner firewall [on|off]",
+        "kinhin-relay firewall [on|off]",
         &[],
     ),
     (
         "cache",
         "Show the tool caches that jobs in VMs keep for each repo, or clear one repo's or all of them.",
-        "relayrunner cache [--json] | relayrunner cache clear [OWNER/NAME]",
+        "kinhin-relay cache [--json] | kinhin-relay cache clear [OWNER/NAME]",
         &[("--json", "Print the caches as JSON")],
     ),
     (
         "history",
         "Show the jobs this machine ran most recently, newest first.",
-        "relayrunner history [--json] [--limit N]",
+        "kinhin-relay history [--json] [--limit N]",
         &[
             ("--json", "Print the jobs as JSON"),
             ("--limit", "How many jobs to show (default 20)"),
@@ -223,7 +223,7 @@ const COMMANDS: &[Command] = &[
     (
         "jobs",
         "Show the jobs this machine ran in the last week as the gateway has them, or one job's steps and why it failed.",
-        "relayrunner jobs [--json] [--limit N] [--before MS] [--since MS] [--repo OWNER/NAME] [--workflow NAME] [--result succeeded|failed|canceled] | relayrunner jobs <id> [--json]",
+        "kinhin-relay jobs [--json] [--limit N] [--before MS] [--since MS] [--repo OWNER/NAME] [--workflow NAME] [--result succeeded|failed|canceled] | kinhin-relay jobs <id> [--json]",
         &[
             ("--json", "Print the result as JSON"),
             ("--limit", "How many jobs to show (default 50, at most 100)"),
@@ -243,7 +243,7 @@ const COMMANDS: &[Command] = &[
     (
         "benchmark",
         "Benchmark a hosted provider on one of your workflows: 5 runs from the default branch, compared with its recent runs. It's the dashboard's Evaluate, so the dashboard shows it live.",
-        "relayrunner benchmark [provider] [options] | benchmark watch [id] | benchmark list [--provider P] | benchmark stop <id>",
+        "kinhin-relay benchmark [provider] [options] | benchmark watch [id] | benchmark list [--provider P] | benchmark stop <id>",
         &[
             (
                 "--repo OWNER/NAME",
@@ -279,7 +279,7 @@ const COMMANDS: &[Command] = &[
     (
         "blacksmith",
         "Connect your Blacksmith organization so the dashboard shows its real usage. You approve an org token in your browser as a Blacksmith org admin; only that token is sent.",
-        "relayrunner blacksmith connect [--workspace NAME] [--yes]",
+        "kinhin-relay blacksmith connect [--workspace NAME] [--yes]",
         &[
             (
                 "--workspace NAME",
@@ -287,14 +287,14 @@ const COMMANDS: &[Command] = &[
             ),
             (
                 "--yes",
-                "Download Blacksmith's CLI into ~/.relayrunner/bin without asking, if it isn't installed",
+                "Download Blacksmith's CLI into ~/.kinhin-relay/bin without asking, if it isn't installed",
             ),
         ],
     ),
     (
         "feedback",
-        "Send a message to the RelayRunner team. It goes with your name and email, so we can reply, unless you pass --anonymous.",
-        "relayrunner feedback \"MESSAGE\" [--category bug|confusing|feature_request|other] [--anonymous] | relayrunner feedback --file PATH",
+        "Send a message to the Kinhin Relay team. It goes with your name and email, so we can reply, unless you pass --anonymous.",
+        "kinhin-relay feedback \"MESSAGE\" [--category bug|confusing|feature_request|other] [--anonymous] | kinhin-relay feedback --file PATH",
         &[
             ("--file PATH", "Send what's in this file instead"),
             ("--anonymous", "Send it without your name or email"),
@@ -309,12 +309,12 @@ const COMMANDS: &[Command] = &[
 fn usage() -> String {
     let width = COMMANDS.iter().map(|c| c.0.len()).max().unwrap_or(0);
     let mut out = format!(
-        "Run GitHub Actions jobs on your machine through the RelayRunner gateway. (relayrunner {VERSION})\n\nUsage: relayrunner <command> [options]\n\nCommands:\n"
+        "Run GitHub Actions jobs on your machine through the Kinhin Relay gateway. (kinhin-relay {VERSION})\n\nUsage: kinhin-relay <command> [options]\n\nCommands:\n"
     );
     for (name, about, _, _) in COMMANDS {
         out.push_str(&format!("  {name:<width$}  {about}\n"));
     }
-    out.push_str("\nRun `relayrunner <command> --help` for a command's options.");
+    out.push_str("\nRun `kinhin-relay <command> --help` for a command's options.");
     out
 }
 
@@ -339,7 +339,7 @@ fn signed_in() -> Result<credentials::Credentials, error::Error> {
         .ok_or_else(|| {
             error::Error::new(
                 "NOT_SIGNED_IN",
-                "Not signed in. Run `relayrunner login` or `relayrunner connect` to sign in.",
+                "Not signed in. Run `kinhin-relay login` or `kinhin-relay connect` to sign in.",
             )
         })
 }
@@ -355,7 +355,7 @@ async fn plain(f: impl FnOnce() -> Result<(), error::Error> + Send + 'static) ->
     }
 }
 
-/// `relayrunner benchmark` (or its old name `eval`), signing in first when this computer isn't yet and someone can approve it.
+/// `kinhin-relay benchmark` (or its old name `eval`), signing in first when this computer isn't yet and someone can approve it.
 async fn benchmark_command(rest: Vec<String>) -> i32 {
     if matches!(credentials::read(), Ok(None)) && ui::can_ask() {
         ui::info("Sign in first. Evaluations run as you, in your workspaces.");

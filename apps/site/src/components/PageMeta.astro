@@ -25,7 +25,7 @@ const {
   path,
   shareDescription = description,
   image: imagePath = "/og-image.png",
-  imageAlt = "RelayRunner: one router for every CI runner. A runner order sends the next job to your machines, then GitHub-hosted, then Blacksmith.",
+  imageAlt = "Kinhin Relay: one router for every CI runner. A runner order sends the next job to your machines, then GitHub-hosted, then Blacksmith.",
 } = Astro.props;
 
 const site = Astro.site!.origin;
@@ -44,7 +44,7 @@ const image = `${site}${imagePath}`;
 <link rel="canonical" href={url} />
 <slot />
 <meta property="og:type" content="website" />
-<meta property="og:site_name" content="RelayRunner" />
+<meta property="og:site_name" content="Kinhin Relay" />
 <meta property="og:url" content={url} />
 <meta property="og:title" content={title} />
 <meta property="og:description" content={shareDescription} />

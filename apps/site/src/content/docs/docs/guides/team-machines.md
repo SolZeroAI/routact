@@ -5,21 +5,21 @@ sidebar:
   label: Team machines
 head:
   - tag: title
-    content: "Share self-hosted runners across your team | RelayRunner"
+    content: "Share self-hosted runners across your team | Kinhin Relay"
 ---
 
 Most teams have computers sitting idle: a Mac mini in the office, a workstation that's off-hours half the day, last year's laptop. Pool them, and anyone's jobs can run on whichever one is free.
 
 ## 1. Bring the team in
 
-The workspace is your org's GitHub App install, and its members come from GitHub. Anyone who can see the install on GitHub joins when they sign in to RelayRunner, so there's nobody to invite. Members can connect machines, pause them and see activity. Owners and admins also manage the runner order and roles under **Settings → Members**.
+The workspace is your org's GitHub App install, and its members come from GitHub. Anyone who can see the install on GitHub joins when they sign in to Kinhin Relay, so there's nobody to invite. Members can connect machines, pause them and see activity. Owners and admins also manage the runner order and roles under **Settings → Members**.
 
 ## 2. Connect the shared machines
 
 On each shared computer:
 
 ```sh
-npx relayrunner connect --share anyone
+npx kinhin-relay connect --share anyone
 ```
 
 **Anyone** lets the machine take any job in the workspace, including teammates' and bots'. A machine you keep for yourself stays on **only me**.

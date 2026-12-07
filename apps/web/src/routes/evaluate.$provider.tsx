@@ -69,7 +69,7 @@ function StartPage() {
     <div className="min-h-screen">
       <header className="border-b">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3 sm:px-8">
-          <a href="https://relayrunner.dev" aria-label="RelayRunner home">
+          <a href="https://relayrunner.dev" aria-label="Kinhin Relay home">
             <Brand className="text-lg" />
           </a>
         </div>
@@ -180,7 +180,7 @@ function GitHubStep({
           <span className="text-sm text-muted-foreground">
             {state === "requested"
               ? githubOutcomes.requested.message
-              : `The evaluation runs one of your workflows, so RelayRunner needs its GitHub App on the account or organization whose CI you want to try on ${name}. You'll pick the workflow next.`}
+              : `The evaluation runs one of your workflows, so Kinhin Relay needs its GitHub App on the account or organization whose CI you want to try on ${name}. You'll pick the workflow next.`}
           </span>
         </div>
       </div>
@@ -189,7 +189,7 @@ function GitHubStep({
           {signedIn && login ? `Signed in as ${login}` : "Sign up with GitHub"}
         </SubStep>
         <SubStep n={2} current={signedIn}>
-          Install the RelayRunner GitHub App, on all repos or just the ones you'll evaluate
+          Install the Kinhin Relay GitHub App, on all repos or just the ones you'll evaluate
         </SubStep>
         <SubStep n={3}>Connect {name} and pick a workflow</SubStep>
       </ol>

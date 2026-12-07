@@ -2,9 +2,9 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import type { generateJitConfig, RunnerScope } from "../github/runners-api.ts";
 import { mintRepoFirst, refusedStatus } from "./repo-runner.ts";
 
-const jit = { runnerId: 9, labels: ["relayrunner"], encodedJitConfig: "e30=" };
+const jit = { runnerId: 9, labels: ["kinhin-relay"], encodedJitConfig: "e30=" };
 const org: RunnerScope = { kind: "org", org: "acme" };
-const runner = { name: "relayrunner-pick-1", labels: ["relayrunner"] };
+const runner = { name: "kinhin-relay-pick-1", labels: ["kinhin-relay"] };
 const log = { msg: "pick runner registered on the org", jobId: 1 };
 
 const refused = (status: number) =>

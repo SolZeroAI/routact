@@ -366,7 +366,7 @@ describe("rollUpSignals", () => {
     const ctx = await connectedWorkspace();
     await job(ctx, { start: 30, minutes: 2, waited: 5 });
     await job(ctx, { start: 20, minutes: 2, waited: 0.5 });
-    await job(ctx, { start: 10, minutes: 1, waited: 8, labels: ["relayrunner"] });
+    await job(ctx, { start: 10, minutes: 1, waited: 8, labels: ["kinhin-relay"] });
     await rollUpSignals(createDb(env.DB), ctx.installationId);
     const rows = await dayRows(ctx.installationId, "queue-waits");
     expect(sum(rows)).toEqual({ count: 1, minutes: 5 });
@@ -394,7 +394,7 @@ describe("rollUpSignals", () => {
     );
   });
 
-  test("names the added runner that routed jobs waited for, not RelayRunner's label on it", async () => {
+  test("names the added runner that routed jobs waited for, not Kinhin Relay's label on it", async () => {
     const ctx = await connectedWorkspace();
     await createDb(env.DB).insert(schema.machine).values({
       id: "added-runner",

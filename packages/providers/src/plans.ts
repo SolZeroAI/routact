@@ -1,6 +1,6 @@
 // The plans each provider sells for GitHub Actions: what a month costs, what it includes and how
 // the plans differ. The dashboard lists runner clouds by their cheapest plan for real CI and shows every plan
-// on the provider's page, next to its machine prices. Nothing tells RelayRunner which plan a
+// on the provider's page, next to its machine prices. Nothing tells Kinhin Relay which plan a
 // workspace is on, so nothing here is used to price jobs: costs still come from the price list
 // (prices.ts), and the per-minute price shown beside a plan is read from it too.
 //
@@ -106,7 +106,7 @@ export const PLANS: Partial<Record<ProviderId, ProviderPlans>> = {
   },
   ubicloud: {
     plans: [{ name: "Pay as you go", feeUsd: 0, included: "$2.50 credit a month" }],
-    note: "Needs a card on file before it runs anything. New accounts get premium x64 runners by default, which cost more than standard, so RelayRunner prices x64 at premium. Premium can be turned off in Ubicloud's settings.",
+    note: "Needs a card on file before it runs anything. New accounts get premium x64 runners by default, which cost more than standard, so Kinhin Relay prices x64 at premium. Premium can be turned off in Ubicloud's settings.",
     platforms: ["x64", "arm"],
     connectUrl: "https://console.ubicloud.com/?setup=github_actions",
     source: "https://www.ubicloud.com/docs/about/pricing",

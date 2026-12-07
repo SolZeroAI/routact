@@ -7,7 +7,7 @@ import type { RequestInput } from "./effect/request.ts";
  * the POST (the button, or a mail client's one-click unsubscribe per RFC 8058) turns that email off
  * for that workspace. Links from the first digests carry no workspace and turn the type off.
  */
-import { escapeHtml } from "@relayrunner/email";
+import { escapeHtml } from "@kinhin-relay/email";
 import { base64url, fromBase64url } from "./base64url.ts";
 import { eq } from "drizzle-orm";
 import { createDb, schema } from "./db/index.ts";
@@ -112,7 +112,7 @@ function page(env: Env, title: string, body: string, status: 200 | 404 = 200) {
 
   const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
-<meta name="robots" content="noindex"><title>${title} · RelayRunner</title>
+<meta name="robots" content="noindex"><title>${title} · Kinhin Relay</title>
 <style>
 :root{color-scheme:light dark}
 body{margin:0;font:16px/1.6 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;background:#f6f7f9;color:#1b1f24}

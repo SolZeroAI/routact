@@ -15,7 +15,7 @@ import {
   labelForShape,
   type ShapePlatform,
   shapePlatform,
-} from "@relayrunner/providers";
+} from "@kinhin-relay/providers";
 import {
   hasShape,
   RUNNER_KEYS,
@@ -23,7 +23,7 @@ import {
   resolveAutoInputs,
   type RelayInputs,
   type RunnerKey,
-} from "@relayrunner/runner-order";
+} from "@kinhin-relay/runner-order";
 import { and, desc, eq, gte, inArray, isNotNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { type Db, schema } from "../db/index.ts";
@@ -32,8 +32,8 @@ import type { JobContext } from "./routing.ts";
 const table = schema.autoJob;
 
 /**
- * The relay's job in its caller workflow: `relay-test` from "relay-test / RelayRunner". A matrix
- * leg's name drops its values, so "relay-test (node 18) / RelayRunner" is `relay-test` too: the
+ * The relay's job in its caller workflow: `relay-test` from "relay-test / Kinhin Relay". A matrix
+ * leg's name drops its values, so "relay-test (node 18) / Kinhin Relay" is `relay-test` too: the
  * workflow file has one job, and the Router page one row for it.
  */
 export function relayJobOf(jobDisplayName: string | null | undefined): string {

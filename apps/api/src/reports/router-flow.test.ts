@@ -1,4 +1,4 @@
-import type { RouterFlow } from "@relayrunner/api-types";
+import type { RouterFlow } from "@kinhin-relay/api-types";
 import { beforeAll, describe, expect, test } from "vitest";
 import { createDb, schema } from "../db/index.ts";
 import type { Env } from "../env.ts";
@@ -101,7 +101,7 @@ describe("router flow", () => {
     // One at a time: D1 binds at most 100 values a statement.
     const jobs = [
       // The pick itself: left out.
-      timing(installationId, 1, { labels: ["relayrunner"] }),
+      timing(installationId, 1, { labels: ["kinhin-relay"] }),
       timing(installationId, 1, { labels: ["rr-abc"], machineId: "m1" }),
       timing(installationId, 1, { labels: ["rr-abc"], machineId: "m1" }),
       // In a routed run, but named its runner itself.

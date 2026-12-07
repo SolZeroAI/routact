@@ -14,7 +14,7 @@ export function WalkLines({ walk, runner }: { walk: RouteWalk; runner: string | 
 
   return (
     <ul
-      aria-label={`How RelayRunner walked ${order}`}
+      aria-label={`How Kinhin Relay walked ${order}`}
       className="mt-1 grid gap-0.5 font-mono text-xs text-muted-foreground"
     >
       {/* The workspace's order needs no saying; a repo's own does. */}

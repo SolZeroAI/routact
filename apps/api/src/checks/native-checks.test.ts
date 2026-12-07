@@ -16,7 +16,7 @@ const checkStep = (path: string, inputs?: unknown) => ({
   type: "action",
   reference: {
     type: "repository",
-    name: "relayrunner/actions",
+    name: "kinhin-relay/actions",
     ref: "v1",
     repositoryType: "GitHub",
     path,
@@ -43,14 +43,14 @@ const deps = fakeDeps();
 
 const prContext = (title: string) => ({
   github: dict({
-    repository: "relayrunner/relayrunner",
+    repository: "kinhin-relay/kinhin-relay",
     event_name: "pull_request",
     event: dict({ action: "opened", pull_request: dict({ number: { t: 4, n: 7 }, title }) }),
   }),
 });
 
 describe("nativeJob", () => {
-  test("a job with no RelayRunner check step is routed as a pick", () => {
+  test("a job with no Kinhin Relay check step is routed as a pick", () => {
     expect(nativeJob([runStep])).toBeNull();
     expect(nativeJob(undefined)).toBeNull();
     expect(
@@ -82,7 +82,7 @@ describe("nativeJob", () => {
   test("refuses a check it doesn't know", () => {
     expect(nativeJob([checkStep("checks/typecheck")])).toEqual({
       kind: "unsupported",
-      reason: "RelayRunner doesn't run the `typecheck` check natively yet.",
+      reason: "Kinhin Relay doesn't run the `typecheck` check natively yet.",
     });
   });
 
@@ -103,7 +103,7 @@ describe("checkConventionalTitle", () => {
     "feat(api): add native checks",
     "fix: handle a missing title",
     "feat(api)!: drop the old relay",
-    "chore(cli): release relayrunner 0.2.0",
+    "chore(cli): release kinhin-relay 0.2.0",
   ])("passes %s", (title) => {
     expect(checkConventionalTitle(title)).toEqual({ ok: true });
   });
@@ -159,11 +159,11 @@ describe("jobSteps", () => {
   test("names a step as GitHub's runner would", () => {
     expect(
       jobSteps([
-        { ...checkStep("checks/lint"), id: "a", name: "__relayrunner_actions" },
+        { ...checkStep("checks/lint"), id: "a", name: "__kinhin-relay_actions" },
         { ...runStep, id: "b" },
       ]),
     ).toEqual([
-      { id: "a", name: "Run relayrunner/actions/checks/lint@v1" },
+      { id: "a", name: "Run kinhin-relay/actions/checks/lint@v1" },
       { id: "b", name: "Run pnpm lint" },
     ]);
   });
@@ -188,7 +188,7 @@ describe("nativeVerdict", () => {
       await nativeVerdict([checkStep("checks/typecheck")], prContext("feat: x"), deps),
     ).toEqual({
       checks: [],
-      result: { ok: false, reason: "RelayRunner doesn't run the `typecheck` check natively yet." },
+      result: { ok: false, reason: "Kinhin Relay doesn't run the `typecheck` check natively yet." },
     });
   });
 });
@@ -198,7 +198,7 @@ describe("lint", () => {
 
   const dispatch = {
     github: dict({
-      repository: "relayrunner/relayrunner-ci-tests",
+      repository: "kinhin-relay/kinhin-relay-ci-tests",
       event_name: "workflow_dispatch",
       sha,
       event: dict({}),
@@ -213,7 +213,7 @@ describe("lint", () => {
       await runChecks([lint({ tools: "oxlint\ntypos,oxlint", paths: "src/**" })], dispatch, deps),
     ).toEqual({ ok: true });
     expect(deps.lint).toHaveBeenCalledWith(
-      { repo: "relayrunner/relayrunner-ci-tests", headSha: sha },
+      { repo: "kinhin-relay/kinhin-relay-ci-tests", headSha: sha },
       ["oxlint", "typos"],
       ["src/**"],
     );

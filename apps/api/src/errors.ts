@@ -1,4 +1,4 @@
-import { AppError } from "@relayrunner/errors";
+import { AppError } from "@kinhin-relay/errors";
 import type { Context } from "hono";
 import { log } from "./log.ts";
 import type { ContentfulStatusCode } from "hono/utils/http-status";

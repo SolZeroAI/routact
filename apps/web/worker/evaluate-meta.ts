@@ -5,7 +5,7 @@
  * index.html before serving it. The image is drawn by the site at build time
  * (apps/site/src/pages/og/evaluate/[id].png.ts).
  */
-import { AUTO_SIZES, isProviderId, labelForSize, PROVIDERS } from "@relayrunner/providers";
+import { AUTO_SIZES, isProviderId, labelForSize, PROVIDERS } from "@kinhin-relay/providers";
 
 const SITE = "https://relayrunner.dev";
 const PATH = /^\/evaluate\/([a-z0-9-]+)\/?$/;
@@ -36,14 +36,14 @@ export async function evaluatePage(request: Request, assets: Fetcher) {
 
   if (!page.ok || !page.headers.get("content-type")?.includes("text/html")) return page;
 
-  const title = `Evaluate ${provider.name} · RelayRunner`;
+  const title = `Evaluate ${provider.name} · Kinhin Relay`;
   const description = `See how your own workflows run on ${provider.name}, in time and cost, next to the runners you use today. Nothing in your repo changes.`;
   const image = `${SITE}/og/evaluate/${provider.id}.png`;
 
   const tags = [
     ["name", "description", description],
     ["property", "og:type", "website"],
-    ["property", "og:site_name", "RelayRunner"],
+    ["property", "og:site_name", "Kinhin Relay"],
     ["property", "og:title", `Benchmark your CI on ${provider.name}`],
     ["property", "og:description", description],
     ["property", "og:url", `${url.origin}/evaluate/${provider.id}`],

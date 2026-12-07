@@ -56,7 +56,7 @@ const Settings = Schema.Unknown;
 /**
  * Settings → Telemetry: the OTLP endpoint (/api/telemetry) and the job log bucket
  * (/api/log-bucket). Bodies are checked in the handlers, so a bad one answers with its own
- * @relayrunner/errors code and message.
+ * @kinhin-relay/errors code and message.
  */
 export class TelemetryGroup extends HttpApiGroup.make("telemetry")
   .add(HttpApiEndpoint.get("get", "/api/telemetry", { success: Settings }))

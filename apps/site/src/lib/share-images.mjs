@@ -125,7 +125,7 @@ const brand = (c, size = 26, suffix) =>
     "div",
     { alignItems: "center", gap: 12, fontSize: size, fontWeight: 700, color: c.ink },
     img(logo, Math.round(size * 1.7)),
-    h("div", {}, "relayrunner"),
+    h("div", {}, "kinhin-relay"),
     suffix ? h("div", { color: c.mute, fontWeight: 500 }, suffix) : [],
   );
 
@@ -228,7 +228,7 @@ export function integrationCard({ id, name, url }) {
     headline: "Personal runners first.",
     accent: [`${name} when`, "they're busy."],
     size: 60,
-    sub: `relayrunner sends each job to your own machines and falls back to ${
+    sub: `kinhin-relay sends each job to your own machines and falls back to ${
       github ? "GitHub-hosted runners" : name
     } on its own. No workflow edits.`,
     lanes: [
@@ -769,7 +769,7 @@ export function docsCard({ section, title, description, url }) {
   );
 }
 
-/** The README hero: jobs going through relayrunner to a runner order, in either theme. */
+/** The README hero: jobs going through kinhin-relay to a runner order, in either theme. */
 export function readmeHero(theme) {
   const c = theme === "dark" ? dark : light;
 
@@ -814,7 +814,7 @@ export function readmeHero(theme) {
       "div",
       { flexDirection: "column", alignItems: "center", gap: 10, width: 170, flexShrink: 0 },
       img(logo, 84),
-      h("div", { fontSize: 22, fontWeight: 700 }, "relayrunner"),
+      h("div", { fontSize: 22, fontWeight: 700 }, "kinhin-relay"),
     ),
     wire,
     h(

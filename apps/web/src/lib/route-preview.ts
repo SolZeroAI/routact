@@ -1,5 +1,5 @@
-import { accessText, heldText, spendText, turnedOffText } from "@relayrunner/activity";
-import type { HostedProviderId } from "@relayrunner/providers";
+import { accessText, heldText, spendText, turnedOffText } from "@kinhin-relay/activity";
+import type { HostedProviderId } from "@kinhin-relay/providers";
 import {
   isFreeMinutesProvider,
   MACHINE_RUNNER_NOUNS,
@@ -7,7 +7,7 @@ import {
   machineStepLabel,
   type MachineRunners,
   type RunnerStep,
-} from "@relayrunner/runner-order";
+} from "@kinhin-relay/runner-order";
 import { hasQuota, type AccountUsage } from "./actions-usage.ts";
 import { counted, type FreeMinutesByProvider } from "./free-minutes.ts";
 import { capacity } from "./capacity.ts";

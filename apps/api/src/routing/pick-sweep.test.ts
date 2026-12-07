@@ -39,7 +39,7 @@ describe("sweepTargets", () => {
       runAttempt: 1,
       kind,
       name: "relay",
-      labels: ["relayrunner"],
+      labels: ["kinhin-relay"],
       headSha: "abc",
       status: "completed",
       githubCreatedAt: new Date(now - ageMs),

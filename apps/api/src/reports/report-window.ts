@@ -1,8 +1,8 @@
 // A report's time window, from the URL: a calendar range the dashboard worked out in the reader's
 // time zone (`?from=&to=`), or the last few days (`?days=N`, as older links and agents send), and
 // the window its trend compares against.
-import { MAX_UTC_OFFSET_MINUTES } from "@relayrunner/api-types";
-import { AppError } from "@relayrunner/errors";
+import { MAX_UTC_OFFSET_MINUTES } from "@kinhin-relay/api-types";
+import { AppError } from "@kinhin-relay/errors";
 import { z } from "zod";
 import { DAY_MS, HOUR_MS, RAW_RETENTION_DAYS } from "../time.ts";
 

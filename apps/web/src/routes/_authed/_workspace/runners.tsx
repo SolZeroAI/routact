@@ -83,16 +83,16 @@ const NO_OTHERS: OtherMachine[] = [];
 const NO_JOB_TIMES: Record<string, Stat> = {};
 
 // Whether personal and shared runners show as a list instead of cards, kept per browser.
-const LIST_KEY = "relayrunner:runners:list";
+const LIST_KEY = "kinhin-relay:runners:list";
 
 // Cloud-hosted as one table rather than a card per provider.
-const CLOUD_LIST_KEY = "relayrunner:runners:cloud-list";
+const CLOUD_LIST_KEY = "kinhin-relay:runners:cloud-list";
 
 // Whether the user closed the card that shows how to connect their own computer, kept per browser.
-const CONNECT_DISMISSED_KEY = "relayrunner:runners:connect-dismissed";
+const CONNECT_DISMISSED_KEY = "kinhin-relay:runners:connect-dismissed";
 
 // Whether personal and shared runner cards show their hardware and typical job, kept per browser.
-const SHOW_SPECS_KEY = "relayrunner:runners:show-specs";
+const SHOW_SPECS_KEY = "kinhin-relay:runners:show-specs";
 
 export const Route = createFileRoute("/_authed/_workspace/runners")({
   validateSearch: validateRunnerSearch,
@@ -246,7 +246,7 @@ function RunnersPage() {
   const cloud: ProviderSummary[] | null = cloudRead.data ?? null;
   // The user's own machines that don't take this workspace's jobs (a workspace joined through
   // GitHub starts with none). The banner can be dismissed per workspace; Add runner still has it.
-  const othersKey = `relayrunner:runners:others-dismissed:${workspaceId}`;
+  const othersKey = `kinhin-relay:runners:others-dismissed:${workspaceId}`;
   const [othersOpen, setOthersOpen] = useState(false);
   const [othersDismissed, setOthersDismissed] = useState(() => readFlag(othersKey));
   useEffect(() => setOthersDismissed(readFlag(othersKey)), [othersKey]);

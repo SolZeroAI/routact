@@ -3,7 +3,7 @@
 // into it, so it is cleaned and has anything that looks like a credential replaced before it's
 // stored or emailed.
 
-import { FEEDBACK_LIMITS, type FEEDBACK_CATEGORIES } from "@relayrunner/activity";
+import { FEEDBACK_LIMITS, type FEEDBACK_CATEGORIES } from "@kinhin-relay/activity";
 
 // Per user, across all their agents and the dashboard: enough to report what went wrong, not enough to flood the inbox.
 export const FEEDBACK_RATE = { hour: 10, day: 30 } as const;
@@ -14,11 +14,11 @@ const REDACTED = "[redacted]";
 // part to keep (`key=` before a value).
 const SECRET_PATTERNS: { pattern: RegExp; keep?: number }[] = [
   { pattern: /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)/g },
-  // JWTs, including RelayRunner's own agent access tokens.
+  // JWTs, including Kinhin Relay's own agent access tokens.
   { pattern: /\beyJ[\w-]{5,}\.[\w-]{5,}\.[\w-]*/g },
   // GitHub tokens and fine-grained PATs.
   { pattern: /\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_\w{20,})/g },
-  // RelayRunner machine tokens (apps/api/src/machines/machines.ts).
+  // Kinhin Relay machine tokens (apps/api/src/machines/machines.ts).
   { pattern: /\brrm_[\w-]{16,}/g },
   // Slack, Stripe/OpenAI/Anthropic-style sk- keys, AWS access key ids, Google API keys.
   { pattern: /\bxox[abposr]-[\w-]{10,}/g },

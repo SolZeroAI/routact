@@ -1,6 +1,6 @@
 // How long jobs take on each runner (GET /api/job-times, apps/api/src/reports/job-times.ts) and each
 // workflow's whole-run times beside them (the Performance page, apps/api/src/reports/runs.ts). Times are ms.
-import type { RunnerSize } from "@relayrunner/providers";
+import type { RunnerSize } from "@kinhin-relay/providers";
 import type { DeviceKind } from "./device.ts";
 
 /** The q-quantile (0 to 1) of ascending values, interpolated: how every percentile is worked out. */
@@ -41,7 +41,7 @@ export type Environment = {
   /** Its vCPUs and memory, when the label or the service says. */
   size?: RunnerSize;
   /**
-   * `machine:<id>` only: how it joined (a `relayrunner connect` machine or a runner added from
+   * `machine:<id>` only: how it joined (a `kinhin-relay connect` machine or a runner added from
    * GitHub) and the device it reported, so the dashboard can pick its icon.
    */
   machine?: { source: "connect" | "github"; kind: DeviceKind | null; model: string | null };

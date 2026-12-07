@@ -1,11 +1,11 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "dev.relayrunner/mcp",
-  "title": "RelayRunner",
-  "description": "Read and change your RelayRunner workspace: runners, workflow runs, routing and CI usage.",
+  "title": "Kinhin Relay",
+  "description": "Read and change your Kinhin Relay workspace: runners, workflow runs, routing and CI usage.",
   "websiteUrl": "https://relayrunner.dev/docs/reference/mcp",
   "repository": {
-    "url": "https://github.com/relayrunner/relayrunner",
+    "url": "https://github.com/SolZeroAI/routact",
     "source": "github",
     "subfolder": "apps/agents"
   },

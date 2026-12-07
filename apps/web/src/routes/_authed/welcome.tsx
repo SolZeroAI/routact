@@ -20,7 +20,7 @@ import { usePageTitle } from "@/lib/page-title";
 // Signed in, but no workspace yet (#320). Installing the GitHub App on an account or org is what
 // makes a workspace (#316), so this page points there. An install on an org by someone who isn't
 // its owner waits for an owner to approve it, and this is where they wait. The page leads with what
-// RelayRunner does for a job, so the install has a reason; a machine they've already connected
+// Kinhin Relay does for a job, so the install has a reason; a machine they've already connected
 // (#318) stands in for "your laptop".
 export const Route = createFileRoute("/_authed/welcome")({
   validateSearch: (search: Record<string, unknown>): { github?: GitHubOutcome } => ({
@@ -61,7 +61,7 @@ function WelcomePage() {
             <p className="text-balance text-muted-foreground">
               {requested
                 ? githubOutcomes.requested.message
-                : "Install the GitHub App and RelayRunner picks a runner for every job."}
+                : "Install the GitHub App and Kinhin Relay picks a runner for every job."}
             </p>
           </div>
 
@@ -102,7 +102,7 @@ function WelcomePage() {
   );
 }
 
-// One job's route, as RelayRunner would pick it: the person's own machine (named, if they've
+// One job's route, as Kinhin Relay would pick it: the person's own machine (named, if they've
 // connected one), with GitHub-hosted and Blacksmith behind it.
 function RoutePreview({ machine }: { machine?: Machine }) {
   return (

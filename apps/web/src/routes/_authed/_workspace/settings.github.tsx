@@ -51,7 +51,7 @@ function GitHubSettingsPage() {
   return (
     <section>
       <PageHeader className="max-w-3xl" title="GitHub">
-        {workspace.name} is the RelayRunner GitHub App installed on this account. Its repos' jobs
+        {workspace.name} is the Kinhin Relay GitHub App installed on this account. Its repos' jobs
         are what this workspace routes.
       </PageHeader>
       <div className="grid max-w-3xl gap-4">
@@ -66,7 +66,7 @@ function GitHubSettingsPage() {
           <CardHeader className="px-4">
             <CardTitle className="text-sm">Installation</CardTitle>
             <CardDescription>
-              Choose which repos RelayRunner sees, or uninstall it, on GitHub. Uninstalling deletes
+              Choose which repos Kinhin Relay sees, or uninstall it, on GitHub. Uninstalling deletes
               this workspace.
             </CardDescription>
           </CardHeader>
@@ -204,7 +204,7 @@ type ChecksState =
   | { kind: "ready"; view: RepoChecksView };
 
 /**
- * The pull request checks each repo turns on in its relayrunner.yml. Read-only: a repo changes
+ * The pull request checks each repo turns on in its kinhin-relay.yml. Read-only: a repo changes
  * its checks in the file, which a pull request can't change for itself.
  */
 function PullRequestChecks({ workspaceId }: { workspaceId: string }) {
@@ -226,7 +226,7 @@ function PullRequestChecks({ workspaceId }: { workspaceId: string }) {
       <CardHeader className="px-4">
         <CardTitle className="text-sm">Pull request checks</CardTitle>
         <CardDescription>
-          Each repo turns on its checks in <code>relayrunner.yml</code> on its default branch. To
+          Each repo turns on its checks in <code>kinhin-relay.yml</code> on its default branch. To
           change them, edit that file. The comment listing a pull request's failing tests is on for
           every repo until its file sets <code>comments: {"{ failing-tests: false }"}</code>.{" "}
           <a
@@ -241,7 +241,7 @@ function PullRequestChecks({ workspaceId }: { workspaceId: string }) {
       </CardHeader>
       <CardContent className="px-4 text-sm">
         {state.kind === "loading" && (
-          <p className="text-muted-foreground">Reading each repo's relayrunner.yml…</p>
+          <p className="text-muted-foreground">Reading each repo's kinhin-relay.yml…</p>
         )}
         {state.kind === "error" && (
           <p className="text-muted-foreground">Couldn't read the repos' checks from GitHub.</p>
@@ -259,7 +259,7 @@ function RepoChecksList({ view }: { view: RepoChecksView }) {
     <div className="grid gap-3">
       {repositories.length === 0 ? (
         <p className="text-muted-foreground">
-          No repo has a relayrunner.yml yet. Add one with <code>checks: pr-title: true</code> to
+          No repo has a kinhin-relay.yml yet. Add one with <code>checks: pr-title: true</code> to
           start.
         </p>
       ) : (

@@ -27,10 +27,10 @@ Basin commands are in Wrangler:
 ```sh
 cd apps/api
 # Bucket and catalog, with compaction and snapshot expiry handled by Cloudflare.
-npx wrangler r2 bucket create relayrunner-ci-archive
-npx wrangler basin catalog enable relayrunner-ci-archive
-npx wrangler basin catalog compaction enable relayrunner-ci-archive --target-size 256 --token "$CLOUDFLARE_API_TOKEN"
-npx wrangler basin catalog snapshot-expiration enable relayrunner-ci-archive --older-than-days 7 --retain-last 10 --token "$CLOUDFLARE_API_TOKEN"
+npx wrangler r2 bucket create kinhin-relay-ci-archive
+npx wrangler basin catalog enable kinhin-relay-ci-archive
+npx wrangler basin catalog compaction enable kinhin-relay-ci-archive --target-size 256 --token "$CLOUDFLARE_API_TOKEN"
+npx wrangler basin catalog snapshot-expiration enable kinhin-relay-ci-archive --older-than-days 7 --retain-last 10 --token "$CLOUDFLARE_API_TOKEN"
 
 # Streams, from the schemas here. Only the Worker sends to them, so no HTTP endpoint.
 npx wrangler basin pipelines streams create ci_jobs --schema-file archive/ci_jobs.schema.json --http-enabled=false
@@ -38,10 +38,10 @@ npx wrangler basin pipelines streams create ci_runs --schema-file archive/ci_run
 
 # Sinks write the Iceberg tables. CATALOG_TOKEN needs R2 Data Catalog and R2 storage write.
 npx wrangler basin pipelines sinks create ci_jobs_sink --type r2-data-catalog \
-  --bucket relayrunner-ci-archive --namespace ci --table jobs \
+  --bucket kinhin-relay-ci-archive --namespace ci --table jobs \
   --catalog-token "$CATALOG_TOKEN" --compression zstd --roll-interval 300
 npx wrangler basin pipelines sinks create ci_runs_sink --type r2-data-catalog \
-  --bucket relayrunner-ci-archive --namespace ci --table runs \
+  --bucket kinhin-relay-ci-archive --namespace ci --table runs \
   --catalog-token "$CATALOG_TOKEN" --compression zstd --roll-interval 300
 
 npx wrangler basin pipelines create ci_jobs_pipeline --sql "INSERT INTO ci_jobs_sink SELECT * FROM ci_jobs"
@@ -62,7 +62,7 @@ Files land 3 to 7 minutes after the first rows. After the first hourly run that 
 ## Query
 
 ```sh
-npx wrangler basin sql query relayrunner-ci-archive \
+npx wrangler basin sql query kinhin-relay-ci-archive \
   "SELECT repository, count(*) AS jobs FROM ci.jobs GROUP BY repository ORDER BY jobs DESC LIMIT 20"
 ```
 

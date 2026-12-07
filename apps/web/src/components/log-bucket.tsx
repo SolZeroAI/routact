@@ -152,7 +152,7 @@ function BucketForm({
       onChange(next);
       setNotice(
         sent.ok
-          ? { ok: true, text: `Wrote ${next.prefix}relayrunner-test.ndjson.gz to ${next.bucket}.` }
+          ? { ok: true, text: `Wrote ${next.prefix}kinhin-relay-test.ndjson.gz to ${next.bucket}.` }
           : { ok: false, text: `The bucket refused it: ${sent.error}` },
       );
     });

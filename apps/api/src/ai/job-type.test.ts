@@ -95,7 +95,7 @@ describe("classifyJobTypes", () => {
     await job("suite (node 24)");
     await job("ship", "Release");
     // A pick takes its workflow's name, so it would read as that work: it's left out.
-    await job("relay / RelayRunner", "CI", ["relayrunner"]);
+    await job("relay / Kinhin Relay", "CI", ["kinhin-relay"]);
     // Its name says what it does: no question for the model.
     await job("lint");
 

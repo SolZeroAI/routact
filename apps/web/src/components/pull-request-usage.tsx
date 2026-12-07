@@ -20,7 +20,7 @@ import {
   type PullRequestMinutes,
   type PullRequestReport,
   type PullRequestSort,
-} from "@relayrunner/api-types";
+} from "@kinhin-relay/api-types";
 import { bucketPosition, PULL_REQUEST_RANGES, stateOf } from "@/lib/pull-requests";
 import { pullRequestUrl } from "@/lib/runs";
 import { isoTime, type ExportColumn } from "@/lib/table-export";

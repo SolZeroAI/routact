@@ -12,7 +12,7 @@ import { SectionBoundary } from "@/components/error-boundary";
 import { TimeRangePicker } from "@/components/range-picker";
 import { CommitBy } from "@/components/commit";
 import { RunFilterBar } from "@/components/run-filters";
-import { parseRunFilters } from "@relayrunner/api-types";
+import { parseRunFilters } from "@kinhin-relay/api-types";
 import { RunLink } from "@/components/run-sheet";
 import { RunnerLink, type RunnerRef } from "@/components/runner-link";
 import {

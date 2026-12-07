@@ -1,5 +1,5 @@
 // Job times for the dev preview (lib/sample/answers.ts), like GET /api/job-times.
-import type { Stat } from "@relayrunner/api-types";
+import type { Stat } from "@kinhin-relay/api-types";
 import type { JobTimesReport } from "../job-times.ts";
 import { hasTrend } from "./shared.ts";
 

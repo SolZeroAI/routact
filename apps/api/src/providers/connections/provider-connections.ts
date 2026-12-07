@@ -6,8 +6,8 @@ import {
   BILLING_PROVIDERS,
   type BillingProviderId,
   defaultBillingOptions,
-} from "@relayrunner/providers";
-import { canManage } from "@relayrunner/api-types";
+} from "@kinhin-relay/providers";
+import { canManage } from "@kinhin-relay/api-types";
 import { and, count, eq, gte, sum } from "drizzle-orm";
 import type { SQLiteColumn } from "drizzle-orm/sqlite-core";
 import { type Db, schema } from "../../db/index.ts";

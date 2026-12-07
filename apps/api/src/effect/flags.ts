@@ -1,4 +1,4 @@
-import { FLAG_KEYS, type FlagKey, type Flags } from "@relayrunner/api-types";
+import { FLAG_KEYS, type FlagKey, type Flags } from "@kinhin-relay/api-types";
 import * as Effect from "effect/Effect";
 import { HttpApiBuilder } from "effect/http-api";
 import { evaluateFlag, flagTargeting } from "../flags.ts";

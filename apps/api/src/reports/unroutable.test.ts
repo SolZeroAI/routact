@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, test } from "vitest";
-import type { ActivityEvent } from "@relayrunner/activity";
+import type { ActivityEvent } from "@kinhin-relay/activity";
 import { recordEvent } from "../ingest/activity-log.ts";
 import { createDb } from "../db/index.ts";
 import type { Env } from "../env.ts";
@@ -42,21 +42,21 @@ describe("leadReason", () => {
 
   test("names the setup problem when the pick stopped before the order", () => {
     expect(
-      leadReason({ reason: "No runner available: RelayRunner doesn't have access to acme/app." }),
+      leadReason({ reason: "No runner available: Kinhin Relay doesn't have access to acme/app." }),
     ).toEqual({ kind: "setup", provider: null, reason: "no_repo_access" });
   });
 });
 
 describe("setupReason", () => {
   test("reads the setup problem from the failure message", () => {
-    expect(setupReason("No runner available: RelayRunner doesn't have access to acme/app.")).toBe(
+    expect(setupReason("No runner available: Kinhin Relay doesn't have access to acme/app.")).toBe(
       "no_repo_access",
     );
     expect(setupReason("the org's Default runner group doesn't allow public repositories")).toBe(
       "runner_group",
     );
     expect(
-      setupReason("No runner available: RelayRunner couldn't read this job's repository and run."),
+      setupReason("No runner available: Kinhin Relay couldn't read this job's repository and run."),
     ).toBe("unreadable_job");
     expect(setupReason("something new")).toBe("other");
   });

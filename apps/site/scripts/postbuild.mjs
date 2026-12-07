@@ -52,7 +52,7 @@ writeFileSync(
     "/.well-known/mcp/server-card.json https://agents.relayrunner.app/mcp/server-card 302",
     `/.well-known/oauth-authorization-server ${AUTH_METADATA}/oauth-authorization-server/api/auth 302`,
     `/.well-known/openid-configuration ${AUTH_METADATA}/openid-configuration/api/auth 302`,
-    "/pricing /docs/reference/faq#is-relayrunner-free 302",
+    "/pricing /docs/reference/faq#is-kinhin-relay-free 302",
     "",
   ].join("\n"),
 );

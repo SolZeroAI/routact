@@ -1,5 +1,5 @@
 // The steps before an evaluation runs: connect the provider, pick a workflow, and dispatch it.
-import { providerPlans } from "@relayrunner/providers";
+import { providerPlans } from "@kinhin-relay/providers";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
   ArrowUpRightIcon,
@@ -80,7 +80,7 @@ function AppSetup({
   editable: boolean;
 }) {
   // Null: GitHub can't tell (a personal account, or the read failed), so the person says so
-  // instead, once per browser, as `relayrunner benchmark` asks them to.
+  // instead, once per browser, as `kinhin-relay benchmark` asks them to.
   const apps = usePolled(() => getProviderApps(workspaceId), true, [workspaceId]);
   const confirmKey = `evaluate.app-confirmed.${workspaceId}.${provider}`;
   const [confirmed, setConfirmed] = useState(() => readFlag(confirmKey));
@@ -494,7 +494,7 @@ function Plan({ provider, workflow }: { provider: string; workflow: EvaluationWo
 
 function RouteFirst({ provider, workflow }: { provider: string; workflow: EvaluationWorkflow }) {
   const title = workflow.workflow ?? workflowFile(workflow.path);
-  const command = `npx relayrunner benchmark ${provider} --workflow ${workflowFile(workflow.path)}`;
+  const command = `npx kinhin-relay benchmark ${provider} --workflow ${workflowFile(workflow.path)}`;
   const { copied, copy } = useCopy(routePrompt(workflow.repository, null, false));
   const { copied: copiedCommand, copy: copyCommand } = useCopy(command);
 
@@ -503,7 +503,7 @@ function RouteFirst({ provider, workflow }: { provider: string; workflow: Evalua
       <div className="flex items-start gap-2">
         <TriangleAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-run" />
         <div className="grid gap-1">
-          <span className="font-medium">{title}'s jobs don't go through RelayRunner yet</span>
+          <span className="font-medium">{title}'s jobs don't go through Kinhin Relay yet</span>
           <span className="text-muted-foreground">
             An evaluation steers each job through its relay. To try it without changing{" "}
             {workflow.repository}'s default branch, run this command in a checkout of the repo. It

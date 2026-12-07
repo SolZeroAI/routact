@@ -22,7 +22,7 @@ export function transientRetryDelayMs(retry: number) {
 
 // A run that started longer ago than this was cut off (a deploy evicts the object mid-wait).
 export const RUN_STALE_MS = WAIT_FOR_JOB_MS + 2 * 60_000;
-const PICK_RUNNER_PREFIX = "relayrunner-pick-";
+const PICK_RUNNER_PREFIX = "kinhin-relay-pick-";
 
 // Replacements get their own name, so one left registered can't block the next.
 export function pickRunnerName(jobId: number, attempt = 1) {
@@ -31,7 +31,7 @@ export function pickRunnerName(jobId: number, attempt = 1) {
 
 /** The job id a pick runner was registered for, from its name, or null for any other runner. */
 export function pickJobIdFromRunnerName(name: string) {
-  const match = /^relayrunner-pick-(\d+)(?:-\d+)?$/.exec(name);
+  const match = /^kinhin-relay-pick-(\d+)(?:-\d+)?$/.exec(name);
 
   return match ? Number(match[1]) : null;
 }

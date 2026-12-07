@@ -1,4 +1,4 @@
-import { type RatePrices, priceBook, runnerCatalog } from "@relayrunner/providers";
+import { type RatePrices, priceBook, runnerCatalog } from "@kinhin-relay/providers";
 import { api } from "@/lib/api";
 import type { Environment, Stat } from "@/lib/job-times";
 import {
@@ -122,7 +122,7 @@ export const quickShare = ({ waits, quickStarts }: ProviderCounts) =>
 export const costText = ({ cost, jobs, unpricedJobs }: ProviderCounts) =>
   jobs > 0 && unpricedJobs === jobs ? "—" : money(cost);
 
-export { rateName, rateText } from "@relayrunner/providers";
+export { rateName, rateText } from "@kinhin-relay/providers";
 
 /** Every runner the provider sells, by system, priced from the report's list prices. */
 export function reportCatalog({ provider, prices }: ProviderReport) {

@@ -14,5 +14,5 @@ export {
   type WebhookApp,
 } from "./message.ts";
 
-export const WEBHOOK_QUEUE = "relayrunner-github-webhooks";
-export const WEBHOOK_DLQ = "relayrunner-github-webhooks-dlq";
+export const WEBHOOK_QUEUE = "kinhin-relay-github-webhooks";
+export const WEBHOOK_DLQ = "kinhin-relay-github-webhooks-dlq";

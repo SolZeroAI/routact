@@ -12,7 +12,7 @@ import {
   activityCursor,
   routedJobId,
   routedJobItemId,
-} from "@relayrunner/activity";
+} from "@kinhin-relay/activity";
 import {
   type SQL,
   and,
@@ -151,7 +151,7 @@ const RESULTS: Record<ActivityResult, SQL | undefined> = {
 };
 
 /**
- * The workspace's Activity log, newest first: its logged events, and the jobs RelayRunner routed
+ * The workspace's Activity log, newest first: its logged events, and the jobs Kinhin Relay routed
  * (stored workflow_job rows that aren't picks), read from their own rows rather than logged as
  * events. `before` is the nextBefore of a previous page; the rest narrow it (see ActivityQuery).
  */

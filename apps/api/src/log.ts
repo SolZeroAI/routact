@@ -1,5 +1,5 @@
 /**
- * The API's logger (@relayrunner/log). Every line names an event from API_EVENTS, so a typo fails
+ * The API's logger (@kinhin-relay/log). Every line names an event from API_EVENTS, so a typo fails
  * the typecheck and this list is the catalog of what the API logs. docs/observability.md has the
  * line shape and which events are wide events, the ones dashboards count.
  *
@@ -9,10 +9,10 @@
  * (once they're known), and every line inside carries them.
  */
 import { env } from "cloudflare:workers";
-import { createLogger, type Level } from "@relayrunner/log";
+import { createLogger, type Level } from "@kinhin-relay/log";
 import type { Env } from "./env.ts";
 
-export { addLogContext, withLogContext } from "@relayrunner/log";
+export { addLogContext, withLogContext } from "@kinhin-relay/log";
 
 const API_EVENTS = [
   // Wide events: one per unit of work, with every field a chart groups or filters by.

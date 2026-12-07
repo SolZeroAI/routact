@@ -5,8 +5,8 @@ import {
   RUNNER_KEYS,
   retrySettingsSchema,
   runnerStepSchema,
-} from "@relayrunner/runner-order";
-import { SHAPE_PLATFORM_NAMES, type ShapePlatform } from "@relayrunner/providers";
+} from "@kinhin-relay/runner-order";
+import { SHAPE_PLATFORM_NAMES, type ShapePlatform } from "@kinhin-relay/providers";
 import { z } from "zod";
 
 // The workspace's audit log: one append-only row per thing that happened, newest first on the
@@ -138,7 +138,7 @@ export const MOVE_REASONS: Record<SkipReason, MoveReason | null> = {
   turned_off: null,
 };
 
-// Why RelayRunner retried a job: its runner failed it, not its own steps.
+// Why Kinhin Relay retried a job: its runner failed it, not its own steps.
 export const RETRY_KINDS = [
   // The job ended in GitHub's "Set up job": its runner never got its steps going.
   "runner_start",
@@ -151,7 +151,7 @@ export const RETRY_KINDS = [
   "disk_full",
   // The AI model was sure a re-run would pass (the retry_decision feature).
   "flaky",
-  // A hosted provider didn't pick the job up within a minute, so RelayRunner ended it and re-ran
+  // A hosted provider didn't pick the job up within a minute, so Kinhin Relay ended it and re-ran
   // the relay, which picks another provider (apps/api/src/routing/provider-takeover.ts). Retried whatever the
   // retry settings say.
   "provider_missed",
@@ -314,7 +314,7 @@ export const RouteWalk = z.object({
 export type RouteWalk = z.infer<typeof RouteWalk>;
 
 export const ActivityEvent = z.discriminatedUnion("type", [
-  // A machine finished `relayrunner connect` enrollment and got its token. Actor: the user who
+  // A machine finished `kinhin-relay connect` enrollment and got its token. Actor: the user who
   // approved it.
   z.object({
     type: z.literal("machine.enrolled"),
@@ -476,12 +476,12 @@ export const ActivityEvent = z.discriminatedUnion("type", [
     type: z.literal("member.joined"),
     data: z.object({ name: z.string(), email: z.string(), role: z.string() }),
   }),
-  // RelayRunner routed a job (a job in a run with a `runs-on: relayrunner` pick). Its row shows the
+  // Kinhin Relay routed a job (a job in a run with a `runs-on: kinhin-relay` pick). Its row shows the
   // job's live state, so there is one event per job, not one per status change.
   z.object({ type: z.literal("job.routed"), data: z.object({}) }),
   // A relay failed fast because nothing in the runner order could take its run, so the job that
   // needed it never started. `reason` is the message the relay failed with on GitHub. `walk` is
-  // null when the pick stopped before the order (e.g. RelayRunner can't see the repo).
+  // null when the pick stopped before the order (e.g. Kinhin Relay can't see the repo).
   z.object({
     type: z.literal("job.unroutable"),
     data: z.object({
@@ -499,7 +499,7 @@ export const ActivityEvent = z.discriminatedUnion("type", [
       triggeredBy: GithubActor.nullable().optional(),
     }),
   }),
-  // RelayRunner re-ran a job whose runner failed it (apps/api/src/routing/retries.ts): the job's relay was re-run
+  // Kinhin Relay re-ran a job whose runner failed it (apps/api/src/routing/retries.ts): the job's relay was re-run
   // once the run finished, so the relay picked again and the job ran in the next attempt. Logged on
   // the failed job. `kind` is what went wrong, `runner` where the retry was set to go, and
   // `failedOn` the runner label or machine the job failed on.

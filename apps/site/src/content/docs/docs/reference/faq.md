@@ -1,13 +1,13 @@
 ---
 title: FAQ
-description: Common questions about RelayRunner.
+description: Common questions about Kinhin Relay.
 ---
 
-## Is RelayRunner free?
+## Is Kinhin Relay free?
 
 Yes. It's open source, and the core routing will stay that way. We plan to add a paid tier later for advanced management, aimed at larger teams. Nothing you set up now will need to change.
 
-## Do I pay RelayRunner for runner minutes?
+## Do I pay Kinhin Relay for runner minutes?
 
 No. Your machines are yours, and hosted providers bill you directly under your own accounts. A routed job only gets a label.
 
@@ -43,7 +43,7 @@ Jobs go to the next step in your runner order, usually GitHub-hosted, with nothi
 
 ## Do I need to keep a terminal open?
 
-On a Mac, no: [RelayRunner for Mac](/docs/get-started/mac-app) keeps it online from the menu bar. Elsewhere, `relayrunner connect` is the on/off switch, and the machine takes jobs while it runs.
+On a Mac, no: [Kinhin Relay for Mac](/docs/get-started/mac-app) keeps it online from the menu bar. Elsewhere, `kinhin-relay connect` is the on/off switch, and the machine takes jobs while it runs.
 
 ## Can a job read the files on my computer?
 
@@ -69,13 +69,13 @@ Not through one relay. Each relay routes one job, so matrix jobs aren't routed. 
 
 Only if you share it with **anyone**. A new machine only runs jobs you started.
 
-## Does RelayRunner see my code or secrets?
+## Does Kinhin Relay see my code or secrets?
 
 No. Jobs on your machines use GitHub's own runner, which talks to GitHub directly. See [Data and privacy](/docs/reference/privacy).
 
-## Can I run RelayRunner myself?
+## Can I run Kinhin Relay myself?
 
-The code is on [GitHub](https://github.com/relayrunner/relayrunner). The hosted service at app.relayrunner.dev is the supported way to use it today.
+The code is on [GitHub](https://github.com/SolZeroAI/routact). The hosted service at app.relayrunner.dev is the supported way to use it today.
 
 ## What providers does it support?
 

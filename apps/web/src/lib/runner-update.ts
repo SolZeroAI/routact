@@ -6,7 +6,7 @@ const UPDATE_SOON_MS = 7 * 86_400_000;
 /**
  * The machine's runner update, or null when its runner is up to date or it doesn't say. `urgent`
  * once GitHub's cutoff is a week away, and `overdue` past it, when GitHub may stop sending it jobs.
- * `relayrunner connect` installs the latest runner when it starts, so a restart updates it.
+ * `kinhin-relay connect` installs the latest runner when it starts, so a restart updates it.
  */
 export function runnerUpdate(machine: Pick<Machine, "runner">, now = Date.now()) {
   const runner = machine.runner;

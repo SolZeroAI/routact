@@ -1,6 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
-import type { DisconnectReason } from "@relayrunner/activity";
+import type { DisconnectReason } from "@kinhin-relay/activity";
 import { recordMachineEvent } from "../reports/activity.ts";
 import { createDb, schema } from "../db/index.ts";
 import type { Env } from "../env.ts";
@@ -9,7 +9,7 @@ import {
   PROTOCOL_VERSION,
   type JobMessage,
   type QueueEntry,
-} from "@relayrunner/machine-protocol";
+} from "@kinhin-relay/machine-protocol";
 import { workspaceInstallationToken } from "../github/workspace-token.ts";
 import { deleteRunner, runnerOnline, type RunnerScope } from "../github/runners-api.ts";
 import { installationRunnerScope } from "../github/installations.ts";
@@ -93,7 +93,7 @@ const SPILLED_FOR_MS = 60 * 60_000;
 // How many waiting jobs the CLI hears about by name (WaitingMessage.queue).
 const QUEUE_SHOWN = 5;
 
-// One per enrolled machine, addressed by machine id. Holds the machine's `relayrunner connect`
+// One per enrolled machine, addressed by machine id. Holds the machine's `kinhin-relay connect`
 // WebSocket, so a live socket that has said hello means the machine is online. Uses the
 // hibernation API: each socket's SessionState lives in its attachment, not in memory.
 export class MachineLink extends DurableObject<Env> {
@@ -104,7 +104,7 @@ export class MachineLink extends DurableObject<Env> {
     const machineId = request.headers.get(MACHINE_ID_HEADER);
 
     if (!machineId) return new Response("Missing machine id.", { status: 400 });
-    annotate({ "relayrunner.machine_id": machineId });
+    annotate({ "kinhin-relay.machine_id": machineId });
 
     // One socket per machine: a newer connection wins, so a restarted CLI never waits for the
     // old socket to time out. When it pushes out a live connection from another address, someone
@@ -152,7 +152,7 @@ export class MachineLink extends DurableObject<Env> {
 
     // A socket the gateway already closed (replaced, timed out) is done, whatever it still sends.
     if (session.closedAt !== undefined) return;
-    annotate({ "relayrunner.machine_id": session.machineId });
+    annotate({ "kinhin-relay.machine_id": session.machineId });
     const outcome = handleFrame(session, frame, Date.now());
     ws.serializeAttachment(outcome.state);
 
@@ -178,7 +178,7 @@ export class MachineLink extends DurableObject<Env> {
       }
 
       // Rotate the token on every connect, so a copy of the token file taken earlier stops
-      // working once the CLI saves the new one (TokenMessage in @relayrunner/machine-protocol).
+      // working once the CLI saves the new one (TokenMessage in @kinhin-relay/machine-protocol).
       // Only for a socket that's still open: a newer connection that replaced it during the
       // awaits above rotates for itself, and overwriting its pending token would strand it.
       if (outcome.state.hello.rotatesToken && ws.readyState === WebSocket.OPEN) {
@@ -217,7 +217,7 @@ export class MachineLink extends DurableObject<Env> {
     const session = attachment(ws);
 
     if (!session) return;
-    annotate({ "relayrunner.machine_id": session.machineId });
+    annotate({ "kinhin-relay.machine_id": session.machineId });
     await this.touch(session.machineId);
 
     // A close this side started (timeout, revoke, replaced, protocol error) was logged when it
@@ -232,7 +232,7 @@ export class MachineLink extends DurableObject<Env> {
     const session = attachment(ws);
 
     if (!session) return;
-    annotate({ "relayrunner.machine_id": session.machineId });
+    annotate({ "kinhin-relay.machine_id": session.machineId });
     await this.touch(session.machineId);
   }
 
@@ -429,15 +429,15 @@ export class MachineLink extends DurableObject<Env> {
     return traced(
       "machine.run",
       {
-        "relayrunner.workspace_id": work.workspaceId,
-        "relayrunner.machine_id": route.machineId,
-        "relayrunner.route_id": route.id,
+        "kinhin-relay.workspace_id": work.workspaceId,
+        "kinhin-relay.machine_id": route.machineId,
+        "kinhin-relay.route_id": route.id,
         "github.repository": route.repo,
         "github.job_id": route.jobId,
       },
       async (span) => {
         const result = await this.send(work);
-        span.setAttribute("relayrunner.run.result", result);
+        span.setAttribute("kinhin-relay.run.result", result);
 
         return result;
       },
@@ -528,7 +528,7 @@ export class MachineLink extends DurableObject<Env> {
 
   /**
    * Tells the machine's CLI it was paused or resumed, if it's online. Routing reads the pause from
-   * D1, so this is only so `relayrunner connect` can say so.
+   * D1, so this is only so `kinhin-relay connect` can say so.
    */
   async notifyPaused(paused: boolean, by: string | null): Promise<void> {
     this.onlineSocket()?.send(pausedFrame(paused, by));

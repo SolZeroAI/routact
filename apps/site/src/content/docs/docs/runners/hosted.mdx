@@ -15,7 +15,7 @@ Hosted providers run GitHub Actions jobs on their own machines, under your accou
 
 ```yaml
 relay-test:
-  uses: relayrunner/actions/.github/workflows/relay.yml@v1
+  uses: kinhin-relay/actions/.github/workflows/relay.yml@v1
   with:
     machine: self-hosted
     depot: depot-ubuntu-24.04
@@ -24,7 +24,7 @@ relay-test:
 
 Each job has its own relay, so each job picks its own size, such as `blacksmith-2vcpu-ubuntu-2404` for lint and `blacksmith-4vcpu-ubuntu-2404` for tests. Or write `auto`, such as `depot: auto`, and pick each job's size on the Router page. See [Auto sizes](/docs/reference/relay-inputs#auto-sizes).
 
-For a job already on a hosted provider, `relayrunner init` writes what the job needs, so any provider in your order can take it. Add `--exact` to keep the job on its old label.
+For a job already on a hosted provider, `kinhin-relay init` writes what the job needs, so any provider in your order can take it. Add `--exact` to keep the job on its old label.
 
 ## Where it sits in the order
 

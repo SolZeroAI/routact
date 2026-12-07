@@ -1,8 +1,8 @@
 # Feature flags
 
 Feature flags let you merge and deploy a feature before people can see it. The flags live in the
-"relayrunner" app in [Cloudflare Flagship](https://developers.cloudflare.com/flagship/), on the
-RelayRunner account (app id `95c8465d-fccc-4ab0-aca0-228994c84e52`). You turn a flag on for
+"kinhin-relay" app in [Cloudflare Flagship](https://developers.cloudflare.com/flagship/), on the
+Kinhin Relay account (app id `95c8465d-fccc-4ab0-aca0-228994c84e52`). You turn a flag on for
 yourself, for a workspace, for a percentage of people or for everyone in the Cloudflare dashboard,
 and the change reaches every Worker within about 30 seconds without a deploy.
 
@@ -85,7 +85,7 @@ Don't add personal data such as emails to the context.
 Copy the real flags down with:
 
 ```sh
-pnpm --filter @relayrunner/api flags:pull
+pnpm --filter @kinhin-relay/api flags:pull
 ```
 
 To change a flag only on your machine, use `npx wrangler flagship flags … --local` from

@@ -1,4 +1,4 @@
-import { parseError } from "@relayrunner/errors";
+import { parseError } from "@kinhin-relay/errors";
 import type { Env } from "./env.ts";
 
 export type Api = <T>(
@@ -20,10 +20,10 @@ type WorkspaceApiOptions = {
 export type WorkspaceApi = <T>(path: string, options?: WorkspaceApiOptions) => Promise<T>;
 
 // apps/api/src/auth/agent-auth.ts: AGENT_WORKSPACE_HEADER.
-const WORKSPACE_HEADER = "x-relayrunner-workspace";
+const WORKSPACE_HEADER = "x-kinhin-relay-workspace";
 
 /**
- * Calls relayrunner-api over the service binding as the agent, with its own access token, about
+ * Calls kinhin-relay-api over the service binding as the agent, with its own access token, about
  * `workspaceId` when given: a GET, or a POST when there's a body, unless `method` says otherwise. The host is a placeholder: the
  * binding ignores it.
  */
@@ -32,7 +32,7 @@ export function apiClient(env: Env, token: string): WorkspaceApi {
     path: string,
     { query = {}, workspaceId, body, method }: WorkspaceApiOptions = {},
   ) => {
-    const url = new URL(`/api${path}`, "https://relayrunner-api");
+    const url = new URL(`/api${path}`, "https://kinhin-relay-api");
 
     for (const [key, value] of Object.entries(query)) {
       if (value !== undefined) url.searchParams.set(key, String(value));

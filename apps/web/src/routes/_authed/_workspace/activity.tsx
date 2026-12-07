@@ -183,7 +183,7 @@ function Log({
           ) : search.type === "check" ? (
             <>
               Nothing yet. Turn on an optimized check with{" "}
-              <span className="font-mono text-foreground">relayrunner.yml</span> in a connected
+              <span className="font-mono text-foreground">kinhin-relay.yml</span> in a connected
               repo, and its check runs show up here.
             </>
           ) : search.type === "machine" ? (
@@ -193,7 +193,7 @@ function Log({
           ) : (
             <>
               Nothing yet. Add a{" "}
-              <span className="font-mono text-foreground">relayrunner/actions</span> relay job to a
+              <span className="font-mono text-foreground">kinhin-relay/actions</span> relay job to a
               workflow in a connected repo, push, and its jobs show up here.
             </>
           )}

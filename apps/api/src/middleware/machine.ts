@@ -3,7 +3,7 @@ import type { AppEnv } from "../app.ts";
 import { bearerToken } from "../auth/bearer.ts";
 import { createDb, type Db, schema } from "../db/index.ts";
 import { verifyMachineToken } from "../machines/machines.ts";
-import { AppError } from "@relayrunner/errors";
+import { AppError } from "@kinhin-relay/errors";
 import { annotate } from "../tracing.ts";
 
 /** The routes a machine calls as itself, behind requireMachine. */
@@ -15,14 +15,14 @@ export type MachineEnv = AppEnv & {
   };
 };
 
-// For the routes a machine calls as itself (`relayrunner` and RelayRunner for Mac):
+// For the routes a machine calls as itself (`kinhin-relay` and Kinhin Relay for Mac):
 // `Authorization: Bearer rrm_…`. A missing, unknown or revoked token gets a 401.
 export const requireMachine = createMiddleware<MachineEnv>(async (c, next) => {
   const db = createDb(c.env.DB);
   const machine = await verifyMachineToken(db, bearerToken(c.req.raw.headers));
 
   if (!machine) throw new AppError("UNAUTHENTICATED");
-  annotate({ "relayrunner.machine_id": machine.id, "user.id": machine.userId });
+  annotate({ "kinhin-relay.machine_id": machine.id, "user.id": machine.userId });
   c.set("machine", machine);
   c.set("machineDb", db);
   await next();

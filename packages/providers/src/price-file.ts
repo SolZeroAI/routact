@@ -1,4 +1,4 @@
-// A price file: the prices a provider publishes on its own site for RelayRunner to read, so a
+// A price file: the prices a provider publishes on its own site for Kinhin Relay to read, so a
 // price change needs no pull request. An operator sets the file's URL in Admin › Providers and the
 // daily price check reads it (apps/api/src/providers/prices/price-check.ts). The format is strict: one
 // field out of place and the whole file is ignored, so a broken file never applies half its prices.
@@ -25,7 +25,7 @@ function onlyKeys(value: Record<string, unknown>, allowed: Set<string>, where: s
 
 /**
  * The prices in a provider's price file. Throws on anything that doesn't match the format, or on a
- * price whose `per` disagrees with how RelayRunner prices that rate. Rates RelayRunner doesn't have
+ * price whose `per` disagrees with how Kinhin Relay prices that rate. Rates Kinhin Relay doesn't have
  * yet are left out, since nothing could be priced with them.
  */
 export function parsePriceFile(provider: string, body: string): FoundPrice[] {

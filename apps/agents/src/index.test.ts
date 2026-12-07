@@ -1,4 +1,4 @@
-import { AppError } from "@relayrunner/errors";
+import { AppError } from "@kinhin-relay/errors";
 import { SKILLS_EXTENSION_ID } from "@modelcontextprotocol/server/ext/skills";
 import { describe, expect, test } from "vitest";
 import worker from "./index.ts";
@@ -8,8 +8,8 @@ import type { Env } from "./env.ts";
 
 const MCP_URL = "https://agents.relayrunner.app/mcp";
 
-// relayrunner-api as the agent sees it: /api/me plus canned answers, recording each path asked.
-// An answer can depend on the workspace the request names (x-relayrunner-workspace).
+// kinhin-relay-api as the agent sees it: /api/me plus canned answers, recording each path asked.
+// An answer can depend on the workspace the request names (x-kinhin-relay-workspace).
 type Answer = unknown | ((workspace: string | null) => unknown);
 
 function fakeEnv(
@@ -27,7 +27,7 @@ function fakeEnv(
       fetch: async (input: RequestInfo | URL, init?: RequestInit) => {
         const url = new URL(String(input));
         const headers = new Headers(init?.headers);
-        const workspace = headers.get("x-relayrunner-workspace");
+        const workspace = headers.get("x-kinhin-relay-workspace");
         const method = init?.method ? `${init.method} ` : "";
         asked.push(method + url.pathname + url.search + (workspace ? ` @${workspace}` : ""));
 
@@ -107,7 +107,7 @@ async function modernRpc(
   return (await response.json()) as { result?: any; error?: { code: number } };
 }
 
-const CI_INSIGHTS = "skill://relayrunner-ci-insights/SKILL.md";
+const CI_INSIGHTS = "skill://kinhin-relay-ci-insights/SKILL.md";
 
 describe("mcp server", () => {
   test("publishes where to sign in", async () => {
@@ -895,14 +895,14 @@ describe("mcp server", () => {
 
     expect(listed.result.skills.map((skill) => skill.uri)).toEqual([
       CI_INSIGHTS,
-      "skill://relayrunner-route-jobs/SKILL.md",
-      "skill://relayrunner/SKILL.md",
+      "skill://kinhin-relay-route-jobs/SKILL.md",
+      "skill://kinhin-relay/SKILL.md",
     ]);
     const routeJobs = listed.result.skills[1];
-    expect(routeJobs.frontmatter.name).toBe("relayrunner-route-jobs");
+    expect(routeJobs.frontmatter.name).toBe("kinhin-relay-route-jobs");
     expect(routeJobs.resources).toContainEqual(
       expect.objectContaining({
-        uri: "skill://relayrunner-route-jobs/references/skipped-jobs.md",
+        uri: "skill://kinhin-relay-route-jobs/references/skipped-jobs.md",
         digest: expect.stringMatching(/^sha256:[0-9a-f]{64}$/),
       }),
     );
@@ -912,7 +912,7 @@ describe("mcp server", () => {
     ).json()) as { result: { contents: { text: string; mimeType: string }[] } };
 
     expect(read.result.contents[0].mimeType).toBe("text/markdown");
-    expect(read.result.contents[0].text).toContain("name: relayrunner-ci-insights");
+    expect(read.result.contents[0].text).toContain("name: kinhin-relay-ci-insights");
 
     const unknown = (await (
       await rpc(env, { method: "skills/get", params: { uri: "skill://nope/SKILL.md" } })
@@ -932,7 +932,7 @@ describe("mcp server", () => {
     );
 
     const got = await modernRpc(env, "skills/get", { uri: CI_INSIGHTS });
-    expect(got.result.skill.frontmatter.name).toBe("relayrunner-ci-insights");
+    expect(got.result.skill.frontmatter.name).toBe("kinhin-relay-ci-insights");
 
     const tools = await modernRpc(env, "tools/list");
     expect(tools.result.tools.map((tool: { name: string }) => tool.name)).toContain("list_runs");

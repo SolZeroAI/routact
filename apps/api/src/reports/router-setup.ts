@@ -7,7 +7,7 @@
 // over the window, one a lookup of github_repository_installation_idx; none is a scan.
 import { inWorkspace, matrixName, PICK } from "./job-sql.ts";
 import { DAY_MS } from "../time.ts";
-import { hostedProviderOf, type HostedProviderId } from "@relayrunner/providers";
+import { hostedProviderOf, type HostedProviderId } from "@kinhin-relay/providers";
 import { sql } from "drizzle-orm";
 import { type Db, schema } from "../db/index.ts";
 import { installationSettingsUrl } from "../github/github.ts";

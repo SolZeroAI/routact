@@ -5,7 +5,7 @@ sidebar:
   label: Self-hosted fallback
 head:
   - tag: title
-    content: "Fall back to GitHub-hosted runners | RelayRunner"
+    content: "Fall back to GitHub-hosted runners | Kinhin Relay"
 ---
 
 GitHub Actions has no fallback for self-hosted runners. A job with `runs-on: self-hosted` waits until one of your runners is free. If the runner is offline, the job waits until GitHub cancels it after 24 hours.
@@ -14,12 +14,12 @@ This guide sends each job to your own runner when one is free, and to a GitHub-h
 
 ## 1. Add your runners
 
-Sign in to the [dashboard](https://app.relayrunner.dev) with GitHub and install the RelayRunner GitHub App. Then add runners either way:
+Sign in to the [dashboard](https://app.relayrunner.dev) with GitHub and install the Kinhin Relay GitHub App. Then add runners either way:
 
 - **Runners you already have.** On the **Runners** page, choose **Add runners from GitHub** and pick them. Nothing changes on the runner's machine.
-- **Any Mac or Linux computer.** Run `npx relayrunner connect` on it. It takes jobs while `connect` runs.
+- **Any Mac or Linux computer.** Run `npx kinhin-relay connect` on it. It takes jobs while `connect` runs.
 
-A connected computer only runs your own jobs until you run `relayrunner share anyone`.
+A connected computer only runs your own jobs until you run `kinhin-relay share anyone`.
 
 ## 2. Put a relay in front of the job
 
@@ -28,7 +28,7 @@ The relay picks the runner:
 ```yaml
 jobs:
   relay-test:
-    uses: relayrunner/actions/.github/workflows/relay.yml@v1
+    uses: kinhin-relay/actions/.github/workflows/relay.yml@v1
     with:
       machine: self-hosted
       github: ubuntu-latest
@@ -41,7 +41,7 @@ jobs:
 
 `machine` lists the labels your runner must have. `github` is the GitHub-hosted label to fall back to.
 
-For jobs that run on a GitHub-hosted label today, `npx relayrunner init` writes this for you. For a job on `runs-on: self-hosted`, add it by hand. See [Move your workflows over](/docs/get-started/move-over).
+For jobs that run on a GitHub-hosted label today, `npx kinhin-relay init` writes this for you. For a job on `runs-on: self-hosted`, add it by hand. See [Move your workflows over](/docs/get-started/move-over).
 
 ## 3. Set the runner order
 

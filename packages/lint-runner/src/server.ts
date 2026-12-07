@@ -148,9 +148,9 @@ function result(
 }
 
 // actionlint finds .github/actionlint.yaml from the git root, and a tarball has no .git, so the
-// file is passed explicitly. A repo without one gets a config that knows RelayRunner's runner
+// file is passed explicitly. A repo without one gets a config that knows Kinhin Relay's runner
 // labels, which actionlint otherwise reports as unknown.
-const RELAYRUNNER_LABELS = ["relayrunner", "relayrunner-container"];
+const KINHIN_RELAY_LABELS = ["kinhin-relay", "kinhin-relay-container"];
 let defaultActionlintConfig: Promise<string> | undefined;
 
 async function actionlintConfig(root: string) {
@@ -162,7 +162,7 @@ async function actionlintConfig(root: string) {
 
   defaultActionlintConfig ??= (async () => {
     const path = join(tmpdir(), "actionlint.yaml");
-    const labels = RELAYRUNNER_LABELS.map((label) => `    - ${label}`).join("\n");
+    const labels = KINHIN_RELAY_LABELS.map((label) => `    - ${label}`).join("\n");
     await writeFile(path, `self-hosted-runner:\n  labels:\n${labels}\n`);
 
     return path;

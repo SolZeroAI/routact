@@ -50,7 +50,7 @@
   },
   "key": {
     "id": "0c9d3e7a-5b42-4f8e-8d16-3a2b1c0e9f77",
-    "name": "relayrunner",
+    "name": "kinhin-relay",
     "mode": "live",
     "scopes": ["account:read", "billing:read"],
     "monthly_spend_cap_micros": null,

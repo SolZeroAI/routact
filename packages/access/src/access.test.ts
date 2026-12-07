@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test } from "vitest";
 import { gateAdmin, isAdminPath } from "./gate.ts";
 import { accessConfig, clearAccessCertsCache, verifyAccessJwt } from "./jwt.ts";
 
-const TEAM = "relayrunner.cloudflareaccess.com";
+const TEAM = "kinhin-relay.cloudflareaccess.com";
 const ISSUER = `https://${TEAM}`;
 const AUD = "aud-preview";
 const env = { ACCESS_TEAM_DOMAIN: TEAM, ACCESS_AUD: `${AUD}, aud-other` };

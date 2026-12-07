@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { FLAG_KEYS } from "@relayrunner/api-types";
+import { FLAG_KEYS } from "@kinhin-relay/api-types";
 
 const api = vi.fn();
 

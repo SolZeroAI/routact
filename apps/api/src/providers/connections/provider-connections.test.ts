@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { readFileSync } from "node:fs";
-import type { CliRequest, CliResponse } from "@relayrunner/blacksmith-cli/protocol";
+import type { CliRequest, CliResponse } from "@kinhin-relay/blacksmith-cli/protocol";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
 import { createDb, schema } from "../../db/index.ts";

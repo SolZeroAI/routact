@@ -1,12 +1,12 @@
 /**
  * GitHub webhook ingress. Verifies each delivery, turns it into a compact WebhookMessage and puts it
- * on the `relayrunner-github-webhooks` queue. The API Worker consumes that queue and does the work.
+ * on the `kinhin-relay-github-webhooks` queue. The API Worker consumes that queue and does the work.
  *
  * This Worker is kept apart from the API so that API deploys, and bugs in processing, never change
  * what GitHub sees: a bad API deploy only makes messages retry (and, past the retry budget, land in
  * the dead letter queue), it never fails a delivery. Keep this file small and boring.
  *
- * Responses, as GitHub's Recent Deliveries shows them (failures carry a @relayrunner/errors code):
+ * Responses, as GitHub's Recent Deliveries shows them (failures carry a @kinhin-relay/errors code):
  * - 200 ping
  * - 202 accepted (queued, or an event this Worker doesn't act on)
  * - 401 bad or missing signature
@@ -15,13 +15,13 @@
  * - 503 the queue rejected the message; GitHub doesn't retry, so redeliver from the App settings
  */
 import { tracing } from "cloudflare:workers";
-import type { ErrorCode } from "@relayrunner/errors";
+import type { ErrorCode } from "@kinhin-relay/errors";
 import {
   toWebhookMessage,
   verifyGitHubSignature,
   type WebhookApp,
   type WebhookMessage,
-} from "@relayrunner/github-webhooks";
+} from "@kinhin-relay/github-webhooks";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";

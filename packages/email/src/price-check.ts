@@ -60,6 +60,6 @@ export function renderPriceCheckEmail(ctx: {
       `Review them: ${ctx.pricesUrl}`,
     ].join("\n\n"),
     cta: { url: ctx.pricesUrl, label: "Review prices →" },
-    footNoteHtml: "Internal alert for RelayRunner operators.",
+    footNoteHtml: "Internal alert for Kinhin Relay operators.",
   });
 }

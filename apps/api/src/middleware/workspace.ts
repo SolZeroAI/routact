@@ -5,7 +5,7 @@ import type { AppEnv } from "../app.ts";
 import { AGENT_WORKSPACE_HEADER, agentWorkspaceId } from "../auth/agent-auth.ts";
 import { createDb, schema, type Db } from "../db/index.ts";
 import { recheckMemberships } from "../github/memberships.ts";
-import { AppError } from "@relayrunner/errors";
+import { AppError } from "@kinhin-relay/errors";
 import { annotate } from "../tracing.ts";
 
 // Resolves the session's active workspace and the signed-in user's membership in it. Gateway
@@ -24,7 +24,7 @@ export const requireWorkspace = createMiddleware<AppEnv>(async (c, next) => {
     throw new AppError(agent ? "WORKSPACE_REQUIRED" : "NO_ACTIVE_WORKSPACE");
   }
 
-  annotate({ "relayrunner.workspace_id": workspaceId });
+  annotate({ "kinhin-relay.workspace_id": workspaceId });
 
   const userId = c.var.user!.id;
   await requireCurrentMemberships(c, userId);

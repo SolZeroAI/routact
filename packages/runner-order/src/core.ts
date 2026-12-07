@@ -6,7 +6,7 @@ import {
   type ShapeArch,
   type ShapeOs,
   type ShapePlatform,
-} from "@relayrunner/providers";
+} from "@kinhin-relay/providers";
 import type { RetrySettings, RunnerOrder, RunnerStep } from "./schema.ts";
 
 // Everything here is plain data and functions, so the dashboard can import it without Zod. The
@@ -42,7 +42,7 @@ export const DEFAULT_LIMIT_PERCENT = 80;
 /** What a new spend limit starts at, in dollars a month. */
 export const DEFAULT_SPEND_LIMIT_USD = 100;
 
-/** The hosted providers RelayRunner knows list prices for, so a spend limit can count spend. */
+/** The hosted providers Kinhin Relay knows list prices for, so a spend limit can count spend. */
 export const SPEND_LIMIT_PROVIDERS = HOSTED_PROVIDER_IDS.filter(hasListPrices);
 
 /** What a workspace that never saved an order gets: a free local machine, then GitHub-hosted. */
@@ -57,7 +57,7 @@ export const hasSpendLimit = (key: RunnerKey) =>
 /**
  * The providers whose free minutes a step can stop at: GitHub's included minutes, the free
  * minutes of Blacksmith and Groundbox (which need the provider connected in Settings › Providers
- * to count), and Checklane's (counted from the jobs RelayRunner sees, with nothing to connect).
+ * to count), and Checklane's (counted from the jobs Kinhin Relay sees, with nothing to connect).
  */
 export const MINUTES_LIMIT_PROVIDERS = ["github", "blacksmith", "groundbox", "checklane"] as const;
 
@@ -210,7 +210,7 @@ export const DEFAULT_RETRY_SETTINGS: RetrySettings = { enabled: false, runner: "
 const JOB_ID = /^[A-Za-z_][A-Za-z0-9_-]*$/;
 
 /**
- * The relay `relayrunner init` puts in front of a job, from the name GitHub shows for it:
+ * The relay `kinhin-relay init` puts in front of a job, from the name GitHub shows for it:
  * `relay-test` for `test`. Null for a name that isn't a job id: that job has a `name:` of its own,
  * so its id can't be told from the name. (`init` adds `-2` when the name is taken.)
  */

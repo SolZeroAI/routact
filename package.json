@@ -1,5 +1,5 @@
 {
-  "name": "relayrunner-workspace",
+  "name": "kinhin-relay-workspace",
   "private": true,
   "license": "Apache-2.0",
   "skills": [
@@ -25,7 +25,7 @@
     "vitest": "^5.1.0"
   },
   "scripts": {
-    "relayrunner": "cargo run --quiet --manifest-path apps/cli/Cargo.toml --",
+    "kinhin-relay": "cargo run --quiet --manifest-path apps/cli/Cargo.toml --",
     "setup:worktree": "nub install --frozen-lockfile",
     "typecheck": "tsrs --noEmit && nub run --filter \"./apps/*\" --filter @routact/infra --parallel typecheck",
     "lint": "oxlint --deny-warnings apps packages tests",
@@ -36,12 +36,12 @@
     "prepare": "lefthook install",
     "check": "nub run lint && nub run knip && nub run format:check && nub run typecheck && nub run test",
     "test:watch": "vitest watch",
-    "deploy:webhooks": "nub run --filter @relayrunner/webhooks deploy",
-    "deploy:agents": "nub run --filter @relayrunner/agents deploy",
-    "deploy:api": "nub run --filter @relayrunner/api deploy",
-    "deploy:web": "nub run --filter @relayrunner/web deploy",
-    "deploy:site": "nub run --filter @relayrunner/site deploy",
-    "deploy:site:preview": "nub run --filter @relayrunner/site deploy:preview",
+    "deploy:webhooks": "nub run --filter @kinhin-relay/webhooks deploy",
+    "deploy:agents": "nub run --filter @kinhin-relay/agents deploy",
+    "deploy:api": "nub run --filter @kinhin-relay/api deploy",
+    "deploy:web": "nub run --filter @kinhin-relay/web deploy",
+    "deploy:site": "nub run --filter @kinhin-relay/site deploy",
+    "deploy:site:preview": "nub run --filter @kinhin-relay/site deploy:preview",
     "release:mac": "apps/mac/scripts/release-worktree.sh",
     "release:mac:dry-run": "apps/mac/scripts/release-worktree.sh --dry-run",
     "screenshots": "node scripts/screenshots.mjs",
@@ -52,7 +52,7 @@
     "infra:dev": "nub run --filter @routact/infra dev",
     "infra:plan": "nub run --filter @routact/infra plan",
     "infra:deploy": "nub run --filter @routact/infra deploy",
-    "effect:diagnostics": "nub run --filter @relayrunner/webhooks effect:diagnostics"
+    "effect:diagnostics": "nub run --filter @kinhin-relay/webhooks effect:diagnostics"
   },
   "type": "module",
   "devEngines": {

@@ -20,7 +20,7 @@ export const githubOutcomes = {
   enterprise: {
     tone: "go",
     message:
-      "RelayRunner is on your enterprise, so your org's minutes limit now uses the enterprise's shared minutes.",
+      "Kinhin Relay is on your enterprise, so your org's minutes limit now uses the enterprise's shared minutes.",
   },
   invalid: {
     tone: "run",

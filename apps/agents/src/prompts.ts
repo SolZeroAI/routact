@@ -91,7 +91,7 @@ export function registerPrompts(server: McpServer) {
     },
     () =>
       ask(
-        "Which of my workflows aren't routed through RelayRunner yet (list_workflows)? List them busiest first, and tell me how to route the top ones.",
+        "Which of my workflows aren't routed through Kinhin Relay yet (list_workflows)? List them busiest first, and tell me how to route the top ones.",
       ),
   );
 }

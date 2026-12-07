@@ -18,8 +18,8 @@ import {
   UNREAD_REASONS,
   type UnreadGitHubMinutes,
   type WorkspaceProblem,
-} from "@relayrunner/email";
-import { providerName } from "@relayrunner/providers";
+} from "@kinhin-relay/email";
+import { providerName } from "@kinhin-relay/providers";
 import { type Db, isMissingTable, schema } from "../db/index.ts";
 import type { Env } from "../env.ts";
 import { installationSettingsUrl } from "../github/github.ts";
@@ -115,7 +115,7 @@ export async function findIntegrationProblems(db: Db): Promise<IntegrationProble
 
 /**
  * Providers whose own price file the last price check couldn't read, with the workspace that speaks
- * for them (provider_workspace). A page RelayRunner reads for a provider isn't theirs to fix.
+ * for them (provider_workspace). A page Kinhin Relay reads for a provider isn't theirs to fix.
  */
 async function unreadPriceFiles(db: Db) {
   const check = schema.priceCheck;

@@ -48,7 +48,7 @@ import { lowDisk } from "@/lib/machine-disk";
 import { capacity } from "@/lib/capacity";
 import { runnerUpdate } from "@/lib/runner-update";
 import { formatTime, shortDate } from "@/lib/time-zone";
-import { unhealthyCauseText } from "@relayrunner/activity";
+import { unhealthyCauseText } from "@kinhin-relay/activity";
 import { RunnerPanelLink } from "@/components/runner-panel-link";
 import { cn, elapsed } from "@/lib/utils";
 
@@ -78,7 +78,7 @@ const CONNECTION = {
 } as const;
 
 /**
- * A square chip with an icon, named by a tooltip. `session` marks a `relayrunner connect` machine,
+ * A square chip with an icon, named by a tooltip. `session` marks a `kinhin-relay connect` machine,
  * which comes and goes with its terminal: a bolt stands in for the dot, filled while connected.
  */
 function IconChip({
@@ -530,7 +530,7 @@ export function MachineChip({ view }: { view: MachineView }) {
 /**
  * Whose it is. A runner added from GitHub lives in its org, or on one repo (owner/name), not with a
  * person. The GitHub mark keeps the org's name from reading as the app's (an org can be named
- * "relayrunner").
+ * "kinhin-relay").
  */
 export function MachineOwner({ machine, view }: { machine: Machine; view: MachineView }) {
   if (view.isGithub)
@@ -597,7 +597,7 @@ export function CliVersion({ machine, prefix = false }: { machine: Machine; pref
   return (
     <span
       className="flex min-w-0 items-center gap-1.5"
-      title={update ? `relayrunner ${update} is out` : undefined}
+      title={update ? `kinhin-relay ${update} is out` : undefined}
     >
       <span className="truncate">
         {prefix && `${clientLabel(machine)} `}
@@ -640,7 +640,7 @@ export function RunnerUpdateNote({ machine, className }: { machine: Machine; cla
       title={[
         `actions/runner ${update.latest} is out. This machine runs ${update.version}.`,
         update.overdue && "GitHub may stop sending it jobs.",
-        "Restart relayrunner connect, or turn the Mac app off and on, to update.",
+        "Restart kinhin-relay connect, or turn the Mac app off and on, to update.",
       ]
         .filter(Boolean)
         .join(" ")}
@@ -880,7 +880,7 @@ export function MachineMenu({
               <BanIcon aria-hidden />
               {isGithub ? (
                 <span className="grid">
-                  <span>Remove from RelayRunner…</span>
+                  <span>Remove from Kinhin Relay…</span>
                   <span className="text-xs text-muted-foreground">Stays registered on GitHub</span>
                 </span>
               ) : (
@@ -1037,7 +1037,7 @@ export function MachineCard({
       {actions.confirming ? (
         <Band tone="missing">
           <span className="min-w-0 truncate text-foreground">
-            {isGithub ? "Remove from RelayRunner?" : "Revoke this machine?"}
+            {isGithub ? "Remove from Kinhin Relay?" : "Revoke this machine?"}
           </span>
           <span className="flex shrink-0 gap-1">
             <Button
@@ -1085,7 +1085,7 @@ export function MachineCard({
   );
 }
 
-// Runners already on GitHub that RelayRunner isn't using: a stub card with the same rows.
+// Runners already on GitHub that Kinhin Relay isn't using: a stub card with the same rows.
 /** How many found runners the page lists inline; the dialog has the rest. */
 export const FOUND_PREVIEW = 3;
 

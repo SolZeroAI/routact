@@ -2,7 +2,7 @@
 // GitHub, so a GitHub account id matches a member through their `account` row. Matching happens
 // when the log is read, not when the job is kept, so someone who joins later is matched on their
 // older runs. Bots and people outside the workspace match no one and show their login.
-import type { ActivityStarter, ActivityStarters, GithubActor } from "@relayrunner/activity";
+import type { ActivityStarter, ActivityStarters, GithubActor } from "@kinhin-relay/activity";
 import { and, eq, inArray } from "drizzle-orm";
 import { type Db, schema } from "../db/index.ts";
 import { actor, type JobPick } from "../routing/route-decisions.ts";

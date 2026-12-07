@@ -51,9 +51,9 @@ export function annotate(attributes: SpanAttributes) {
 // Span attributes that are ids, and what log lines call them (docs/observability.md).
 const LOG_FIELDS: Record<string, string> = {
   "user.id": "userId",
-  "relayrunner.workspace_id": "workspaceId",
-  "relayrunner.machine_id": "machineId",
-  "relayrunner.agent_grant_id": "agentGrantId",
+  "kinhin-relay.workspace_id": "workspaceId",
+  "kinhin-relay.machine_id": "machineId",
+  "kinhin-relay.agent_grant_id": "agentGrantId",
   "github.installation_id": "installationId",
 };
 

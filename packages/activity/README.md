@@ -1,4 +1,4 @@
-# @relayrunner/activity
+# @kinhin-relay/activity
 
 The workspace's activity log: the event types the API records and the dashboard's Activity page shows. Each row is append-only, and its `data` is checked against the event's schema here when the API writes it. The dashboard renders each type from the same definitions.
 

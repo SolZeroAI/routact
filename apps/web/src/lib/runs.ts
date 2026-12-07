@@ -1,10 +1,10 @@
-import type { FailureCause, RunAgent, RunFilters } from "@relayrunner/api-types";
+import type { FailureCause, RunAgent, RunFilters } from "@kinhin-relay/api-types";
 import { api } from "@/lib/api";
 import { pageQuery } from "@/lib/query";
 import type { RouteWalk } from "@/lib/route-walk";
 import { type Environment, JOB_RANGES, type JobRun, type TypicalTime } from "@/lib/job-times";
 import type { WorkflowRef } from "@/lib/workflow-ref";
-import { RAW_RETENTION_DAYS } from "@relayrunner/api-types";
+import { RAW_RETENTION_DAYS } from "@kinhin-relay/api-types";
 import {
   priorWindow,
   type RangeOptions,
@@ -91,7 +91,7 @@ export type RunHeader = Pick<
   | "conclusion"
 >;
 
-/** A run's jobs, and how its pick walked the runner order when RelayRunner routed it. */
+/** A run's jobs, and how its pick walked the runner order when Kinhin Relay routed it. */
 export type RunJobs = {
   run: RunHeader | null;
   environments: Environment[];

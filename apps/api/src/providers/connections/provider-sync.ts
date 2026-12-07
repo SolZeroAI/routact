@@ -5,7 +5,7 @@
 // failure is recorded on the connection for the dashboard rather than thrown: the next hour tries
 // again.
 import { purgeBefore } from "../../ingest/purge.ts";
-import { isBillingProvider, type BillingProviderId } from "@relayrunner/providers";
+import { isBillingProvider, type BillingProviderId } from "@kinhin-relay/providers";
 import { and, eq, isNull, ne, or, type SQL } from "drizzle-orm";
 import type { SQLiteColumn } from "drizzle-orm/sqlite-core";
 import { createDb, type Db, schema } from "../../db/index.ts";

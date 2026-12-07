@@ -1,16 +1,16 @@
-//! `relayrunner init`: route a repo's GitHub Actions jobs through the relay, so they run on your
+//! `kinhin-relay init`: route a repo's GitHub Actions jobs through the relay, so they run on your
 //! machine when it's online and on their old runner otherwise. It only edits files in the
 //! checkout and never commits. Three ways to run it:
 //!
-//!   relayrunner init                   pick jobs, see the diff, confirm
-//!   relayrunner init --plan [--json]   list every job with its verdict; changes nothing
-//!   relayrunner init --apply <jobs>    route those jobs without prompting (`all` = every ready job)
+//!   kinhin-relay init                   pick jobs, see the diff, confirm
+//!   kinhin-relay init --plan [--json]   list every job with its verdict; changes nothing
+//!   kinhin-relay init --apply <jobs>    route those jobs without prompting (`all` = every ready job)
 //!
 //! Each relay gets the job's shape (`os`, plus `arch` and `cpus` when its label asks for them), so
 //! any provider on the Router can take it. `--exact` writes the old label under its provider instead.
 //! `--allow-deploy <jobs>` lets jobs that look like deploy jobs be routed, once the user says so.
 //!
-//! `--plan --json` and `--apply` are what an agent setting up RelayRunner drives.
+//! `--plan --json` and `--apply` are what an agent setting up Kinhin Relay drives.
 
 pub mod branch;
 mod diff;
@@ -32,13 +32,13 @@ pub struct Plan {
     errors: Vec<FileError>,
     /// Write each job's old label instead of its shape (`--exact`).
     exact: bool,
-    /// Whether this computer has a saved RelayRunner sign-in. Without one, the relays init writes
+    /// Whether this computer has a saved Kinhin Relay sign-in. Without one, the relays init writes
     /// wait for a runner that never comes, since nobody has installed the GitHub App for them.
     signed_in: bool,
 }
 
 const PUBLIC_REPO: &str = "This repo is public, and machines never take jobs from public repos. There's nothing for init to set up here.";
-const NOT_A_CHECKOUT: &str = "Not in a git checkout. Run `relayrunner init` inside a repo.";
+const NOT_A_CHECKOUT: &str = "Not in a git checkout. Run `kinhin-relay init` inside a repo.";
 
 fn host_os() -> Option<&'static str> {
     if cfg!(target_os = "macos") {
@@ -88,7 +88,7 @@ fn local_plan(cwd: &Path, vm: bool, allow_deploy: &[String]) -> Result<Plan, Str
     })
 }
 
-/// A saved sign-in from `relayrunner connect` or `login`. Only checks the file, so it works offline.
+/// A saved sign-in from `kinhin-relay connect` or `login`. Only checks the file, so it works offline.
 fn signed_in() -> bool {
     matches!(crate::credentials::read(), Ok(Some(_)))
 }
@@ -96,7 +96,7 @@ fn signed_in() -> bool {
 const COMMIT_AND_PUSH: &str = "Commit and push to start routing.";
 
 /// Printed after init routes jobs (or finds them routed) for someone who has never signed in.
-const NOT_SIGNED_IN: &str = "You haven't signed in to RelayRunner on this computer. Run `npx relayrunner login` to sign in and install the GitHub App before you push, or each relay job waits for a runner and the job after it never starts.";
+const NOT_SIGNED_IN: &str = "You haven't signed in to Kinhin Relay on this computer. Run `npx kinhin-relay login` to sign in and install the GitHub App before you push, or each relay job waits for a runner and the job after it never starts.";
 
 impl Plan {
     /// Whether to tell the user to sign in: some job is routed (or about to be) and nobody has
@@ -375,7 +375,7 @@ fn apply(plan: &Plan, list: &str, json: bool) -> Result<(), String> {
 
 /// Shown after `init` routes jobs (never in `--json`), so people find the agent skills in skills/.
 const SKILLS_TIP: &str =
-    "Using a coding agent? Give it the RelayRunner skills: npx skills add relayrunner/relayrunner";
+    "Using a coding agent? Give it the Kinhin Relay skills: npx skills add SolZeroAI/routact";
 
 /// How an interactive `init` ends: its last line, and whether to offer to sign in first.
 struct Ending {
@@ -384,7 +384,7 @@ struct Ending {
 }
 
 fn interactive(plan: &Plan) -> Result<Ending, String> {
-    ui::intro("RelayRunner init");
+    ui::intro("Kinhin Relay init");
     ui::info(&describe_repo(plan));
     let end = |message: &str| Ending {
         message: message.to_string(),
@@ -412,7 +412,7 @@ fn interactive(plan: &Plan) -> Result<Ending, String> {
 }
 
 /// Asks someone who has never signed in to do it now, since the relays they just added only run
-/// once the GitHub App is installed. Runs the same browser sign-in as `relayrunner login`.
+/// once the GitHub App is installed. Runs the same browser sign-in as `kinhin-relay login`.
 async fn offer_sign_in(plan: &Plan) -> bool {
     let account = plan
         .repo
@@ -423,7 +423,7 @@ async fn offer_sign_in(plan: &Plan) -> bool {
             |(owner, _)| owner.to_string(),
         );
     ui::warn(&format!(
-        "You haven't signed in to RelayRunner on this computer. The relays only run once you sign in and install the RelayRunner GitHub App on {account}. Until then, each relay job waits for a runner and the job after it never starts."
+        "You haven't signed in to Kinhin Relay on this computer. The relays only run once you sign in and install the Kinhin Relay GitHub App on {account}. Until then, each relay job waits for a runner and the job after it never starts."
     ));
     let yes = tokio::task::spawn_blocking(|| {
         ui::confirm("Sign in and install the GitHub App now?", true)
@@ -482,7 +482,7 @@ fn choose_and_write(plan: &Plan) -> Result<(String, bool), String> {
         })
         .collect();
     let picked: Vec<WorkflowJob> =
-        match ui::multiselect("Route these jobs through RelayRunner?", &choices) {
+        match ui::multiselect("Route these jobs through Kinhin Relay?", &choices) {
             Some(picks) if !picks.is_empty() => {
                 picks.into_iter().map(|i| ready[i].clone()).collect()
             }
@@ -544,7 +544,7 @@ pub async fn command(args: &[String]) -> i32 {
                 } else if let Some(list) = other.strip_prefix("--allow-deploy=") {
                     allow_deploy.extend(job_names(list));
                 } else {
-                    eprintln!("Unknown option {other:?}. Run `relayrunner init --help`.");
+                    eprintln!("Unknown option {other:?}. Run `kinhin-relay init --help`.");
                     return 2;
                 }
             }
@@ -571,7 +571,7 @@ pub async fn command(args: &[String]) -> i32 {
         }
         if !ui::can_ask() {
             print_plan(&plan, false);
-            println!("\nRun `relayrunner init --apply <jobs>` to route jobs without prompts.");
+            println!("\nRun `kinhin-relay init --apply <jobs>` to route jobs without prompts.");
             return Ok(None);
         }
         let ending = interactive(&plan)?;
@@ -583,9 +583,9 @@ pub async fn command(args: &[String]) -> i32 {
             let mut message = ending.message;
             if ending.offer_sign_in {
                 let push = if offer_sign_in(&plan).await {
-                    "Commit and push to start routing, and run `npx relayrunner connect` to take jobs on this computer."
+                    "Commit and push to start routing, and run `npx kinhin-relay connect` to take jobs on this computer."
                 } else {
-                    "Run `npx relayrunner login` before you push."
+                    "Run `npx kinhin-relay login` before you push."
                 };
                 message = match message.strip_suffix(COMMIT_AND_PUSH) {
                     Some(start) => format!("{start}{push}"),
@@ -669,8 +669,8 @@ fn remember_declined(path: &Path, repo: &str) {
 }
 
 /// Run by `connect` before it goes online, when someone's at the terminal. Inside a repo that
-/// could use RelayRunner but doesn't yet, asks once whether to set it up (default no) and runs the
-/// same picker as `init`. A "no" is remembered for that repo; `relayrunner init` still works.
+/// could use Kinhin Relay but doesn't yet, asks once whether to set it up (default no) and runs the
+/// same picker as `init`. A "no" is remembered for that repo; `kinhin-relay init` still works.
 /// Never fails: `connect` goes online either way.
 pub fn offer_setup(vm: bool) {
     let Ok(cwd) = std::env::current_dir() else {
@@ -709,7 +709,7 @@ pub fn offer_setup(vm: bool) {
         None => {}
         Some(false) => {
             remember_declined(&path, &key);
-            ui::info("Not now. Run `relayrunner init` in this repo any time to set it up.");
+            ui::info("Not now. Run `kinhin-relay init` in this repo any time to set it up.");
         }
         Some(true) => match choose_and_write(&plan) {
             Ok((message, _)) => ui::success(&message),

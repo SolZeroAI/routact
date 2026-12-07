@@ -8,7 +8,7 @@
 // Blacksmith counts its free minutes in 2-vCPU minutes, and bills minutes times vCPUs, so a month's
 // billable minutes over two are the free minutes it used. Blacksmith's own month is the UTC
 // calendar month, the same one the GitHub limit counts.
-import { BLACKSMITH_FREE_MINUTES } from "@relayrunner/runner-order";
+import { BLACKSMITH_FREE_MINUTES } from "@kinhin-relay/runner-order";
 import { and, eq, gte, lte, sql } from "drizzle-orm";
 import { cycleStart } from "./actions-billing.ts";
 import { type Db, schema } from "../../db/index.ts";

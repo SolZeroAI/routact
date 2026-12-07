@@ -1,5 +1,5 @@
-// The places a job can run that RelayRunner recognises by its runs-on labels: hosted runner
-// services, GitHub's own runners, and RelayRunner's Cloudflare Container. These are the facts every
+// The places a job can run that Kinhin Relay recognises by its runs-on labels: hosted runner
+// services, GitHub's own runners, and Kinhin Relay's Cloudflare Container. These are the facts every
 // workspace shares, so they live here in code and change by pull request. The API's label matching
 // (apps/api/src/providers/catalog/cloud-providers.ts) and the dashboard's logos and colours build on this list.
 
@@ -320,15 +320,15 @@ export const PROVIDERS: Record<ProviderId, ProviderInfo> = {
   },
   cloudflare: {
     name: "Cloudflare",
-    summary: "RelayRunner's own runner, a Cloudflare Container started for each job.",
-    labels: "relayrunner-container",
-    example: "relayrunner-container",
+    summary: "Kinhin Relay's own runner, a Cloudflare Container started for each job.",
+    labels: "kinhin-relay-container",
+    example: "kinhin-relay-container",
     setup:
       "Container runners are in early access. Email feedback@relayrunner.app to turn them on for your organization.",
   },
   other: {
     name: "Other",
-    summary: "Labels RelayRunner doesn't recognise yet: another service, or a custom runner.",
+    summary: "Labels Kinhin Relay doesn't recognise yet: another service, or a custom runner.",
     labels: "anything else",
   },
 };
@@ -374,7 +374,7 @@ export type HostedProviderId = (typeof HOSTED_PROVIDER_IDS)[number];
 // the CLI reads too.
 export const LABEL_PREFIXES: Record<HostedProviderId, string[]> = relay.labelPrefixes;
 
-/** The relay version `relayrunner init` writes and the skills and agent guide show. */
+/** The relay version `kinhin-relay init` writes and the skills and agent guide show. */
 export const RELAY_REF = relay.relayRef;
 
 /** Whether a lowercase label starts with one of `prefixes`, or is the bare name one ends in `-`. */
@@ -456,7 +456,7 @@ export function providersOfAppSlugs(slugs: string[]): HostedProviderId[] {
   return HOSTED_PROVIDER_IDS.filter((id) => lower.some((slug) => APP_SLUG_PATTERNS[id].test(slug)));
 }
 
-/** A provider's name, or the id itself when it isn't one RelayRunner knows. */
+/** A provider's name, or the id itself when it isn't one Kinhin Relay knows. */
 export const providerName = (id: string) => (isProviderId(id) ? PROVIDERS[id].name : id);
 
 /**

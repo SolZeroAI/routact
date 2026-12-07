@@ -12,7 +12,7 @@ Every job in your connected repos is included, whichever runner took it. You can
 1. Open **Settings → Telemetry**. Owners and admins can change it.
 2. Under **OpenTelemetry endpoint**, pick where to send traces, or choose **Other** and paste any endpoint that accepts OTLP over HTTP with JSON. Traces go to the endpoint's `/v1/traces`.
 3. Add the headers your tool wants, usually an API key. Values are stored encrypted and never shown again.
-4. Under **What to send**, set **Traces** to **Every run**. Save, then click **Send test trace**. A trace named `RUN RelayRunner test` shows up in your tool.
+4. Under **What to send**, set **Traces** to **Every run**. Save, then click **Send test trace**. A trace named `RUN Kinhin Relay test` shows up in your tool.
 
 From then on, each job goes out when it finishes and each run when it completes. Pointing telemetry at another endpoint or changing its headers shows in **Activity**.
 
@@ -35,19 +35,19 @@ The run span:
 
 - `cicd.pipeline.name`, `cicd.pipeline.run.id`, `cicd.pipeline.run.url.full`, `cicd.pipeline.result`
 - `vcs.ref.head.name`, `vcs.ref.head.revision`, `vcs.change.id` (the pull request number)
-- `relayrunner.run.attempt`, `relayrunner.run.event` (push, pull_request and so on), `relayrunner.run.title`, `relayrunner.run.actor`
-- `relayrunner.routed`: whether the run went through the [Router](/docs/concepts/routing)
-- `relayrunner.route.provider` and `relayrunner.route.skipped`: where the Router sent it, and what it passed over and why
-- `relayrunner.retry`: whether this attempt was an [automatic retry](/docs/concepts/routing#automatic-retries)
+- `kinhin-relay.run.attempt`, `kinhin-relay.run.event` (push, pull_request and so on), `kinhin-relay.run.title`, `kinhin-relay.run.actor`
+- `kinhin-relay.routed`: whether the run went through the [Router](/docs/concepts/routing)
+- `kinhin-relay.route.provider` and `kinhin-relay.route.skipped`: where the Router sent it, and what it passed over and why
+- `kinhin-relay.retry`: whether this attempt was an [automatic retry](/docs/concepts/routing#automatic-retries)
 
 Each job span:
 
 - `cicd.pipeline.task.name`, `cicd.pipeline.task.run.id`, `cicd.pipeline.task.run.url.full`, `cicd.pipeline.task.run.result`, `cicd.worker.name`
-- `relayrunner.provider`: where it ran, such as `machine`, `github` or `depot`
-- `relayrunner.runner`: the machine's name or the runner type
-- `relayrunner.labels`: the job's `runs-on` labels
-- `relayrunner.queue.wait_ms` and `relayrunner.billed_minutes`
-- `relayrunner.cpu.p95`, `relayrunner.memory.p95_mb`, `relayrunner.cpus`, `relayrunner.memory_mb`: on machines that report usage
+- `kinhin-relay.provider`: where it ran, such as `machine`, `github` or `depot`
+- `kinhin-relay.runner`: the machine's name or the runner type
+- `kinhin-relay.labels`: the job's `runs-on` labels
+- `kinhin-relay.queue.wait_ms` and `kinhin-relay.billed_minutes`
+- `kinhin-relay.cpu.p95`, `kinhin-relay.memory.p95_mb`, `kinhin-relay.cpus`, `kinhin-relay.memory_mb`: on machines that report usage
 
 The resource carries `service.name` (`github-actions` unless you change it), `vcs.repository.name`, `vcs.repository.url.full` and `vcs.owner.name`.
 
@@ -56,8 +56,8 @@ The resource carries `service.name` (`github-actions` unless you change it), `vc
 Under **What to send**, set **Job logs** to **Failed jobs** or **Every job** to send logs too. They go to the same endpoint's `/v1/logs`, with the same headers. Each job's log goes out when the job finishes. Turning job logs on or off, or changing which jobs send them, shows in **Activity**.
 
 - Each line is a log record with GitHub's timestamp. Lines that start with `##[error]` or `##[warning]` get that severity.
-- Each record carries the trace and span ids of its step, so a tool that shows traces can show a step's lines with it. `relayrunner.step.number` and `relayrunner.step.name` name the step.
-- The resource carries the repository and the job: `cicd.pipeline.name`, `cicd.pipeline.task.name`, `cicd.pipeline.task.run.id`, `cicd.pipeline.task.run.url.full`, `relayrunner.run.attempt` and `relayrunner.job.conclusion`.
+- Each record carries the trace and span ids of its step, so a tool that shows traces can show a step's lines with it. `kinhin-relay.step.number` and `kinhin-relay.step.name` name the step.
+- The resource carries the repository and the job: `cicd.pipeline.name`, `cicd.pipeline.task.name`, `cicd.pipeline.task.run.id`, `cicd.pipeline.task.run.url.full`, `kinhin-relay.run.attempt` and `kinhin-relay.job.conclusion`.
 - A log over 20 MB keeps its first 16 MB and last 4 MB, with a line between that says how much was left out and links to the full log on GitHub.
 
 Logs come from GitHub, which replaces your repository's secrets with `***` before it stores them. As a backstop, anything that looks like a credential, such as a GitHub or AWS key, a bearer token or a private key, is replaced with `[redacted]`. A value that was never stored as a secret can still show up, so treat logs in your tool with the same care as on GitHub.
@@ -71,7 +71,7 @@ Under **Log archive**, job logs go to a bucket you own: Amazon S3, Cloudflare R2
 1. Pick the service, then enter its endpoint, the bucket's name and its region (`auto` for R2 and Google Cloud Storage).
 2. Optionally, enter a folder to put the logs under, like `github/`.
 3. Enter an access key that can write objects to the bucket. For Google Cloud Storage, use an HMAC key. The key is stored encrypted and never shown again.
-4. Set **Job logs** to **Failed jobs** or **Every job**, save, then click **Write test file**. A file named `relayrunner-test.ndjson.gz` shows up in the folder.
+4. Set **Job logs** to **Failed jobs** or **Every job**, save, then click **Write test file**. A file named `kinhin-relay-test.ndjson.gz` shows up in the folder.
 
 Each job's log becomes one gzipped [NDJSON](https://github.com/ndjson/ndjson-spec) file at `{folder}{owner}/{repo}/{yyyy}/{mm}/{dd}/{run id}-{attempt}/{job id}.ndjson.gz`, dated by when the job finished. A job always lands at the same path, so a retry replaces the file instead of adding another.
 

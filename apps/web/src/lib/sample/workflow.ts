@@ -1,6 +1,6 @@
 // Made-up workflow reports for the dev preview (lib/sample/answers.ts): CI in acme/app on GitHub,
 // a laptop, Blacksmith (from an evaluation and routed runs) and a container.
-import type { WorkflowReport, WorkflowRunner, WorkflowRunPoint } from "@relayrunner/api-types";
+import type { WorkflowReport, WorkflowRunner, WorkflowRunPoint } from "@kinhin-relay/api-types";
 import { DAY_MS } from "@/lib/job-times";
 import { seededRandom } from "./shared.ts";
 

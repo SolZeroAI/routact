@@ -63,7 +63,7 @@ describe("arguments", () => {
   });
 
   test("an organization is a GitHub login, never a flag", () => {
-    expect(validOrganization("relayrunner")).toBe(true);
+    expect(validOrganization("kinhin-relay")).toBe(true);
     expect(validOrganization("my-org-2")).toBe(true);
     expect(validOrganization("--help")).toBe(false);
     expect(validOrganization("org name")).toBe(false);

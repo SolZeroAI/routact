@@ -78,7 +78,7 @@ export interface RunnerReport {
   recent: RunnerJob[];
   /**
    * A connected machine's connections and disconnections in the window, oldest first. Null for any
-   * other runner, whose online history RelayRunner doesn't see.
+   * other runner, whose online history Kinhin Relay doesn't see.
    */
   connections: { at: number; online: boolean }[] | null;
 }

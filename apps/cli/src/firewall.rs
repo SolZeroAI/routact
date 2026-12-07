@@ -1,4 +1,4 @@
-//! `relayrunner firewall [on|off]`: a firewall on the Mac for isolated jobs. It keeps every job VM
+//! `kinhin-relay firewall [on|off]`: a firewall on the Mac for isolated jobs. It keeps every job VM
 //! off this Mac and the local network, using macOS's own packet filter (pf), from outside the VM
 //! where no job can reach it.
 //!
@@ -9,7 +9,7 @@ use crate::error::Error;
 use crate::isolated::{DAEMON_FILE, JOB_NETWORKS, JOB_NETWORKS_V6, MOST_NETWORKS, RULES_FILE};
 
 // macOS's main ruleset already evaluates every anchor under `com.apple/`.
-const ANCHOR: &str = "com.apple/relayrunner";
+const ANCHOR: &str = "com.apple/kinhin-relay";
 const LABEL: &str = "app.relayrunner.firewall";
 // Apple's tool puts each VM network on its own bridge, numbered from bridge100 as networks come
 // and go: one for each slot's network and one for Apple's default. Rules for one that doesn't
@@ -119,13 +119,13 @@ pub async fn command(state: Option<&str>) -> Result<(), Error> {
     let failed = |message: &str| Err(Error::new("FIREWALL_FAILED", message));
     match state {
         None if crate::isolated::firewall_installed() && outdated() => println!(
-            "The firewall on this Mac is on, from an older version of relayrunner.\nRun `relayrunner firewall on` again to update it."
+            "The firewall on this Mac is on, from an older version of kinhin-relay.\nRun `kinhin-relay firewall on` again to update it."
         ),
         None if crate::isolated::firewall_installed() => println!(
-            "The firewall on this Mac is on. Isolated jobs can reach the internet, not this Mac or your local network.\nTurn it off with `relayrunner firewall off`."
+            "The firewall on this Mac is on. Isolated jobs can reach the internet, not this Mac or your local network.\nTurn it off with `kinhin-relay firewall off`."
         ),
         None => println!(
-            "The firewall on this Mac is off. Isolated jobs rely on the firewall inside each VM, which a job using Docker can remove.\nTurn it on with `relayrunner firewall on`."
+            "The firewall on this Mac is off. Isolated jobs rely on the firewall inside each VM, which a job using Docker can remove.\nTurn it on with `kinhin-relay firewall on`."
         ),
         Some("off") => {
             if !sudo(&off_script()) {
@@ -135,7 +135,7 @@ pub async fn command(state: Option<&str>) -> Result<(), Error> {
         }
         Some("on") => {
             let dir = std::env::temp_dir().join(format!(
-                "relayrunner-firewall-{}-{}",
+                "kinhin-relay-firewall-{}-{}",
                 std::process::id(),
                 fastrand::u32(..)
             ));
@@ -156,13 +156,13 @@ pub async fn command(state: Option<&str>) -> Result<(), Error> {
                 return failed("Couldn't turn the firewall on.");
             }
             println!(
-                "The firewall on this Mac is on. Isolated jobs can reach the internet, not this Mac or your local network.\nIt also applies to other VMs on Apple's default VM network. Turn it off with `relayrunner firewall off`."
+                "The firewall on this Mac is on. Isolated jobs can reach the internet, not this Mac or your local network.\nIt also applies to other VMs on Apple's default VM network. Turn it off with `kinhin-relay firewall off`."
             );
         }
         Some(_) => {
             return Err(Error::new(
                 "USAGE",
-                "Use `relayrunner firewall on` or `relayrunner firewall off`.",
+                "Use `kinhin-relay firewall on` or `kinhin-relay firewall off`.",
             ));
         }
     }

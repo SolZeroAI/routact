@@ -1,7 +1,7 @@
 // Every provider, with the ones operators changed or added in the admin (GET /api/providers/catalog),
 // for the pages that name, link and describe providers. The workspace layout loads it before any
-// page renders; until then, and if it can't be read, it's the code list in @relayrunner/providers.
-import { BASE_CATALOG, type CatalogProvider } from "@relayrunner/providers/catalog";
+// page renders; until then, and if it can't be read, it's the code list in @kinhin-relay/providers.
+import { BASE_CATALOG, type CatalogProvider } from "@kinhin-relay/providers/catalog";
 import { api } from "@/lib/api";
 
 let catalog: CatalogProvider[] = BASE_CATALOG;

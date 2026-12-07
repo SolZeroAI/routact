@@ -5,7 +5,7 @@
 // (repo_runner_order, #709): a full copy its jobs walk instead. Caps don't depend on the order:
 // GitHub minutes and provider spend are counted per GitHub account, and free minutes per
 // workspace, so a repository with its own order shares them with the rest of the workspace.
-import { minutesLimitOf, readRunnerOrder, type RunnerOrder } from "@relayrunner/runner-order";
+import { minutesLimitOf, readRunnerOrder, type RunnerOrder } from "@kinhin-relay/runner-order";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { type Db, schema } from "../db/index.ts";
 import { sha256Hex } from "../hash.ts";

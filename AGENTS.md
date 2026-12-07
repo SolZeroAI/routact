@@ -9,14 +9,14 @@ Read [PRODUCT.md](PRODUCT.md) before starting work in this repository. Use it to
 These rules apply to anything people read: the site, the docs, dashboard labels, CLI output, emails, and MCP tool descriptions.
 
 - Avoid mannered prose. That means no clipped two-fragment headlines ("Fallbacks first. No surprises."), no "X, not Y" or "No A, no B" cadences, no cute turns of phrase, and no repeated catchphrases. A headline says what the reader can do, and the body explains how it works in full sentences.
-- Use active voice with a real subject, such as "you", "the job", "the dashboard", or "GitHub". Don't make the product name the subject of a body sentence ("RelayRunner runs…").
+- Use active voice with a real subject, such as "you", "the job", "the dashboard", or "GitHub". Don't make the product name the subject of a body sentence ("Kinhin Relay runs…").
 - Be clear before you are complete. Leave out caveats, edge cases, and internal detail that don't change what the reader does.
 
 ## Commits and pull requests
 
 Use [Conventional Commits](https://www.conventionalcommits.org/) for every commit message and every pull request title. This applies to each commit you make, not only the squash-merge title, and to cloud agents as much as local ones.
 
-- Write each on a single line in the form `type(scope): description`, such as `feat(api): log workflow jobs that ask for the relayrunner label` or `chore: scaffold nub workspace`.
+- Write each on a single line in the form `type(scope): description`, such as `feat(api): log workflow jobs that ask for the kinhin-relay label` or `chore: scaffold nub workspace`.
 - Use one of these types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, or `revert`.
 - The scope is optional. When you use one, name the app or package, such as `api`, `web`, `webhooks`, `cli`, or `site`.
 - Write the description in the imperative mood and in lowercase, with no trailing period.
@@ -32,7 +32,7 @@ Test files share one module graph per Vitest worker (`vitest.config.ts`), so a t
 
 ## API errors
 
-The API answers every failure with a code from `@relayrunner/errors`: `throw new AppError("CODE")` in a route, and add new codes to `packages/errors/src/codes.ts` rather than returning a string. See [packages/errors/README.md](packages/errors/README.md).
+The API answers every failure with a code from `@kinhin-relay/errors`: `throw new AppError("CODE")` in a route, and add new codes to `packages/errors/src/codes.ts` rather than returning a string. See [packages/errors/README.md](packages/errors/README.md).
 
 ## Feature flags
 
@@ -40,7 +40,7 @@ Ship unreleased user-facing work behind a Cloudflare Flagship flag, so it can me
 
 ## Releasing the CLI
 
-The `relayrunner` npm package (the Rust CLI in `apps/cli`, shipped as a launcher plus one binary package per platform) is released with [Tegami](https://github.com/fuma-nama/tegami) (`scripts/tegami.mts`). A PR that changes what the CLI does for people who install it adds a `.tegami/*.md` entry (`nub run tegami`) naming `"npm:relayrunner"`, with a heading over its text. A PR that changes the Mac app (`apps/mac`) names `"npm:@relayrunner/mac"`, which has its own version; those are the only two names an entry may use (`nub run tegami:lint`). Merging it makes the Release workflow open a `tegami/version-packages` PR, and merging that one publishes the CLI to npm (the Mac app ships with `nub run release:mac` (`apps/mac/scripts/release.sh` in a clean worktree), run on a Mac that holds the signing certificate; it publishes a GitHub release, the Homebrew cask and an appcast PR, so run it only on a maintainer's explicit go). Don't bump either `package.json` version by hand. See [.tegami/README.md](.tegami/README.md).
+The `kinhin-relay` npm package (the Rust CLI in `apps/cli`, shipped as a launcher plus one binary package per platform) is released with [Tegami](https://github.com/fuma-nama/tegami) (`scripts/tegami.mts`). A PR that changes what the CLI does for people who install it adds a `.tegami/*.md` entry (`nub run tegami`) naming `"npm:kinhin-relay"`, with a heading over its text. A PR that changes the Mac app (`apps/mac`) names `"npm:@kinhin-relay/mac"`, which has its own version; those are the only two names an entry may use (`nub run tegami:lint`). Merging it makes the Release workflow open a `tegami/version-packages` PR, and merging that one publishes the CLI to npm (the Mac app ships with `nub run release:mac` (`apps/mac/scripts/release.sh` in a clean worktree), run on a Mac that holds the signing certificate; it publishes a GitHub release, the Homebrew cask and an appcast PR, so run it only on a maintainer's explicit go). Don't bump either `package.json` version by hand. See [.tegami/README.md](.tegami/README.md).
 
 ## Cloudflare CLI
 
@@ -52,7 +52,7 @@ Keep Wrangler for what reads `wrangler.jsonc`: `wrangler dev`, `wrangler deploy`
 
 The `security-audit` skill from [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill) is a project default, listed under `skills` in `package.json` and pinned in `skills-lock.json`. Load it for a security audit, a vulnerability review, or a pen test. The canonical copy lives in `.agents/skills`, which Codex, Cursor, and Grok read directly; Claude Code reads it through the `.claude/skills/security-audit` symlink. Don't edit the vendored files by hand, since oxfmt and Oxlint skip them to keep them byte-identical to the lock. Update with `npx skills update`.
 
-The skills in `skills/` are for people who use RelayRunner, not for working on this repo; they install with `npx skills add relayrunner/relayrunner`. When you change a CLI command or flag, the relay version, or the MCP tools, update the matching skill in the same PR, then run `nub run plugin-skills:sync` to copy it into the Claude Code and Codex plugin in `plugins/claude/relayrunner` ([docs/agent-plugin.md](docs/agent-plugin.md)). `packages/providers/src/relay.test.ts` (relay version, kept in `relay.json`, which the CLI reads too) and `apps/agents/src/skill.test.ts` (MCP tools) catch the most likely drift.
+The skills in `skills/` are for people who use Kinhin Relay, not for working on this repo; they install with `npx skills add SolZeroAI/routact`. When you change a CLI command or flag, the relay version, or the MCP tools, update the matching skill in the same PR, then run `nub run plugin-skills:sync` to copy it into the Claude Code and Codex plugin in `plugins/claude/kinhin-relay` ([docs/agent-plugin.md](docs/agent-plugin.md)). `packages/providers/src/relay.test.ts` (relay version, kept in `relay.json`, which the CLI reads too) and `apps/agents/src/skill.test.ts` (MCP tools) catch the most likely drift.
 
 ## Preview URLs and admin views
 

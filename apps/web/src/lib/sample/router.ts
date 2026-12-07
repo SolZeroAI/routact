@@ -5,7 +5,7 @@
 // can't stop at the free minutes yet, `no-groundbox` the same for Groundbox,
 // `sponsored-groundbox` a Groundbox team on a plan without free minutes, `boat` (connected) or
 // `no-boat` an uncapped Boat step, and `site` the order the site's screenshots show.
-import { DEFAULT_RUNNER_ORDER, type FreeMinutesProvider } from "@relayrunner/runner-order";
+import { DEFAULT_RUNNER_ORDER, type FreeMinutesProvider } from "@kinhin-relay/runner-order";
 import type { FreeMinutes } from "../free-minutes.ts";
 import { sampleFreeMinutes } from "./free-minutes.ts";
 import { sampleConnections } from "./provider-connections.ts";

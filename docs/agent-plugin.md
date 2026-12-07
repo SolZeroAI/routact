@@ -1,21 +1,21 @@
 # Claude Code and Codex plugin
 
-The plugin in [`plugins/claude/relayrunner`](../plugins/claude/relayrunner) bundles the hosted MCP server (`https://agents.relayrunner.app/mcp`) and the three skills in [`skills/`](../skills). This repo is also the marketplace that people install it from, in both Claude Code and Codex. The plugin's [README](../plugins/claude/relayrunner/README.md) covers installing and using it. This page covers maintaining it.
+The plugin in [`plugins/claude/kinhin-relay`](../plugins/claude/kinhin-relay) bundles the hosted MCP server (`https://agents.relayrunner.app/mcp`) and the three skills in [`skills/`](../skills). This repo is also the marketplace that people install it from, in both Claude Code and Codex. The plugin's [README](../plugins/claude/kinhin-relay/README.md) covers installing and using it. This page covers maintaining it.
 
 The layout matches buildinternet/uploads and buildinternet/releases.
 
 ## Files
 
-| File                                                    | Read by     | What it holds                                                                       |
-| ------------------------------------------------------- | ----------- | ----------------------------------------------------------------------------------- |
-| `.claude-plugin/marketplace.json`                       | Claude Code | The marketplace, with one entry pointing at the plugin folder                       |
-| `.agents/plugins/marketplace.json`                      | Codex       | The same marketplace in Codex's format                                              |
-| `plugins/claude/relayrunner/.claude-plugin/plugin.json` | Claude Code | The plugin manifest and listing fields                                              |
-| `plugins/claude/relayrunner/.mcp.json`                  | Claude Code | The MCP server                                                                      |
-| `plugins/claude/relayrunner/plugin.json`                | Codex       | The Agent Plugins manifest, with Codex's listing copy under `extensions.com.openai` |
-| `plugins/claude/relayrunner/mcp.json`                   | Codex       | The MCP server in the Agent Plugins format                                          |
-| `plugins/claude/relayrunner/skills/`                    | Both        | A generated copy of `skills/`                                                       |
-| `plugins/claude/relayrunner/assets/icon.png`            | Both        | The listing icon                                                                    |
+| File                                                     | Read by     | What it holds                                                                       |
+| -------------------------------------------------------- | ----------- | ----------------------------------------------------------------------------------- |
+| `.claude-plugin/marketplace.json`                        | Claude Code | The marketplace, with one entry pointing at the plugin folder                       |
+| `.agents/plugins/marketplace.json`                       | Codex       | The same marketplace in Codex's format                                              |
+| `plugins/claude/kinhin-relay/.claude-plugin/plugin.json` | Claude Code | The plugin manifest and listing fields                                              |
+| `plugins/claude/kinhin-relay/.mcp.json`                  | Claude Code | The MCP server                                                                      |
+| `plugins/claude/kinhin-relay/plugin.json`                | Codex       | The Agent Plugins manifest, with Codex's listing copy under `extensions.com.openai` |
+| `plugins/claude/kinhin-relay/mcp.json`                   | Codex       | The MCP server in the Agent Plugins format                                          |
+| `plugins/claude/kinhin-relay/skills/`                    | Both        | A generated copy of `skills/`                                                       |
+| `plugins/claude/kinhin-relay/assets/icon.png`            | Both        | The listing icon                                                                    |
 
 Hosts install the plugin folder on its own, so everything the plugin uses has to live inside it. That's why the folder holds its own icon and a copy of the skills.
 
@@ -43,7 +43,7 @@ Neither manifest sets a `version`, so there's nothing to bump. Claude Code versi
 
 ```sh
 claude plugin validate .
-claude plugin validate ./plugins/claude/relayrunner
+claude plugin validate ./plugins/claude/kinhin-relay
 ```
 
-The only expected warning is the missing `version`. To try an install from your checkout, run `claude plugin marketplace add .` and `claude plugin install relayrunner@relayrunner`, or `codex plugin marketplace add .` and `codex plugin add relayrunner@relayrunner`.
+The only expected warning is the missing `version`. To try an install from your checkout, run `claude plugin marketplace add .` and `claude plugin install kinhin-relay@kinhin-relay`, or `codex plugin marketplace add .` and `codex plugin add kinhin-relay@kinhin-relay`.

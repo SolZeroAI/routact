@@ -26,7 +26,7 @@ import {
   providerOfEnvironment,
   type RatePrices,
   ratePrices,
-} from "@relayrunner/providers";
+} from "@kinhin-relay/providers";
 import { type SQL, sql } from "drizzle-orm";
 import { type Db, schema } from "../db/index.ts";
 import { cachedPrior } from "../report-cache.ts";

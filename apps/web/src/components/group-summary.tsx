@@ -1,4 +1,4 @@
-import { isPersonLogin, mergeAgents, type RunAgent } from "@relayrunner/api-types";
+import { isPersonLogin, mergeAgents, type RunAgent } from "@kinhin-relay/api-types";
 import { ChevronRightIcon, GitBranchIcon, GitPullRequestIcon } from "lucide-react";
 import { type ReactNode, useCallback, useState } from "react";
 import { StatusIcon } from "@/components/status-icon";
@@ -185,7 +185,7 @@ export function toggleKey(keys: ReadonlySet<string>, key: string) {
 }
 
 // Set when someone turns grouping off, so History groups by default. Workflows and Jobs share it.
-const UNGROUPED_KEY = "relayrunner:history:ungrouped";
+const UNGROUPED_KEY = "kinhin-relay:history:ungrouped";
 
 /** Whether History's lists group by pull request or branch, kept per browser. */
 export function useGrouped() {

@@ -3,7 +3,7 @@ import { evaluationHandlers } from "../routes/evaluations.ts";
 import { RoutactApi } from "./api.ts";
 import { fromRoute } from "./request.ts";
 
-// Evaluations: trial runs of a workflow on other runners, from the dashboard (the session's user in its active workspace) or from a machine as its owner (`relayrunner evaluate`). Both serve the shared handlers in src/routes/evaluations.ts.
+// Evaluations: trial runs of a workflow on other runners, from the dashboard (the session's user in its active workspace) or from a machine as its owner (`kinhin-relay evaluate`). Both serve the shared handlers in src/routes/evaluations.ts.
 
 export const EvaluationsLive = HttpApiBuilder.group(RoutactApi, "evaluations", (handlers) =>
   handlers

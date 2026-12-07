@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Builds RelayRunner.app for Apple silicon into apps/mac/dist: the menu bar app, with the Rust
+# Builds KinhinRelay.app for Apple silicon into apps/mac/dist: the menu bar app, with the Rust
 # build of the CLI (apps/cli) inside it and Sparkle for updates. Needs Xcode or its command line
 # tools, Node and Rust (rustup). The version is apps/mac/package.json's; the CLI's goes in
 # Info.plist too, for the About tab.
 #
-# Signed ad hoc, so it runs on the Mac that built it, unless RELAYRUNNER_SIGN_IDENTITY names a
+# Signed ad hoc, so it runs on the Mac that built it, unless KINHIN_RELAY_SIGN_IDENTITY names a
 # Developer ID identity: then every part is signed with the hardened runtime and a timestamp, as
 # notarization needs (scripts/release.sh does that).
 set -euo pipefail
@@ -13,18 +13,18 @@ cd "$(dirname "$0")/.."
 root="$(cd ../.. && pwd)"
 version="$(node -p "require('./package.json').version")"
 cli_version="$(node -p "require('$root/apps/cli/package.json').version")"
-identity="${RELAYRUNNER_SIGN_IDENTITY:--}"
+identity="${KINHIN_RELAY_SIGN_IDENTITY:--}"
 sparkle="$(bash scripts/setup-sparkle.sh)"
 
 cargo build --release --locked --manifest-path "$root/apps/cli/Cargo.toml" --target aarch64-apple-darwin
 swift build -c release --arch arm64
 bin="$(swift build -c release --arch arm64 --show-bin-path)"
 
-app=dist/RelayRunner.app
+app=dist/KinhinRelay.app
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Helpers" "$app/Contents/Resources" "$app/Contents/Frameworks"
-cp "$bin/RelayRunner" "$app/Contents/MacOS/RelayRunner"
-cp "$root/apps/cli/target/aarch64-apple-darwin/release/relayrunner" "$app/Contents/Helpers/relayrunner"
+cp "$bin/KinhinRelay" "$app/Contents/MacOS/KinhinRelay"
+cp "$root/apps/cli/target/aarch64-apple-darwin/release/kinhin-relay" "$app/Contents/Helpers/kinhin-relay"
 cp Resources/AppIcon.icns "$app/Contents/Resources/AppIcon.icns"
 ditto "$sparkle/Sparkle.framework" "$app/Contents/Frameworks/Sparkle.framework"
 sed -e "s/__VERSION__/$version/g" -e "s/__CLI_VERSION__/$cli_version/g" Info.plist >"$app/Contents/Info.plist"
@@ -45,7 +45,7 @@ framework="$app/Contents/Frameworks/Sparkle.framework/Versions/B"
 "${sign[@]}" "$framework/Autoupdate"
 "${sign[@]}" "$framework/Updater.app"
 "${sign[@]}" "$app/Contents/Frameworks/Sparkle.framework"
-"${sign[@]}" --identifier app.relayrunner.mac.cli "$app/Contents/Helpers/relayrunner"
+"${sign[@]}" --identifier app.relayrunner.mac.cli "$app/Contents/Helpers/kinhin-relay"
 "${sign[@]}" "$app"
 codesign --verify --deep --strict "$app"
 echo "Built $PWD/$app ($version, CLI $cli_version)"

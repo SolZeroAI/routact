@@ -91,7 +91,7 @@ const devWorkspace: CurrentWorkspace = {
     id: "dev",
     name: "Dev workspace",
     slug: "dev",
-    logo: "https://github.com/relayrunner.png?size=96",
+    logo: "https://github.com/kinhin-relay.png?size=96",
     createdAt: new Date(0).toISOString(),
   },
   role: "owner",
@@ -118,7 +118,7 @@ export const Route = createFileRoute("/_authed/_workspace")({
     const wf = textParam(search.wf);
 
     return {
-      // A link that names its workspace (an id or slug), such as one from `relayrunner benchmark`.
+      // A link that names its workspace (an id or slug), such as one from `kinhin-relay benchmark`.
       workspace: textParam(search.workspace),
       runner,
       runnerRange: runner
@@ -254,14 +254,14 @@ const iconButton =
 
 // Whether the sidebar is collapsed to icons, kept per browser. Phones get a top bar with a menu instead.
 // The sidebar's children style themselves off its data-collapsed attribute (the sidebar group).
-const COLLAPSED_KEY = "relayrunner:sidebar:collapsed";
+const COLLAPSED_KEY = "kinhin-relay:sidebar:collapsed";
 
 // Whether an operator opened the Admin group, kept per browser. Closed until they do.
-const ADMIN_OPEN_KEY = "relayrunner:sidebar:admin-open";
+const ADMIN_OPEN_KEY = "kinhin-relay:sidebar:admin-open";
 
 // Whether a page's tabs show in the sidebar, kept per browser and page (the key ends in its path).
 // Until the user opens or closes them, they show only while that page is open.
-const TABS_OPEN_KEY = "relayrunner:sidebar:tabs-open";
+const TABS_OPEN_KEY = "kinhin-relay:sidebar:tabs-open";
 
 function WorkspaceLayout() {
   const { user, current } = Route.useRouteContext();

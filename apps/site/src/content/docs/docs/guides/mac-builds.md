@@ -5,7 +5,7 @@ sidebar:
   label: macOS builds
 head:
   - tag: title
-    content: "Run macOS and iOS builds on your own Mac | RelayRunner"
+    content: "Run macOS and iOS builds on your own Mac | Kinhin Relay"
 ---
 
 macOS minutes on GitHub cost about ten times Linux minutes, so iOS and Mac builds are often most of a CI bill. A Mac mini or the MacBook you already use can run the same jobs for free.
@@ -15,7 +15,7 @@ macOS minutes on GitHub cost about ten times Linux minutes, so iOS and Mac build
 On the Mac:
 
 ```sh
-npx relayrunner connect --macos
+npx kinhin-relay connect --macos
 ```
 
 `--macos` matters on a Mac with Apple silicon, which otherwise runs its jobs in Linux VMs. With it, macOS jobs run on the Mac itself, where Xcode is, and Linux jobs still run in VMs.
@@ -25,14 +25,14 @@ Leave it running. A Mac mini that stays on makes a good dedicated runner; set it
 ## 2. Route the macOS jobs
 
 ```sh
-npx relayrunner init
+npx kinhin-relay init
 ```
 
 `init` gives each `macos-*` job a relay like this:
 
 ```yaml
 relay-build:
-  uses: relayrunner/actions/.github/workflows/relay.yml@v1
+  uses: kinhin-relay/actions/.github/workflows/relay.yml@v1
   with:
     os: macos
 ```
@@ -52,4 +52,4 @@ Keep **Self-hosted** above **GitHub-hosted** on the Router page. The Mac takes t
 
 ## A Mac you don't own
 
-A leased or cloud Mac works the same way: run `relayrunner connect` on it.
+A leased or cloud Mac works the same way: run `kinhin-relay connect` on it.

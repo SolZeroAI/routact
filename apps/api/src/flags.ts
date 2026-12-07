@@ -1,14 +1,14 @@
 import type { Context } from "hono";
 import { createMiddleware } from "hono/factory";
-import type { FlagKey } from "@relayrunner/api-types";
-import { AppError } from "@relayrunner/errors";
+import type { FlagKey } from "@kinhin-relay/api-types";
+import { AppError } from "@kinhin-relay/errors";
 import type { AppEnv } from "./app.ts";
 import type { Env } from "./env.ts";
 import { isOperator } from "./auth/roles.ts";
 import { log } from "./log.ts";
 
 // Feature flags from Cloudflare Flagship, through the FLAGS binding (wrangler.jsonc). The keys
-// live in @relayrunner/api-types (FLAG_KEYS), and docs/feature-flags.md covers adding and retiring
+// live in @kinhin-relay/api-types (FLAG_KEYS), and docs/feature-flags.md covers adding and retiring
 // one. Every check goes through this file, so the dashboard and the API agree on a flag's value.
 //
 // A flag is off unless Flagship says it's on: with no binding (tests, or an env without one), for

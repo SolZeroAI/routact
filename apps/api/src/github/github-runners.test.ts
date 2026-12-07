@@ -37,7 +37,7 @@ const access = (overrides: Partial<GroupAccess> = {}): GroupAccess => ({
 });
 
 describe("github runner helpers", () => {
-  test("reads RelayRunner's routing label, ignoring case and route labels", () => {
+  test("reads Kinhin Relay's routing label, ignoring case and route labels", () => {
     expect(routingLabelFromLabels(["self-hosted", "RR-RUNNER-0a1b2c3d"])).toBe(
       "rr-runner-0a1b2c3d",
     );
@@ -45,8 +45,8 @@ describe("github runner helpers", () => {
     expect(routingLabelFromLabels(["rr-runner-xyz"])).toBeNull();
   });
 
-  test("knows RelayRunner's own pick and JIT runners", () => {
-    expect(isOwnRunner({ labels: ["relayrunner"] })).toBe(true);
+  test("knows Kinhin Relay's own pick and JIT runners", () => {
+    expect(isOwnRunner({ labels: ["kinhin-relay"] })).toBe(true);
     expect(isOwnRunner({ labels: ["rr-0a1b2c3d4e5f"] })).toBe(true);
     expect(isOwnRunner({ labels: ["self-hosted", "macOS", "rr-runner-0a1b2c3d"] })).toBe(false);
   });
@@ -205,7 +205,7 @@ describe("adding GitHub runners", () => {
   beforeEach(() => {
     runners = [
       runner(11, "atticus-mac-mini", "macOS", ["self-hosted", "macOS", "ARM64", "xcode-16"]),
-      runner(12, "pick-abc", "Linux", ["relayrunner"]),
+      runner(12, "pick-abc", "Linux", ["kinhin-relay"]),
       runner(13, "zach-mbp-0a1b2c3d4e5f", "macOS", ["rr-0a1b2c3d4e5f"]),
       { ...runner(14, "scale-set", "Linux", ["self-hosted", "Linux"]), ephemeral: true },
       runner(15, "blacksmith-2vcpu-ubuntu-2404-abc", "Linux", ["blacksmith-2vcpu-ubuntu-2404"]),
@@ -301,7 +301,7 @@ describe("adding GitHub runners", () => {
     };
   }
 
-  test("lists the org's runners, leaving out RelayRunner's own and one-job runners", async () => {
+  test("lists the org's runners, leaving out Kinhin Relay's own and one-job runners", async () => {
     const { cookie, installationId } = await setup();
     const response = await testing.call(env, "/machines/github-runners", cookie);
     expect(response.status).toBe(200);
@@ -575,7 +575,7 @@ describe("adding GitHub runners", () => {
     ]);
     repoRunners[`org-${installationId}/app`] = [
       runner(21, "mighty-m1", "macOS", ["self-hosted", "macOS", "ARM64"]),
-      runner(22, "pick-def", "Linux", ["relayrunner"]),
+      runner(22, "pick-def", "Linux", ["kinhin-relay"]),
     ];
     repoRunners[`org-${installationId}/site`] = [runner(23, "public-box", "Linux", [])];
     const response = await testing.call(env, "/machines/github-runners", cookie);

@@ -1,7 +1,7 @@
 // Operator admin views: paths that only people and agents let through by Cloudflare Access may
 // reach. Everywhere else (production workers.dev today, which has no Access app) they answer 404,
 // so an admin view can never leak by forgetting to configure Access.
-import { AppError } from "@relayrunner/errors";
+import { AppError } from "@kinhin-relay/errors";
 import {
   accessConfig,
   verifyAccessRequest,

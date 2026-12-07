@@ -5,8 +5,8 @@ import {
   type ActivityPage,
   type ActivityStarter,
   type RouteWalk,
-} from "@relayrunner/activity";
-import type { JobRow, PerformanceReport, Stat } from "@relayrunner/api-types";
+} from "@kinhin-relay/activity";
+import type { JobRow, PerformanceReport, Stat } from "@kinhin-relay/api-types";
 
 // Agent clients cap tool results (Claude Code's is about 25k tokens), and the dashboard's answers
 // carry everything a page might render. These cut them down to what an agent reasons over.

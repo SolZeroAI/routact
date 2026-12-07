@@ -1,4 +1,4 @@
-import { relayInputs } from "@relayrunner/runner-order";
+import { relayInputs } from "@kinhin-relay/runner-order";
 import { beforeAll, describe, expect, test, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import { autoPick, relayJobOf, touchPinnedJob } from "./auto-jobs.ts";
@@ -40,11 +40,11 @@ const context = (inputs: Partial<JobContext> = {}): JobContext => ({
 });
 
 test("relayJobOf reads the caller's job from the relay's display name", () => {
-  expect(relayJobOf("relay-test / RelayRunner")).toBe("relay-test");
+  expect(relayJobOf("relay-test / Kinhin Relay")).toBe("relay-test");
   expect(relayJobOf(null)).toBe("relay");
   // A matrix's legs are one job in the workflow file.
-  expect(relayJobOf("relay-test (node 18, ubuntu) / RelayRunner")).toBe("relay-test");
-  expect(relayJobOf("relay (beta) build / RelayRunner")).toBe("relay (beta) build");
+  expect(relayJobOf("relay-test (node 18, ubuntu) / Kinhin Relay")).toBe("relay-test");
+  expect(relayJobOf("relay (beta) build / Kinhin Relay")).toBe("relay (beta) build");
 });
 
 test("a pinned relay is listed with the providers it names, and an auto pick unpins it", async () => {

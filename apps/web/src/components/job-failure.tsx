@@ -1,4 +1,4 @@
-import { AppError } from "@relayrunner/errors";
+import { AppError } from "@kinhin-relay/errors";
 import { useQuery } from "@tanstack/react-query";
 import { CatchBoundary } from "@tanstack/react-router";
 import { ChevronDownIcon, ExternalLinkIcon, TriangleAlert } from "lucide-react";

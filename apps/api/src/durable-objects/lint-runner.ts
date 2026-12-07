@@ -1,5 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
-import { LINT_PORT, type LintResult, type LintTool } from "@relayrunner/lint-runner/protocol";
+import { LINT_PORT, type LintResult, type LintTool } from "@kinhin-relay/lint-runner/protocol";
 import { containerRunnerAllowed } from "../routing/container-runner.ts";
 import { createDb } from "../db/index.ts";
 import type { Env } from "../env.ts";
@@ -90,7 +90,7 @@ export class LintRunner extends DurableObject<Env> {
 
   /**
    * For a native `checks/lint` workflow job (src/checks/native-checks.ts): lints a commit now with the
-   * job's own tools, whatever relayrunner.yml says, and returns the job's verdict.
+   * job's own tools, whatever kinhin-relay.yml says, and returns the job's verdict.
    *
    * The commit is read with `jobToken`, the job's own GITHUB_TOKEN, so the repo needs no App that
    * can read its code. The token is used for that one download and never stored. Where the Checks
@@ -107,7 +107,7 @@ export class LintRunner extends DurableObject<Env> {
     // Each container is billed to us, like the webhook path in startLintChecks.
     if (!containerRunnerAllowed(this.env.CONTAINER_RUNNER_ORGS, target.repo.split("/")[0]))
       return {
-        result: { ok: false, reason: "RelayRunner doesn't run lint containers for this org yet." },
+        result: { ok: false, reason: "Kinhin Relay doesn't run lint containers for this org yet." },
       };
     const startedAt = Date.now();
 
@@ -121,7 +121,7 @@ export class LintRunner extends DurableObject<Env> {
       return {
         result: {
           ok: false,
-          reason: `Install the RelayRunner Checks App on ${target.repo} to run lint there.`,
+          reason: `Install the Kinhin Relay Checks App on ${target.repo} to run lint there.`,
         },
       };
     const checks = installationId ? await checksAppToken(this.env, installationId) : undefined;

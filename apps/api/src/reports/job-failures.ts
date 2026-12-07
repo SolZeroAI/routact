@@ -12,7 +12,7 @@ import { inWorkspace, PICK } from "./job-sql.ts";
 import { and, eq, inArray, type SQL, sql } from "drizzle-orm";
 import { type Db, schema } from "../db/index.ts";
 import type { Env } from "../env.ts";
-import { AppError } from "@relayrunner/errors";
+import { AppError } from "@kinhin-relay/errors";
 import { jobAnnotations, jobLogTail } from "../github/actions-api.ts";
 import { appInstallationToken, rateLimits } from "../github/github-app.ts";
 import { userCanReadRepo } from "../github/repos-api.ts";
@@ -273,7 +273,7 @@ export async function jobFailure(
 }
 
 /**
- * Why a job that ran on `machineId` failed, for RelayRunner for Mac, which asks with the machine's
+ * Why a job that ran on `machineId` failed, for Kinhin Relay for Mac, which asks with the machine's
  * own token. The machine ran the job, so its logs already passed through it: no repo check here.
  * The cause is asked for in `workspaceId`, the machine's workspace for the job's installation, or
  * left out when there's none. Null when the job didn't run there or didn't fail.

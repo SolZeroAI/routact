@@ -3,7 +3,7 @@
 // workspace's jobs yet. Boat runs `runs-on: boat` jobs only on the $20 plan or higher, and only for
 // GitHub accounts its CI GitHub App is installed on, neither of which we can do for the person; the
 // step shows what's missing, links to where to fix it, and moves on once Boat says it's done.
-import { defaultBillingOptions } from "@relayrunner/providers";
+import { defaultBillingOptions } from "@kinhin-relay/providers";
 import { type Db, schema } from "../../db/index.ts";
 import type { Env } from "../../env.ts";
 import { errorMessage } from "../../errors.ts";

@@ -1,4 +1,4 @@
-// The price book reports price jobs with: the base list in @relayrunner/providers plus the rows
+// The price book reports price jobs with: the base list in @kinhin-relay/providers plus the rows
 // operators record in provider_price, so a price change shows up without a deploy.
 import {
   BASE_BOOK,
@@ -6,7 +6,7 @@ import {
   type PriceBook,
   priceBook,
   type PricedProvider,
-} from "@relayrunner/providers";
+} from "@kinhin-relay/providers";
 import { cachedRead } from "../../d1-cache.ts";
 import { type Db, schema } from "../../db/index.ts";
 

@@ -1,5 +1,5 @@
-import { RouteWalk as RouteWalkSchema } from "@relayrunner/activity";
-import { relayInputs } from "@relayrunner/runner-order";
+import { RouteWalk as RouteWalkSchema } from "@kinhin-relay/activity";
+import { relayInputs } from "@kinhin-relay/runner-order";
 import { describe, expect, test } from "vitest";
 import { failureText, jobNames, walkLines, walkSummary, type RouteWalk } from "./route-walk.ts";
 

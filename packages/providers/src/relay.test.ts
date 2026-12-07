@@ -5,7 +5,7 @@ import { HOSTED_PROVIDER_IDS, LABEL_PREFIXES, RELAY_REF } from "./index.ts";
 
 const repo = join(import.meta.dirname, "..", "..", "..");
 
-// The skills (installed with `npx skills add relayrunner/relayrunner`), the agent guide and this
+// The skills (installed with `npx skills add SolZeroAI/routact`), the agent guide and this
 // repo's own CI show the relay version for hand-routed jobs. Keep it the one init writes.
 test("the skills, agent guide and CI show the relay version init writes", () => {
   const files = [

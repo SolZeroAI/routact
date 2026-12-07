@@ -1,5 +1,5 @@
 {
-  "name": "@relayrunner/access",
+  "name": "@kinhin-relay/access",
   "private": true,
   "license": "Apache-2.0",
   "type": "module",
@@ -7,6 +7,6 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@relayrunner/errors": "workspace:*"
+    "@kinhin-relay/errors": "workspace:*"
   }
 }

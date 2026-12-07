@@ -3,14 +3,14 @@
 // its action ("Run actions/cache@v4") and its post-run half "Post " plus that, unless the
 // workflow names the step, so rules on names cover most steps. Steps are stored as they came
 // (job_timing.steps), so a rule added here also sorts older jobs.
-import type { JobType, Part, SetupItem } from "@relayrunner/api-types";
-import type { JobStep } from "@relayrunner/github-webhooks";
+import type { JobType, Part, SetupItem } from "@kinhin-relay/api-types";
+import type { JobStep } from "@kinhin-relay/github-webhooks";
 import { parseDate } from "../ingest/jobs.ts";
 
 /** A step that ran: its name and how long it took, in whole seconds (GitHub's precision). */
 export type StepTime = [name: string, seconds: number];
 
-export type { Part, PartTimes, SetupItem } from "@relayrunner/api-types";
+export type { Part, PartTimes, SetupItem } from "@kinhin-relay/api-types";
 
 const CHECKOUT = /\/checkout@|\bcheck ?out\b/i;
 const CACHE = /\bcache\b|\/cache\/|sccache|stickydisk/i;

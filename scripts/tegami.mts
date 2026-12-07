@@ -1,5 +1,5 @@
 // Release tooling (Tegami): changelog entries in .tegami/*.md, a version pull request, and the
-// version and CHANGELOG.md of the two packages that are released, the CLI (`relayrunner` on npm)
+// version and CHANGELOG.md of the two packages that are released, the CLI (`kinhin-relay` on npm)
 // and the Mac app. See .tegami/README.md.
 import { tegami } from "tegami";
 import { runCli } from "tegami/cli";

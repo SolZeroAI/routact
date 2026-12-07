@@ -8,7 +8,7 @@ import {
   type ProviderId,
   ratePrices,
   runnerSize,
-} from "@relayrunner/providers";
+} from "@kinhin-relay/providers";
 import { DAY_MS, type Stat } from "../job-times";
 import {
   type ChartPer,

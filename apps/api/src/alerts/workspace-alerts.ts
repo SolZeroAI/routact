@@ -9,7 +9,7 @@
  * or from the email's unsubscribe link. Email is the only channel today; a channel like a Slack
  * or Discord webhook would take the same batches in sendWorkspaceAlerts.
  */
-import type { WorkspaceProblem } from "@relayrunner/email";
+import type { WorkspaceProblem } from "@kinhin-relay/email";
 import { inArray } from "drizzle-orm";
 import { type Db, schema } from "../db/index.ts";
 import { sendEmail } from "../email.ts";

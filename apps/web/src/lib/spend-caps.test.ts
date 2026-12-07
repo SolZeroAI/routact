@@ -1,4 +1,4 @@
-import type { RunnerStep } from "@relayrunner/runner-order";
+import type { RunnerStep } from "@kinhin-relay/runner-order";
 import { describe, expect, test } from "vitest";
 import type { AccountUsage } from "./actions-usage";
 import { sampleFreeMinutes } from "./sample/free-minutes.ts";

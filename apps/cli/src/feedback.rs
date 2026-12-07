@@ -1,5 +1,5 @@
-//! `relayrunner feedback`: sends a message to the RelayRunner team with the machine's own token
-//! (POST /api/machines/me/feedback). RelayRunner for Mac sends crash reports through it, after
+//! `kinhin-relay feedback`: sends a message to the Kinhin Relay team with the machine's own token
+//! (POST /api/machines/me/feedback). Kinhin Relay for Mac sends crash reports through it, after
 //! showing the person what's in them, with `--anonymous` unless they chose to be contacted.
 
 use crate::api::{self, Reply};
@@ -42,7 +42,7 @@ fn parse(args: &[String]) -> Result<Args, Error> {
             }
             _ if flag.starts_with('-') => {
                 return Err(usage(format!(
-                    "Unknown option {arg}. See `relayrunner feedback --help`."
+                    "Unknown option {arg}. See `kinhin-relay feedback --help`."
                 )));
             }
             _ if message.is_none() => message = Some(arg.clone()),
@@ -55,7 +55,7 @@ fn parse(args: &[String]) -> Result<Args, Error> {
     }
     let message = message
         .filter(|m| !m.trim().is_empty())
-        .ok_or_else(|| usage("Say what to send: relayrunner feedback \"…\"".to_string()))?;
+        .ok_or_else(|| usage("Say what to send: kinhin-relay feedback \"…\"".to_string()))?;
     Ok(Args {
         message,
         category,

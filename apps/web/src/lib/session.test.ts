@@ -1,4 +1,4 @@
-import { parseError } from "@relayrunner/errors";
+import { parseError } from "@kinhin-relay/errors";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { CurrentWorkspace } from "@/lib/workspace";
 

@@ -2,10 +2,10 @@
   "$schema": "./node_modules/wrangler/config-schema.json",
   // GitHub webhook ingress: verify, then enqueue. Processing runs in the API Worker's queue
   // consumer, so deploying the API never touches the endpoint GitHub posts to.
-  "name": "relayrunner-webhooks",
+  "name": "kinhin-relay-webhooks",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-03",
-  // The RelayRunner Cloudflare account (separate from Atticus's personal account).
+  // The Kinhin Relay Cloudflare account (separate from Atticus's personal account).
   "account_id": "b233b6d6fd9eae9e093651bfb043c119",
   // Off: all three GitHub Apps post to the custom domain below, and a workers.dev hostname skips
   // the zone's firewall rules.
@@ -28,29 +28,29 @@
   },
   "upload_source_maps": true,
   // Create once per account before the first deploy (apps/api consumes both):
-  //   cf queues create --queue-name relayrunner-github-webhooks
-  //   cf queues create --queue-name relayrunner-github-webhooks-dlq
+  //   cf queues create --queue-name kinhin-relay-github-webhooks
+  //   cf queues create --queue-name kinhin-relay-github-webhooks-dlq
   "queues": {
-    "producers": [{ "binding": "WEBHOOK_QUEUE", "queue": "relayrunner-github-webhooks" }],
+    "producers": [{ "binding": "WEBHOOK_QUEUE", "queue": "kinhin-relay-github-webhooks" }],
   },
   // From the account's Secrets Store (default_secrets_store), not a Worker secret.
   // Locally, `wrangler dev` reads a local store: seed it once with
   //   wrangler secrets-store secret create eac3493b9fef4234a832f5f3fdcc8a41 --name GITHUB_WEBHOOK_SECRET --scopes workers
   // (and the same for GITHUB_CHECK_WEBHOOK_SECRET and GITHUB_SPEND_WEBHOOK_SECRET).
   "secrets_store_secrets": [
-    // The main RelayRunner App, at /api/webhooks/github.
+    // The main Kinhin Relay App, at /api/webhooks/github.
     {
       "binding": "GITHUB_WEBHOOK_SECRET",
       "store_id": "eac3493b9fef4234a832f5f3fdcc8a41",
       "secret_name": "GITHUB_WEBHOOK_SECRET",
     },
-    // The RelayRunner Checks App (lint check runs), at /api/webhooks/github-checks.
+    // The Kinhin Relay Checks App (lint check runs), at /api/webhooks/github-checks.
     {
       "binding": "GITHUB_CHECK_WEBHOOK_SECRET",
       "store_id": "eac3493b9fef4234a832f5f3fdcc8a41",
       "secret_name": "GITHUB_CHECK_WEBHOOK_SECRET",
     },
-    // The RelayRunner Spend App (org billing), at /api/webhooks/github-spend.
+    // The Kinhin Relay Spend App (org billing), at /api/webhooks/github-spend.
     {
       "binding": "GITHUB_SPEND_WEBHOOK_SECRET",
       "store_id": "eac3493b9fef4234a832f5f3fdcc8a41",

@@ -2,7 +2,7 @@ import { pollActionsUsage } from "./providers/minutes/actions-billing.ts";
 import { syncAppInstallations } from "./github/enterprise.ts";
 import { syncSpendInstallations } from "./github/spend-app.ts";
 import { app } from "./app.ts";
-import type { WebhookMessage } from "@relayrunner/github-webhooks";
+import type { WebhookMessage } from "@kinhin-relay/github-webhooks";
 import { checkDeadLetterGrowth } from "./ingest/dead-letter-alert.ts";
 import { createDb, type Db } from "./db/index.ts";
 import type { Env } from "./env.ts";

@@ -1,4 +1,4 @@
-//! Tool caches that VM jobs keep between runs, one folder per repo under ~/.relayrunner/cache.
+//! Tool caches that VM jobs keep between runs, one folder per repo under ~/.kinhin-relay/cache.
 //!
 //! A job from the repo's default branch, started by a push, a schedule or by hand (the gateway's
 //! `savesCache`), mounts its repo's folder read-write and saves to it. Every other job mounts the
@@ -113,7 +113,7 @@ impl Drop for Lease {
     }
 }
 
-/// The cache folder under ~/.relayrunner.
+/// The cache folder under ~/.kinhin-relay.
 pub fn root(home: &Path) -> PathBuf {
     home.join("cache")
 }
@@ -275,7 +275,7 @@ impl Cache {
     }
 }
 
-/// One repo's cache on disk, as `relayrunner cache --json` prints it.
+/// One repo's cache on disk, as `kinhin-relay cache --json` prints it.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Entry {
@@ -425,7 +425,7 @@ fn size(dir: &Path) -> u64 {
     total
 }
 
-/// `relayrunner cache`: lists caches, or clears one repo's or all of them.
+/// `kinhin-relay cache`: lists caches, or clears one repo's or all of them.
 pub fn command(home: &Path, args: &[String]) -> Result<(), crate::error::Error> {
     use crate::error::Error;
     let root = root(home);
@@ -494,7 +494,7 @@ pub fn command(home: &Path, args: &[String]) -> Result<(), crate::error::Error> 
         }
         _ => Err(Error::new(
             "USAGE",
-            "Use `relayrunner cache [--json]` or `relayrunner cache clear [OWNER/NAME]`.",
+            "Use `kinhin-relay cache [--json]` or `kinhin-relay cache clear [OWNER/NAME]`.",
         )),
     }
 }

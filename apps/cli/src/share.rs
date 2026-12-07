@@ -1,4 +1,4 @@
-//! Who can run jobs on this machine: `relayrunner share`, `connect --share`. The CLI says only-me
+//! Who can run jobs on this machine: `kinhin-relay share`, `connect --share`. The CLI says only-me
 //! and anyone; the gateway stores only_me and anyone.
 
 use crate::api::{self, Reply};
@@ -114,7 +114,7 @@ pub fn set(credentials: &Credentials, share: Share) -> Outcome {
     }
 }
 
-/// `relayrunner share [only-me|anyone]`: shows the setting, or changes it.
+/// `kinhin-relay share [only-me|anyone]`: shows the setting, or changes it.
 pub fn command(credentials: &Credentials, value: Option<&str>) -> Result<(), Error> {
     let name = &credentials.machine.name;
     let Some(value) = value else {
@@ -123,7 +123,7 @@ pub fn command(credentials: &Credentials, value: Option<&str>) -> Result<(), Err
     let share = Share::parse(value).ok_or_else(|| {
         Error::new(
             "USAGE",
-            "Use `relayrunner share only-me` or `relayrunner share anyone`.",
+            "Use `kinhin-relay share only-me` or `kinhin-relay share anyone`.",
         )
     })?;
     match set(credentials, share) {
@@ -182,7 +182,7 @@ fn show(credentials: &Credentials) -> Result<(), Error> {
     } else if workspaces.iter().all(|w| w.member_count == Some(1)) {
         println!("Nobody else is in {scope} yet, so this matters once a teammate joins.");
     }
-    println!("Change it with `relayrunner share {other}`.");
+    println!("Change it with `kinhin-relay share {other}`.");
     Ok(())
 }
 
@@ -190,7 +190,7 @@ pub fn revoked(name: &str) -> Error {
     Error::new(
         "REVOKED",
         format!(
-            "{name} was removed or its token is no longer valid.\nRun `relayrunner connect` to sign in again."
+            "{name} was removed or its token is no longer valid.\nRun `kinhin-relay connect` to sign in again."
         ),
     )
 }

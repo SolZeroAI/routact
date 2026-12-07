@@ -1,4 +1,4 @@
-//! `relayrunner whoami`: asks the gateway who the saved machine token belongs to
+//! `kinhin-relay whoami`: asks the gateway who the saved machine token belongs to
 //! (GET /api/machines/me). Only reads: a revoked token is reported, not deleted, since the next
 //! `connect` replaces it.
 
@@ -70,7 +70,7 @@ pub fn command(args: &[String]) -> Result<i32, Error> {
             _ => {
                 return Err(Error::new(
                     "USAGE",
-                    format!("Unknown option {arg}. See `relayrunner whoami --help`."),
+                    format!("Unknown option {arg}. See `kinhin-relay whoami --help`."),
                 ));
             }
         }
@@ -89,7 +89,7 @@ pub fn command(args: &[String]) -> Result<i32, Error> {
     let saved =
         credentials::read().map_err(|e| Error::new("CREDENTIALS_UNREADABLE", e.to_string()))?;
     let requested = requested
-        .or_else(|| std::env::var("RELAYRUNNER_URL").ok())
+        .or_else(|| std::env::var("KINHIN_RELAY_URL").ok())
         .filter(|s| !s.is_empty());
     let server = match &requested {
         Some(r) => Some(credentials::normalize_server(r)?),
@@ -105,7 +105,7 @@ pub fn command(args: &[String]) -> Result<i32, Error> {
                     c.server
                 ),
                 None => {
-                    "Not signed in. Run `relayrunner login` or `relayrunner connect` to sign in."
+                    "Not signed in. Run `kinhin-relay login` or `kinhin-relay connect` to sign in."
                         .into()
                 }
             };
@@ -136,7 +136,7 @@ pub fn command(args: &[String]) -> Result<i32, Error> {
             merge(&mut out, &saved_json);
             print(
                 &format!(
-                    "{} was removed or its token is no longer valid.\nRun `relayrunner connect` to sign in again.",
+                    "{} was removed or its token is no longer valid.\nRun `kinhin-relay connect` to sign in again.",
                     credentials.machine.name
                 ),
                 out,

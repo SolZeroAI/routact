@@ -1,7 +1,7 @@
 import type { RequestContext } from "../../request-context.ts";
 import type { RequestInput } from "../../effect/request.ts";
 import { and, eq, isNull } from "drizzle-orm";
-import { HelloMessage } from "@relayrunner/machine-protocol";
+import { HelloMessage } from "@kinhin-relay/machine-protocol";
 import { z } from "zod";
 import { approveDeviceCode, claimDeviceCode, deviceError } from "../../auth/device-codes.ts";
 import { agentClientName } from "../../auth/agent-auth.ts";
@@ -18,11 +18,11 @@ import {
 } from "../../machines/machines.ts";
 import { sendEmail } from "../../email.ts";
 import { inBackground } from "../../middleware/session.ts";
-import { AppError } from "@relayrunner/errors";
+import { AppError } from "@kinhin-relay/errors";
 
-// Enrolling a machine (`relayrunner connect`) with Better Auth's device authorization plugin:
+// Enrolling a machine (`kinhin-relay connect`) with Better Auth's device authorization plugin:
 //
-// 1. The CLI asks for a code: POST /api/auth/device/code with client_id "relayrunner-cli". It
+// 1. The CLI asks for a code: POST /api/auth/device/code with client_id "kinhin-relay-cli". It
 //    opens the returned verification_uri_complete (the dashboard's /device page), adding
 //    &name=<hostname> as the default machine name, and polls /api/auth/device/token.
 // 2. On /device the signed-in user picks a name and the workspaces it takes jobs in, and approves:
@@ -36,7 +36,7 @@ import { AppError } from "@relayrunner/errors";
 // A code approved but never claimed leaves an unclaimed row that nothing lists or accepts.
 //
 // Once enrolled, the CLI stays connected over GET /connect (machine-token.ts), a WebSocket to the machine's
-// MachineLink Durable Object speaking @relayrunner/machine-protocol.
+// MachineLink Durable Object speaking @kinhin-relay/machine-protocol.
 
 const ApproveBody = z.object({
   userCode: z.string().min(1).max(64),
@@ -98,7 +98,7 @@ export const enrollRoutes = {
       // Where the machine could take jobs (#364). `joined`: a workspace the user only joined
       // through GitHub, which /device starts unticked.
       workspaces,
-      // When and where `relayrunner connect` asked for this code, so the approver can tell
+      // When and where `kinhin-relay connect` asked for this code, so the approver can tell
       // whether it was them.
       requested_at: code.createdAt,
       requested_from: presentOrigin(

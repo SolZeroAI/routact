@@ -10,13 +10,13 @@ const check = "M5 12l5 5 9-10";
   title="Change where GitHub Actions jobs run"
   description="Add a relay to each GitHub Actions job once, then choose where jobs run from the dashboard: your machines, self-hosted runners, a hosted provider or GitHub."
   heading="Change where jobs run without editing your workflows."
-  command="npx relayrunner init"
+  command="npx kinhin-relay init"
   close={{
     heading: "Start routing your jobs.",
     body: "Add relays once. After that, change the order in the dashboard.",
     steps: [
-      { label: "In your repo, add relays to the jobs you want to route", command: "npx relayrunner init" },
-      { label: "Optionally, turn this computer into a runner", command: "npx relayrunner connect" },
+      { label: "In your repo, add relays to the jobs you want to route", command: "npx kinhin-relay init" },
+      { label: "Optionally, turn this computer into a runner", command: "npx kinhin-relay connect" },
     ],
   }}
 >
@@ -87,7 +87,7 @@ const check = "M5 12l5 5 9-10";
       <div class="sol-code-bar">.github/workflows/ci.yml</div>
       <pre>jobs:
   relay-test:
-    uses: relayrunner/actions/.github/workflows/relay.yml@v1
+    uses: kinhin-relay/actions/.github/workflows/relay.yml@v1
     with:
       <mark>os: linux</mark>
   test:

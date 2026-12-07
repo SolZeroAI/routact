@@ -1,4 +1,4 @@
-# Contributing to RelayRunner
+# Contributing to Kinhin Relay
 
 This guide covers how the repository is laid out, how to run it locally and the conventions for commits and pull requests.
 
@@ -12,8 +12,8 @@ This is a nub workspace. The apps are deployed as Cloudflare Workers, except the
 | [`apps/web`](apps/web)           | The dashboard, a React SPA that reaches the API over a service binding.                     |
 | [`apps/webhooks`](apps/webhooks) | Verifies GitHub webhook deliveries and queues them for the API.                             |
 | [`apps/agents`](apps/agents)     | The MCP server agents connect to, read-only, at agents.relayrunner.app/mcp.                 |
-| [`apps/cli`](apps/cli)           | The `relayrunner` CLI, in Rust, that connects a machine to a workspace.                     |
-| [`apps/mac`](apps/mac)           | RelayRunner for Mac, a menu bar app that runs the CLI's `connect` for you.                  |
+| [`apps/cli`](apps/cli)           | The `kinhin-relay` CLI, in Rust, that connects a machine to a workspace.                    |
+| [`apps/mac`](apps/mac)           | Kinhin Relay for Mac, a menu bar app that runs the CLI's `connect` for you.                 |
 | [`apps/site`](apps/site)         | The public site at [relayrunner.dev](https://relayrunner.dev): landing page and docs.       |
 
 | Package                                                  | What it is                                                             |
@@ -46,7 +46,7 @@ nub run check
 
 Write code in TypeScript and put tests next to the code they cover, as `*.test.ts` or `*.test.mts`. `nub install` sets up a lefthook pre-push hook that runs the type check, Oxlint, and oxfmt before each push. In VS Code or Cursor, install the recommended Oxc extension to format on save.
 
-The CLI (`apps/cli`) needs Rust (rustup); `cargo test` there runs its tests, and `nub run relayrunner` runs it.
+The CLI (`apps/cli`) needs Rust (rustup); `cargo test` there runs its tests, and `nub run kinhin-relay` runs it.
 
 To run the stack locally, start the API and the dashboard (see [`apps/api`](apps/api#run-it-locally) and [`apps/web`](apps/web#develop)).
 
@@ -60,7 +60,7 @@ Each place that reads local settings has an example to copy. The copies are giti
 | [`apps/api/.dev.vars.example`](apps/api/.dev.vars.example) | `.dev.vars` | The API's local secrets: Better Auth and the GitHub App's OAuth client.     |
 | [`apps/web/.env.example`](apps/web/.env.example)           | `.env`      | Where the dashboard's dev server proxies `/api`.                            |
 
-The webhooks Worker has none: its secrets live in the Secrets Store (see [`apps/webhooks`](apps/webhooks#run-it-locally)). The CLI reads `RELAYRUNNER_URL` and `RELAYRUNNER_HOME` from the shell (see [`apps/cli`](apps/cli)).
+The webhooks Worker has none: its secrets live in the Secrets Store (see [`apps/webhooks`](apps/webhooks#run-it-locally)). The CLI reads `KINHIN_RELAY_URL` and `KINHIN_RELAY_HOME` from the shell (see [`apps/cli`](apps/cli)).
 
 ## Commits and pull requests
 

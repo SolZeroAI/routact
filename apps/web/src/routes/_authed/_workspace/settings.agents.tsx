@@ -30,7 +30,7 @@ function AgentSettingsPage() {
   return (
     <section>
       <PageHeader className="max-w-3xl" title="Agents">
-        Connect an AI agent to RelayRunner's MCP server to ask about your runners, runs and usage.
+        Connect an AI agent to Kinhin Relay's MCP server to ask about your runners, runs and usage.
         Agents read the workspaces you pick when you connect them. They change settings only where
         you allow it.{" "}
         <a
@@ -70,7 +70,7 @@ const CLIENTS: { name: string; steps: (url: string) => ReactNode }[] = [
     steps: (url) => (
       <>
         <Step>Add the server, then run /mcp in Claude Code to sign in.</Step>
-        <CopyCommand command={`claude mcp add --transport http relayrunner ${url}`} />
+        <CopyCommand command={`claude mcp add --transport http kinhin-relay ${url}`} />
       </>
     ),
   },
@@ -79,8 +79,8 @@ const CLIENTS: { name: string; steps: (url: string) => ReactNode }[] = [
     steps: (url) => (
       <>
         <Step>
-          In Claude, open Settings, then Connectors, and choose Add custom connector. Name it
-          RelayRunner and paste this URL, then choose Connect.
+          In Claude, open Settings, then Connectors, and choose Add custom connector. Name it Kinhin
+          Relay and paste this URL, then choose Connect.
         </Step>
         <CopyCommand command={url} prompt={false} />
       </>
@@ -91,11 +91,11 @@ const CLIENTS: { name: string; steps: (url: string) => ReactNode }[] = [
     steps: (url) => (
       <>
         <Step>
-          Add this to ~/.cursor/mcp.json, then choose Connect next to RelayRunner in Cursor's MCP
+          Add this to ~/.cursor/mcp.json, then choose Connect next to Kinhin Relay in Cursor's MCP
           settings.
         </Step>
         <CopyCommand
-          command={JSON.stringify({ mcpServers: { relayrunner: { url } } })}
+          command={JSON.stringify({ mcpServers: { "kinhin-relay": { url } } })}
           prompt={false}
         />
       </>
@@ -107,7 +107,7 @@ const CLIENTS: { name: string; steps: (url: string) => ReactNode }[] = [
       <>
         <Step>Add the server, then start it from the MCP Servers list to sign in.</Step>
         <CopyCommand
-          command={`code --add-mcp '${JSON.stringify({ name: "relayrunner", type: "http", url })}'`}
+          command={`code --add-mcp '${JSON.stringify({ name: "kinhin-relay", type: "http", url })}'`}
         />
       </>
     ),

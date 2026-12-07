@@ -21,13 +21,13 @@ const jobs = [
   title="Keep CI fast when coding agents push all day"
   description="Run GitHub Actions jobs on your own machines first and send the overflow to hosted runners, so CI keeps up when coding agents and teammates push at once."
   heading="Keep CI fast when everyone pushes at once."
-  command="npx relayrunner connect"
+  command="npx kinhin-relay connect"
   close={{
     heading: "Connect your machines.",
     body: "Connect a machine, then route your jobs. Hosted runners take the jobs your machines can't.",
     steps: [
-      { label: "Turn this computer into a runner", command: "npx relayrunner connect --share anyone" },
-      { label: "In your repo, pick the jobs to route", command: "npx relayrunner init" },
+      { label: "Turn this computer into a runner", command: "npx kinhin-relay connect --share anyone" },
+      { label: "In your repo, pick the jobs to route", command: "npx kinhin-relay init" },
     ],
   }}
 >

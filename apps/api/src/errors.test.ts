@@ -1,4 +1,4 @@
-import { AppError } from "@relayrunner/errors";
+import { AppError } from "@kinhin-relay/errors";
 import { Hono } from "hono";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { respondError } from "./errors.ts";

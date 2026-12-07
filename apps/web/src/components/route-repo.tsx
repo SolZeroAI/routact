@@ -6,7 +6,7 @@ import {
   LoaderCircleIcon,
   TriangleAlertIcon,
 } from "lucide-react";
-import type { RunnerKey } from "@relayrunner/runner-order";
+import type { RunnerKey } from "@kinhin-relay/runner-order";
 import { type ReactNode, useState } from "react";
 import { useCopy } from "@/lib/use-copy";
 import { ColumnHeading, RunnerMenu, SizeMenu } from "@/components/router-jobs";
@@ -34,7 +34,7 @@ import { cn, exact } from "@/lib/utils";
 import { RAIL_HEADING, RAIL_LINE } from "@/components/rail-text";
 import { PublicRepoMark } from "@/components/public-repo";
 
-const INIT_COMMAND = "npx relayrunner init";
+const INIT_COMMAND = "npx kinhin-relay init";
 const AUTO_DOCS = `${DOCS_URL}/reference/relay-inputs#auto-sizes`;
 
 type Setting = Pick<PlannedSize, "size" | "first">;
@@ -280,7 +280,7 @@ function RouteRepoSteps({
               rel="noreferrer"
               className="text-go hover:text-go-hover"
             >
-              Give RelayRunner access
+              Give Kinhin Relay access
             </a>
           </p>
         )}
@@ -494,7 +494,7 @@ function RouteStep({
         Paste the prompt into your coding agent. It opens a PR; merge it and the repo is routed.
       </p>
       <p className="text-[13px] text-muted-foreground">
-        Give your agent the RelayRunner skills and it can route repos without a prompt.{" "}
+        Give your agent the Kinhin Relay skills and it can route repos without a prompt.{" "}
         <CopyText link label="Copy install command" text={SKILLS_INSTALL} />
       </p>
       {saved && <p className="text-[13px] text-muted-foreground">{saved}</p>}

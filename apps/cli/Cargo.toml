@@ -1,9 +1,9 @@
 [package]
-name = "relayrunner"
+name = "kinhin-relay"
 version = "0.0.0"
 edition = "2024"
 publish = false
-description = "The relayrunner CLI in Rust."
+description = "The kinhin-relay CLI in Rust."
 license = "Apache-2.0"
 
 [dependencies]

@@ -10,12 +10,12 @@ Any Mac or Linux computer can take jobs: your laptop, a Mac mini under the desk,
 ## Connect a machine
 
 ```sh
-npx relayrunner connect
+npx kinhin-relay connect
 ```
 
 The first run signs the machine in. After that, the machine is online while `connect` runs, and the terminal shows each job as it runs. Ctrl-C takes it offline.
 
-On a Mac, [RelayRunner for Mac](/docs/get-started/mac-app) does the same from the menu bar.
+On a Mac, [Kinhin Relay for Mac](/docs/get-started/mac-app) does the same from the menu bar.
 
 Jobs run in GitHub's official runner, set up fresh for each job. The machine needs no runner setup of its own.
 
@@ -48,7 +48,7 @@ Every machine has the label `self-hosted`, plus the OS and architecture its jobs
 A new machine is a personal runner: it only runs jobs you started (**only me**), including a teammate's re-run of your run. To let teammates' and bots' jobs run on it too, share it with **anyone** in the workspace, which makes it a shared runner:
 
 ```sh
-relayrunner share anyone    # or only-me
+kinhin-relay share anyone    # or only-me
 ```
 
 You can also change it from the sharing icon on the machine's card on the **Runners** page, which lists personal and shared runners in their own sections. Only the machine's owner can change it.
@@ -60,15 +60,15 @@ You can also change it from the sharing icon on the machine's card on the **Runn
 Pausing keeps a machine connected but stops new jobs reaching it. A job it's already running finishes.
 
 ```sh
-relayrunner pause
-relayrunner resume
+kinhin-relay pause
+kinhin-relay resume
 ```
 
 Press `p` in the `connect` terminal, or use the machine's ⋯ menu on the Runners page. Anyone in the workspace can pause a machine.
 
 ## Jobs at once
 
-A machine runs up to 2 jobs at once when it has 8 or more CPU cores, otherwise 1. Change it with `relayrunner connect --concurrency <n>`. Each job gets its own VM or its own copy of the runner, so jobs never share a workspace. When every slot is busy, the next job goes to another machine or falls through to the next step in your runner order. With no next step, it waits for a free slot.
+A machine runs up to 2 jobs at once when it has 8 or more CPU cores, otherwise 1. Change it with `kinhin-relay connect --concurrency <n>`. Each job gets its own VM or its own copy of the runner, so jobs never share a workspace. When every slot is busy, the next job goes to another machine or falls through to the next step in your runner order. With no next step, it waits for a free slot.
 
 ## Isolated jobs on a Mac
 
@@ -91,7 +91,7 @@ To start from your own runner image, pass `--image <image>`. Your image is used 
 In a VM, jobs run on Linux, so the Mac's labels are `Linux` and `ARM64` and it takes jobs written for `ubuntu-latest`. To take macOS jobs such as Xcode builds too, add `--macos`:
 
 ```sh
-npx relayrunner connect --macos
+npx kinhin-relay connect --macos
 ```
 
 Linux jobs still run in a VM. macOS jobs run on the Mac itself, as you, so route them only from repos you trust. A job that names neither OS goes by its GitHub fallback, so one written for `ubuntu-latest` runs in the VM.
@@ -103,7 +103,7 @@ Each VM gets an even share of the Mac's CPU cores, and of half its memory, so th
 To give every job a fixed size, like a hosted runner's, set it:
 
 ```sh
-npx relayrunner connect --cpus 4 --memory 16
+npx kinhin-relay connect --cpus 4 --memory 16
 ```
 
 The Mac then runs as many 4 CPU, 16 GB jobs at once as fit, or the number you set with `--concurrency`. A core on an Apple silicon Mac is faster than a hosted runner's vCPU, so the same size usually finishes sooner here.
@@ -112,29 +112,29 @@ The Mac then runs as many 4 CPU, 16 GB jobs at once as fit, or the number you se
 
 A job can't reach other jobs running on the Mac, because each job slot has its own network. It also can't reach your Mac or your local network. If it needs something there, such as a package registry or a test database, add `--local-network`. The job still can't read your files.
 
-This block runs inside the VM, where a job that uses Docker could remove it. For a block no job can remove, run `relayrunner firewall on` once. It asks for your password, stays on after a restart, and `relayrunner firewall off` removes it. While it's on, `--local-network` has no effect. If you turned it on with an older CLI, run `relayrunner firewall on` again so it covers each slot's network; `connect` reminds you.
+This block runs inside the VM, where a job that uses Docker could remove it. For a block no job can remove, run `kinhin-relay firewall on` once. It asks for your password, stays on after a restart, and `kinhin-relay firewall off` removes it. While it's on, `--local-network` has no effect. If you turned it on with an older CLI, run `kinhin-relay firewall on` again so it covers each slot's network; `connect` reminds you.
 
 ### Tool caches
 
-Each repo keeps its own tool caches on the Mac, in `~/.relayrunner/cache`, so a job doesn't download the same packages every time. They hold the caches of npm, pnpm, Yarn, pip, Go, Cargo, Gradle and Maven, and the versions `setup-node`, `setup-python` and the other `setup-*` actions download. With warm caches, an `npm install` can take a second instead of several.
+Each repo keeps its own tool caches on the Mac, in `~/.kinhin-relay/cache`, so a job doesn't download the same packages every time. They hold the caches of npm, pnpm, Yarn, pip, Go, Cargo, Gradle and Maven, and the versions `setup-node`, `setup-python` and the other `setup-*` actions download. With warm caches, an `npm install` can take a second instead of several.
 
 Each repo also keeps its Docker images and build cache, on a disk of their own beside its caches, so `docker build` reuses the layers it built before and `docker pull` skips images it has. The disk fills only as Docker does, up to 10 GB. When it's 80% full, the next default-branch job empties it first. Changing the size starts each repo over with an empty disk.
 
 Only jobs from the repo's default branch save to its caches, when a push, a schedule or a manual run starts them. Every other job, such as one from a pull request, reads them but can't change them: anything it changes goes away with its VM. It gets its own copy of the Docker disk, which the Mac makes instantly and deletes when the job ends. This keeps a pull request from planting a package that a later release build picks up.
 
-A repo's cache is cleared when it grows past 10 GB or goes 7 days without a job, and the least recently used caches are cleared when all of them, Docker disks included, pass 30 GB. Change these with `--cache-gb`, `--cache-total-gb` and `--cache-days`, and the Docker disk's size with `--docker-cache-gb`. Start every job with an empty Docker with `--no-docker-cache`, or with no caches at all with `--no-cache`. `relayrunner cache` shows what each repo uses, and `relayrunner cache clear` clears them.
+A repo's cache is cleared when it grows past 10 GB or goes 7 days without a job, and the least recently used caches are cleared when all of them, Docker disks included, pass 30 GB. Change these with `--cache-gb`, `--cache-total-gb` and `--cache-days`, and the Docker disk's size with `--docker-cache-gb`. Start every job with an empty Docker with `--no-docker-cache`, or with no caches at all with `--no-cache`. `kinhin-relay cache` shows what each repo uses, and `kinhin-relay cache clear` clears them.
 
 ### Run jobs on the Mac itself
 
 `--no-isolated` runs every job on the Mac, as you, with the tools you have installed. Jobs can read your files, so route them only from repos you trust.
 
 ```sh
-npx relayrunner connect --no-isolated
+npx kinhin-relay connect --no-isolated
 ```
 
 ### When something goes wrong
 
-`~/.relayrunner/isolated.log` has the details. It records the VM commands and their results, never a job's output or credentials, so it's safe to share. `connect` removes the images it downloaded for older runner versions, so they don't fill your disk.
+`~/.kinhin-relay/isolated.log` has the details. It records the VM commands and their results, never a job's output or credentials, so it's safe to share. `connect` removes the images it downloaded for older runner versions, so they don't fill your disk.
 
 ## Remove a machine
 
@@ -146,7 +146,7 @@ If you already run self-hosted runners, you can route jobs to them as they are, 
 
 A runner registered on a repo only takes that repo's jobs. The list checks up to 100 private repos. If you have more, type a repo's name in the dialog to look there.
 
-Added runners are shared runners. They share the self-hosted step with personal runners, and are picked the same way: online, idle, and with every label in the relay's `machine` input. Removing one from RelayRunner leaves it registered on GitHub.
+Added runners are shared runners. They share the self-hosted step with personal runners, and are picked the same way: online, idle, and with every label in the relay's `machine` input. Removing one from Kinhin Relay leaves it registered on GitHub.
 
 ## Public repos
 

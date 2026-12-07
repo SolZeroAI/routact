@@ -1,5 +1,5 @@
 import { environmentFor } from "../../reports/environments.ts";
-import { BASE_CATALOG, type CatalogProvider } from "@relayrunner/providers/catalog";
+import { BASE_CATALOG, type CatalogProvider } from "@kinhin-relay/providers/catalog";
 import { beforeAll, describe, expect, test } from "vitest";
 import { app } from "../../app.ts";
 import { createDb } from "../../db/index.ts";

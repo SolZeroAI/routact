@@ -2,9 +2,9 @@ import { APIError } from "better-auth/api";
 import { eq } from "drizzle-orm";
 import type { RequestContext } from "../request-context.ts";
 import { createDb, schema } from "../db/index.ts";
-import { AppError, type ErrorCode } from "@relayrunner/errors";
+import { AppError, type ErrorCode } from "@kinhin-relay/errors";
 
-// Device codes have two kinds of client (auth.ts): `relayrunner connect` enrolling a machine
+// Device codes have two kinds of client (auth.ts): `kinhin-relay connect` enrolling a machine
 // (routes/machines/enroll.ts), and an agent signing in with the OAuth device grant
 // (routes/agents.ts), whose code names its OAuth client.
 

@@ -1,6 +1,6 @@
 /**
  * The daily price check (a cron in wrangler.jsonc). Reads each provider's price page
- * (PRICE_SOURCES in @relayrunner/providers), or the price file the provider publishes when an
+ * (PRICE_SOURCES in @kinhin-relay/providers), or the price file the provider publishes when an
  * operator set one in Admin › Providers, and finds each price that differs from the one jobs are
  * priced at. A change from a provider's own file applies at once when it passes autoApplies; any
  * other change is saved as a price_finding, for an operator to approve into provider_price or
@@ -16,7 +16,7 @@ import {
   type PriceBook,
   priceFileSource,
   type PriceSource,
-} from "@relayrunner/providers";
+} from "@kinhin-relay/providers";
 import { eq } from "drizzle-orm";
 import { createDb, schema } from "../../db/index.ts";
 import { emailOperators } from "../../email.ts";
@@ -51,7 +51,7 @@ const same = (a: number, b: number) => Math.abs(a - b) < 1e-9;
 
 async function read(source: PriceSource, fetcher: typeof fetch): Promise<FoundPrice[]> {
   const response = await fetcher(source.url, {
-    headers: { "user-agent": "RelayRunner price check (+https://relayrunner.dev)" },
+    headers: { "user-agent": "Kinhin Relay price check (+https://relayrunner.dev)" },
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
   });
 
@@ -128,7 +128,7 @@ function autoApplies({ finding, current }: Change, today: string): boolean {
 
 /**
  * What the check reads: each provider's price file where an operator set one, which takes the place
- * of the page RelayRunner reads for it otherwise, then the pages for every other provider.
+ * of the page Kinhin Relay reads for it otherwise, then the pages for every other provider.
  */
 function priceSources(files: { id: string; priceUrl?: string }[]): PriceSource[] {
   const fromFiles = files.flatMap(({ id, priceUrl }) =>

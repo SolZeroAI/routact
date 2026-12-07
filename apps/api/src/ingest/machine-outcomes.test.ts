@@ -1,4 +1,4 @@
-import type { WebhookMessage } from "@relayrunner/github-webhooks";
+import type { WebhookMessage } from "@kinhin-relay/github-webhooks";
 import { describe, expect, test, vi } from "vitest";
 import { machineOutcome } from "./machine-outcomes.ts";
 

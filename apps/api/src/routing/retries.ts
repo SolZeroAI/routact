@@ -1,10 +1,10 @@
 // Automatic retries of jobs whose runner failed them (phase 1 of #448), and, with the
 // retry_decision AI feature on, of jobs the model is sure were flaky (decideWithAi).
 //
-// When a run that RelayRunner routed finishes as failed, each of its routed jobs that failed is
+// When a run that Kinhin Relay routed finishes as failed, each of its routed jobs that failed is
 // checked for a runner failure: the runner never got the job's steps going, the connected machine
 // went offline mid-job, or GitHub reports it lost the runner. A failing step never counts. If one
-// did and the workspace (or the repo's relayrunner.yml) turned retries on, the run's relay job is
+// did and the workspace (or the repo's kinhin-relay.yml) turned retries on, the run's relay job is
 // re-run through GitHub's API. That re-runs the failed job with it, and the relay picks again, so
 // the retry can go to the same runner or another one (RetryRunner).
 //
@@ -18,9 +18,13 @@
 
 import { recordEvent } from "../ingest/activity-log.ts";
 import { DAY_MS } from "../time.ts";
-import { type GithubActor, type RetryKind } from "@relayrunner/activity";
-import { readRetrySettings, type RetryRunner, type RetrySettings } from "@relayrunner/runner-order";
-import { ranSteps, type WebhookMessage } from "@relayrunner/github-webhooks";
+import { type GithubActor, type RetryKind } from "@kinhin-relay/activity";
+import {
+  readRetrySettings,
+  type RetryRunner,
+  type RetrySettings,
+} from "@kinhin-relay/runner-order";
+import { ranSteps, type WebhookMessage } from "@kinhin-relay/github-webhooks";
 import { and, count, desc, eq, gte, inArray, lte } from "drizzle-orm";
 import { createDb, type Db, schema } from "../db/index.ts";
 import type { Env } from "../env.ts";
@@ -75,7 +79,7 @@ export interface FailedJob {
 }
 
 /**
- * Why a job's runner failed it, from what RelayRunner already knows, or null when that can't say:
+ * Why a job's runner failed it, from what Kinhin Relay already knows, or null when that can't say:
  * the job ended in GitHub's setup (`runner_start`), or the machine running it went offline while it
  * ran (`machine_lost`). `disconnectedAt` lists the job's machine's disconnects.
  */
@@ -98,7 +102,7 @@ export const lostRunner = (messages: string[]) =>
   messages.some((message) => LOST_RUNNER.some((pattern) => pattern.test(message)));
 
 /**
- * The settings that apply to a repo: its relayrunner.yml `retry:` when it has one, else the
+ * The settings that apply to a repo: its kinhin-relay.yml `retry:` when it has one, else the
  * workspace's.
  */
 export function effectiveSettings(
@@ -407,7 +411,7 @@ async function rerunOffSkippedRunner(
 }
 
 // The first job whose runner failed it. A full disk comes first, since its retry must leave the
-// machine (it fails jobs in any step), then what RelayRunner knows, then GitHub's other annotations.
+// machine (it fails jobs in any step), then what Kinhin Relay knows, then GitHub's other annotations.
 async function findRunnerFailure(
   db: Db,
   workspaceId: string,
@@ -565,7 +569,7 @@ export interface RetryPick {
 }
 
 /**
- * The retry that started `runAttempt`, when RelayRunner asked GitHub for it: the record of the
+ * The retry that started `runAttempt`, when Kinhin Relay asked GitHub for it: the record of the
  * attempt before. Null for any other attempt.
  */
 export async function retryOf(

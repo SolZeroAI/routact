@@ -229,13 +229,13 @@ function RowActions({ row }: { row: RunnerRow }) {
           <DialogHeader>
             <DialogTitle>
               {view.isGithub
-                ? `Remove ${machine.name} from RelayRunner?`
+                ? `Remove ${machine.name} from Kinhin Relay?`
                 : `Revoke ${machine.name}?`}
             </DialogTitle>
             <DialogDescription>
               {view.isGithub
                 ? "It stays registered on GitHub."
-                : "Its token stops working, so it has to sign in again with relayrunner connect or the Mac app."}
+                : "Its token stops working, so it has to sign in again with kinhin-relay connect or the Mac app."}
             </DialogDescription>
           </DialogHeader>
           {error && <p className="text-sm text-destructive">{error}</p>}

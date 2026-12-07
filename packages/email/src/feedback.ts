@@ -2,7 +2,7 @@ import { escapeHtml, renderEmailCard, strong, type RenderedEmail } from "./card.
 
 /**
  * Feedback for the team inbox, from a person in the dashboard, an agent through the MCP server's
- * send_feedback tool, or a machine through `relayrunner feedback`, which RelayRunner for Mac uses for
+ * send_feedback tool, or a machine through `kinhin-relay feedback`, which Kinhin Relay for Mac uses for
  * crash reports (apps/api/src/routes/feedback.ts). Every field is user- or agent-written and
  * already sanitized; it's escaped here too.
  */
@@ -60,9 +60,9 @@ export function renderFeedbackEmail(ctx: {
 }
 
 function sentFrom(ctx: { agent: unknown; machine?: { macAppVersion: string | null } | null }) {
-  if (ctx.agent) return "by an agent through the RelayRunner MCP server";
+  if (ctx.agent) return "by an agent through the Kinhin Relay MCP server";
 
-  if (ctx.machine) return "with relayrunner feedback";
+  if (ctx.machine) return "with kinhin-relay feedback";
 
-  return "from the RelayRunner dashboard";
+  return "from the Kinhin Relay dashboard";
 }

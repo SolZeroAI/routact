@@ -127,7 +127,7 @@ describe("/api/admin", () => {
       job(880_000_001, now - hour, ["rr-1"], "m1"),
       job(880_000_002, now - 2 * hour, ["ubuntu-latest"], null),
       // A pick only routes its run, so it isn't counted.
-      job(880_000_003, now - 30_000, ["relayrunner"], null),
+      job(880_000_003, now - 30_000, ["kinhin-relay"], null),
       // Older than the week: only counts toward the last job.
       job(880_000_004, now - 9 * 24 * hour, ["ubuntu-latest"], null),
     ]);

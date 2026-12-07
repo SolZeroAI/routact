@@ -17,10 +17,10 @@ const site = Astro.site!.origin;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <ThemeProvider />
     <Analytics />
-    <title>Privacy Policy · RelayRunner</title>
+    <title>Privacy Policy · Kinhin Relay</title>
     <meta
       name="description"
-      content="What the hosted RelayRunner service collects, why, who it's shared with and how to have it deleted."
+      content="What the hosted Kinhin Relay service collects, why, who it's shared with and how to have it deleted."
     />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0b0d10" media="(prefers-color-scheme: dark)" />
@@ -33,15 +33,15 @@ const site = Astro.site!.origin;
 
     <header class="site-header">
       <div class="wrap header-row">
-        <a class="brand" href="/" aria-label="RelayRunner home">
+        <a class="brand" href="/" aria-label="Kinhin Relay home">
           <BrandSymbol />
-          relayrunner
+          kinhin-relay
         </a>
         <nav aria-label="Primary">
           <ul class="nav-links">
             <li><a href="/terms">Terms</a></li>
             <li>
-              <a class="btn-ghost btn-sm" href="https://github.com/relayrunner/relayrunner"
+              <a class="btn-ghost btn-sm" href="https://github.com/SolZeroAI/routact"
                 >GitHub</a
               >
             </li>
@@ -56,12 +56,12 @@ const site = Astro.site!.origin;
       <p class="updated">Last updated December 5, 2026</p>
 
       <p class="intro">
-        RelayRunner is an open source project. This policy covers the hosted service its maintainers
-        run: the dashboard at app.relayrunner.dev, its API and webhooks, the RelayRunner GitHub
-        Apps, RelayRunner's hosted runners, the <code>relayrunner</code> CLI and the RelayRunner app for Mac
-        when they talk to that service, and this website. "RelayRunner", "we" and "us" mean the maintainers who operate it.
-        If you run RelayRunner yourself from the
-        <a href="https://github.com/relayrunner/relayrunner">source code</a>, you operate your copy
+        Kinhin Relay is an open source project. This policy covers the hosted service its maintainers
+        run: the dashboard at app.relayrunner.dev, its API and webhooks, the Kinhin Relay GitHub
+        Apps, Kinhin Relay's hosted runners, the <code>kinhin-relay</code> CLI and the Kinhin Relay app for Mac
+        when they talk to that service, and this website. "Kinhin Relay", "we" and "us" mean the maintainers who operate it.
+        If you run Kinhin Relay yourself from the
+        <a href="https://github.com/SolZeroAI/routact">source code</a>, you operate your copy
         and this policy doesn't apply to it.
       </p>
 
@@ -101,13 +101,13 @@ const site = Astro.site!.origin;
 
       <h3>Workspaces and members</h3>
       <p>
-        We store your workspaces, one for each GitHub account with the RelayRunner GitHub App
+        We store your workspaces, one for each GitHub account with the Kinhin Relay GitHub App
         installed, and their members and roles, which come from GitHub.
       </p>
 
       <h3>GitHub organizations and repositories</h3>
       <p>
-        When you install the RelayRunner GitHub App, GitHub tells us about the installation and the
+        When you install the Kinhin Relay GitHub App, GitHub tells us about the installation and the
         repositories it can see: names, IDs and whether each is public or private. If you add an
         organization's existing self-hosted runners, we store their names and labels. Where the App
         has permission, we read the organization's GitHub Actions usage report (minutes and amounts
@@ -130,13 +130,13 @@ const site = Astro.site!.origin;
 
       <h3>Connected machines</h3>
       <p>
-        When you run <code>relayrunner connect</code>, we store the machine's name, operating system
+        When you run <code>kinhin-relay connect</code>, we store the machine's name, operating system
         and version, CPU architecture, model, chip, core count and memory, when it was last online,
         and a hash of its access token. Jobs that run on your machine use GitHub's own runner, which
         talks to GitHub directly. Their code, secrets and logs don't pass through us.
       </p>
       <p>
-        The RelayRunner app for Mac runs <code>relayrunner connect</code> for you. It checks
+        The Kinhin Relay app for Mac runs <code>kinhin-relay connect</code> for you. It checks
         relayrunner.dev for updates about once a day, which sends the app's version. It doesn't send
         anything else about your Mac.
       </p>
@@ -150,7 +150,7 @@ const site = Astro.site!.origin;
 
       <h3>AI agents</h3>
       <p>
-        If you connect an AI agent to RelayRunner, we store the connection and the workspaces you
+        If you connect an AI agent to Kinhin Relay, we store the connection and the workspaces you
         picked. The agent can read those workspaces' runners, runs and usage, and can't change
         anything. You can disconnect it in Settings › Agents.
       </p>
@@ -164,11 +164,11 @@ const site = Astro.site!.origin;
 
       <h3>Repository contents, for lint checks only</h3>
       <p>
-        If you install the separate, optional RelayRunner Checks App and turn on lint, we download
+        If you install the separate, optional Kinhin Relay Checks App and turn on lint, we download
         each pull request commit's source archive from GitHub, lint it in a container with no
         internet access, post the results to GitHub as check runs (file paths, line numbers and
         messages), and then stop the container. We don't keep a copy of your code. We also read your
-        <code>relayrunner.yml</code> to see which checks you've turned on.
+        <code>kinhin-relay.yml</code> to see which checks you've turned on.
       </p>
 
       <h3>AI features</h3>
@@ -183,7 +183,7 @@ const site = Astro.site!.origin;
 
       <h3>Hosted runners</h3>
       <p>
-        If a job is routed to a RelayRunner-hosted runner, it runs in a single-use container on
+        If a job is routed to a Kinhin-Relay-hosted runner, it runs in a single-use container on
         Cloudflare. As on any runner, the job's code and secrets are inside that container while the
         job runs. The container is discarded afterwards.
       </p>
@@ -202,7 +202,7 @@ const site = Astro.site!.origin;
         clicking through to sign up. PostHog doesn't set cookies or store anything in your
         browser. On the website, PostHog counts visitors with a hash of the IP address and browser
         that changes daily. Once you sign in to the dashboard, we link its page views to your
-        RelayRunner account ID so we can see which features are used. Our servers also send
+        Kinhin Relay account ID so we can see which features are used. Our servers also send
         product events, such as a machine connecting, a job being routed or a setting changing.
         Events carry IDs and counts, never repository, runner or people names. To stop this for
         your account, turn off Usage analytics in Settings › Profile. We send nothing when your
@@ -247,7 +247,7 @@ const site = Astro.site!.origin;
           when you sign up, to send product emails.
         </li>
         <li>
-          <strong>GitHub.</strong> RelayRunner is built on GitHub. We call GitHub's API for your
+          <strong>GitHub.</strong> Kinhin Relay is built on GitHub. We call GitHub's API for your
           installations, for example to register runners and post check runs.
         </li>
         <li>
@@ -294,11 +294,11 @@ const site = Astro.site!.origin;
           live.
         </li>
         <li>
-          Uninstall the RelayRunner GitHub Apps or revoke RelayRunner's access in your GitHub
+          Uninstall the Kinhin Relay GitHub Apps or revoke Kinhin Relay's access in your GitHub
           settings at any time.
         </li>
         <li>
-          Disconnect machines from the dashboard or by stopping <code>relayrunner connect</code>.
+          Disconnect machines from the dashboard or by stopping <code>kinhin-relay connect</code>.
         </li>
       </ul>
       <p>
@@ -322,7 +322,7 @@ const site = Astro.site!.origin;
       </p>
 
       <h2>Children</h2>
-      <p>RelayRunner needs a GitHub account and isn't meant for children under 16.</p>
+      <p>Kinhin Relay needs a GitHub account and isn't meant for children under 16.</p>
 
       <h2>Changes</h2>
       <p>If we change this policy, we'll post the new version here and update the date above.</p>
@@ -332,7 +332,7 @@ const site = Astro.site!.origin;
         Privacy questions and requests:
         <a href="mailto:privacy@relayrunner.app">privacy@relayrunner.app</a>. Security reports:
         <a href="mailto:security@relayrunner.app">security@relayrunner.app</a>. Anything else:
-        <a href="https://github.com/relayrunner/relayrunner/issues">GitHub issues</a>.
+        <a href="https://github.com/SolZeroAI/routact/issues">GitHub issues</a>.
       </p>
     </main>
 

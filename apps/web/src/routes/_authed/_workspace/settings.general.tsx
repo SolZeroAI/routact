@@ -22,7 +22,7 @@ function GeneralSettingsPage() {
   return (
     <section>
       <PageHeader className="max-w-3xl" title="General">
-        Your workspace is one GitHub account with the RelayRunner App installed. Its name and logo
+        Your workspace is one GitHub account with the Kinhin Relay App installed. Its name and logo
         come from GitHub.
       </PageHeader>
       <div className="grid max-w-3xl gap-4">

@@ -54,7 +54,7 @@ describe("environmentFor", () => {
       "github:ubuntu-latest-8-cores",
       "ubuntu-latest-8-cores",
     ],
-    [["relayrunner-container"], "Default Public", null, "container", "Cloudflare Container"],
+    [["kinhin-relay-container"], "Default Public", null, "container", "Cloudflare Container"],
     [
       ["blacksmith-2vcpu-ubuntu-2404"],
       null,
@@ -115,7 +115,7 @@ describe("environmentFor", () => {
   test.each([
     [["ubuntu-latest"], "GitHub Actions", { vcpus: 2, memoryGb: 8 }],
     [["ubuntu-latest-8-cores"], "GitHub Actions", { vcpus: 8 }],
-    [["relayrunner-container"], "Default Public", { vcpus: 0.5, memoryGb: 4 }],
+    [["kinhin-relay-container"], "Default Public", { vcpus: 0.5, memoryGb: 4 }],
     [["blacksmith-4vcpu-ubuntu-2404"], null, { vcpus: 4 }],
     [["runs-on=123456/runner=2cpu-linux-x64/spot=false"], "Default", { vcpus: 2 }],
     [["macos-15"], null, undefined],
@@ -320,7 +320,7 @@ describe("job times report", () => {
         timing(installationId, 3, {
           runId,
           name: "pick",
-          labels: ["relayrunner"],
+          labels: ["kinhin-relay"],
           hoursAgo: i + 1,
         }),
       );
@@ -344,7 +344,11 @@ describe("job times report", () => {
     // A run split between Linux and a container.
     rows.push(timing(installationId, 40, { runId: 300 }));
     rows.push(
-      timing(installationId, 20, { runId: 300, name: "oxlint", labels: ["relayrunner-container"] }),
+      timing(installationId, 20, {
+        runId: 300,
+        name: "oxlint",
+        labels: ["kinhin-relay-container"],
+      }),
     );
     await insert(rows);
 
@@ -417,7 +421,7 @@ describe("job times report", () => {
       // A short wait (a concurrency cancel), a skipped job and a pick: never missed.
       missed(2),
       missed(30, { conclusion: "skipped" }),
-      missed(30, { labels: ["relayrunner"] }),
+      missed(30, { labels: ["kinhin-relay"] }),
     ]);
     const { environments } = await report(cookie);
     const byKey = Object.fromEntries(environments.map((e) => [e.key, e]));

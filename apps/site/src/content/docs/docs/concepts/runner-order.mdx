@@ -73,13 +73,13 @@ An org that shares its enterprise's minutes is judged against the enterprise's, 
 
 ## Blacksmith's free minutes
 
-A Blacksmith step can be capped at a share of Blacksmith's 3,000 free minutes a month, such as 90%. Connect Blacksmith first, under **Settings › Providers** or with `npx relayrunner blacksmith connect`, so its usage is counted. Usage syncs hourly, in the 2-vCPU minutes Blacksmith counts its free minutes in, so a 4-vCPU minute uses two.
+A Blacksmith step can be capped at a share of Blacksmith's 3,000 free minutes a month, such as 90%. Connect Blacksmith first, under **Settings › Providers** or with `npx kinhin-relay blacksmith connect`, so its usage is counted. Usage syncs hourly, in the 2-vCPU minutes Blacksmith counts its free minutes in, so a 4-vCPU minute uses two.
 
 Until the first sync, or if Blacksmith stops accepting the token, the cap never blocks and the Router page says so. Put a step after it, such as your machines, GitHub-hosted or Blacksmith again with no cap, for the jobs past it.
 
 ## Checklane's free minutes
 
-A Checklane step can be capped at a share of Checklane's 3,000 free minutes a month, such as 90%. There's nothing to connect: RelayRunner counts them from the Checklane jobs it sees finish on the job's GitHub account, at Checklane's list price, in the 2-vCPU minutes Checklane counts its free minutes in, so a 4-vCPU minute uses two. That includes jobs that didn't go through a relay, in every repo the RelayRunner App is installed on. Jobs in other repos aren't seen, so the count can run a little behind Checklane's.
+A Checklane step can be capped at a share of Checklane's 3,000 free minutes a month, such as 90%. There's nothing to connect: Kinhin Relay counts them from the Checklane jobs it sees finish on the job's GitHub account, at Checklane's list price, in the 2-vCPU minutes Checklane counts its free minutes in, so a 4-vCPU minute uses two. That includes jobs that didn't go through a relay, in every repo the Kinhin Relay App is installed on. Jobs in other repos aren't seen, so the count can run a little behind Checklane's.
 
 Once Checklane's free minutes and credit are both used, Checklane leaves new jobs queued, so put a step after a capped Checklane step for the jobs past it.
 
@@ -99,7 +99,7 @@ Without a connection, or if Boat stops accepting the key, a Boat step takes ever
 
 ## Groundbox usage
 
-Connect Groundbox under **Settings › Providers** with a Groundbox API key that has only the `account:read` and `billing:read` scopes. RelayRunner then tracks your Groundbox usage from Groundbox's own numbers: minutes used this month (the Free plan includes 3,000, plus $5 of credit), what each job cost, and your spend.
+Connect Groundbox under **Settings › Providers** with a Groundbox API key that has only the `account:read` and `billing:read` scopes. Kinhin Relay then tracks your Groundbox usage from Groundbox's own numbers: minutes used this month (the Free plan includes 3,000, plus $5 of credit), what each job cost, and your spend.
 
 The Router also reads your Groundbox account before it sends a job there. Groundbox holds jobs at the spend caps you set in its dashboard, and on Free once the free minutes and credit are both used. When Groundbox would hold a job, the Router sends it to the next step so it doesn't wait.
 

@@ -1,4 +1,4 @@
-import type { WorkflowJob, WorkflowRun } from "@relayrunner/github-webhooks";
+import type { WorkflowJob, WorkflowRun } from "@kinhin-relay/github-webhooks";
 import { describe, expect, test } from "vitest";
 import { jobSpans, otlpRequest, runIds, runSpan } from "./spans.ts";
 
@@ -92,10 +92,10 @@ describe("spans", () => {
       "cicd.pipeline.task.run.url.full": "https://github.com/acme/app/actions/runs/90/job/501",
       "cicd.pipeline.task.run.result": "failure",
       "error.type": "failure",
-      "relayrunner.provider": "github",
-      "relayrunner.runner": "ubuntu-latest",
-      "relayrunner.queue.wait_ms": 20_000,
-      "relayrunner.billed_minutes": 2,
+      "kinhin-relay.provider": "github",
+      "kinhin-relay.runner": "ubuntu-latest",
+      "kinhin-relay.queue.wait_ms": 20_000,
+      "kinhin-relay.billed_minutes": 2,
     });
     expect(jobSpan!.error).toBe("failure");
     expect(tests!.error).toBe("failure");
@@ -114,7 +114,7 @@ describe("spans", () => {
 
     expect(rest).toEqual([]);
     expect(span!.attributes["cicd.pipeline.task.run.result"]).toBe("cancellation");
-    expect(span!.attributes["relayrunner.billed_minutes"]).toBeNull();
+    expect(span!.attributes["kinhin-relay.billed_minutes"]).toBeNull();
     expect(span!.error).toBeUndefined();
   });
 
@@ -135,11 +135,11 @@ describe("spans", () => {
         "cicd.pipeline.run.id": "90",
         "cicd.pipeline.result": "success",
         "vcs.change.id": "12",
-        "relayrunner.run.actor": "cat",
-        "relayrunner.routed": true,
-        "relayrunner.route.provider": "depot",
-        "relayrunner.route.skipped": ["machine: all busy"],
-        "relayrunner.retry": true,
+        "kinhin-relay.run.actor": "cat",
+        "kinhin-relay.routed": true,
+        "kinhin-relay.route.provider": "depot",
+        "kinhin-relay.route.skipped": ["machine: all busy"],
+        "kinhin-relay.retry": true,
       },
     });
     expect(span!.parentSpanId).toBeUndefined();
@@ -158,14 +158,14 @@ describe("spans", () => {
       status: { code: 2, message: "failure" },
     });
     expect(encoded.attributes).toContainEqual({
-      key: "relayrunner.labels",
+      key: "kinhin-relay.labels",
       value: { arrayValue: { values: [{ stringValue: "ubuntu-latest" }] } },
     });
     expect(encoded.attributes).toContainEqual({
-      key: "relayrunner.queue.wait_ms",
+      key: "kinhin-relay.queue.wait_ms",
       value: { intValue: "20000" },
     });
     // Unset attributes are left out rather than sent empty.
-    expect(encoded.attributes.some((a) => a.key === "relayrunner.provider")).toBe(false);
+    expect(encoded.attributes.some((a) => a.key === "kinhin-relay.provider")).toBe(false);
   });
 });

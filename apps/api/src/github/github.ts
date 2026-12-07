@@ -41,7 +41,7 @@ export function installationSettingsUrl(installation: {
 }
 
 // The install link's `state`: who started it, when it stops being valid, and optionally where in
-// the dashboard to land afterwards (the /device page during `relayrunner connect` onboarding) and
+// the dashboard to land afterwards (the /device page during `kinhin-relay connect` onboarding) and
 // which origin it started on. A signup (no account yet) names no user and carries `signup`, a
 // random value also kept in that browser's cookie. HMAC-signed with BETTER_AUTH_SECRET so it can't
 // be forged. It only steers the browser: the installation itself is checked against the user's

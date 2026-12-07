@@ -59,7 +59,7 @@ import {
   unlessDefault,
   useSetSearch,
 } from "@/lib/search-params";
-import { parseRunFilters, type RunFilters } from "@relayrunner/api-types";
+import { parseRunFilters, type RunFilters } from "@kinhin-relay/api-types";
 import { rangePhrase, type TimeRange, trendPhrase } from "@/lib/time-range";
 import { cn, elapsed } from "@/lib/utils";
 
@@ -308,7 +308,7 @@ function WorkflowRuns({ loaded }: { loaded: RunsReport }) {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All runs</SelectItem>
-            <SelectItem value="routed">Routed by RelayRunner</SelectItem>
+            <SelectItem value="routed">Routed by Kinhin Relay</SelectItem>
           </SelectContent>
         </Select>
         <Select value={sort} onValueChange={(value) => setSort(value as RunSort)}>
@@ -455,11 +455,15 @@ const RunRow = memo(function RunRow({
               <Tooltip>
                 <TooltipTrigger asChild>
                   <span className="shrink-0 text-muted-foreground">
-                    <RouteIcon role="img" aria-label="Routed by RelayRunner" className="size-3.5" />
+                    <RouteIcon
+                      role="img"
+                      aria-label="Routed by Kinhin Relay"
+                      className="size-3.5"
+                    />
                   </span>
                 </TooltipTrigger>
                 <TooltipContent className="grid max-w-64 gap-0.5 py-2">
-                  <span className="font-medium">Routed by RelayRunner</span>
+                  <span className="font-medium">Routed by Kinhin Relay</span>
                   <span className="opacity-80">
                     Your Router picked the runner for this run's jobs.
                   </span>
@@ -693,7 +697,7 @@ function Legend({ days, truncated }: { days: number; truncated: boolean }) {
     <div className="grid gap-2 text-xs text-muted-foreground">
       <p className="inline-flex items-center gap-1.5">
         <RouteIcon aria-hidden className="size-3.5" />
-        Routed by RelayRunner
+        Routed by Kinhin Relay
       </p>
       <p className="max-w-[62ch]">
         The bar under each time compares the run with its workflow's usual time, the p90 of its

@@ -10,7 +10,7 @@
  */
 import { environmentFor, environmentProvider } from "../reports/environments.ts";
 import { utcDay } from "../time.ts";
-import { labelOfEnvironment, runnerPlatform, type RunnerSize } from "@relayrunner/providers";
+import { labelOfEnvironment, runnerPlatform, type RunnerSize } from "@kinhin-relay/providers";
 import { sql } from "drizzle-orm";
 import { type Db, schema } from "../db/index.ts";
 import { WAIT_BUCKETS } from "../db/schema.ts";

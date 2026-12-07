@@ -1,5 +1,5 @@
 // Which of a workspace's repos the org's Default runner group leaves out, for the Router page's
-// "Route a repo" sheet. GitHub only offers a repo's relay job to RelayRunner's pick runner when the
+// "Route a repo" sheet. GitHub only offers a repo's relay job to Kinhin Relay's pick runner when the
 // group lets the repo use it (src/routing/pick-access.ts), so a routed repo outside it never runs. The
 // sheet says so before the PR is opened, rather than after the first run sits queued.
 //

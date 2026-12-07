@@ -2,9 +2,9 @@
 // it fails a test and edited as later runs finish: new failures are added, fixed ones move to a
 // struck-through list, and it says when everything passes. Green pull requests never get one.
 // It needs Pull requests write; installations that haven't granted it are skipped. A repo turns
-// it off with `comments: { failing-tests: false }` in relayrunner.yml.
+// it off with `comments: { failing-tests: false }` in kinhin-relay.yml.
 
-import type { WebhookMessage } from "@relayrunner/github-webhooks";
+import type { WebhookMessage } from "@kinhin-relay/github-webhooks";
 import { and, eq } from "drizzle-orm";
 import { type Db, createDb, isMissingTable, schema } from "../db/index.ts";
 import type { Env } from "../env.ts";

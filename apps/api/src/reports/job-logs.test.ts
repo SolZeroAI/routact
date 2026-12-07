@@ -34,19 +34,19 @@ describe("noRunnerLogs", () => {
   test("logs the reason and a link, and writes both to the run summary", () => {
     const [step] = noRunnerLogs(
       steps,
-      "No runner available: relayrunner has used 3,153 of its 3,000 free Blacksmith minutes.",
+      "No runner available: kinhin-relay has used 3,153 of its 3,000 free Blacksmith minutes.",
       { name: "Usage", url: "https://app.example/usage" },
     );
 
     expect(step).toMatchObject({
       ok: false,
       lines: [
-        "##[error]No runner available: relayrunner has used 3,153 of its 3,000 free Blacksmith minutes.",
+        "##[error]No runner available: kinhin-relay has used 3,153 of its 3,000 free Blacksmith minutes.",
         "Open Usage: https://app.example/usage",
       ],
     });
     expect(step.summary).toBe(
-      "### This job couldn't be routed\n\nNo runner available: relayrunner has used 3,153 of its 3,000 free Blacksmith minutes.\n\n[Open Usage](https://app.example/usage)\n",
+      "### This job couldn't be routed\n\nNo runner available: kinhin-relay has used 3,153 of its 3,000 free Blacksmith minutes.\n\n[Open Usage](https://app.example/usage)\n",
     );
   });
 

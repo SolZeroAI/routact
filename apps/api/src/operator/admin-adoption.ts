@@ -1,5 +1,5 @@
 /**
- * How far each workspace got with RelayRunner, for Admin › Workspaces: when each setup step first
+ * How far each workspace got with Kinhin Relay, for Admin › Workspaces: when each setup step first
  * happened and its jobs over the past week. Reads tables we already keep, so there is no migration.
  * The first machine and first job on a machine survive the Activity purge (src/ingest/retention.ts); job counts come from
  * job_timing, whose rows are kept 62 days (RAW_RETENTION_DAYS), so a workspace quiet for longer shows no last job.

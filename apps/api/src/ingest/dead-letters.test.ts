@@ -1,4 +1,4 @@
-import { WEBHOOK_DLQ, WEBHOOK_QUEUE, type WebhookMessage } from "@relayrunner/github-webhooks";
+import { WEBHOOK_DLQ, WEBHOOK_QUEUE, type WebhookMessage } from "@kinhin-relay/github-webhooks";
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { app } from "../app.ts";
 import { checkDeadLetterGrowth } from "./dead-letter-alert.ts";

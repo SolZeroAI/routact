@@ -1,4 +1,4 @@
-import type { RetryRunner, RetrySettings } from "@relayrunner/runner-order";
+import type { RetryRunner, RetrySettings } from "@kinhin-relay/runner-order";
 import { useEffect, useState } from "react";
 import {
   Select,
@@ -75,7 +75,7 @@ export function RetrySettingsCard({
             When a job fails because its runner never started it, went offline, or lost touch with
             GitHub, the Router re-runs it after the run finishes. A job whose own steps failed is
             never retried. A repo can turn this on or off with <code>retry</code> in its
-            relayrunner.yml.
+            kinhin-relay.yml.
           </span>
         </span>
       </label>

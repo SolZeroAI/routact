@@ -1,7 +1,7 @@
 import { recordEvent } from "../ingest/activity-log.ts";
 import { DurableObject } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
-import type { HostedProviderId } from "@relayrunner/providers";
+import type { HostedProviderId } from "@kinhin-relay/providers";
 import { createDb, schema } from "../db/index.ts";
 import type { Env } from "../env.ts";
 import { errorMessage } from "../errors.ts";
@@ -289,7 +289,7 @@ async function endJob(env: Env, token: string, work: TakeoverWork, slow: boolean
       { name: takeoverRunnerName(work.jobId), labels: [work.label] },
       {
         fallbackScope: () => installationRunnerScope(db, work.installationId, work.repo),
-        log: { msg: "relayrunner takeover runner registered on the org", jobId: work.jobId },
+        log: { msg: "kinhin-relay takeover runner registered on the org", jobId: work.jobId },
       },
     ),
     latestRunnerVersion({ db }),

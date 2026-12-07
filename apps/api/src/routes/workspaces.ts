@@ -6,7 +6,7 @@ import {
   readRetrySettings,
   retrySettingsSchema,
   runnerOrderSchema,
-} from "@relayrunner/runner-order";
+} from "@kinhin-relay/runner-order";
 import { and, asc, count, eq, isNotNull, isNull } from "drizzle-orm";
 
 import { z } from "zod";
@@ -27,10 +27,10 @@ import {
   resolveRunnerOrder,
   saveRepoRunnerOrder,
 } from "../routing/runner-orders.ts";
-import { HOSTED_PROVIDER_IDS } from "@relayrunner/providers";
+import { HOSTED_PROVIDER_IDS } from "@kinhin-relay/providers";
 import { workspaceProviderApps } from "../providers/connections/provider-apps.ts";
 import { present } from "./github.ts";
-import { AppError } from "@relayrunner/errors";
+import { AppError } from "@kinhin-relay/errors";
 import { annotate } from "../tracing.ts";
 import { routerSetup } from "../reports/router-setup.ts";
 import { routeOutcomes } from "../reports/route-outcomes.ts";
@@ -40,7 +40,7 @@ import { RAW_RETENTION_DAYS } from "../time.ts";
 import { runnerGroupCheck } from "../github/runner-group-check.ts";
 import { repoChecks } from "../checks/repo-checks.ts";
 import { changeActor, changeSetting, recordChange } from "../auth/changes.ts";
-import { DEFAULT_AUTO_SIZE } from "@relayrunner/providers";
+import { DEFAULT_AUTO_SIZE } from "@kinhin-relay/providers";
 import { deleteAiAnswers, hasAiAnswers, setWorkspaceAi } from "../ai/settings.ts";
 import {
   autoJobSettingSchema,
@@ -60,7 +60,7 @@ import { linkedProvider } from "../providers/catalog/provider-listing.ts";
 // where it's allowed changes.
 export const requireMember = createMiddleware<AppEnv>(async (c, next) => {
   const workspaceId = c.req.param("id") ?? "";
-  annotate({ "relayrunner.workspace_id": workspaceId });
+  annotate({ "kinhin-relay.workspace_id": workspaceId });
 
   if (c.var.agent && agentWorkspaceId(c.var.agent, workspaceId, c.req.method) === null) {
     throw new AppError("NOT_FOUND");
@@ -112,7 +112,7 @@ export const workspaceRoutes = {
       installations: installations.map(present),
     };
   },
-  // The enterprise each of the user's workspaces is in (null when none RelayRunner reads), for
+  // The enterprise each of the user's workspaces is in (null when none Kinhin Relay reads), for
   // grouping them in the workspace switcher.
   enterprises: async (c: RequestContext) => ({
     workspaces: await workspaceEnterprises(c.var.db, c.var.user!.id),
@@ -343,7 +343,7 @@ export const workspaceRoutes = {
   // Which repos the org's Default runner group leaves out, for the "Route a repo" sheet
   // (src/github/runner-group-check.ts). Null for a personal account, and when GitHub can't be read: the
   // sheet works without it.
-  // Which pull request checks each repo turns on in its relayrunner.yml, read from GitHub
+  // Which pull request checks each repo turns on in its kinhin-relay.yml, read from GitHub
   // (src/checks/repo-checks.ts). Read-only: the file is the only switch.
   byIdRepoChecks: async (c: RequestContext, input: RequestInput) => {
     const id = input.params.id ?? "";

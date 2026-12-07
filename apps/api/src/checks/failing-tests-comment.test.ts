@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import type { WebhookMessage } from "@relayrunner/github-webhooks";
+import type { WebhookMessage } from "@kinhin-relay/github-webhooks";
 import { createDb, schema } from "../db/index.ts";
 import type { Env } from "../env.ts";
 import { clearInstallationTokens, keepInstallationToken } from "../github/github-app.ts";

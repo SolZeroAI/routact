@@ -1,5 +1,5 @@
-import type { WebhookMessage } from "@relayrunner/github-webhooks";
-import { DEFAULT_RETRY_SETTINGS } from "@relayrunner/runner-order";
+import type { WebhookMessage } from "@kinhin-relay/github-webhooks";
+import { DEFAULT_RETRY_SETTINGS } from "@kinhin-relay/runner-order";
 import { and, eq } from "drizzle-orm";
 import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
 import { AI_DEFAULTS, saveAiSettings } from "../ai/settings.ts";
@@ -162,7 +162,7 @@ describe("retryFailedRun", () => {
       id: runId + 1,
       kind: "pick",
       name: "relay",
-      labels: ["relayrunner"],
+      labels: ["kinhin-relay"],
       conclusion: "success",
     });
 
@@ -188,10 +188,10 @@ describe("retryFailedRun", () => {
     githubJobs.set(runId, [
       {
         id: runId + 1,
-        name: "relay / RelayRunner",
+        name: "relay / Kinhin Relay",
         run_attempt: 1,
         conclusion: "success",
-        labels: ["relayrunner"],
+        labels: ["kinhin-relay"],
       },
       {
         id: runId + 2,
@@ -258,7 +258,7 @@ describe("retryFailedRun", () => {
     };
   }
 
-  // GitHub: no relayrunner.yml (or `config`), the re-run answers `rerun`, annotations `annotations`.
+  // GitHub: no kinhin-relay.yml (or `config`), the re-run answers `rerun`, annotations `annotations`.
   function stubGithub({
     config = null,
     rerun = 201,
@@ -272,7 +272,7 @@ describe("retryFailedRun", () => {
         calls.push(`${init?.method ?? "GET"} ${new URL(url).pathname}`);
 
         if (url.includes("/contents/"))
-          return config === null || !url.endsWith(".github/relayrunner.yml")
+          return config === null || !url.endsWith(".github/kinhin-relay.yml")
             ? new Response("", { status: 404 })
             : new Response(config);
 

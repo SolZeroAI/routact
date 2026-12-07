@@ -19,8 +19,8 @@
  * /evaluate/* here before the assets layer; every other path is answered by assets (with the SPA
  * fallback).
  */
-import { gateAdmin, isAdminPath, type AccessEnv } from "@relayrunner/access";
-import { isPostHogPath, proxyPostHog } from "@relayrunner/posthog-proxy";
+import { gateAdmin, isAdminPath, type AccessEnv } from "@kinhin-relay/access";
+import { isPostHogPath, proxyPostHog } from "@kinhin-relay/posthog-proxy";
 import { evaluatePage } from "./evaluate-meta";
 
 interface Env extends AccessEnv {

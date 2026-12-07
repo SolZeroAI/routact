@@ -1,15 +1,15 @@
 /**
- * A provider's saved row (the provider table, over the code list in @relayrunner/providers) and the
+ * A provider's saved row (the provider table, over the code list in @kinhin-relay/providers) and the
  * workspace that speaks for it (provider_workspace). Operators edit every field in Admin ›
  * Providers (routes/admin-providers.ts); the linked workspace's owners and admins edit the listing
  * text, links and price file on its Provider page (routes/provider-account.ts).
  */
-import { isProviderId } from "@relayrunner/providers";
+import { isProviderId } from "@kinhin-relay/providers";
 import {
   type CatalogProvider,
   FIXED_STATUS,
   type ProviderStatus,
-} from "@relayrunner/providers/catalog";
+} from "@kinhin-relay/providers/catalog";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { type Db, isMissingTable, schema } from "../../db/index.ts";

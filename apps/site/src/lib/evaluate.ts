@@ -9,7 +9,7 @@ import {
   listRate,
   providerPlans,
   runnerSize,
-} from "@relayrunner/providers";
+} from "@kinhin-relay/providers";
 
 /** Runners the dashboard can evaluate: ones with a Linux label for an auto size, besides GitHub's. */
 export const evaluable = (id: string) =>

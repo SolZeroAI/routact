@@ -1,4 +1,4 @@
-import { providersOfAppSlugs, type HostedProviderId } from "@relayrunner/providers";
+import { providersOfAppSlugs, type HostedProviderId } from "@kinhin-relay/providers";
 import { eq } from "drizzle-orm";
 import { type Db, schema } from "../../db/index.ts";
 import type { Env } from "../../env.ts";

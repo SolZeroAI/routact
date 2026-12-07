@@ -1,4 +1,4 @@
-import { labelOfEnvironment, runnerSize, sizeText } from "@relayrunner/providers";
+import { labelOfEnvironment, runnerSize, sizeText } from "@kinhin-relay/providers";
 import {
   providerOf,
   providerStyle,
@@ -16,7 +16,7 @@ type Group = { key: string; provider: Provider; runners: [Runner, ...Runner[]] }
 
 /**
  * Runners grouped by the mark they show: one per provider, so a provider's sizes share a logo.
- * A `relayrunner connect` machine shows its device, so those group by device kind instead.
+ * A `kinhin-relay connect` machine shows its device, so those group by device kind instead.
  */
 function groupByMark(runners: Runner[]): Group[] {
   const groups = new Map<string, Group>();

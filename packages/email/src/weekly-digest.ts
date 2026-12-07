@@ -363,7 +363,7 @@ export function renderWeeklyDigestEmail(input: WeeklyDigestInput): RenderedEmail
     bodyHtml,
     text,
     cta: { url: input.usageUrl, label: "Open usage →" },
-    footNoteHtml: `You get this because you own or admin ${escapeHtml(input.workspace)} on RelayRunner. <a href="${escapeHtml(input.unsubscribeUrl)}" style="color:${BODY};text-decoration:underline;">Unsubscribe from this workspace's digest</a> · <a href="${escapeHtml(input.settingsUrl)}" style="color:${BODY};text-decoration:underline;">Email settings</a>`,
+    footNoteHtml: `You get this because you own or admin ${escapeHtml(input.workspace)} on Kinhin Relay. <a href="${escapeHtml(input.unsubscribeUrl)}" style="color:${BODY};text-decoration:underline;">Unsubscribe from this workspace's digest</a> · <a href="${escapeHtml(input.settingsUrl)}" style="color:${BODY};text-decoration:underline;">Email settings</a>`,
   });
 
   return withUnsubscribe(email, input.unsubscribeUrl);

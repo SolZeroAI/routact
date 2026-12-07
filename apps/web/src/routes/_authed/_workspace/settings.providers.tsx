@@ -1,12 +1,12 @@
 import { SectionBoundary } from "@/components/error-boundary";
-import { AppError, ERRORS, isErrorCode } from "@relayrunner/errors";
-import { BILLING_PROVIDERS, type BillingProviderInfo } from "@relayrunner/providers";
-import { heldText } from "@relayrunner/activity";
+import { AppError, ERRORS, isErrorCode } from "@kinhin-relay/errors";
+import { BILLING_PROVIDERS, type BillingProviderInfo } from "@kinhin-relay/providers";
+import { heldText } from "@kinhin-relay/activity";
 import {
   type FreeMinutesProvider,
   isFreeMinutesProvider,
   RUNNER_LABELS,
-} from "@relayrunner/runner-order";
+} from "@kinhin-relay/runner-order";
 import { createFileRoute, Link, useSearch } from "@tanstack/react-router";
 import { ArrowUpRightIcon, CheckIcon, ChevronRightIcon, CopyIcon } from "lucide-react";
 import { type FormEvent, useState } from "react";
@@ -494,7 +494,7 @@ function ConnectCommand({
         </Button>
       </div>
       <p className="text-xs text-muted-foreground">
-        The computer needs to be signed in with <code>relayrunner login</code>. Or paste a token
+        The computer needs to be signed in with <code>kinhin-relay login</code>. Or paste a token
         below.
       </p>
     </div>

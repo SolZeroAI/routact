@@ -1,4 +1,4 @@
-//! `relayrunner benchmark` (once `eval`, still accepted): run a provider evaluation from the
+//! `kinhin-relay benchmark` (once `eval`, still accepted): run a provider evaluation from the
 //! terminal. It starts the same evaluation the dashboard's Evaluate page starts
 //! (apps/api/src/reports/evaluations.ts), through the same handlers called with the machine's token as its owner (/api/machines/me/evaluations), so the
 //! dashboard shows it live, and `benchmark watch` follows one started in the browser.
@@ -32,7 +32,7 @@ const DEFAULT_VCPUS: u64 = 4;
 pub const NEEDS_YOU: i32 = 3;
 pub const INTERRUPTED: i32 = 130;
 
-const USAGE: &str = "Usage: relayrunner benchmark [provider] [--repo OWNER/NAME] [--workflow FILE|NAME] [--vcpus N] [--workspace NAME] [--yes] [--detach] [--json]\n       relayrunner benchmark watch [id] | benchmark list [--provider P] | benchmark stop <id>";
+const USAGE: &str = "Usage: kinhin-relay benchmark [provider] [--repo OWNER/NAME] [--workflow FILE|NAME] [--vcpus N] [--workspace NAME] [--yes] [--detach] [--json]\n       kinhin-relay benchmark watch [id] | benchmark list [--provider P] | benchmark stop <id>";
 
 #[derive(Debug, Default, PartialEq)]
 pub enum Action {
@@ -243,7 +243,7 @@ fn pick_workspace(workspaces: &[Value]) -> Result<String, Error> {
         Error::new(
             "WORKSPACE_UNCLEAR",
             if slugs.is_empty() {
-                "You're not in a workspace yet. Install RelayRunner's GitHub App on your account or organization, or ask an owner to accept your request, then run this again.".to_string()
+                "You're not in a workspace yet. Install Kinhin Relay's GitHub App on your account or organization, or ask an owner to accept your request, then run this again.".to_string()
             } else {
                 format!("Name the workspace with --workspace: {}.", slugs.join(", "))
             },
@@ -355,7 +355,7 @@ fn refusal(code: &str, reason: String) -> Error {
     match code {
         "FORBIDDEN" => Error::new(
             "FORBIDDEN",
-            "Only owners and admins can start or stop an evaluation. You can still watch one with `relayrunner benchmark watch`.",
+            "Only owners and admins can start or stop an evaluation. You can still watch one with `kinhin-relay benchmark watch`.",
         ),
         "NOT_FOUND" => Error::new(
             "NOT_FOUND",
@@ -398,7 +398,7 @@ fn running_one(credentials: &Credentials, scope: &mut Scope) -> Result<String, E
     match active.as_slice() {
         [] => Err(Error::new(
             "NOT_FOUND",
-            "Nothing is being evaluated now. Start one with `relayrunner benchmark <provider>`.",
+            "Nothing is being evaluated now. Start one with `kinhin-relay benchmark <provider>`.",
         )),
         [one] => Ok(str_of(&one["id"]).to_string()),
         many => {
@@ -412,7 +412,7 @@ fn running_one(credentials: &Credentials, scope: &mut Scope) -> Result<String, E
             let index = ui::select("Which evaluation?", &choices, 0).ok_or_else(|| {
                 Error::new(
                     "USAGE",
-                    "More than one is running. Pass its id: `relayrunner benchmark watch <id>`.",
+                    "More than one is running. Pass its id: `kinhin-relay benchmark watch <id>`.",
                 )
             })?;
             Ok(str_of(&many[index]["id"]).to_string())
@@ -512,7 +512,7 @@ fn start(credentials: &Credentials, args: &Args, scope: &mut Scope) -> Result<i3
             return Err(Error::new(
                 "USAGE",
                 format!(
-                    "Name the provider: relayrunner benchmark <{}>.",
+                    "Name the provider: kinhin-relay benchmark <{}>.",
                     ids.join("|")
                 ),
             ));
@@ -547,7 +547,7 @@ fn start(credentials: &Credentials, args: &Args, scope: &mut Scope) -> Result<i3
     ));
     if app["canStart"] != json!(true) {
         ui::error(
-            "Only owners and admins can start an evaluation. You can still watch one with `relayrunner benchmark watch`.",
+            "Only owners and admins can start an evaluation. You can still watch one with `kinhin-relay benchmark watch`.",
         );
         return Ok(NEEDS_YOU);
     }
@@ -645,12 +645,12 @@ fn start(credentials: &Credentials, args: &Args, scope: &mut Scope) -> Result<i3
         .cloned()
         .unwrap_or_default();
     if workflows.is_empty() && repo.is_none() {
-        // A new account: RelayRunner only sees runs from after its GitHub App was installed.
+        // A new account: Kinhin Relay only sees runs from after its GitHub App was installed.
         ui::error(
-            "No workflow runs have reached RelayRunner yet. It sees runs from after its GitHub App was installed.",
+            "No workflow runs have reached Kinhin Relay yet. It sees runs from after its GitHub App was installed.",
         );
         ui::info(
-            "Route a workflow with `relayrunner init`, push, and run this again once that run finishes.",
+            "Route a workflow with `kinhin-relay init`, push, and run this again once that run finishes.",
         );
         return Ok(NEEDS_YOU);
     }
@@ -667,7 +667,7 @@ fn start(credentials: &Credentials, args: &Args, scope: &mut Scope) -> Result<i3
             "No workflows in {repo} ran in the last 14 days that this workspace can see."
         ));
         ui::info(
-            "Check --repo and --workspace. In a new account, route a workflow with `relayrunner init`, push, and run this again once that run finishes.",
+            "Check --repo and --workspace. In a new account, route a workflow with `kinhin-relay init`, push, and run this again once that run finishes.",
         );
         return Ok(NEEDS_YOU);
     }
@@ -930,7 +930,7 @@ fn start(credentials: &Credentials, args: &Args, scope: &mut Scope) -> Result<i3
                 .map(|p| format!("\n   {}", delete_later(&p.branch)))
                 .unwrap_or_default();
             ui::outro(&format!(
-                "Started {evaluation}. Follow it with `relayrunner benchmark watch {evaluation}`.\n   {url}{branch_line}"
+                "Started {evaluation}. Follow it with `kinhin-relay benchmark watch {evaluation}`.\n   {url}{branch_line}"
             ));
         }
         return Ok(0);
@@ -1345,7 +1345,7 @@ fn watch(
                 area.clear();
                 drop(keys);
                 ui::outro(&format!(
-                    "Left it running. Follow it again with `relayrunner benchmark watch {id}`.\n   {url}"
+                    "Left it running. Follow it again with `kinhin-relay benchmark watch {id}`.\n   {url}"
                 ));
                 return INTERRUPTED;
             }
@@ -2304,7 +2304,7 @@ mod tests {
                 &json!({
                     "runs": 5,
                     "state": "waiting",
-                    "ref": "relayrunner/benchmark-boat",
+                    "ref": "kinhin-relay/benchmark-boat",
                     "workflow": "CI",
                     "headSha": head_sha,
                     "attempts": [],
@@ -2315,7 +2315,7 @@ mod tests {
         };
         let pushed = waiting(json!("0123456789abcdef0123456789abcdef01234567"));
         assert!(
-            pushed.contains("Waiting for the push to relayrunner/benchmark-boat to start CI"),
+            pushed.contains("Waiting for the push to kinhin-relay/benchmark-boat to start CI"),
             "{pushed}"
         );
         assert!(waiting(Value::Null).contains("workflow_dispatch"));

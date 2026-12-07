@@ -1,6 +1,6 @@
 // The Router page's routing outcomes (GET /api/workspaces/:id/route-outcomes): how the Router
 // placed the workspace's runs over the last week, a day at a time.
-import type { MoveReason } from "@relayrunner/activity";
+import type { MoveReason } from "@kinhin-relay/activity";
 import { api } from "@/lib/api";
 import { startOfDay } from "@/lib/time-zone";
 

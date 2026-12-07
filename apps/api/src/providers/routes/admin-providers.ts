@@ -8,12 +8,12 @@ import { withStatus } from "../../web-response.ts";
  * deploy. Removing a row puts a provider in code back as it was, or removes an added one. Status
  * and Featured decide what the Providers page offers; a new provider starts Hidden.
  */
-import { isProviderId } from "@relayrunner/providers";
+import { isProviderId } from "@kinhin-relay/providers";
 import {
   PROVIDER_STATUSES,
   prefixProblem,
   providerIdProblem,
-} from "@relayrunner/providers/catalog";
+} from "@kinhin-relay/providers/catalog";
 import { and, eq, ne } from "drizzle-orm";
 import { z } from "zod";
 import { createDb, schema } from "../../db/index.ts";
@@ -27,7 +27,7 @@ import {
   saveProvider,
   url,
 } from "../catalog/provider-listing.ts";
-import { AppError } from "@relayrunner/errors";
+import { AppError } from "@kinhin-relay/errors";
 
 const text = (max: number) => z.string().trim().min(1).max(max);
 const status = z.enum(PROVIDER_STATUSES);

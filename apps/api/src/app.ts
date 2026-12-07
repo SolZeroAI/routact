@@ -1,12 +1,12 @@
 import { Hono } from "hono";
 import { routePath } from "hono/route";
-import { AppError } from "@relayrunner/errors";
-import type { AccessIdentity } from "@relayrunner/access";
+import { AppError } from "@kinhin-relay/errors";
+import type { AccessIdentity } from "@kinhin-relay/access";
 import type { AgentPrincipal } from "./auth/agent-auth.ts";
 import type { Auth, Session } from "./auth/auth.ts";
 import type { Db, schema } from "./db/index.ts";
 import type { Env } from "./env.ts";
-import type { Flags } from "@relayrunner/api-types";
+import type { Flags } from "@kinhin-relay/api-types";
 import { respondError } from "./errors.ts";
 import { requireAccess, requireOperator } from "./middleware/admin.ts";
 import { d1Session } from "./middleware/d1-session.ts";

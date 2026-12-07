@@ -42,7 +42,7 @@ export const ERRORS = {
   WORKSPACE_REQUIRED: {
     status: 409,
     message:
-      "This token reads more than one workspace. Name one with the x-relayrunner-workspace header.",
+      "This token reads more than one workspace. Name one with the x-kinhin-relay-workspace header.",
   },
   CANNOT_DEMOTE_SELF: { status: 400, message: "You can't remove your own operator role." },
   CANNOT_DELETE_SELF: { status: 400, message: "You can't delete your own account here." },
@@ -64,13 +64,13 @@ export const ERRORS = {
   },
   DEVICE_CODE_EXPIRED: {
     status: 400,
-    message: "That code has expired. Run `relayrunner connect` again for a new one.",
+    message: "That code has expired. Run `kinhin-relay connect` again for a new one.",
   },
   DEVICE_CODE_USED: { status: 409, message: "That code has already been used." },
   DEVICE_CODE_CLAIMED: {
     status: 403,
     message:
-      "Another account already approved or denied this request. Run `relayrunner connect` again for a new code.",
+      "Another account already approved or denied this request. Run `kinhin-relay connect` again for a new code.",
   },
   WEBSOCKET_REQUIRED: { status: 426, message: "Connect with a WebSocket upgrade." },
 

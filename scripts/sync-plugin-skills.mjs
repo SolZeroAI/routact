@@ -3,7 +3,7 @@
 import { cpSync, rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-const target = new URL("../plugins/claude/relayrunner/skills", import.meta.url);
+const target = new URL("../plugins/claude/kinhin-relay/skills", import.meta.url);
 rmSync(target, { recursive: true, force: true });
 const readme = fileURLToPath(new URL("../skills/README.md", import.meta.url));
 cpSync(new URL("../skills", import.meta.url), target, {

@@ -5,7 +5,7 @@
 // dropped, and the run is still in History.
 import { retryDelaySeconds } from "../queue-retry.ts";
 import { environmentFor, environmentProvider, nameMachines } from "../reports/environments.ts";
-import type { WebhookMessage } from "@relayrunner/github-webhooks";
+import type { WebhookMessage } from "@kinhin-relay/github-webhooks";
 import { and, eq } from "drizzle-orm";
 import { createDb, type Db, schema } from "../db/index.ts";
 import type { Env } from "../env.ts";
@@ -29,7 +29,7 @@ import {
 } from "./spans.ts";
 import { log } from "../log.ts";
 
-export const TELEMETRY_QUEUE = "relayrunner-telemetry";
+export const TELEMETRY_QUEUE = "kinhin-relay-telemetry";
 
 /** One job's or run's spans, which share a repository and so a resource. */
 export interface TelemetryMessage {
@@ -137,7 +137,7 @@ export async function exportRun(env: Env, db: Db, message: WorkflowRunMessage) {
         // An attempt with several relays has a decision per relay: the run's span takes the first.
         .orderBy(schema.routeDecision.id)
         .limit(1),
-      // A retry is the attempt after the one RelayRunner re-ran.
+      // A retry is the attempt after the one Kinhin Relay re-ran.
       db
         .select({ id: schema.jobRetry.id })
         .from(schema.jobRetry)

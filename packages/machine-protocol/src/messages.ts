@@ -1,5 +1,5 @@
 // The messages a machine and the gateway exchange over the machine WebSocket. The API's
-// MachineLink Durable Object holds one end and `relayrunner connect` holds the other.
+// MachineLink Durable Object holds one end and `kinhin-relay connect` holds the other.
 //
 // Every message is a JSON text frame carrying the protocol version in `v`. Either side rejects a
 // message whose version it doesn't speak, so a gateway deploy and an older CLI fail loudly
@@ -53,7 +53,7 @@ export const HelloMessage = z.object({
   arch,
   // The actions/runner version installed on the machine, such as "2.329.0".
   runnerVersion: z.string().min(1),
-  // The relayrunner CLI's own version, such as "0.7.0". Missing from CLIs older than 0.7.0.
+  // The kinhin-relay CLI's own version, such as "0.7.0". Missing from CLIs older than 0.7.0.
   cliVersion: z.string().trim().min(1).max(40).optional(),
   // The Mac app's version, such as "0.2.0", when the Mac app runs this CLI. Missing from a CLI run
   // on its own, and from CLIs older than this field. One the gateway can't read is dropped.

@@ -1,5 +1,5 @@
-//! `relayrunner connect`: signs in when needed, gets the runner (and the VMs) ready, and keeps the
-//! machine online, and `relayrunner login`.
+//! `kinhin-relay connect`: signs in when needed, gets the runner (and the VMs) ready, and keeps the
+//! machine online, and `kinhin-relay login`.
 
 use crate::connection::{self, End, Report, Run, RunJob};
 use crate::credentials::{self, Credentials};
@@ -83,7 +83,7 @@ impl Args {
                 other => {
                     return Err(Error::new(
                         "USAGE",
-                        format!("Unknown option {other}. See `relayrunner connect --help`."),
+                        format!("Unknown option {other}. See `kinhin-relay connect --help`."),
                     ));
                 }
             }
@@ -150,7 +150,7 @@ pub async fn command(args: Args) -> i32 {
     if args.events {
         events::start();
     }
-    crate::ui::intro("RelayRunner");
+    crate::ui::intro("Kinhin Relay");
     let cores = sys::cpu_count();
     let memory = sys::total_memory().await;
     let prepared =
@@ -178,7 +178,7 @@ pub async fn command(args: Args) -> i32 {
         fail(&Error::new(
             "ALREADY_CONNECTED",
             format!(
-                "`relayrunner connect` is already running on this computer{pid}. Stop that one first, or use it instead."
+                "`kinhin-relay connect` is already running on this computer{pid}. Stop that one first, or use it instead."
             ),
         ));
         return 1;
@@ -280,7 +280,7 @@ async fn connect_machine(args: &Args, size: Wanted, slots: u32) -> Result<Option
         server: credentials.server.to_string(),
     });
 
-    // Run inside a repo that isn't set up yet, offer to route its jobs here (`relayrunner init`).
+    // Run inside a repo that isn't set up yet, offer to route its jobs here (`kinhin-relay init`).
     // Only when someone is at the terminal to answer.
     if ui::can_ask() {
         let _ = tokio::task::spawn_blocking(move || crate::init::offer_setup(use_vms)).await;
@@ -319,13 +319,13 @@ async fn connect_machine(args: &Args, size: Wanted, slots: u32) -> Result<Option
     if let Some(debug) = &debug {
         if firewall {
             log(if args.local_network {
-                "The firewall on this Mac is on, so --local-network has no effect. Turn it off with `relayrunner firewall off`."
+                "The firewall on this Mac is on, so --local-network has no effect. Turn it off with `kinhin-relay firewall off`."
             } else {
                 "The firewall on this Mac is on."
             });
             if crate::firewall::outdated() {
                 log(
-                    "The firewall on this Mac is from an older version of relayrunner. Run `relayrunner firewall on` again to update it.",
+                    "The firewall on this Mac is from an older version of kinhin-relay. Run `kinhin-relay firewall on` again to update it.",
                 );
             }
         }
@@ -377,7 +377,7 @@ async fn connect_machine(args: &Args, size: Wanted, slots: u32) -> Result<Option
         ));
         if !args.macos {
             log(
-                "Jobs run in a Linux VM on this Mac. To take macOS jobs too, run `relayrunner connect --macos`.",
+                "Jobs run in a Linux VM on this Mac. To take macOS jobs too, run `kinhin-relay connect --macos`.",
             );
         }
         vm_size = Some(VmSize {
@@ -460,7 +460,7 @@ async fn connect_machine(args: &Args, size: Wanted, slots: u32) -> Result<Option
         runner_version: runner_version(),
         cli_version: crate::VERSION.into(),
         // Set by the Mac app for the CLI it bundles, so the dashboard can say so.
-        mac_app_version: std::env::var("RELAYRUNNER_MAC_APP_VERSION")
+        mac_app_version: std::env::var("KINHIN_RELAY_MAC_APP_VERSION")
             .ok()
             .filter(|v| !v.is_empty()),
         device,
@@ -560,18 +560,18 @@ async fn connect_machine(args: &Args, size: Wanted, slots: u32) -> Result<Option
             ui::error(
                 "This machine was removed or its token is no longer valid. If you didn't remove it, another copy of its token may have signed in elsewhere: check the Runners page and revoke it if so.",
             );
-            ui::outro("Run `relayrunner connect` again to sign in.");
+            ui::outro("Run `kinhin-relay connect` again to sign in.");
         }
         End::Replaced => {
             ui::warn(&format!(
-                "Another `relayrunner connect` signed in as this machine and took over.\nIf that wasn't you, someone has this machine's token: revoke it at {}/runners, then run `relayrunner connect` to sign in again.",
+                "Another `kinhin-relay connect` signed in as this machine and took over.\nIf that wasn't you, someone has this machine's token: revoke it at {}/runners, then run `kinhin-relay connect` to sign in again.",
                 credentials.server
             ));
             ui::outro("Offline here.");
         }
         End::Rejected(m) => {
             ui::error(&format!("The gateway rejected this CLI: {m}"));
-            ui::outro("Update it with `npx relayrunner@latest connect`.");
+            ui::outro("Update it with `npx kinhin-relay@latest connect`.");
         }
     }
     Ok(Some(code))
@@ -643,7 +643,7 @@ async fn enroll(
         ui::warn(&notice);
     } else {
         ui::info(&format!(
-            "Runs jobs in {}.\nChange with: relayrunner workspaces",
+            "Runs jobs in {}.\nChange with: kinhin-relay workspaces",
             whoami::names(&workspaces)
         ));
     }
@@ -655,7 +655,7 @@ async fn enroll(
             choice = ask_sharing(&workspaces);
         } else {
             ui::info(
-                "Only jobs you started run here. `relayrunner share anyone` lets teammates' jobs run here too.",
+                "Only jobs you started run here. `kinhin-relay share anyone` lets teammates' jobs run here too.",
             );
         }
     }
@@ -682,7 +682,7 @@ fn ask_sharing(workspaces: &[login::Workspace]) -> Option<Share> {
         Some(0) => Some(Share::OnlyMe),
         Some(_) => Some(Share::Anyone),
         None => {
-            ui::info("Keeping only-me. Change it any time with `relayrunner share`.");
+            ui::info("Keeping only-me. Change it any time with `kinhin-relay share`.");
             None
         }
     }
@@ -699,16 +699,16 @@ async fn apply_sharing(
     match tokio::task::spawn_blocking(move || share::set(&c, share)).await {
         Ok(share::Outcome::Ok(now)) => ui::info(&format!("Sharing: {}", now.summary(&scope))),
         Ok(share::Outcome::Failed(reason)) => ui::warn(&format!(
-            "Couldn't set sharing: {reason}. Run `relayrunner share {}` to try again.",
+            "Couldn't set sharing: {reason}. Run `kinhin-relay share {}` to try again.",
             share.choice()
         )),
         _ => {}
     }
 }
 
-/// An explicit --server or RELAYRUNNER_URL wins; otherwise the gateway this machine enrolled with.
+/// An explicit --server or KINHIN_RELAY_URL wins; otherwise the gateway this machine enrolled with.
 fn server_for(requested: Option<&str>, saved: Option<&Credentials>) -> Result<String, Error> {
-    let env = std::env::var("RELAYRUNNER_URL").ok();
+    let env = std::env::var("KINHIN_RELAY_URL").ok();
     let value = requested
         .filter(|s| !s.is_empty())
         .or(env.as_deref().filter(|s| !s.is_empty()))
@@ -717,10 +717,10 @@ fn server_for(requested: Option<&str>, saved: Option<&Credentials>) -> Result<St
     credentials::normalize_server(value)
 }
 
-/// `relayrunner login`: the sign-in half of `connect`. It enrolls the machine and exits without
+/// `kinhin-relay login`: the sign-in half of `connect`. It enrolls the machine and exits without
 /// going online, so an agent can run it start to finish.
 pub async fn login_command(args: &[String]) -> i32 {
-    ui::intro("RelayRunner");
+    ui::intro("Kinhin Relay");
     let result = async {
         let args = Args::parse(args)?;
         if args.concurrency.is_some()
@@ -740,7 +740,7 @@ pub async fn login_command(args: &[String]) -> i32 {
         {
             return Err(Error::new(
                 "USAGE",
-                "`relayrunner login` takes --server, --name and --share. See `relayrunner login --help`.",
+                "`kinhin-relay login` takes --server, --name and --share. See `kinhin-relay login --help`.",
             ));
         }
         let share = share::arg(args.share.as_deref())?;
@@ -768,7 +768,7 @@ pub async fn login_command(args: &[String]) -> i32 {
                             _ => String::new(),
                         };
                         ui::outro(&format!(
-                            "Already signed in as {}{place}. Run `relayrunner connect` to go online.",
+                            "Already signed in as {}{place}. Run `kinhin-relay connect` to go online.",
                             c.machine.name
                         ));
                         return Ok(());
@@ -784,7 +784,7 @@ pub async fn login_command(args: &[String]) -> i32 {
         let (os, arch) = install::platform()?;
         let os = if os == "osx" { "macos" } else { "linux" };
         enroll(&server, args.name, (os, arch), share).await?;
-        ui::outro("Run `relayrunner connect` to put this machine online.");
+        ui::outro("Run `kinhin-relay connect` to put this machine online.");
         Ok(())
     }
     .await;
@@ -798,7 +798,7 @@ pub async fn login_command(args: &[String]) -> i32 {
 }
 
 /// The sign-in `init` offers someone who has never signed in: the same browser steps as
-/// `relayrunner login` (sign up with GitHub, install the App, approve this computer), without going
+/// `kinhin-relay login` (sign up with GitHub, install the App, approve this computer), without going
 /// online.
 pub async fn sign_in_for_init() -> Result<(), Error> {
     let server = server_for(None, None)?;

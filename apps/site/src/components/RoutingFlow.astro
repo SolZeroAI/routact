@@ -42,7 +42,7 @@ const moreClouds = INTEGRATION_IDS.filter(
   data-clouds={JSON.stringify(CLOUDS)}
   data-connected={JSON.stringify(CONNECTED)}
   data-catalog={JSON.stringify(CATALOG)}
-  aria-label="A GitHub Actions workflow sends jobs through RelayRunner. Jobs run on your MacBook while it's online, then on GitHub-hosted runners until your plan minutes run out, then on the runner subscriptions you bring, each job going to the provider that suits it."
+  aria-label="A GitHub Actions workflow sends jobs through Kinhin Relay. Jobs run on your MacBook while it's online, then on GitHub-hosted runners until your plan minutes run out, then on the runner subscriptions you bring, each job going to the provider that suits it."
 >
   <svg class="flow-svg" aria-hidden="true"></svg>
   <a class="flow-catalog" href="/integrations">See every runner cloud</a>
@@ -248,7 +248,7 @@ const moreClouds = INTEGRATION_IDS.filter(
       y: L.hubLabel[1],
       "text-anchor": "middle",
       class: "t-name t-hub",
-    }, svg).textContent = "relayrunner";
+    }, svg).textContent = "kinhin-relay";
 
     // Runners
     const cx = L.icon;

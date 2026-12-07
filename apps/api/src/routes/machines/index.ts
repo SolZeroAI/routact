@@ -40,7 +40,7 @@ import {
   setMachineSharing,
 } from "../../machines/machines.ts";
 import { canControlMachine } from "../../auth/roles.ts";
-import { AppError } from "@relayrunner/errors";
+import { AppError } from "@kinhin-relay/errors";
 import { changeActor } from "../../auth/changes.ts";
 import { pauseResponse, SharingBody } from "./shared.ts";
 import { log } from "../../log.ts";
@@ -506,7 +506,7 @@ export const machineRoutes = {
     return { orgs };
   },
   // Adds runners to the workspace, from the org or from one repo (`repositoryId`): each gets
-  // RelayRunner's routing label on GitHub and a machine row, and routes like a connected machine
+  // Kinhin Relay's routing label on GitHub and a machine row, and routes like a connected machine
   // from then on. Nothing changes on the machine.
   postGithubRunners: async (c: RequestContext, input: RequestInput) => {
     const parsed = AddRunnersBody.safeParse(input.body);

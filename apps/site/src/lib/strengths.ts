@@ -7,14 +7,14 @@
 // The numbers come from RunnersBench (https://runnersbench.com, 4 vCPU runners against GitHub's own,
 // median of 3 runs, November 30, 2026) and from each provider's pricing page (Windows minutes, free
 // minutes, concurrency).
-import { PROVIDERS } from "@relayrunner/providers";
+import { PROVIDERS } from "@kinhin-relay/providers";
 import {
   cellKey,
   entryPlan,
   minuteText,
   RUNNER_TABLE_ROWS,
   UNPRICED_TABLE_ROWS,
-} from "@relayrunner/providers/runner-table";
+} from "@kinhin-relay/providers/runner-table";
 import { integrationPath, type IntegrationId } from "./integrations";
 
 export const STRENGTHS_AS_OF = "November 30, 2026";

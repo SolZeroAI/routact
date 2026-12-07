@@ -1,6 +1,6 @@
 /**
  * Outbound transactional email through Cloudflare Email Sending (the EMAIL send_email binding).
- * Templates live in @relayrunner/email; this module only sends. Like ~/Code/uploads'
+ * Templates live in @kinhin-relay/email; this module only sends. Like ~/Code/uploads'
  * apps/auth/src/email.ts it never throws: a missing binding (local dev, tests) or a failed send
  * only logs, so a sign-in, a machine claim or the hourly cron never fails because of mail.
  */
@@ -17,8 +17,8 @@ import {
   type ConnectionPlace,
   type RenderedEmail,
   type WorkspaceProblemEmailInput,
-} from "@relayrunner/email";
-import { providerName, rateText } from "@relayrunner/providers";
+} from "@kinhin-relay/email";
+import { providerName, rateText } from "@kinhin-relay/providers";
 import type { Env } from "./env.ts";
 import { createDb } from "./db/index.ts";
 import type { DistributiveOmit } from "./machines/machines.ts";
@@ -190,7 +190,7 @@ export async function sendEmail(env: Env, args: EmailArgs): Promise<void> {
     const { subject, text, html, headers } = rendered;
     await env.EMAIL.send({
       to: args.to,
-      from: { name: "RelayRunner", email: env.EMAIL_FROM || DEFAULT_FROM },
+      from: { name: "Kinhin Relay", email: env.EMAIL_FROM || DEFAULT_FROM },
       ...(args.replyTo && { replyTo: args.replyTo }),
       ...(headers && { headers }),
       subject,

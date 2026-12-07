@@ -8,7 +8,7 @@
  * quiet until it clears and breaks again. A workspace's owners and admins get the same schedule
  * for its integrations (src/operator/integration-issues.ts) and machines (src/operator/machine-issues.ts).
  */
-import type { WorkspaceProblem } from "@relayrunner/email";
+import type { WorkspaceProblem } from "@kinhin-relay/email";
 import { and, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import { type Db, createDb, schema } from "../db/index.ts";
 import { emailOperators } from "../email.ts";

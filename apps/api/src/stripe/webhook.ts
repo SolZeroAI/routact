@@ -9,7 +9,7 @@
  */
 import type Stripe from "stripe";
 import { eq } from "drizzle-orm";
-import { AppError } from "@relayrunner/errors";
+import { AppError } from "@kinhin-relay/errors";
 import { type Db, schema } from "../db/index.ts";
 import type { Env } from "../env.ts";
 import { log } from "../log.ts";

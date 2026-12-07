@@ -11,12 +11,12 @@ interface Props {
 
 const { home = false } = Astro.props;
 const path = Astro.url.pathname;
-const GITHUB = "https://github.com/relayrunner/relayrunner";
+const GITHUB = "https://github.com/SolZeroAI/routact";
 const X = "https://x.com/relayrunnerCI";
 
 // Launch badges under the footer columns, from Product Hunt's and Twelve Tools' own embeds.
 const PRODUCT_HUNT =
-  "https://www.producthunt.com/products/relayrunner?embed=true&utm_source=badge-featured&utm_medium=badge&utm_campaign=badge-relayrunner";
+  "https://www.producthunt.com/products/kinhin-relay?embed=true&utm_source=badge-featured&utm_medium=badge&utm_campaign=badge-kinhin-relay";
 
 const PRODUCT_HUNT_BADGE =
   "https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1323229&theme=";
@@ -55,7 +55,7 @@ const columns = [
       { href: "/docs/get-started/agents", label: "Agent setup" },
       { href: "/docs/reference/faq", label: "FAQ" },
       { href: "/docs/changelog", label: "Changelog" },
-      { href: "https://www.npmjs.com/package/relayrunner", label: "CLI on npm" },
+      { href: "https://www.npmjs.com/package/kinhin-relay", label: "CLI on npm" },
       { href: "/download", label: "Download" },
     ],
   },
@@ -63,7 +63,7 @@ const columns = [
     title: "Project",
     links: [
       { href: GITHUB, label: "GitHub" },
-      { href: "https://github.com/apps/relayrunner", label: "GitHub App" },
+      { href: "https://github.com/apps/kinhin-relay", label: "GitHub App" },
       { href: "mailto:feedback@relayrunner.app", label: "Contact" },
       { href: "/privacy", label: "Privacy" },
       { href: "/terms", label: "Terms" },
@@ -85,7 +85,7 @@ const columns = [
     <div class="footer-brand">
       <a class="brand brand-sm" href={home ? "#top" : "/"}>
         <BrandSymbol />
-        relayrunner
+        kinhin-relay
       </a>
       <p>Route GitHub Actions jobs across your machines and hosted runners.</p>
       <p>Free and <a href={GITHUB}>open source</a>.</p>
@@ -93,7 +93,7 @@ const columns = [
         <span class="status-dot" aria-hidden="true"></span>
         <span class="status-label">All systems operational</span>
       </a>
-      <a class="footer-x" href={X} aria-label="RelayRunner on X" title="X">
+      <a class="footer-x" href={X} aria-label="Kinhin Relay on X" title="X">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
         </svg>
@@ -130,8 +130,8 @@ const columns = [
   </div>
   <div class="wrap footer-badges">
     <a href={PRODUCT_HUNT} target="_blank" rel="noopener">
-      <img class="badge-light" src={`${PRODUCT_HUNT_BADGE}light`} alt="RelayRunner on Product Hunt" width="185" height="40" />
-      <img class="badge-dark" src={`${PRODUCT_HUNT_BADGE}dark`} alt="RelayRunner on Product Hunt" width="185" height="40" />
+      <img class="badge-light" src={`${PRODUCT_HUNT_BADGE}light`} alt="Kinhin Relay on Product Hunt" width="185" height="40" />
+      <img class="badge-dark" src={`${PRODUCT_HUNT_BADGE}dark`} alt="Kinhin Relay on Product Hunt" width="185" height="40" />
     </a>
     <a href={TWELVE_TOOLS} target="_blank" rel="noopener">
       <img class="badge-light" src="https://twelve.tools/badge1-light.svg" alt="Featured on Twelve Tools" width="148" height="40" />
@@ -155,7 +155,7 @@ const columns = [
 
   const link = document.querySelector<HTMLElement>(".footer-status");
 
-  // RelayRunner's own trouble comes first. While it's operational, an upstream service with trouble
+  // Kinhin Relay's own trouble comes first. While it's operational, an upstream service with trouble
   // (a third-party row on the status page, such as GitHub Actions) shows as degraded, by name.
   const show = (state: string, upstream?: Upstream) => {
     if (!link || !LABELS[state]) return;

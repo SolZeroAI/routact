@@ -69,7 +69,7 @@ export function sampleSignals(days: number, filter: SignalFilter = {}): SignalsR
       signal("queue-waits", [
         row("acme/web", "ubuntu-latest", 412, 1300, 0),
         row("acme/web", "macos-14", 96, 540, 0),
-        // Routed to the runner added from GitHub, by the label RelayRunner put on it.
+        // Routed to the runner added from GitHub, by the label Kinhin Relay put on it.
         {
           ...row("acme/web", "rr-runner-3f9a2c1e", 21, 89, 0),
           runnerKey: "machine:sample-github",

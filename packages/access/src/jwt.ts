@@ -8,7 +8,7 @@
 export const ACCESS_JWT_HEADER = "Cf-Access-Jwt-Assertion";
 
 export interface AccessEnv {
-  // The Zero Trust team domain, e.g. relayrunner.cloudflareaccess.com.
+  // The Zero Trust team domain, e.g. kinhin-relay.cloudflareaccess.com.
   ACCESS_TEAM_DOMAIN?: string;
   // Comma-separated Application Audience (AUD) tags of the Access apps allowed to reach this
   // Worker. Each Access app has its own tag (Zero Trust > Access > Applications > the app).

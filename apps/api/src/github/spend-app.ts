@@ -1,9 +1,9 @@
-// The opt-in RelayRunner Spend App reads org billing (Organization Administration: read), so the
+// The opt-in Kinhin Relay Spend App reads org billing (Organization Administration: read), so the
 // main App doesn't have to hold that permission. Which accounts installed it comes from its
 // installation webhooks (/api/webhooks/github-spend, tagged app: "spend"), stored per GitHub account
 // in spend_installation. The hourly cron reconciles that table with GET /app/installations, which
 // also picks up installs from before the webhook was on and any delivery that was lost.
-import type { WebhookMessage } from "@relayrunner/github-webhooks";
+import type { WebhookMessage } from "@kinhin-relay/github-webhooks";
 import { and, eq, lte, notInArray, sql } from "drizzle-orm";
 import { createDb, type Db, schema } from "../db/index.ts";
 import type { Env } from "../env.ts";

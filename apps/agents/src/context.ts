@@ -7,7 +7,7 @@ import {
   isInputRequiredResult,
   type ServerContext,
 } from "@modelcontextprotocol/server";
-import { AppError, describeError } from "@relayrunner/errors";
+import { AppError, describeError } from "@kinhin-relay/errors";
 import { z } from "zod";
 import type { Workspace, WorkspaceApi } from "./api.ts";
 

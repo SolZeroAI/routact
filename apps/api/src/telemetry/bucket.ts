@@ -156,7 +156,7 @@ export async function putObject(
   }
 }
 
-/** A one-line object for the Settings page's test button, at `{prefix}relayrunner-test.ndjson.gz`. */
+/** A one-line object for the Settings page's test button, at `{prefix}kinhin-relay-test.ndjson.gz`. */
 export async function testBucket(
   row: Pick<BucketRow, "endpoint" | "bucket" | "region" | "prefix">,
   credentials: Credentials,
@@ -164,5 +164,5 @@ export async function testBucket(
 ) {
   const body = await gzip(`${JSON.stringify({ type: "test", time: now.toISOString() })}\n`);
 
-  return putObject(row, credentials, `${row.prefix}relayrunner-test.ndjson.gz`, body);
+  return putObject(row, credentials, `${row.prefix}kinhin-relay-test.ndjson.gz`, body);
 }

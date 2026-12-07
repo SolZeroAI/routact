@@ -5,7 +5,7 @@ import type { Env } from "../env.ts";
 import type { RunnerScope } from "./runners-api.ts";
 import type { ProviderSyncTask } from "../providers/connections/provider-sync.ts";
 
-export const INSTALLATION_TASK_QUEUE = "relayrunner-installation-tasks";
+export const INSTALLATION_TASK_QUEUE = "kinhin-relay-installation-tasks";
 
 export type InstallationTask =
   | { kind: "actions-usage"; account: UsageAccount; at: string }

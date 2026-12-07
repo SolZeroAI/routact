@@ -1,4 +1,4 @@
-// Narrowing a report's runs by who and what started them (RunFilters in @relayrunner/api-types):
+// Narrowing a report's runs by who and what started them (RunFilters in @kinhin-relay/api-types):
 // History's runs and jobs, Performance and Usage take `?workflow=&person=&branch=&trigger=&agent=`.
 // Jobs match through their run's workflow_run row, so a job whose run was never stored matches
 // only a workflow filter.
@@ -17,7 +17,7 @@ import {
   runAgent,
   runMatches,
   tallyRunFilters,
-} from "@relayrunner/api-types";
+} from "@kinhin-relay/api-types";
 import { type SQL, sql } from "drizzle-orm";
 import { type Db, schema } from "../db/index.ts";
 import { inWorkspace } from "./job-sql.ts";

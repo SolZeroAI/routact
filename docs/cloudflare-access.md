@@ -4,20 +4,20 @@ Cloudflare Access keeps dashboard preview URLs and the operator admin views priv
 
 ## What is protected
 
-| Hostname                                                            | Access          | Why                                                                                               |
-| ------------------------------------------------------------------- | --------------- | ------------------------------------------------------------------------------------------------- |
-| `<alias>-relayrunner-app.relayrun.workers.dev` (dashboard previews) | Yes, whole host | Previews run unreviewed code against production data.                                             |
-| `<alias>-relayrunner-site.relayrun.workers.dev` (site previews)     | Yes, whole host | Previews run unreviewed code and receive the session cookie shared across `relayrun.workers.dev`. |
-| `relayrunner-app.relayrun.workers.dev` (dashboard)                  | No              | The old dashboard host, which older CLIs still open. `app.relayrunner.dev` is the live one.       |
-| `app.relayrunner.dev`, `app.relayrunner.app` (dashboard)            | Only `/admin`   | Same Worker as above. `/admin` and `/api/admin` sit behind the `relayrunner-app admin views` app. |
-| `webhooks.relayrunner.app`                                          | No              | GitHub posts webhooks here and can't log in. The signature check protects it.                     |
-| `api.relayrunner.dev`, `api.relayrunner.app`                        | No              | The dashboard reaches it over a service binding. `/api/admin/*` checks the Access JWT itself.     |
+| Hostname                                                             | Access          | Why                                                                                                |
+| -------------------------------------------------------------------- | --------------- | -------------------------------------------------------------------------------------------------- |
+| `<alias>-kinhin-relay-app.relayrun.workers.dev` (dashboard previews) | Yes, whole host | Previews run unreviewed code against production data.                                              |
+| `<alias>-kinhin-relay-site.relayrun.workers.dev` (site previews)     | Yes, whole host | Previews run unreviewed code and receive the session cookie shared across `relayrun.workers.dev`.  |
+| `kinhin-relay-app.relayrun.workers.dev` (dashboard)                  | No              | The old dashboard host, which older CLIs still open. `app.relayrunner.dev` is the live one.        |
+| `app.relayrunner.dev`, `app.relayrunner.app` (dashboard)             | Only `/admin`   | Same Worker as above. `/admin` and `/api/admin` sit behind the `kinhin-relay-app admin views` app. |
+| `webhooks.relayrunner.app`                                           | No              | GitHub posts webhooks here and can't log in. The signature check protects it.                      |
+| `api.relayrunner.dev`, `api.relayrunner.app`                         | No              | The dashboard reaches it over a service binding. `/api/admin/*` checks the Access JWT itself.      |
 
 The API, webhooks and agents Workers set `"workers_dev": false` and `"preview_urls": false`, so they have no hostnames under `relayrun.workers.dev`. Keep it that way: the session cookie is shared across `relayrun.workers.dev` (`SESSION_COOKIE_DOMAIN`), so every host there either runs reviewed production code or sits behind Access.
 
 ## Admin views
 
-Paths under `/admin` and `/api/admin` on the dashboard Worker are for RelayRunner operators. Operators see an Admin section in the dashboard sidebar. Operators are users whose `role` column in the D1 `user` table is `operator`, which Better Auth puts on `session.user.role`. A change shows up within five minutes, the session cookie cache's lifetime. Grant the first operator with SQL, for example `wrangler d1 execute relayrunner --remote --command "update user set role = 'operator' where email = '...'"`. After that, operators grant and revoke each other on `/admin/users`. That list only decides who sees the links and who may use the D1 admin routes. Access decides who gets in. The old `/dev/*` paths redirect to `/admin/*`.
+Paths under `/admin` and `/api/admin` on the dashboard Worker are for Kinhin Relay operators. Operators see an Admin section in the dashboard sidebar. Operators are users whose `role` column in the D1 `user` table is `operator`, which Better Auth puts on `session.user.role`. A change shows up within five minutes, the session cookie cache's lifetime. Grant the first operator with SQL, for example `wrangler d1 execute kinhin-relay --remote --command "update user set role = 'operator' where email = '...'"`. After that, operators grant and revoke each other on `/admin/users`. That list only decides who sees the links and who may use the D1 admin routes. Access decides who gets in. The old `/dev/*` paths redirect to `/admin/*`.
 
 `packages/access` checks the `Cf-Access-Jwt-Assertion` JWT that Access adds to each request it lets through:
 
@@ -45,9 +45,9 @@ To add an admin view, put its page under `/admin/` (`apps/web/src/routes/_authed
 
 The two deletes exist to repeat new-user sign-up and onboarding tests. They aren't a user-facing feature. Both pages have a Delete button that asks you to type the workspace slug or the user's email.
 
-A workspace delete disconnects its machines, wipes the Router and MachineLink Durable Objects that nothing would call again, takes RelayRunner's routing label off adopted GitHub runners, clears other members' active workspace, and deletes the row. Foreign keys remove its members, invites, machines, activity and route decisions. Without the uninstall box, its GitHub installations stay as unclaimed connections with their repos and job history, which a workspace can claim again. With it, the App is uninstalled on GitHub and those rows go too, so the next sign-up sees GitHub's first-install screen.
+A workspace delete disconnects its machines, wipes the Router and MachineLink Durable Objects that nothing would call again, takes Kinhin Relay's routing label off adopted GitHub runners, clears other members' active workspace, and deletes the row. Foreign keys remove its members, invites, machines, activity and route decisions. Without the uninstall box, its GitHub installations stay as unclaimed connections with their repos and job history, which a workspace can claim again. With it, the App is uninstalled on GitHub and those rows go too, so the next sign-up sees GitHub's first-install screen.
 
-A user delete also removes their sessions, GitHub sign-in and device codes, so a CLI signed in as them (for example with `RELAYRUNNER_HOME=~/.relayrunner-test`) stops authenticating. GitHub still remembers that the user authorized the App. To see GitHub's consent screen again, revoke it under GitHub Settings, Applications, Authorized GitHub Apps.
+A user delete also removes their sessions, GitHub sign-in and device codes, so a CLI signed in as them (for example with `KINHIN_RELAY_HOME=~/.kinhin-relay-test`) stops authenticating. GitHub still remembers that the user authorized the App. To see GitHub's consent screen again, revoke it under GitHub Settings, Applications, Authorized GitHub Apps.
 
 ## Runner prices
 
@@ -66,7 +66,7 @@ Once a day (06:30 UTC, its own cron in `wrangler.jsonc`) the API reads each prov
 
 ## Webhook dead letters
 
-`/admin/webhooks` is the first admin view. It lists GitHub webhook deliveries that failed every retry and reached `relayrunner-github-webhooks-dlq`, with Replay and Discard buttons and a bulk replay by event or repository. The API's DLQ consumer archives each one to the R2 bucket `relayrunner-webhook-dead-letters` as `YYYY/MM/DD/<delivery-id>.json`, and acks only after that write succeeds. A lifecycle rule deletes objects after 30 days. The archive is in R2, not D1, because D1 failing is the likeliest reason a delivery dead-letters.
+`/admin/webhooks` is the first admin view. It lists GitHub webhook deliveries that failed every retry and reached `kinhin-relay-github-webhooks-dlq`, with Replay and Discard buttons and a bulk replay by event or repository. The API's DLQ consumer archives each one to the R2 bucket `kinhin-relay-webhook-dead-letters` as `YYYY/MM/DD/<delivery-id>.json`, and acks only after that write succeeds. A lifecycle rule deletes objects after 30 days. The archive is in R2, not D1, because D1 failing is the likeliest reason a delivery dead-letters.
 
 Agents can call these routes on `app.relayrunner.dev` with the service token. The API accepts only the admin views app's JWT, so `/api/admin/*` answers 403 through a preview host, where unreviewed code runs:
 
@@ -83,13 +83,13 @@ Every 15 minutes the API also posts operator pings to `OPERATOR_SLACK_WEBHOOK_UR
 
 ## Account setup
 
-All of this is already set up in the RelayRunner Zero Trust organization (team domain `relayrunner.cloudflareaccess.com`). Look in Zero Trust > Access to find each item.
+All of this is already set up in the Kinhin Relay Zero Trust organization (team domain `kinhin-relay.cloudflareaccess.com`). Look in Zero Trust > Access to find each item.
 
-- **Application** `relayrunner-app previews`: self-hosted, with the destinations `*-relayrunner-app.relayrun.workers.dev` and `*-relayrunner-site.relayrun.workers.dev` and 24-hour sessions. Its AUD tag is in `previews.vars.ACCESS_AUD` in `apps/web/wrangler.jsonc`.
-- **Application** `relayrunner-app admin views`: self-hosted, with the destinations `app.relayrunner.dev/admin`, `app.relayrunner.dev/api/admin`, `app.relayrunner.app/admin` and `app.relayrunner.app/api/admin`, 24-hour sessions, and the same login methods and policies. Its AUD is the second entry of `vars.ACCESS_AUD` in `apps/web/wrangler.jsonc`, and the only entry in `apps/api/wrangler.jsonc`.
-- **Login methods**: GitHub (the `RelayRunner Cloudflare` OAuth app in the relayrunner org), Cloudflare login (limited to members of the RelayRunner account), and One-time PIN.
-- **Policy** `RelayRunner team` (Allow): members of the `relayrunner` GitHub org, plus the team's email addresses as a fallback. Adding someone to the GitHub org gives them access.
-- **Policy** `RelayRunner agents` (Service Auth): the `relayrunner-agents` service token. The token expires after one year.
+- **Application** `kinhin-relay-app previews`: self-hosted, with the destinations `*-kinhin-relay-app.relayrun.workers.dev` and `*-kinhin-relay-site.relayrun.workers.dev` and 24-hour sessions. Its AUD tag is in `previews.vars.ACCESS_AUD` in `apps/web/wrangler.jsonc`.
+- **Application** `kinhin-relay-app admin views`: self-hosted, with the destinations `app.relayrunner.dev/admin`, `app.relayrunner.dev/api/admin`, `app.relayrunner.app/admin` and `app.relayrunner.app/api/admin`, 24-hour sessions, and the same login methods and policies. Its AUD is the second entry of `vars.ACCESS_AUD` in `apps/web/wrangler.jsonc`, and the only entry in `apps/api/wrangler.jsonc`.
+- **Login methods**: GitHub (the `Kinhin Relay Cloudflare` OAuth app in the kinhin-relay org), Cloudflare login (limited to members of the Kinhin Relay account), and One-time PIN.
+- **Policy** `Kinhin Relay team` (Allow): members of the `kinhin-relay` GitHub org, plus the team's email addresses as a fallback. Adding someone to the GitHub org gives them access.
+- **Policy** `Kinhin Relay agents` (Service Auth): the `kinhin-relay-agents` service token. The token expires after one year.
 
 To rebuild the setup, create the application with the same domain and attach both policies, then copy the new AUD into `wrangler.jsonc`. Copy the admin views AUD (never the previews one) into `vars.ACCESS_AUD` in `apps/api/wrangler.jsonc`, which checks the JWT on `/api/admin/*`. Deploy `api`, `webhooks` and `web` so that the `preview_urls` settings apply.
 
@@ -116,4 +116,4 @@ To rotate the token, create a new one, add it to the Service Auth policy, update
 
 ## Custom domains
 
-The dashboard serves `app.relayrunner.dev`. It also keeps `app.relayrunner.app`, where CLIs and Mac apps connected before the move still call `/api/*`; a Redirect Rule on the relayrunner.app zone sends every other path there to `app.relayrunner.dev`. `relayrunner-app admin views` covers both hosts. For each new host, add a destination to that app, or add a self-hosted Access application for the paths `<host>/admin` and `<host>/api/admin`, with the same two policies. Add any new AUD to the top-level `vars.ACCESS_AUD` in both `apps/web/wrangler.jsonc` and `apps/api/wrangler.jsonc`, separated by a comma from the AUDs already there. Admin views then work in production for allowed people and agents.
+The dashboard serves `app.relayrunner.dev`. It also keeps `app.relayrunner.app`, where CLIs and Mac apps connected before the move still call `/api/*`; a Redirect Rule on the relayrunner.app zone sends every other path there to `app.relayrunner.dev`. `kinhin-relay-app admin views` covers both hosts. For each new host, add a destination to that app, or add a self-hosted Access application for the paths `<host>/admin` and `<host>/api/admin`, with the same two policies. Add any new AUD to the top-level `vars.ACCESS_AUD` in both `apps/web/wrangler.jsonc` and `apps/api/wrangler.jsonc`, separated by a comma from the AUDs already there. Admin views then work in production for allowed people and agents.

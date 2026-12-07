@@ -2,7 +2,7 @@
 // pages with their ETag cache. The calls themselves live by area: github-app.ts (the App and its
 // installations), actions-api.ts, runners-api.ts, repos-api.ts and billing-api.ts.
 
-import { AppError } from "@relayrunner/errors";
+import { AppError } from "@kinhin-relay/errors";
 
 const API = "https://api.github.com";
 
@@ -34,7 +34,7 @@ export async function githubFetch(
       accept: accept ?? "application/vnd.github+json",
       authorization:
         typeof token === "string" ? `Bearer ${token}` : `Basic ${btoa(token.basic.join(":"))}`,
-      "user-agent": "relayrunner-gateway",
+      "user-agent": "kinhin-relay-gateway",
       "x-github-api-version": "2022-11-28",
       ...(body !== undefined && { "content-type": "application/json" }),
       ...(etag && { "if-none-match": etag }),

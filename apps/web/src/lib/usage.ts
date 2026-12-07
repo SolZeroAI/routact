@@ -1,6 +1,6 @@
 import { api } from "@/lib/api";
 import { rangeQuery, reportQuery, type TimeRange } from "@/lib/time-range";
-import type { Environment, RoutedTotals, RunFilters } from "@relayrunner/api-types";
+import type { Environment, RoutedTotals, RunFilters } from "@kinhin-relay/api-types";
 
 /** One runner's jobs in the usage report (GET /api/usage). Money is USD. */
 export type UsageRow = {
@@ -56,7 +56,7 @@ export type UsageReport = {
    * Only covers the jobs the API keeps one by one, the last 62 days.
    */
   lengths: { under: number | null; jobs: number }[];
-  /** The jobs and minutes RelayRunner routed, with the range before for the trend. */
+  /** The jobs and minutes Kinhin Relay routed, with the range before for the trend. */
   routed: RoutedTotals;
 };
 

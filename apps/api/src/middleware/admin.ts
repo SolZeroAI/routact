@@ -1,9 +1,9 @@
 import type { RequestContext } from "../request-context.ts";
-import { gateAdmin, type AccessIdentity } from "@relayrunner/access";
+import { gateAdmin, type AccessIdentity } from "@kinhin-relay/access";
 import { createMiddleware } from "hono/factory";
 import type { AppEnv } from "../app.ts";
 import { isOperator } from "../auth/roles.ts";
-import { AppError } from "@relayrunner/errors";
+import { AppError } from "@kinhin-relay/errors";
 import { log } from "../log.ts";
 
 // Every /api/admin/* route sits behind Cloudflare Access (docs/cloudflare-access.md); app.ts mounts

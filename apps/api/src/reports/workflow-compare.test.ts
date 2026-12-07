@@ -1,4 +1,4 @@
-import type { PerformanceReport, WorkflowReport } from "@relayrunner/api-types";
+import type { PerformanceReport, WorkflowReport } from "@kinhin-relay/api-types";
 import { beforeAll, describe, expect, test } from "vitest";
 import { createDb, schema } from "../db/index.ts";
 import type { Env } from "../env.ts";

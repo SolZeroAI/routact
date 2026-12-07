@@ -1,4 +1,4 @@
-import type { BillingProviderId } from "@relayrunner/providers";
+import type { BillingProviderId } from "@kinhin-relay/providers";
 import { api } from "@/lib/api";
 
 /** One provider on Settings → Providers (GET /api/providers/connections). Never the token. */

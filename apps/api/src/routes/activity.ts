@@ -1,9 +1,9 @@
-import { ACTIVITY_FILTERS, ACTIVITY_RESULTS, parseActivityCursor } from "@relayrunner/activity";
+import { ACTIVITY_FILTERS, ACTIVITY_RESULTS, parseActivityCursor } from "@kinhin-relay/activity";
 import type { RequestContext } from "../request-context.ts";
 import type { RequestInput } from "../effect/request.ts";
 import { z } from "zod";
 import { activityOptions, listActivity } from "../reports/activity.ts";
-import { AppError } from "@relayrunner/errors";
+import { AppError } from "@kinhin-relay/errors";
 
 const ActivityQuery = z.object({
   // The nextBefore of the previous page.

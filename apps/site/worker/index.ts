@@ -10,7 +10,7 @@
 //   them and point at the HTML page as canonical, so they don't show up next to it in results.
 //   They stay open to crawlers (robots.txt allows them), or the noindex would never be seen.
 
-import { isPostHogPath, proxyPostHog } from "@relayrunner/posthog-proxy";
+import { isPostHogPath, proxyPostHog } from "@kinhin-relay/posthog-proxy";
 
 interface Env {
   ASSETS: { fetch(request: Request | URL): Promise<Response> };

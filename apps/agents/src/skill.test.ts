@@ -5,9 +5,9 @@ import { toolContext } from "./context.ts";
 import { registerTools } from "./tools.ts";
 import { registerWriteTools } from "./write-tools.ts";
 
-const skill = SKILL_FILES["relayrunner-ci-insights/SKILL.md"];
+const skill = SKILL_FILES["kinhin-relay-ci-insights/SKILL.md"];
 
-// The relayrunner-ci-insights skill (skills/ at the repo root, installed with `npx skills add`)
+// The kinhin-relay-ci-insights skill (skills/ at the repo root, installed with `npx skills add`)
 // tells agents which tool answers which question. Keep its table in step with the server.
 test("the ci-insights skill names every MCP tool, and only those", () => {
   const registered: string[] = [];

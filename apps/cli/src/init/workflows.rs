@@ -1,13 +1,13 @@
-//! What `relayrunner init` knows about a repo's workflows: which jobs can route through the relay,
+//! What `kinhin-relay init` knows about a repo's workflows: which jobs can route through the relay,
 //! which already do, and which it leaves alone and why. Then the edit itself,
 //! which works on the file's lines, so everything it doesn't add or change stays byte for byte,
 //! and it checks that the result reads back routed.
 //!
-//! A routed job gets a relay job in front of it, the reusable workflow in relayrunner/actions,
+//! A routed job gets a relay job in front of it, the reusable workflow in kinhin-relay/actions,
 //! and runs wherever the relay answers:
 //!
 //!   relay-test:
-//!     uses: relayrunner/actions/.github/workflows/relay.yml@<relay version>
+//!     uses: kinhin-relay/actions/.github/workflows/relay.yml@<relay version>
 //!     with:
 //!       os: linux
 //!   test:
@@ -24,9 +24,9 @@ use std::collections::BTreeMap;
 use std::sync::LazyLock;
 use yaml_rust2::{Yaml, YamlLoader, yaml::Hash};
 
-/// What the CLI shares with @relayrunner/providers: the relay version `init` writes, the relay
+/// What the CLI shares with @kinhin-relay/providers: the relay version `init` writes, the relay
 /// workflow, and how each hosted provider's labels start. Bump the version with each
-/// relayrunner/actions release, along with the skills and agent guide that show it (a test in
+/// kinhin-relay/actions release, along with the skills and agent guide that show it (a test in
 /// packages/providers checks them).
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -407,8 +407,8 @@ fn judge(
                 "self-hosted"
             },
         )
-    } else if lower == "relayrunner" {
-        return skip("already runs on RelayRunner");
+    } else if lower == "kinhin-relay" {
+        return skip("already runs on Kinhin Relay");
     } else if lower == "self-hosted" {
         return skip("already runs on a self-hosted runner");
     } else {
@@ -1025,8 +1025,8 @@ fn unquote(value: &str) -> &str {
     value.trim().trim_matches(['"', '\''])
 }
 
-/// Makes a push to a branch named like `pattern` (such as `relayrunner/benchmark-*`) run the
-/// workflow, for `relayrunner benchmark`'s branch: adds `push:` with that branch, or adds the branch
+/// Makes a push to a branch named like `pattern` (such as `kinhin-relay/benchmark-*`) run the
+/// workflow, for `kinhin-relay benchmark`'s branch: adds `push:` with that branch, or adds the branch
 /// to the push trigger's `branches`. Returns the source as it is when every push already runs it.
 /// Fails, with why, on a layout it can't edit safely, or a push filter that could still skip the run.
 pub fn add_push_branch(source: &str, pattern: &str) -> Result<String, String> {
@@ -1306,7 +1306,7 @@ mod tests {
                 "secrets.DEPLOY_TOKEN",
             ),
             ("    runs-on: windows-latest\n", "Windows"),
-            ("    runs-on: relayrunner\n", "already runs on RelayRunner"),
+            ("    runs-on: kinhin-relay\n", "already runs on Kinhin Relay"),
             ("    runs-on: self-hosted\n", "self-hosted"),
             (
                 "    runs-on: my-big-runner\n",
@@ -1422,7 +1422,7 @@ mod tests {
             "on: push
 jobs:
   relay-test:
-    uses: relayrunner/actions/.github/workflows/relay.yml@v1.0.0-beta.2
+    uses: kinhin-relay/actions/.github/workflows/relay.yml@v1.0.0-beta.2
     with:
       machine: self-hosted
       github: ubuntu-latest
@@ -1503,7 +1503,7 @@ on:
 
 jobs:
   relay-test:
-    uses: relayrunner/actions/.github/workflows/relay.yml@REF
+    uses: kinhin-relay/actions/.github/workflows/relay.yml@REF
     with:
       os: linux
 
@@ -1521,7 +1521,7 @@ jobs:
 
   # Builds after both checks pass.
   relay-build:
-    uses: relayrunner/actions/.github/workflows/relay.yml@REF
+    uses: kinhin-relay/actions/.github/workflows/relay.yml@REF
     with:
       os: linux
 
@@ -1728,14 +1728,14 @@ jobs:
         assert!(route_jobs(inline, &[a], false).is_err());
     }
 
-    const PATTERN: &str = "relayrunner/benchmark-*";
+    const PATTERN: &str = "kinhin-relay/benchmark-*";
 
     #[test]
     fn a_pull_request_only_workflow_gets_a_push_for_the_branch() {
         let source = "name: CI\non:\n  pull_request:\n  workflow_call:\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n";
         assert_eq!(
             add_push_branch(source, PATTERN).unwrap(),
-            "name: CI\non:\n  push:\n    branches: [\"relayrunner/benchmark-*\"]\n  pull_request:\n  workflow_call:\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n"
+            "name: CI\non:\n  push:\n    branches: [\"kinhin-relay/benchmark-*\"]\n  pull_request:\n  workflow_call:\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n"
         );
     }
 
@@ -1743,7 +1743,7 @@ jobs:
     fn inline_triggers_become_a_block() {
         assert_eq!(
             add_push_branch("on: pull_request\njobs: {}\n", PATTERN).unwrap(),
-            "on:\n  pull_request:\n  push:\n    branches: [\"relayrunner/benchmark-*\"]\njobs: {}\n"
+            "on:\n  pull_request:\n  push:\n    branches: [\"kinhin-relay/benchmark-*\"]\njobs: {}\n"
         );
         assert_eq!(
             add_push_branch(
@@ -1751,7 +1751,7 @@ jobs:
                 PATTERN
             )
             .unwrap(),
-            "on:\n  pull_request:\n  workflow_dispatch:\n  push:\n    branches: [\"relayrunner/benchmark-*\"]\njobs: {}\n"
+            "on:\n  pull_request:\n  workflow_dispatch:\n  push:\n    branches: [\"kinhin-relay/benchmark-*\"]\njobs: {}\n"
         );
     }
 
@@ -1771,11 +1771,11 @@ jobs:
     fn the_branch_joins_a_push_trigger_s_branches() {
         assert_eq!(
             add_push_branch("on:\n  push:\n    branches: [main] # releases\n", PATTERN).unwrap(),
-            "on:\n  push:\n    branches: [main, \"relayrunner/benchmark-*\"] # releases\n"
+            "on:\n  push:\n    branches: [main, \"kinhin-relay/benchmark-*\"] # releases\n"
         );
         assert_eq!(
             add_push_branch("on:\n  push:\n    branches: main\n", PATTERN).unwrap(),
-            "on:\n  push:\n    branches: [main, \"relayrunner/benchmark-*\"]\n"
+            "on:\n  push:\n    branches: [main, \"kinhin-relay/benchmark-*\"]\n"
         );
         assert_eq!(
             add_push_branch(
@@ -1783,12 +1783,12 @@ jobs:
                 PATTERN
             )
             .unwrap(),
-            "on:\n  push:\n    branches:\n      - main\n      - 'release/**'\n      - \"relayrunner/benchmark-*\"\n  pull_request:\n"
+            "on:\n  push:\n    branches:\n      - main\n      - 'release/**'\n      - \"kinhin-relay/benchmark-*\"\n  pull_request:\n"
         );
         // Tags alone don't run on branch pushes, so the branch is added beside them.
         assert_eq!(
             add_push_branch("on:\n  push:\n    tags: ['v*']\n", PATTERN).unwrap(),
-            "on:\n  push:\n    branches: [\"relayrunner/benchmark-*\"]\n    tags: ['v*']\n"
+            "on:\n  push:\n    branches: [\"kinhin-relay/benchmark-*\"]\n    tags: ['v*']\n"
         );
     }
 
@@ -1816,7 +1816,7 @@ jobs:
     fn crlf_files_stay_crlf() {
         assert_eq!(
             add_push_branch("on:\r\n  pull_request:\r\n", PATTERN).unwrap(),
-            "on:\r\n  push:\r\n    branches: [\"relayrunner/benchmark-*\"]\r\n  pull_request:\r\n"
+            "on:\r\n  push:\r\n    branches: [\"kinhin-relay/benchmark-*\"]\r\n  pull_request:\r\n"
         );
     }
 }

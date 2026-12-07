@@ -1,6 +1,6 @@
 import { api } from "./api.ts";
 
-// The pull request checks each repo turns on in its relayrunner.yml (apps/api/src/checks/repo-checks.ts).
+// The pull request checks each repo turns on in its kinhin-relay.yml (apps/api/src/checks/repo-checks.ts).
 export interface RepoChecks {
   repository: string;
   path: string;
@@ -19,7 +19,7 @@ export interface RepoChecksView {
   lintAvailable: boolean;
 }
 
-/** GET /api/workspaces/:id/repo-checks: only repos that have a relayrunner.yml, by name. */
+/** GET /api/workspaces/:id/repo-checks: only repos that have a kinhin-relay.yml, by name. */
 export function getRepoChecks(workspaceId: string) {
   return api<RepoChecksView>(`/workspaces/${encodeURIComponent(workspaceId)}/repo-checks`);
 }

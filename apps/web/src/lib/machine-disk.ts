@@ -1,4 +1,4 @@
-import { LOW_DISK_MB } from "@relayrunner/api-types";
+import { LOW_DISK_MB } from "@kinhin-relay/api-types";
 import type { Machine } from "./machines.ts";
 
 /** Free disk in GB, rounded down to one decimal, when an online machine is running low; else null. */

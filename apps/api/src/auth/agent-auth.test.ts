@@ -43,7 +43,7 @@ function asAgent(path: string, token: string, init: RequestInit = {}, workspace?
       ...init,
       headers: {
         authorization: `Bearer ${token}`,
-        ...(workspace && { "x-relayrunner-workspace": workspace }),
+        ...(workspace && { "x-kinhin-relay-workspace": workspace }),
         ...init.headers,
       },
     },
@@ -482,7 +482,7 @@ describe("agent feedback", () => {
         headers: {
           authorization: `Bearer ${token}`,
           "content-type": "application/json",
-          ...(init.workspace && { "x-relayrunner-workspace": init.workspace }),
+          ...(init.workspace && { "x-kinhin-relay-workspace": init.workspace }),
         },
         body: typeof body === "string" ? body : JSON.stringify(body),
       },
@@ -922,7 +922,7 @@ describe("agent changes", () => {
 describe("agent device sign-in", () => {
   const DEVICE_GRANT = "urn:ietf:params:oauth:grant-type:device_code";
 
-  async function registerCli(name = "RelayRunner CLI") {
+  async function registerCli(name = "Kinhin Relay CLI") {
     const registered = await post("/auth/oauth2/register", {
       client_name: name,
       token_endpoint_auth_method: "none",
@@ -965,7 +965,7 @@ describe("agent device sign-in", () => {
 
     expect(await looked.json()).toMatchObject({
       status: "pending",
-      agent: { name: "RelayRunner CLI" },
+      agent: { name: "Kinhin Relay CLI" },
     });
 
     const approved = await testing.call(env, "/agents/device/approve", cookie, {
@@ -1035,7 +1035,7 @@ describe("agent device sign-in", () => {
       agents: { id: string; clientName: string }[];
     };
 
-    expect(listed.agents).toEqual([expect.objectContaining({ clientName: "RelayRunner CLI" })]);
+    expect(listed.agents).toEqual([expect.objectContaining({ clientName: "Kinhin Relay CLI" })]);
     const agentId = listed.agents[0].id;
     expect(
       (await testing.call(env, `/agents/${agentId}/changes`, jar, { enabled: true }, "PUT")).status,
@@ -1053,7 +1053,7 @@ describe("agent device sign-in", () => {
     expect((await refresh(client_id, refresh_token)).status).not.toBe(200);
   });
 
-  // What `relayrunner order --repo` sends: read the order a repo walks, give it its own, put it
+  // What `kinhin-relay order --repo` sends: read the order a repo walks, give it its own, put it
   // back on the workspace's.
   test("a repo's own order: read, saved and removed with ?repo=", async () => {
     const { cookie } = await testing.signIn(env);

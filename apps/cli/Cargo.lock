@@ -548,6 +548,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "kinhin-relay"
+version = "0.0.0"
+dependencies = [
+ "base64 0.22.1",
+ "fastrand",
+ "futures-util",
+ "libc",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tokio",
+ "tokio-tungstenite",
+ "ureq",
+ "url",
+ "yaml-rust2",
+]
+
+[[package]]
 name = "libc"
 version = "0.2.191"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -673,24 +691,6 @@ name = "rand_core"
 version = "0.10.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "63b8176103e19a2643978565ca18b50549f6101881c443590420e4dc998a3c69"
-
-[[package]]
-name = "relayrunner"
-version = "0.0.0"
-dependencies = [
- "base64 0.22.1",
- "fastrand",
- "futures-util",
- "libc",
- "serde",
- "serde_json",
- "sha2",
- "tokio",
- "tokio-tungstenite",
- "ureq",
- "url",
- "yaml-rust2",
-]
 
 [[package]]
 name = "ring"

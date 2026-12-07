@@ -9,13 +9,13 @@ import Screenshot from "../../components/Screenshot.astro";
   title="Your Mac as a Linux runner for GitHub Actions"
   description="Run GitHub Actions jobs on your Mac with one command. Each job gets a fresh Linux VM, and jobs go to a hosted runner when your Mac is busy or asleep."
   heading="Turn your Mac into a Linux runner with one command."
-  command="npx relayrunner connect"
+  command="npx kinhin-relay connect"
   close={{
     heading: "Connect your Mac.",
     body: "Run these two commands. Your hosted runners stay as the fallback.",
     steps: [
-      { label: "Turn this Mac into a runner", command: "npx relayrunner connect" },
-      { label: "In your repo, pick the jobs to route", command: "npx relayrunner init" },
+      { label: "Turn this Mac into a runner", command: "npx kinhin-relay connect" },
+      { label: "In your repo, pick the jobs to route", command: "npx kinhin-relay init" },
     ],
   }}
 >
@@ -28,7 +28,7 @@ import Screenshot from "../../components/Screenshot.astro";
   <div class="term" slot="visual">
     <div class="term-bar">Ada's MacBook Pro</div>
     <div class="term-body">
-      <div><span class="mute">$</span> npx relayrunner connect</div>
+      <div><span class="mute">$</span> npx kinhin-relay connect</div>
       <div class="go-text">✓ Each job runs in a fresh Linux VM</div>
       <div class="go-text">✓ Online. Waiting for jobs.</div>
       <div class="mute">→ ci / test · ubuntu-latest · PR #482</div>
@@ -56,7 +56,7 @@ import Screenshot from "../../components/Screenshot.astro";
         </ol>
       </div>
       <div class="ours">
-        <h3><img src="/providers/machines.svg" alt="" width="28" height="28" />Your Mac with RelayRunner</h3>
+        <h3><img src="/providers/machines.svg" alt="" width="28" height="28" />Your Mac with Kinhin Relay</h3>
         <ol>
           <li>Run one command and sign in with GitHub.</li>
           <li>Nothing to install or update. Stop it any time.</li>
@@ -171,7 +171,7 @@ import Screenshot from "../../components/Screenshot.astro";
       </details>
       <details>
         <summary>What does it cost?</summary>
-        <p>RelayRunner is free and open source, and jobs that run on your Mac use no GitHub minutes.</p>
+        <p>Kinhin Relay is free and open source, and jobs that run on your Mac use no GitHub minutes.</p>
       </details>
     </div>
   </section>

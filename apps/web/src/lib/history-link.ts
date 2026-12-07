@@ -1,5 +1,5 @@
 // The History page a chart's bar opens: a click on a day lands on that day's runs.
-import { RAW_RETENTION_DAYS } from "@relayrunner/api-types";
+import { RAW_RETENTION_DAYS } from "@kinhin-relay/api-types";
 import { useNavigate } from "@tanstack/react-router";
 import type { StackedBucket } from "@/components/stacked-bars";
 import { DAY_MS } from "@/lib/job-times";

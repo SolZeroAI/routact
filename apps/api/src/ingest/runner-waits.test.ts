@@ -13,7 +13,7 @@ function waitRunner(labels: string[], runnerGroupName: string | null) {
 }
 
 import { accountSpend, monthOf, workspaceSpend } from "../providers/prices/provider-spend.ts";
-import { BASE_BOOK, listRate } from "@relayrunner/providers";
+import { BASE_BOOK, listRate } from "@kinhin-relay/providers";
 import * as testing from "../testing.ts";
 
 /** Records a job's timing after reading its installation, like the webhook queue does. */

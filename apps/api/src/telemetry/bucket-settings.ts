@@ -1,7 +1,7 @@
 // Settings → Telemetry → Bucket: where a workspace archives its job logs. The access key goes in
 // encrypted with the secret (src/providers/connections/provider-tokens.ts) and never comes back out; the dashboard sees the
 // access key id's last four characters, and leaves the secret blank to keep the saved one.
-import type { JobLogChoice } from "@relayrunner/activity";
+import type { JobLogChoice } from "@kinhin-relay/activity";
 import { eq } from "drizzle-orm";
 import { type Db, schema } from "../db/index.ts";
 import type { Env } from "../env.ts";

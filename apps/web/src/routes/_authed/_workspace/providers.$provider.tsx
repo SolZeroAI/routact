@@ -1,5 +1,5 @@
-import { dayMs, priceAt, providerPlans, type RatePrices } from "@relayrunner/providers";
-import { isFreeMinutesProvider } from "@relayrunner/runner-order";
+import { dayMs, priceAt, providerPlans, type RatePrices } from "@kinhin-relay/providers";
+import { isFreeMinutesProvider } from "@kinhin-relay/runner-order";
 import { Count } from "@/components/count";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeftIcon, ArrowUpRightIcon, FlaskConicalIcon } from "lucide-react";
@@ -224,7 +224,7 @@ function ProviderView({ first, unused }: { first: ProviderReport; unused: boolea
                 <Workflows report={report} />
               </SectionBoundary>
               <p className="text-xs text-muted-foreground">
-                {costNote(report)} RelayRunner reads job timings from GitHub and never sees your
+                {costNote(report)} Kinhin Relay reads job timings from GitHub and never sees your
                 bill, so costs are estimates at list prices (checked {report.pricesChecked}), before
                 any plan allowance or discount.
               </p>

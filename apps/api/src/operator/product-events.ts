@@ -15,7 +15,7 @@
  * names. Someone who turned analytics off (user.analytics_off_at) never appears under their own id:
  * their part in a workspace's event goes to the workspace instead, and their signup isn't sent.
  */
-import type { ActivityEvent } from "@relayrunner/activity";
+import type { ActivityEvent } from "@kinhin-relay/activity";
 import { and, eq, gte, inArray, isNotNull, like, lt, or, sql } from "drizzle-orm";
 import { type Db, createDb, schema } from "../db/index.ts";
 import type { Env } from "../env.ts";
@@ -89,7 +89,7 @@ export async function collectProductEvents(
     });
   }
 
-  // App installs, credited to whoever installed it when they've signed in to RelayRunner.
+  // App installs, credited to whoever installed it when they've signed in to Kinhin Relay.
   const installer = sql<
     string | null
   >`(select ${schema.account.userId} from ${schema.account} where ${schema.account.providerId} = 'github' and ${schema.account.accountId} = cast(github_installation.installer_github_id as text) limit 1)`;
@@ -136,7 +136,7 @@ export async function collectProductEvents(
     });
   }
 
-  // A machine's first arrival in a workspace: enrolled with `relayrunner connect`, or a GitHub
+  // A machine's first arrival in a workspace: enrolled with `kinhin-relay connect`, or a GitHub
   // self-hosted runner seen for the first time. Reconnects aren't events.
   const activity = schema.activityEvent;
 
@@ -350,7 +350,7 @@ export function activityProductEvent(
       return {
         name: "job_unroutable",
         properties: {
-          // The pick stopped before the runner order, e.g. RelayRunner can't see the repo.
+          // The pick stopped before the runner order, e.g. Kinhin Relay can't see the repo.
           before_order: row.data.walk === null,
           skip_reasons: [...new Set(row.data.walk?.skipped.map((skip) => skip.reason) ?? [])],
         },

@@ -14,7 +14,7 @@
  * agent grants and OAuth tokens, notification choices and feedback. Activity rows they caused stay
  * in their workspaces with no actor (removeUser in src/operator/admin-delete.ts).
  */
-import type { AccountDeletionPlan } from "@relayrunner/api-types";
+import type { AccountDeletionPlan } from "@kinhin-relay/api-types";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { canManage } from "./auth/roles.ts";
 import { type Db, schema } from "./db/index.ts";
@@ -95,7 +95,7 @@ export async function deleteAccount(
   await removeUser(env, db, userId);
 }
 
-// Takes RelayRunner off the person's "Authorized GitHub Apps", so its sign-in tokens stop working
+// Takes Kinhin Relay off the person's "Authorized GitHub Apps", so its sign-in tokens stop working
 // on GitHub too and a later sign-in asks again. Best effort: the account still goes when GitHub
 // refuses or the token already ran out (GitHub then forgets the grant on its own).
 async function revokeGitHubGrant(env: Env, db: Db, userId: string) {

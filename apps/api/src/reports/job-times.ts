@@ -7,7 +7,7 @@
 // workspace's installations, completed in the window), never a scan of the table. The detail is
 // a range of job_timing_job_idx. job-times.test.ts checks the rows D1 reads.
 import { DAY_MS } from "../time.ts";
-import type { JobUsage } from "@relayrunner/machine-protocol";
+import type { JobUsage } from "@kinhin-relay/machine-protocol";
 import { and, eq, gte, isNotNull, isNull, lt, type SQL, sql } from "drizzle-orm";
 import type {
   Confidence,
@@ -19,8 +19,8 @@ import type {
   RunFilters,
   Stat,
   WorkflowRow,
-} from "@relayrunner/api-types";
-import { interpolate, runAgent } from "@relayrunner/api-types";
+} from "@kinhin-relay/api-types";
+import { interpolate, runAgent } from "@kinhin-relay/api-types";
 import { type Db, schema } from "../db/index.ts";
 import { cachedPrior } from "../report-cache.ts";
 import {
@@ -47,7 +47,7 @@ import {
 import { inWorkspace as machineInWorkspace } from "../machines/machines.ts";
 import { readJobTypes } from "../ai/job-type.ts";
 
-// The report's shapes live in @relayrunner/api-types, shared with the dashboard.
+// The report's shapes live in @kinhin-relay/api-types, shared with the dashboard.
 export type {
   Confidence,
   Environment,

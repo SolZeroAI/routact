@@ -9,15 +9,15 @@ import {
   type HelloMessage,
   type JobMessage,
   type StatusMessage,
-} from "@relayrunner/machine-protocol";
+} from "@kinhin-relay/machine-protocol";
 import type { RequestOrigin } from "../machines/device-origin.ts";
 
 // The header GET /api/machines/connect uses to tell MachineLink which machine authenticated.
 // MachineLink isn't reachable from outside the API Worker, so only that route can set it.
-export const MACHINE_ID_HEADER = "x-relayrunner-machine-id";
+export const MACHINE_ID_HEADER = "x-kinhin-relay-machine-id";
 
 // ...and where the connection came from (a RequestOrigin as JSON), which request.cf can't carry.
-export const MACHINE_ORIGIN_HEADER = "x-relayrunner-machine-origin";
+export const MACHINE_ORIGIN_HEADER = "x-kinhin-relay-machine-origin";
 
 // The machine sends `status` at least every 30 seconds (the CLI's heartbeat), and the gateway
 // closes a socket that has been silent for this long.

@@ -82,7 +82,7 @@ function LoginPage() {
             <CardTitle>Sign in</CardTitle>
             <CardDescription>
               {connectingAgent()
-                ? "Sign in to connect an agent to RelayRunner."
+                ? "Sign in to connect an agent to Kinhin Relay."
                 : "Route your GitHub Actions to the right runner."}
             </CardDescription>
           </CardHeader>

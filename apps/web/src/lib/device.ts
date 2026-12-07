@@ -1,6 +1,6 @@
 // A connected machine's device as its CLI reported it (#165), and how the dashboard names it.
-import type { DeviceKind } from "@relayrunner/api-types";
-import { sizeText } from "@relayrunner/providers";
+import type { DeviceKind } from "@kinhin-relay/api-types";
+import { sizeText } from "@kinhin-relay/providers";
 
 export type { DeviceKind };
 

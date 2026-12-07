@@ -25,7 +25,7 @@ function fakeEnv(files: Record<string, { body: string; type: string }>) {
 
 const FILES = {
   "/": { body: "<h1>One router</h1>", type: "text/html" },
-  "/index.md": { body: "# RelayRunner", type: "text/markdown" },
+  "/index.md": { body: "# Kinhin Relay", type: "text/markdown" },
   "/404": { body: "<h1>Not found</h1>", type: "text/html" },
   "/docs/concepts/routing": { body: "<h1>Routing</h1>", type: "text/html" },
   "/docs/concepts/routing.md": { body: "# Routing", type: "text/markdown" },
@@ -45,7 +45,7 @@ describe("site worker", () => {
     expect(md.status).toBe(200);
     expect(md.headers.get("Content-Type")).toBe("text/markdown; charset=utf-8");
     expect(md.headers.get("Vary")).toBe("Accept");
-    expect(await md.text()).toBe("# RelayRunner");
+    expect(await md.text()).toBe("# Kinhin Relay");
 
     const html = await worker.fetch(
       get("/", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"),
@@ -85,7 +85,7 @@ describe("site worker", () => {
   test("keeps campaign share images on the HTML home page only", async () => {
     const { env, asked } = fakeEnv(FILES);
     const md = await worker.fetch(get("/?utm_content=minutes", "text/markdown"), env);
-    expect(await md.text()).toBe("# RelayRunner");
+    expect(await md.text()).toBe("# Kinhin Relay");
     expect(asked).toEqual(["/index.md"]);
   });
 });

@@ -20,7 +20,7 @@ import { enqueueOperatorPing } from "../operator/ping-queue.ts";
 
 // Preview dashboards (Workers Builds `wrangler preview`) reach this Worker through their own API
 // service binding, so requests arrive with the preview host. PREVIEW_ORIGINS lists their origin
-// patterns, comma-separated, e.g. https://*-relayrunner-app.relayrun.workers.dev.
+// patterns, comma-separated, e.g. https://*-kinhin-relay-app.relayrun.workers.dev.
 export function previewOrigins(env: Pick<Env, "PREVIEW_ORIGINS">) {
   return (env.PREVIEW_ORIGINS ?? "")
     .split(",")
@@ -39,8 +39,8 @@ export function sharedCookieDomain(env: Pick<Env, "SESSION_COOKIE_DOMAIN">, host
   return domain && host?.endsWith(`.${domain}`) ? domain : undefined;
 }
 
-// The client_id `relayrunner connect` sends with its device code requests.
-export const MACHINE_CLIENT_ID = "relayrunner-cli";
+// The client_id `kinhin-relay connect` sends with its device code requests.
+export const MACHINE_CLIENT_ID = "kinhin-relay-cli";
 
 // Organization endpoints that don't fit workspaces whose members come from GitHub (#317): email
 // invites, removing or leaving (GitHub would add the person back on their next sync), and
@@ -206,7 +206,7 @@ export function createAuth(
         // Seconds the encrypted hand-off stays valid; it only has to survive one redirect.
         maxAge: 60,
       }),
-      // `relayrunner connect` signs in with a device code the user approves at /device in the
+      // `kinhin-relay connect` signs in with a device code the user approves at /device in the
       // dashboard (src/machines/machines.ts). The CLI only holds the resulting user session long enough to
       // trade it for a machine token at POST /api/machines/claim. An agent (an OAuth client that
       // registered for the device grant, such as the CLI's own agent sign-in) gets agent tokens
@@ -266,7 +266,7 @@ export function workspaces() {
   });
 }
 
-// Better Auth's errors when someone calls an endpoint for a feature RelayRunner leaves off (email
+// Better Auth's errors when someone calls an endpoint for a feature Kinhin Relay leaves off (email
 // and password, magic links, a provider other than GitHub, verification email, deleting a user).
 // Only scanners send those, so they're info, not errors in Workers Issues.
 const FEATURE_OFF =

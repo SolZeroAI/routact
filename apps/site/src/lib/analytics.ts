@@ -10,10 +10,10 @@
  * Events go to `/ingest` on whatever host serves the page (worker/index.ts forwards them to
  * PostHog), so nothing here names a domain.
  *
- * It only runs on the real site, on our own domains (@relayrunner/posthog-proxy/hosts): not in
+ * It only runs on the real site, on our own domains (@kinhin-relay/posthog-proxy/hosts): not in
  * `astro dev`, not on localhost or preview URLs, and not on a copy of this repo deployed elsewhere.
  */
-import { analyticsEnabled } from "@relayrunner/posthog-proxy/hosts";
+import { analyticsEnabled } from "@kinhin-relay/posthog-proxy/hosts";
 import posthog from "posthog-js";
 
 /** The project's public token. It only lets a client send events, so it's fine in the bundle. */

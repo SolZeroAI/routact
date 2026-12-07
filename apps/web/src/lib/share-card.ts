@@ -1,7 +1,7 @@
 // Reads what a share card shows (components/share-card.tsx): a workspace's CI minutes, jobs and
 // estimated spend over a range, split by operating system, provider, job type and repo, from
 // GET /api/usage/breakdown, which covers the last 62 days.
-import type { BreakdownBy } from "@relayrunner/api-types";
+import type { BreakdownBy } from "@kinhin-relay/api-types";
 import { api } from "@/lib/api";
 import { type Breakdown, type CardData, toCardData } from "@/lib/card-data";
 import { type RangeOptions, resolveRange, type TimeRange, windowQuery } from "@/lib/time-range";

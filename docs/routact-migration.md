@@ -81,7 +81,22 @@ images included. The publish workflows (`publish-npm.yml`, `mcp-registry.yml`,
 `d1-migrations.yml`) still target RelayRunner's package names and account and only run on a
 `main` branch, so they stay idle until stage 5.
 
-**Stage 5: rename and product.** Rename packages, the CLI, domains and copy from RelayRunner to
-Routact; point the GitHub App settings at Routact's App; add a Kinhin provider for self-hosted CI
-alongside the existing providers; keep Stripe billing for the hosted offering, off when no Stripe
-key is set.
+**Stage 5: rename and product.** The product is **Kinhin Relay**. Done: packages
+(`@kinhin-relay/*`), the CLI and npm package (`kinhin-relay`, Rust crate `kinhin-relay`), the
+`runs-on: kinhin-relay` label, `~/.kinhin-relay`, `KINHIN_RELAY_*` variables, `x-kinhin-relay-*`
+headers, Cloudflare resource names, the Mac app (`KinhinRelay` targets, "Kinhin Relay" in copy),
+the agent skills and the Claude Code plugin. Release notes already published keep the old name.
+
+Still named for RelayRunner, because each is an outside account or a choice still open:
+
+- Domains `relayrunner.dev` and `relayrunner.app`, their email addresses, and the IDs derived
+  from them (Mac bundle ID `app.relayrunner.mac`, `app.relayrunner.firewall`, MCP registry name
+  `dev.relayrunner/mcp`).
+- The Homebrew tap (`relayrunner/tap`) and the X account.
+- The companion repo for the relay workflow and check actions, referenced as
+  `kinhin-relay/actions`, which doesn't exist yet.
+- The GitHub Apps are referenced as `kinhin-relay` and `kinhin-relay-spend` and still need
+  creating.
+
+Next: a Kinhin provider for self-hosted CI alongside the existing providers; keep Stripe billing
+for the hosted offering, off when no Stripe key is set.

@@ -1,7 +1,7 @@
 import { createMiddleware } from "hono/factory";
 import type { AppEnv } from "../app.ts";
-import { canManage } from "@relayrunner/api-types";
-import { AppError } from "@relayrunner/errors";
+import { canManage } from "@kinhin-relay/api-types";
+import { AppError } from "@kinhin-relay/errors";
 
 // Workspace roles (#134). These are Better Auth's stock organization roles:
 // - owner and admin manage GitHub installations, runner order and members.
@@ -9,7 +9,7 @@ import { AppError } from "@relayrunner/errors";
 //   (repo-access.ts). Connected machines belong to their user, not the workspace (#318), so only
 //   that user controls one, whatever their role.
 // Better Auth keeps at least one owner: it refuses to remove, demote, or let the last owner leave.
-export { canManage, MANAGER_ROLES, type Role } from "@relayrunner/api-types";
+export { canManage, MANAGER_ROLES, type Role } from "@kinhin-relay/api-types";
 
 // Who may pause, rename, share or revoke a machine (#318): a connected machine only by its owner,
 // in any workspace it shows up in; a runner adopted from GitHub, which is the org's, by the

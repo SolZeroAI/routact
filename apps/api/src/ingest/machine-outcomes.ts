@@ -1,7 +1,7 @@
 // Tells a workspace's Router how each finished job on one of its machines went, so it can skip a
 // machine whose jobs keep failing before they get going (src/routing/machine-health.ts).
 
-import type { WebhookMessage } from "@relayrunner/github-webhooks";
+import type { WebhookMessage } from "@kinhin-relay/github-webhooks";
 import { and, eq, isNull } from "drizzle-orm";
 import { schema, type Db } from "../db/index.ts";
 import type { Env } from "../env.ts";

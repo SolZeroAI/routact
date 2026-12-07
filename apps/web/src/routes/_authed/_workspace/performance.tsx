@@ -6,11 +6,11 @@ import { PageHeader } from "@/components/page-header";
 import { PublicRepoMark } from "@/components/public-repo";
 import { PageTabs, PERFORMANCE_TABS as TABS, viewOf } from "@/components/page-tabs";
 import { RunFilterBar } from "@/components/run-filters";
-import { parseRunFilters, type RunFilterKey, type RunFilters } from "@relayrunner/api-types";
+import { parseRunFilters, type RunFilterKey, type RunFilters } from "@kinhin-relay/api-types";
 import { JobTypes } from "@/components/job-type-time";
 import { PerformanceWorkflows } from "@/components/performance-workflows";
 import { RunnerLink } from "@/components/runner-link";
-import { sizeText } from "@relayrunner/providers";
+import { sizeText } from "@kinhin-relay/providers";
 import { byProvider, ProviderMark, providerStyle } from "@/components/providers";
 import { TimeRangePicker } from "@/components/range-picker";
 import { Button } from "@/components/ui/button";
@@ -64,7 +64,7 @@ const DEFAULT_RANGE: TimeRange = "14d";
 const ranges = rangeSearch(JOB_RANGES, DEFAULT_RANGE);
 
 // Whether the Runners tab groups runners by provider, kept per browser.
-const GROUPED_KEY = "relayrunner:performance:by-provider";
+const GROUPED_KEY = "kinhin-relay:performance:by-provider";
 
 type View = (typeof TABS)[number]["value"];
 

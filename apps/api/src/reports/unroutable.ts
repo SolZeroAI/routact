@@ -4,7 +4,7 @@
 //
 // Database cost: one statement, a range of activity_event_type_idx (the workspace, `job.unroutable`,
 // the window).
-import type { SkipReason } from "@relayrunner/activity";
+import type { SkipReason } from "@kinhin-relay/activity";
 import { and, desc, eq, gte, lt } from "drizzle-orm";
 import { type Db, schema } from "../db/index.ts";
 import { topSkip } from "../routing/routing.ts";

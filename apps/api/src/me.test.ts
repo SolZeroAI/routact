@@ -1,4 +1,4 @@
-import { LEGAL_VERSIONS, legalToAgree } from "@relayrunner/activity";
+import { LEGAL_VERSIONS, legalToAgree } from "@kinhin-relay/activity";
 import { beforeAll, describe, expect, test } from "vitest";
 import type { Env } from "./env.ts";
 import * as testing from "./testing.ts";

@@ -3,7 +3,7 @@
 import { type SQL, sql } from "drizzle-orm";
 import type { SQLiteColumn } from "drizzle-orm/sqlite-core";
 import { schema } from "../db/index.ts";
-import { RELAYRUNNER_LABEL } from "../routing/labels.ts";
+import { KINHIN_RELAY_LABEL } from "../routing/labels.ts";
 
 const table = schema.jobTiming;
 
@@ -19,8 +19,8 @@ export const WAIT_MS = sql`(${table.startedAt} - ${table.queuedAt})`;
 /** A failed job whose runner gave up before any of its steps ran. */
 export const RUNNER_FAILED = sql`(${table.conclusion} = 'failure' and ${table.ranSteps} = 0)`;
 
-/** A pick (`runs-on: relayrunner`): it only routes its run. */
-export const PICK = sql`lower(${table.labels}) like ${`%"${RELAYRUNNER_LABEL}"%`}`;
+/** A pick (`runs-on: kinhin-relay`): it only routes its run. */
+export const PICK = sql`lower(${table.labels}) like ${`%"${KINHIN_RELAY_LABEL}"%`}`;
 
 /** A job a runner ran: started and not skipped. Cancelled jobs that started count. */
 export const RAN_ON_RUNNER = sql`${table.startedAt} is not null and ${table.runnerName} is not null

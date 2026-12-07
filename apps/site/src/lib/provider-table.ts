@@ -1,10 +1,10 @@
-// The runner table on /integrations. Its rows come from @relayrunner/providers/runner-table, the same
+// The runner table on /integrations. Its rows come from @kinhin-relay/providers/runner-table, the same
 // table the dashboard's Providers page shows; this adds the site's links and logos.
 import {
   RUNNER_TABLE_ROWS,
   type RunnerTableRow,
   UNPRICED_TABLE_ROWS,
-} from "@relayrunner/providers/runner-table";
+} from "@kinhin-relay/providers/runner-table";
 import { integrationPath, type IntegrationId } from "./integrations";
 
 export {
@@ -15,7 +15,7 @@ export {
   TABLE_SIZES,
   type TablePlatform,
   type TableSize,
-} from "@relayrunner/providers/runner-table";
+} from "@kinhin-relay/providers/runner-table";
 
 export interface TableRow extends RunnerTableRow {
   href: string;

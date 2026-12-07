@@ -65,7 +65,7 @@ describe("hosted provider labels", () => {
 describe("provider GitHub Apps", () => {
   test("installed app slugs map to their providers", () => {
     expect(
-      providersOfAppSlugs(["blacksmith-sh", "Depot", "runs-on-acme", "relayrunner", "claude"]),
+      providersOfAppSlugs(["blacksmith-sh", "Depot", "runs-on-acme", "kinhin-relay", "claude"]),
     ).toEqual(["blacksmith", "depot", "runs-on"]);
   });
 
@@ -77,7 +77,7 @@ describe("provider GitHub Apps", () => {
 
   test("no provider apps, no providers", () => {
     expect(providersOfAppSlugs([])).toEqual([]);
-    expect(providersOfAppSlugs(["relayrunner", "dependabot"])).toEqual([]);
+    expect(providersOfAppSlugs(["kinhin-relay", "dependabot"])).toEqual([]);
   });
 });
 

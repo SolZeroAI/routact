@@ -1,4 +1,4 @@
-//! ~/.relayrunner/machine.json, shared with older (TypeScript) versions.
+//! ~/.kinhin-relay/machine.json, shared with older (TypeScript) versions.
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -20,9 +20,9 @@ pub struct Credentials {
 }
 
 pub fn home() -> PathBuf {
-    match std::env::var_os("RELAYRUNNER_HOME").filter(|h| !h.is_empty()) {
+    match std::env::var_os("KINHIN_RELAY_HOME").filter(|h| !h.is_empty()) {
         Some(home) => PathBuf::from(home),
-        None => PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".relayrunner"),
+        None => PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".kinhin-relay"),
     }
 }
 
@@ -74,11 +74,11 @@ pub fn normalize_server(value: &str) -> Result<String, crate::error::Error> {
     let url = url::Url::parse(value)
         .ok()
         .filter(|u| matches!(u.scheme(), "https" | "http"))
-        .ok_or_else(|| usage(format!("Not a valid RelayRunner URL: {value}")))?;
+        .ok_or_else(|| usage(format!("Not a valid Kinhin Relay URL: {value}")))?;
     let origin = url.origin().ascii_serialization();
     if !sends_token_safely(&origin) {
         return Err(usage(format!(
-            "{origin} isn't https. RelayRunner only uses plain http for localhost, since the machine token is sent on every connect."
+            "{origin} isn't https. Kinhin Relay only uses plain http for localhost, since the machine token is sent on every connect."
         )));
     }
     Ok(origin)
@@ -106,7 +106,7 @@ fn write(value: &Value) -> std::io::Result<()> {
 }
 
 // 0600 in a temp file, then renamed, so a crash never leaves half a token. A fresh account
-// has no ~/.relayrunner yet when `login` or `benchmark` signs in before `connect` ever ran.
+// has no ~/.kinhin-relay yet when `login` or `benchmark` signs in before `connect` ever ran.
 fn write_to(path: &std::path::Path, value: &Value) -> std::io::Result<()> {
     use std::os::unix::fs::DirBuilderExt;
     if let Some(dir) = path.parent() {
@@ -135,7 +135,7 @@ mod tests {
     fn write_creates_a_missing_home_private_to_its_owner() {
         let root = std::env::temp_dir().join(format!("rr-credentials-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
-        let path = root.join(".relayrunner/machine.json");
+        let path = root.join(".kinhin-relay/machine.json");
         write_to(&path, &serde_json::json!({ "token": "t" })).unwrap();
         let saved: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
         assert_eq!(saved["token"], "t");

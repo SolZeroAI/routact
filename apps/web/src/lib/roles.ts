@@ -1,6 +1,6 @@
 // Workspace roles (#134), shared with the API. The API enforces them; the dashboard uses them
 // only to hide controls someone can't use.
-import { canManage, type Role } from "@relayrunner/api-types";
+import { canManage, type Role } from "@kinhin-relay/api-types";
 
 export { canManage, type Role };
 
@@ -28,7 +28,7 @@ export function assignableRoles(actorRole: string): Role[] {
   return actorRole === "owner" ? ["member", "admin", "owner"] : ["member", "admin"];
 }
 
-/** A RelayRunner operator (user.role, not a workspace role): sees the sidebar's Admin section. */
+/** A Kinhin Relay operator (user.role, not a workspace role): sees the sidebar's Admin section. */
 export function isOperator(user: { role?: string | null } | null | undefined) {
   return user?.role === "operator";
 }

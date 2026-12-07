@@ -19,13 +19,13 @@ If you run a runner service, you can publish your list prices in a small JSON fi
 }
 ```
 
-| Field            | What it holds                                                                                                                                                                                                                |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `version`        | Always `1`.                                                                                                                                                                                                                  |
-| `rate`           | The rate's id. Your service's ids are listed under `RATES` in [`packages/providers/src/prices.ts`](https://github.com/relayrunner/relayrunner/blob/main/packages/providers/src/prices.ts). Some are a platform, some a size. |
-| `per`            | `vcpu` when one minute of the rate is priced per vCPU, or `runner` when it's the whole runner. It has to match `RATES`.                                                                                                      |
-| `usd_per_minute` | The list price of one minute in US dollars, written as a string such as `"0.004"` so it isn't rounded.                                                                                                                       |
-| `from`           | Optional. The UTC day the price starts, such as `"2027-01-01"`. Leave it out for a price that applies now.                                                                                                                   |
+| Field            | What it holds                                                                                                                                                                                                            |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `version`        | Always `1`.                                                                                                                                                                                                              |
+| `rate`           | The rate's id. Your service's ids are listed under `RATES` in [`packages/providers/src/prices.ts`](https://github.com/SolZeroAI/routact/blob/master/packages/providers/src/prices.ts). Some are a platform, some a size. |
+| `per`            | `vcpu` when one minute of the rate is priced per vCPU, or `runner` when it's the whole runner. It has to match `RATES`.                                                                                                  |
+| `usd_per_minute` | The list price of one minute in US dollars, written as a string such as `"0.004"` so it isn't rounded.                                                                                                                   |
+| `from`           | Optional. The UTC day the price starts, such as `"2027-01-01"`. Leave it out for a price that applies now.                                                                                                               |
 
 List the prices anyone pays without a plan or discount. You can announce a change ahead of time by listing the new price with its `from` day next to the current one.
 

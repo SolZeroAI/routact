@@ -1,4 +1,4 @@
-// The provider list reports and the dashboard use: the code list in @relayrunner/providers with
+// The provider list reports and the dashboard use: the code list in @kinhin-relay/providers with
 // the rows operators save in the admin (the provider table) on top, so a change shows up with no
 // deploy. Cached per isolate like the price book (d1-cache.ts).
 import {
@@ -6,7 +6,7 @@ import {
   type CatalogProvider,
   providerCatalog,
   type ProviderRow,
-} from "@relayrunner/providers/catalog";
+} from "@kinhin-relay/providers/catalog";
 import { createMiddleware } from "hono/factory";
 import type { AppEnv } from "../../app.ts";
 import { cachedRead } from "../../d1-cache.ts";

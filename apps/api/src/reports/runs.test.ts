@@ -1,6 +1,6 @@
-import type { RouteWalk } from "@relayrunner/activity";
+import type { RouteWalk } from "@kinhin-relay/activity";
 import { forgetRecentFailures, logExcerpt, MAX_EXCERPT_CHARS, MAX_LINES } from "./job-failures.ts";
-import type { WebhookMessage } from "@relayrunner/github-webhooks";
+import type { WebhookMessage } from "@kinhin-relay/github-webhooks";
 import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
 import { createDb, schema } from "../db/index.ts";
 import type { Env } from "../env.ts";
@@ -235,7 +235,7 @@ describe("runs list", () => {
       timing(installationId, 3, {
         runId: 200,
         name: "pick",
-        labels: ["relayrunner"],
+        labels: ["kinhin-relay"],
         hoursAgo: 1.1,
       }),
     );
@@ -537,7 +537,7 @@ describe("workflow times and the job list", () => {
       timing(other.installationId, 10, { name: "theirs", hoursAgo: 2 }),
       timing(installationId, 10, { name: "older", hoursAgo: 3 }),
       timing(installationId, 10, { name: "newer", hoursAgo: 1, usage, runId: 300 }),
-      timing(installationId, 2, { name: "pick", labels: ["relayrunner"] }),
+      timing(installationId, 2, { name: "pick", labels: ["kinhin-relay"] }),
       // Outside a 1-day window.
       timing(installationId, 10, { name: "old", hoursAgo: 30 }),
     ]);
@@ -783,7 +783,7 @@ describe("live jobs", () => {
         startedAt: null,
       }),
       // A pick still going, a finished job and a job GitHub never finished two days ago.
-      timing(installationId, 0, { ...going, name: "pick", labels: ["relayrunner"] }),
+      timing(installationId, 0, { ...going, name: "pick", labels: ["kinhin-relay"] }),
       timing(installationId, 30, { name: "done" }),
       // Five finished runs of test on GitHub, for its typical time.
       ...[300, 310, 320, 330, 340].map((seconds) =>

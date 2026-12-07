@@ -166,14 +166,14 @@ export function WorkspaceMenu({
 // The `VITE_AUTH_DISABLED=true` dev preview's switcher: its one workspace, and two orgs with no
 // avatar in one enterprise (lib/sample/answers.ts).
 const devWorkspaces = [
-  { id: "dev", name: "Dev workspace", logo: "https://github.com/relayrunner.png?size=96" },
+  { id: "dev", name: "Dev workspace", logo: "https://github.com/kinhin-relay.png?size=96" },
   { id: "dev-org", name: "acme-labs", logo: null },
   { id: "dev-org-2", name: "acme-tools", logo: null },
 ];
 
 /**
  * The user's workspaces, one per GitHub account the App is installed on, plus "Add an
- * organization", which installs the App somewhere new. Orgs in an enterprise RelayRunner reads sit
+ * organization", which installs the App somewhere new. Orgs in an enterprise Kinhin Relay reads sit
  * under the enterprise's name. With one workspace there is nothing to switch to, so only "Add an
  * organization" shows.
  */

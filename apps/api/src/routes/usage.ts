@@ -18,8 +18,8 @@ import {
   parseRunFilters,
   PULL_REQUEST_MAX_PAGE,
   PULL_REQUEST_PAGE,
-} from "@relayrunner/api-types";
-import { AppError } from "@relayrunner/errors";
+} from "@kinhin-relay/api-types";
+import { AppError } from "@kinhin-relay/errors";
 import { z } from "zod";
 import { breakdown } from "../reports/breakdown.ts";
 import { routedTotals } from "../reports/routed-jobs.ts";
@@ -45,7 +45,7 @@ const PullRequestQuery = z.object({
 });
 
 // The Usage page: how many of the workspace's jobs ran under a minute, what GitHub's round-up
-// to whole minutes cost, and how many jobs and minutes RelayRunner routed (src/reports/routed-jobs.ts), over ?from=&to= or the last ?days=N days (default 30), narrowed by the run
+// to whole minutes cost, and how many jobs and minutes Kinhin Relay routed (src/reports/routed-jobs.ts), over ?from=&to= or the last ?days=N days (default 30), narrowed by the run
 // filters (src/reports/run-filters.ts). /checks is what the free checks
 // saved over the same range, for the Usage and Activity pages. /actions is each connected GitHub
 // account's Actions minutes this billing cycle, read from GitHub billing (#116). /pull-requests is

@@ -1,15 +1,15 @@
 {
   "$schema": "https://releases.sh/schemas/releases.json",
   "version": 2,
-  "name": "RelayRunner",
+  "name": "Kinhin Relay",
   "description": "Open source routing for GitHub Actions jobs across your own machines, self-hosted runners and hosted runner providers.",
   "category": "developer-tools",
   "tags": ["ci", "github-actions", "self-hosted-runners"],
   "avatar": "https://relayrunner.dev/favicon.png",
-  "social": { "github": "relayrunner" },
+  "social": { "github": "kinhin-relay" },
   "products": [
     {
-      "name": "RelayRunner",
+      "name": "Kinhin Relay",
       "slug": "platform",
       "description": "The dashboard, routing and docs.",
       "website": "https://relayrunner.dev",
@@ -24,10 +24,10 @@
       ]
     },
     {
-      "name": "relayrunner CLI",
+      "name": "kinhin-relay CLI",
       "slug": "cli",
       "description": "Connects your Mac or Linux machine as a runner and sets up repositories.",
-      "website": "https://www.npmjs.com/package/relayrunner",
+      "website": "https://www.npmjs.com/package/kinhin-relay",
       "docs": "https://relayrunner.dev/docs/reference/cli",
       "releases": [
         {
@@ -36,11 +36,11 @@
           "feed": "https://relayrunner.dev/changelog.xml",
           "canonical": true
         },
-        { "github": "relayrunner/relayrunner" }
+        { "github": "SolZeroAI/routact" }
       ]
     },
     {
-      "name": "RelayRunner for Mac",
+      "name": "Kinhin Relay for Mac",
       "slug": "mac",
       "description": "A menu bar app that connects your Mac as a runner with one switch.",
       "website": "https://relayrunner.dev/docs/get-started/mac-app",
@@ -52,15 +52,15 @@
           "feed": "https://relayrunner.dev/changelog.xml",
           "canonical": true
         },
-        { "github": "relayrunner/relayrunner" }
+        { "github": "SolZeroAI/routact" }
       ]
     },
     {
-      "name": "RelayRunner Actions",
+      "name": "Kinhin Relay Actions",
       "slug": "actions",
       "description": "The GitHub Actions that route each job to a runner.",
       "docs": "https://relayrunner.dev/docs/reference/relay-inputs",
-      "releases": [{ "github": "relayrunner/actions", "canonical": true }]
+      "releases": [{ "github": "kinhin-relay/actions", "canonical": true }]
     }
   ]
 }

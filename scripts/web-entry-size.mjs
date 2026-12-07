@@ -1,7 +1,7 @@
 // Fails when the dashboard's first load grows past BUDGET_KB: the JS and CSS that index.html loads
 // and everything those files import statically, gzipped. Page code belongs in its route's lazy
 // chunk; one stray value import from a route or component into the shared layout pulls it into
-// every page's first load. Run after `pnpm --filter @relayrunner/web build`.
+// every page's first load. Run after `pnpm --filter @kinhin-relay/web build`.
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { gzipSync } from "node:zlib";

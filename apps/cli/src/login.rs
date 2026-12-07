@@ -7,7 +7,7 @@ use crate::error::Error;
 use serde_json::{Value, json};
 use std::time::{Duration, Instant};
 
-const CLIENT_ID: &str = "relayrunner-cli";
+const CLIENT_ID: &str = "kinhin-relay-cli";
 const DEVICE_GRANT: &str = "urn:ietf:params:oauth:grant-type:device_code";
 
 /// One of the machine's workspaces, as the sign-in reports it.
@@ -59,7 +59,7 @@ pub fn login(
         Reply::Unreachable(_) => {
             return Err(Error::new(
                 "UNREACHABLE",
-                format!("Couldn't reach RelayRunner at {server}."),
+                format!("Couldn't reach Kinhin Relay at {server}."),
             ));
         }
         Reply::Revoked => {

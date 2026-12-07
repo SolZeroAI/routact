@@ -1,7 +1,7 @@
 import { api } from "./api";
 
 // Which GitHub enterprise each of the user's workspaces is in (GET /api/workspaces/enterprises),
-// so the workspace switcher can group them. Only enterprises RelayRunner reads are named: an org's
+// so the workspace switcher can group them. Only enterprises Kinhin Relay reads are named: an org's
 // enterprise is learned from the enterprise's billing report once it installs the App.
 
 export type Enterprise = { slug: string; avatar: string };

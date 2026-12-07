@@ -152,7 +152,7 @@ function NextSteps({ report }: { report: EvaluationReport }) {
 }
 
 /**
- * A branch evaluation from `relayrunner benchmark`, waiting for the push of its commit to start the
+ * A branch evaluation from `kinhin-relay benchmark`, waiting for the push of its commit to start the
  * workflow. The API gives up after 15 minutes.
  */
 function PushWait({

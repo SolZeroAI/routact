@@ -95,7 +95,7 @@ describe("job counts", () => {
     await deliver(installationId, { conclusion: "cancelled", completedAt: hour + HOUR_MS });
     // Neither counts: a skipped job never ran, and a pick only routes its run.
     await deliver(installationId, { conclusion: "skipped", completedAt: hour });
-    await deliver(installationId, { labels: ["RelayRunner"], completedAt: hour });
+    await deliver(installationId, { labels: ["Kinhin-Relay"], completedAt: hour });
 
     expect(await countsFor(installationId)).toEqual([
       { hour: new Date(hour), installationId, success: 1, failed: 2, cancelled: 0 },
@@ -161,7 +161,7 @@ describe("job counts", () => {
       ["failure", '["ubuntu-latest"]', hour + 2],
       ["cancelled", '["ubuntu-latest"]', hour + HOUR_MS],
       ["skipped", '["ubuntu-latest"]', hour],
-      ["success", '["relayrunner"]', hour],
+      ["success", '["kinhin-relay"]', hour],
       [null, '["ubuntu-latest"]', null],
     ];
 

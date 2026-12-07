@@ -1,4 +1,4 @@
-//! `relayrunner jobs [id]`: the jobs this machine ran, as the gateway has them (GET
+//! `kinhin-relay jobs [id]`: the jobs this machine ran, as the gateway has them (GET
 //! /api/machines/me/jobs). Unlike `history`, which reads this computer's own file, these come with
 //! GitHub's steps and, for a failed job, why it failed. The Mac app's runner window reads them
 //! with `--json`.
@@ -10,8 +10,8 @@ use crate::history::{ago, duration, now_ms};
 use crate::share;
 use serde_json::{Value, json};
 
-const USAGE: &str = "Usage: relayrunner jobs [--json] [--limit N] [--before MS] [--repo OWNER/NAME] \
-[--workflow NAME] [--result succeeded|failed|canceled] [--since MS] | relayrunner jobs <id> [--json]";
+const USAGE: &str = "Usage: kinhin-relay jobs [--json] [--limit N] [--before MS] [--repo OWNER/NAME] \
+[--workflow NAME] [--result succeeded|failed|canceled] [--since MS] | kinhin-relay jobs <id> [--json]";
 
 const RESULTS: [&str; 3] = ["succeeded", "failed", "canceled"];
 
@@ -191,9 +191,9 @@ fn list(credentials: &Credentials, args: &Args) -> Result<(), Error> {
         );
     }
     if let Some(next) = page["next"].as_u64() {
-        println!("\nOlder jobs: relayrunner jobs --before {next}");
+        println!("\nOlder jobs: kinhin-relay jobs --before {next}");
     }
-    println!("Steps for one job: relayrunner jobs <id>");
+    println!("Steps for one job: kinhin-relay jobs <id>");
     Ok(())
 }
 

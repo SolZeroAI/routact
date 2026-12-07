@@ -1,13 +1,13 @@
 // Workflow runs as OpenTelemetry spans, in OTLP/HTTP JSON. A run attempt is one trace: the run is
 // its root span, each job a child, and each job holds a "Waiting for a runner" span and its steps.
-// Attributes follow the CI/CD semantic conventions (cicd.*, vcs.*), plus relayrunner.* for what
-// only RelayRunner knows: where a job ran, how long it waited, and what it used.
+// Attributes follow the CI/CD semantic conventions (cicd.*, vcs.*), plus kinhin-relay.* for what
+// only Kinhin Relay knows: where a job ran, how long it waited, and what it used.
 //
 // Ids are hashes of GitHub's ids, so a job's spans can go out when the job finishes and the run's
 // when the run does, and the backend joins them into one trace. A redelivered webhook makes the
 // same spans again rather than a second trace.
-import type { JobStep, WorkflowJob, WorkflowRun } from "@relayrunner/github-webhooks";
-import type { JobUsage } from "@relayrunner/machine-protocol";
+import type { JobStep, WorkflowJob, WorkflowRun } from "@kinhin-relay/github-webhooks";
+import type { JobUsage } from "@kinhin-relay/machine-protocol";
 import { jobUrl } from "../reports/run-job.ts";
 
 export type AttributeValue = string | number | boolean | string[];
@@ -114,7 +114,7 @@ export interface RunDetails {
   run: WorkflowRun;
   // The run's pick, when it had one: the provider it chose and the ones it passed over, with why.
   route: { provider: string | null; skipped: string[] } | null;
-  // RelayRunner started this attempt because the last one's runner failed (src/routing/retries.ts).
+  // Kinhin Relay started this attempt because the last one's runner failed (src/routing/retries.ts).
   retry: boolean;
 }
 
@@ -143,14 +143,14 @@ export async function runSpan({ repository, run, route, retry }: RunDetails): Pr
       "vcs.ref.head.name": run.headBranch,
       "vcs.ref.head.revision": run.headSha,
       "vcs.change.id": run.pullRequestNumber === null ? null : String(run.pullRequestNumber),
-      "relayrunner.run.attempt": run.runAttempt,
-      "relayrunner.run.event": run.event,
-      "relayrunner.run.title": run.displayTitle,
-      "relayrunner.run.actor": run.triggeredBy?.login ?? run.actorLogin,
-      "relayrunner.routed": route !== null,
-      "relayrunner.route.provider": route?.provider,
-      "relayrunner.route.skipped": route?.skipped.length ? route.skipped : null,
-      "relayrunner.retry": retry,
+      "kinhin-relay.run.attempt": run.runAttempt,
+      "kinhin-relay.run.event": run.event,
+      "kinhin-relay.run.title": run.displayTitle,
+      "kinhin-relay.run.actor": run.triggeredBy?.login ?? run.actorLogin,
+      "kinhin-relay.routed": route !== null,
+      "kinhin-relay.route.provider": route?.provider,
+      "kinhin-relay.route.skipped": route?.skipped.length ? route.skipped : null,
+      "kinhin-relay.retry": retry,
     },
     error,
   };
@@ -193,16 +193,18 @@ export async function jobSpans({ repository, job, ranOn, usage }: JobDetails): P
         "error.type": error,
         "vcs.ref.head.name": job.headBranch,
         "vcs.ref.head.revision": job.headSha,
-        "relayrunner.labels": job.labels,
-        "relayrunner.provider": ranOn?.provider,
-        "relayrunner.runner": ranOn?.runner,
-        "relayrunner.queue.wait_ms": ran ? started - queued : null,
+        "kinhin-relay.labels": job.labels,
+        "kinhin-relay.provider": ranOn?.provider,
+        "kinhin-relay.runner": ranOn?.runner,
+        "kinhin-relay.queue.wait_ms": ran ? started - queued : null,
         // GitHub rounds each job up to whole minutes.
-        "relayrunner.billed_minutes": ran ? Math.max(1, Math.ceil((end - started) / 60_000)) : null,
-        "relayrunner.cpu.p95": usage?.cpuP95,
-        "relayrunner.memory.p95_mb": usage?.memoryP95Mb,
-        "relayrunner.cpus": usage?.cpus,
-        "relayrunner.memory_mb": usage?.memoryMb,
+        "kinhin-relay.billed_minutes": ran
+          ? Math.max(1, Math.ceil((end - started) / 60_000))
+          : null,
+        "kinhin-relay.cpu.p95": usage?.cpuP95,
+        "kinhin-relay.memory.p95_mb": usage?.memoryP95Mb,
+        "kinhin-relay.cpus": usage?.cpus,
+        "kinhin-relay.memory_mb": usage?.memoryMb,
       },
       error,
     },
@@ -217,7 +219,7 @@ export async function jobSpans({ repository, job, ranOn, usage }: JobDetails): P
       kind: "internal",
       start: queued,
       end: started,
-      attributes: { "relayrunner.provider": ranOn?.provider },
+      attributes: { "kinhin-relay.provider": ranOn?.provider },
     });
 
   const steps = await Promise.all(
@@ -251,8 +253,8 @@ async function stepSpan(
     start,
     end: Math.max(start, end),
     attributes: {
-      "relayrunner.step.number": step.number,
-      "relayrunner.step.result": value,
+      "kinhin-relay.step.number": step.number,
+      "kinhin-relay.step.result": value,
       "error.type": error,
     },
     error,
@@ -263,13 +265,13 @@ async function stepSpan(
 export async function testSpans(now = Date.now()): Promise<Span[]> {
   const traceId = await hashId(`test:${now}`, 16);
   const spanId = await hashId(`test-run:${now}`, 8);
-  const attributes = { "relayrunner.test": true };
+  const attributes = { "kinhin-relay.test": true };
 
   return [
     {
       traceId,
       spanId,
-      name: "RUN RelayRunner test",
+      name: "RUN Kinhin Relay test",
       kind: "server",
       start: now - 3_000,
       end: now,
@@ -313,7 +315,7 @@ export function encodeAttributes(attributes: Attributes) {
 
 export const nanos = (ms: number) => `${Math.round(ms)}000000`;
 
-export const SCOPE = { name: "relayrunner" };
+export const SCOPE = { name: "kinhin-relay" };
 
 /** The OTLP export request for some spans, one entry per resource. */
 export function otlpRequest(groups: { resource: Attributes; spans: Span[] }[]) {

@@ -1,4 +1,4 @@
-import type { RoutedTotals } from "@relayrunner/api-types";
+import type { RoutedTotals } from "@kinhin-relay/api-types";
 import { beforeAll, describe, expect, test } from "vitest";
 import { createDb, schema, type Db } from "../db/index.ts";
 import type { Env } from "../env.ts";
@@ -105,7 +105,7 @@ describe("routed jobs", () => {
 
     const jobs: Job[] = [
       // The pick itself: not counted.
-      { runId: 1, labels: ["relayrunner"] },
+      { runId: 1, labels: ["kinhin-relay"] },
       { runId: 1, labels: ["RR-abc"], minutes: 3 },
       // Named its own runner in a routed run.
       { runId: 1, labels: ["self-hosted"] },

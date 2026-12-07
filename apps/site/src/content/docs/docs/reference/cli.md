@@ -1,14 +1,14 @@
 ---
 title: CLI
-description: Every relayrunner command and flag.
+description: Every kinhin-relay command and flag.
 ---
 
-The `relayrunner` CLI runs on macOS and Linux with Node.js 22 or newer. Run it with `npx relayrunner <command>`, or install it with `npm install --global relayrunner`. See [Install](/docs/get-started/install). On a Mac, [RelayRunner for Mac](/docs/get-started/mac-app) runs `connect` for you from the menu bar.
+The `kinhin-relay` CLI runs on macOS and Linux with Node.js 22 or newer. Run it with `npx kinhin-relay <command>`, or install it with `npm install --global kinhin-relay`. See [Install](/docs/get-started/install). On a Mac, [Kinhin Relay for Mac](/docs/get-started/mac-app) runs `connect` for you from the menu bar.
 
 ## `connect`
 
 ```sh
-relayrunner connect
+kinhin-relay connect
 ```
 
 Puts this machine online and runs the jobs it's sent until you stop it. The first run signs the machine in. Ctrl-C takes it offline, and a job that's running stops with it. Press `p` to pause or resume.
@@ -79,7 +79,7 @@ A `run` event carries `job` when the job is known: its name, workflow, repo, Git
 ## `login`
 
 ```sh
-relayrunner login
+kinhin-relay login
 ```
 
 Signs this machine in and exits, without putting it online. For agents and scripts. Takes `--name` and `--share` like `connect`.
@@ -87,7 +87,7 @@ Signs this machine in and exits, without putting it online. For agents and scrip
 ## `whoami`
 
 ```sh
-relayrunner whoami [--json]
+kinhin-relay whoami [--json]
 ```
 
 Shows the machine, the workspaces it's in, who enrolled it, its sharing setting and whether it's online.
@@ -95,10 +95,10 @@ Shows the machine, the workspaces it's in, who enrolled it, its sharing setting 
 ## `init`
 
 ```sh
-relayrunner init [--plan] [--apply <jobs>] [--exact] [--allow-deploy <jobs>] [--json]
+kinhin-relay init [--plan] [--apply <jobs>] [--exact] [--allow-deploy <jobs>] [--json]
 ```
 
-Routes a repo's jobs through RelayRunner. Run it inside a checkout. See [Move your workflows over](/docs/get-started/move-over).
+Routes a repo's jobs through Kinhin Relay. Run it inside a checkout. See [Move your workflows over](/docs/get-started/move-over).
 
 | Flag                    | What it does                                                                                                                                                                       |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -111,8 +111,8 @@ Routes a repo's jobs through RelayRunner. Run it inside a checkout. See [Move yo
 ## `pause` and `resume`
 
 ```sh
-relayrunner pause
-relayrunner resume
+kinhin-relay pause
+kinhin-relay resume
 ```
 
 Stops new jobs reaching this machine while it stays connected, and lets them through again. A running job finishes.
@@ -120,17 +120,17 @@ Stops new jobs reaching this machine while it stays connected, and lets them thr
 ## `share`
 
 ```sh
-relayrunner share               # show the current setting
-relayrunner share only-me       # only jobs you started
-relayrunner share anyone        # any job in the workspace
+kinhin-relay share               # show the current setting
+kinhin-relay share only-me       # only jobs you started
+kinhin-relay share anyone        # any job in the workspace
 ```
 
 ## `workspaces`
 
 ```sh
-relayrunner workspaces                # which workspaces this machine runs jobs in
-relayrunner workspaces add acme       # run jobs from Acme here too
-relayrunner workspaces remove acme    # stop running Acme's jobs here
+kinhin-relay workspaces                # which workspaces this machine runs jobs in
+kinhin-relay workspaces add acme       # run jobs from Acme here too
+kinhin-relay workspaces remove acme    # stop running Acme's jobs here
 ```
 
 You pick the machine's workspaces when you approve it, and this command changes them later. `add` and `remove` take a workspace's name, slug or id, or show a list to pick from when you leave it out. Adding a workspace while sharing is `anyone` warns that anyone who can push to its private repos can run jobs on the machine.
@@ -138,42 +138,42 @@ You pick the machine's workspaces when you approve it, and this command changes 
 ## `history`
 
 ```sh
-relayrunner history              # the last 20 jobs this machine ran
-relayrunner history --limit 50
-relayrunner history --json
+kinhin-relay history              # the last 20 jobs this machine ran
+kinhin-relay history --limit 50
+kinhin-relay history --json
 ```
 
-Lists the jobs `connect` ran on this machine, newest first, with each one's result and how long it took. They're kept in `~/.relayrunner/history.jsonl`, the newest 500 at least. `~/.relayrunner/totals.json` counts the older jobs trimmed off it, and the Mac app reads both for its lifetime totals.
+Lists the jobs `connect` ran on this machine, newest first, with each one's result and how long it took. They're kept in `~/.kinhin-relay/history.jsonl`, the newest 500 at least. `~/.kinhin-relay/totals.json` counts the older jobs trimmed off it, and the Mac app reads both for its lifetime totals.
 
 ## `benchmark`
 
 ```sh
-relayrunner benchmark depot                                  # in a clone: pick a workflow and a size, then start
-relayrunner benchmark depot --workflow ci.yml --vcpus 8      # skip the questions you've answered
-relayrunner benchmark depot --workflow ci.yml --yes --json   # for scripts and CI
-relayrunner benchmark watch                                  # follow the one running now
-relayrunner benchmark list --provider depot                  # the last 30 days
-relayrunner benchmark stop <id>
+kinhin-relay benchmark depot                                  # in a clone: pick a workflow and a size, then start
+kinhin-relay benchmark depot --workflow ci.yml --vcpus 8      # skip the questions you've answered
+kinhin-relay benchmark depot --workflow ci.yml --yes --json   # for scripts and CI
+kinhin-relay benchmark watch                                  # follow the one running now
+kinhin-relay benchmark list --provider depot                  # the last 30 days
+kinhin-relay benchmark stop <id>
 ```
 
 Evaluates a hosted provider on one of your workflows. It runs the whole workflow five times on that provider, on the same commit from the default branch (a cold cache first, then warm), and compares it with the workflow's last 20 passing runs. The runs bill to your account with the provider.
 
-It's the same evaluation as the provider's Evaluate page in the dashboard. The command prints a link where you can follow it, and `benchmark watch` follows one you started in the dashboard. `relayrunner eval`, its old name, still works.
+It's the same evaluation as the provider's Evaluate page in the dashboard. The command prints a link where you can follow it, and `benchmark watch` follows one you started in the dashboard. `kinhin-relay eval`, its old name, still works.
 
 In a clone, the command uses that repo and the workspace on its GitHub account. `--repo` and `--workspace` pick others. It asks which machine size to run on, from the provider's sizes, with 4 vCPU picked to start with as in the dashboard. `--vcpus` skips the question. Before it starts, it may give you a step to do:
 
 - **Install the provider's GitHub App.** On an organization, the command waits until the App is there. On a personal account, you confirm it yourself.
-- **Route the workflow** with `relayrunner init`, if its jobs don't go through a relay.
+- **Route the workflow** with `kinhin-relay init`, if its jobs don't go through a relay.
 - **Add `workflow_dispatch`** to the workflow. The command shows the line to add, and starts after the next push to the default branch.
 
 When it finishes, it charts time and cost against today's runs, for the whole run and for each job. The solid part of each bar is the provider, the faded rest is what it saved, and a hatched end is what it added.
 
-While it runs, `s` stops it and keeps the runs that finished, `o` opens it in the dashboard, and Ctrl-C leaves it running. Only workspace owners and admins can start or stop one. If this computer isn't signed in, the command signs you in first. An evaluation only sees runs from after the RelayRunner GitHub App was installed, so in a new account, route a workflow and push before evaluating it.
+While it runs, `s` stops it and keeps the runs that finished, `o` opens it in the dashboard, and Ctrl-C leaves it running. Only workspace owners and admins can start or stop one. If this computer isn't signed in, the command signs you in first. An evaluation only sees runs from after the Kinhin Relay GitHub App was installed, so in a new account, route a workflow and push before evaluating it.
 
 | Exit code | When                                                                                                                           |
 | --------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | 0         | All five runs passed, you stopped it after at least one passed, or `--detach` started it                                       |
-| 1         | A run failed, or GitHub or RelayRunner refused it                                                                              |
+| 1         | A run failed, or GitHub or Kinhin Relay refused it                                                                             |
 | 2         | Bad flags, or `--yes` is missing off a terminal                                                                                |
 | 3         | You have a step to do first: install the provider's app, route the workflow, add `workflow_dispatch`, or ask an owner or admin |
 | 130       | Ctrl-C. The evaluation keeps running                                                                                           |
@@ -181,35 +181,35 @@ While it runs, `s` stops it and keeps the runs that finished, `o` opens it in th
 ## `blacksmith`
 
 ```sh
-relayrunner blacksmith connect
-relayrunner blacksmith connect --workspace acme   # when you run more than one workspace
+kinhin-relay blacksmith connect
+kinhin-relay blacksmith connect --workspace acme   # when you run more than one workspace
 ```
 
-Connects your Blacksmith organization so Settings › Providers shows its real usage: billable minutes and cost per day, and each job's billable minutes. You must own or administer the workspace, and the computer must be signed in (`relayrunner login`).
+Connects your Blacksmith organization so Settings › Providers shows its real usage: billable minutes and cost per day, and each job's billable minutes. You must own or administer the workspace, and the computer must be signed in (`kinhin-relay login`).
 
 The command runs `blacksmith org-token create`, which opens your browser. Approve it as an admin of the Blacksmith organization, for the GitHub organization your workspace is on. A token for any other organization is refused.
 
-Only the token goes to RelayRunner, where it's stored encrypted. The command never reads Blacksmith's saved credentials. If Blacksmith's CLI isn't installed, the command offers to download it into `~/.relayrunner/bin`, checked against the SHA-256 Blacksmith publishes (`--yes` skips the question).
+Only the token goes to Kinhin Relay, where it's stored encrypted. The command never reads Blacksmith's saved credentials. If Blacksmith's CLI isn't installed, the command offers to download it into `~/.kinhin-relay/bin`, checked against the SHA-256 Blacksmith publishes (`--yes` skips the question).
 
 To disconnect, remove the connection in Settings › Providers, then revoke the token with `blacksmith org-token revoke <id>`.
 
 ## `feedback`
 
 ```sh
-relayrunner feedback "The Jobs window doesn't show yesterday's jobs"
-relayrunner feedback --category bug --file report.txt
-relayrunner feedback --anonymous "The menu icon stays faded"
+kinhin-relay feedback "The Jobs window doesn't show yesterday's jobs"
+kinhin-relay feedback --category bug --file report.txt
+kinhin-relay feedback --anonymous "The menu icon stays faded"
 ```
 
-Sends a message to the RelayRunner team with your name and email, so we can reply. `--anonymous` sends it without them. `--category` is `bug`, `confusing`, `feature_request` or `other` (the default). Anything that looks like a token or password is replaced before it's stored. The Mac app sends crash reports this way, after you've seen what's in them, and anonymously unless you choose to include your name and email.
+Sends a message to the Kinhin Relay team with your name and email, so we can reply. `--anonymous` sends it without them. `--category` is `bug`, `confusing`, `feature_request` or `other` (the default). Anything that looks like a token or password is replaced before it's stored. The Mac app sends crash reports this way, after you've seen what's in them, and anonymously unless you choose to include your name and email.
 
 ## `cache`
 
 ```sh
-relayrunner cache              # each repo's caches and their size
-relayrunner cache clear        # clear them all
-relayrunner cache clear acme/app
-relayrunner cache --json
+kinhin-relay cache              # each repo's caches and their size
+kinhin-relay cache clear        # clear them all
+kinhin-relay cache clear acme/app
+kinhin-relay cache --json
 ```
 
 Shows or clears the [tool caches](/docs/runners/self-hosted#tool-caches) that jobs in VMs keep for each repo on a Mac.
@@ -217,9 +217,9 @@ Shows or clears the [tool caches](/docs/runners/self-hosted#tool-caches) that jo
 ## `firewall`
 
 ```sh
-relayrunner firewall        # show whether it's on
-relayrunner firewall on     # asks for your password
-relayrunner firewall off
+kinhin-relay firewall        # show whether it's on
+kinhin-relay firewall on     # asks for your password
+kinhin-relay firewall off
 ```
 
 Turns on a firewall on your Mac for [isolated jobs](/docs/runners/self-hosted#isolated-jobs-on-a-mac). Job VMs can reach the internet, not your Mac or your local network, and no job can remove it. It stays on after a restart.

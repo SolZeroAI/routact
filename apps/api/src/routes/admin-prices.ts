@@ -8,7 +8,7 @@ import { withStatus } from "../web-response.ts";
  * Prices the daily check finds (price-check.ts, price_finding) wait here until an operator approves
  * one into provider_price or dismisses it.
  */
-import { ADDED_RATE, dayMs, isDay, isProviderId, RATES, rateUnit } from "@relayrunner/providers";
+import { ADDED_RATE, dayMs, isDay, isProviderId, RATES, rateUnit } from "@kinhin-relay/providers";
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { createDb, schema } from "../db/index.ts";
@@ -16,7 +16,7 @@ import { who } from "../middleware/admin.ts";
 import { checkPrices } from "../providers/prices/price-check.ts";
 import { forgetPriceBook, readPriceBook } from "../providers/prices/prices.ts";
 import { readCatalog } from "../providers/catalog/provider-catalog.ts";
-import { AppError } from "@relayrunner/errors";
+import { AppError } from "@kinhin-relay/errors";
 import { log } from "../log.ts";
 
 const PriceBody = z.object({

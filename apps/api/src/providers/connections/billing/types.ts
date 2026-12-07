@@ -1,7 +1,7 @@
 // What every provider adapter returns, and the HTTP plumbing they share. Each adapter talks to one
 // provider's public API with the workspace's read-only token and turns its answer into these rows;
 // src/providers/connections/provider-sync.ts stores them.
-import type { CliRequest, CliResponse } from "@relayrunner/blacksmith-cli/protocol";
+import type { CliRequest, CliResponse } from "@kinhin-relay/blacksmith-cli/protocol";
 
 /** One job the provider ran, keyed by GitHub's job id. */
 export interface JobUsage {

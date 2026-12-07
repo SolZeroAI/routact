@@ -4,12 +4,12 @@ import { z } from "zod";
 import { DEFAULT_DAYS, jobRuns, MAX_DAYS, machineJobTimes } from "../reports/job-times.ts";
 import { jobTypeTimes } from "../reports/job-type-times.ts";
 import { performanceReport } from "../reports/runs.ts";
-import { parseRunFilters } from "@relayrunner/api-types";
+import { parseRunFilters } from "@kinhin-relay/api-types";
 import { workflowReport } from "../reports/workflow-compare.ts";
 import { MAX_RANGE_MS, runnerReport } from "../reports/runner-report.ts";
 import { Epoch, requireWindow, UtcOffset } from "../reports/report-window.ts";
 import { RAW_RETENTION_DAYS } from "../time.ts";
-import { AppError } from "@relayrunner/errors";
+import { AppError } from "@kinhin-relay/errors";
 
 /** A report's `?days=N`. */
 const Days = z.coerce.number().int().min(1).max(MAX_DAYS).default(DEFAULT_DAYS);

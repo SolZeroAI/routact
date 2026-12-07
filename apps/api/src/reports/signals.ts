@@ -42,7 +42,7 @@ import {
   notLike,
   sql,
 } from "drizzle-orm";
-import type { PriceBook } from "@relayrunner/providers";
+import type { PriceBook } from "@kinhin-relay/providers";
 import { changedRows, jsonStatements } from "../db/changed-rows.ts";
 import { type Db, createDb, schema } from "../db/index.ts";
 import type { Env } from "../env.ts";
@@ -364,7 +364,7 @@ function rate(
 // Every counted job (the usage report's filter) into the totals and the Breakdown; the short ones
 // on a billed runner into short-jobs, with the unused part of their last minute as its time and
 // cost; and the ones that waited for a runner into queue-waits, with the wait as its time. Picks
-// (runs-on: relayrunner) only wait for RelayRunner, so they don't count as waiting. With
+// (runs-on: kinhin-relay) only wait for Kinhin Relay, so they don't count as waiting. With
 // `perJob`, only that repo's jobs for those three signals, one at a time with their runs.
 async function addJobs(scope: Scope) {
   const { db, rows, installationId, since, perJob } = scope;
@@ -813,13 +813,13 @@ function runnerSubject(labels: string[]) {
 /** Signals whose subject is a job's runs-on labels (runnerSubject). */
 const RUNNER_SIGNALS = new Set<SignalId>(["queue-waits", "runner-failures"]);
 
-/** A runner subject's labels again, or null for jobs that carried only RelayRunner's own. */
+/** A runner subject's labels again, or null for jobs that carried only Kinhin Relay's own. */
 function subjectLabels(subject: string) {
   return subject === ROUTED_SUBJECT ? null : subject.split(", ");
 }
 
 /**
- * Names the runner behind rows of jobs RelayRunner routed to a runner added from GitHub, which
+ * Names the runner behind rows of jobs Kinhin Relay routed to a runner added from GitHub, which
  * asked for the label it added (`rr-runner-<hex>`), and drops that label from the row's own.
  */
 async function nameAddedRunners(db: Db, workspaceId: string, report: SignalsReport) {
@@ -1043,8 +1043,8 @@ export interface SignalRow {
   /** On runner rows (queue-waits, runner-failures), the runs-on labels the subject names. */
   labels: string[] | null;
   /**
-   * On runner rows for jobs RelayRunner routed to a runner added from GitHub, that runner's name.
-   * Those jobs asked for the label RelayRunner added to it (`rr-runner-<hex>`), which isn't the
+   * On runner rows for jobs Kinhin Relay routed to a runner added from GitHub, that runner's name.
+   * Those jobs asked for the label Kinhin Relay added to it (`rr-runner-<hex>`), which isn't the
    * person's, so `labels` leaves it out.
    */
   runnerName: string | null;

@@ -132,7 +132,7 @@ export async function linkEnterpriseOrganizations(
 
 /**
  * The enterprise each of a user's workspaces belongs to (its slug and avatar), so the dashboard
- * can group them. Only enterprises RelayRunner reads (an install linked the org) are named: an org on an
+ * can group them. Only enterprises Kinhin Relay reads (an install linked the org) are named: an org on an
  * enterprise plan whose enterprise hasn't installed the App reads as null, since nothing says which
  * enterprise it's in.
  */

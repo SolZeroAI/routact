@@ -1,9 +1,9 @@
-# Releases the relayrunner CLI to npm, with Tegami versioning it (scripts/tegami.mts).
+# Releases the kinhin-relay CLI to npm, with Tegami versioning it (scripts/tegami.mts).
 #
 # - Pending .tegami/*.md entries: open or update the tegami/version-packages PR.
 # - None left (that PR was just merged): if npm doesn't have the version in
 #   apps/cli/package.json yet, build the Rust CLI for each platform, publish
-#   one package per platform and then `relayrunner`, which installs the right
+#   one package per platform and then `kinhin-relay`, which installs the right
 #   one (scripts/npm-packages.mjs), then tag v<version> and create a GitHub
 #   release.
 #
@@ -70,8 +70,8 @@ jobs:
         run: |
           version="$(node -p 'require("./apps/cli/package.json").version')"
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          if npm view "relayrunner@$version" version >/dev/null 2>&1; then
-            echo "relayrunner@$version is already on npm."
+          if npm view "kinhin-relay@$version" version >/dev/null 2>&1; then
+            echo "kinhin-relay@$version is already on npm."
             echo "publish=false" >> "$GITHUB_OUTPUT"
           else
             echo "publish=true" >> "$GITHUB_OUTPUT"
@@ -104,14 +104,14 @@ jobs:
           rustup target add "${{ matrix.target }}"
           cargo build --locked --release --target "${{ matrix.target }}"
           mkdir -p ../../bins
-          cp "target/${{ matrix.target }}/release/relayrunner" "../../bins/relayrunner-${{ matrix.platform }}"
+          cp "target/${{ matrix.target }}/release/kinhin-relay" "../../bins/kinhin-relay-${{ matrix.platform }}"
       # The Intel Mac build can't run on this Apple silicon runner.
       - if: matrix.platform != 'darwin-x64'
-        run: bash scripts/smoke-cli-binary.sh bins/relayrunner-${{ matrix.platform }}
+        run: bash scripts/smoke-cli-binary.sh bins/kinhin-relay-${{ matrix.platform }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: relayrunner-${{ matrix.platform }}
-          path: bins/relayrunner-${{ matrix.platform }}
+          name: kinhin-relay-${{ matrix.platform }}
+          path: bins/kinhin-relay-${{ matrix.platform }}
           if-no-files-found: error
 
   publish:
@@ -135,7 +135,7 @@ jobs:
           package-manager-cache: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: relayrunner-*
+          pattern: kinhin-relay-*
           path: bins
           merge-multiple: true
 
@@ -145,8 +145,8 @@ jobs:
           out="$(mktemp -d)"
           mapfile -t tarballs < <(node scripts/npm-packages.mjs bins "$out")
           [[ "${#tarballs[@]}" -eq 5 ]] || { echo "Expected 5 tarballs, got ${#tarballs[@]}." >&2; exit 1; }
-          bash scripts/smoke-npm-package.sh "$out/relayrunner-${{ needs.version.outputs.version }}.tgz" "$out/relayrunner-cli-linux-x64-${{ needs.version.outputs.version }}.tgz"
-          # Platform packages first, so `relayrunner` never points at one that isn't there. A rerun
+          bash scripts/smoke-npm-package.sh "$out/kinhin-relay-${{ needs.version.outputs.version }}.tgz" "$out/kinhin-relay-cli-linux-x64-${{ needs.version.outputs.version }}.tgz"
+          # Platform packages first, so `kinhin-relay` never points at one that isn't there. A rerun
           # skips what's already published.
           for tarball in "${tarballs[@]}"; do
             name="$(tar -xOzf "$tarball" package/package.json | node -p 'const p = JSON.parse(require("fs").readFileSync(0, "utf8")); `${p.name}@${p.version}`')"
@@ -172,5 +172,5 @@ jobs:
             echo "Release v$VERSION already exists."
           else
             gh release create "v$VERSION" --target "$GITHUB_SHA" --title "v$VERSION" \
-              --notes "${notes:-relayrunner $VERSION}"
+              --notes "${notes:-kinhin-relay $VERSION}"
           fi

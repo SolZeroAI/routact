@@ -1,4 +1,4 @@
-import { relayInputs } from "@relayrunner/runner-order";
+import { relayInputs } from "@kinhin-relay/runner-order";
 import { eq } from "drizzle-orm";
 import { beforeAll, expect, test, vi } from "vitest";
 import type { OperatorPingMessage } from "../operator/ping-queue.ts";

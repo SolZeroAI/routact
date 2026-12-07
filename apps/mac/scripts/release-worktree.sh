@@ -5,13 +5,13 @@
 #   pnpm release:mac:dry-run   build, sign and notarize only
 #   pnpm release:mac           and publish
 #
-# The worktree is ../relayrunner-release, or RELAYRUNNER_RELEASE_WORKTREE. The first run creates it;
+# The worktree is ../kinhin-relay-release, or KINHIN_RELAY_RELEASE_WORKTREE. The first run creates it;
 # later runs move it to the latest origin/main, which leaves the release/mac-v<version> branch the
 # last release made where it is.
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/../../.." && pwd)"
-worktree="${RELAYRUNNER_RELEASE_WORKTREE:-$(dirname "$root")/relayrunner-release}"
+worktree="${KINHIN_RELAY_RELEASE_WORKTREE:-$(dirname "$root")/kinhin-relay-release}"
 step() { printf '\n==> %s\n' "$*"; }
 fail() { echo "error: $*" >&2; exit 1; }
 

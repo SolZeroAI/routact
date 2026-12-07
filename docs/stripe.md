@@ -14,13 +14,13 @@ The API talks to Stripe through one client (`apps/api/src/stripe/client.ts`) and
 
 ## Set up a Stripe sandbox
 
-1. In the Stripe dashboard, open the RelayRunner sandbox.
+1. In the Stripe dashboard, open the Kinhin Relay sandbox.
 2. Create a restricted key (Developers › API keys › Create restricted key). Give it **Write** on Customers, Checkout Sessions, SetupIntents, PaymentIntents and Customer portal, and **Read** on PaymentMethods and Charges. Billing needs those later; the admin check only lists customers.
 3. Add a webhook endpoint (Developers › Webhooks › Add destination):
    - URL: `https://api.relayrunner.dev/api/stripe/webhook`
    - API version: the one `GET /api/admin/stripe` shows as `apiVersion`.
    - Events: pick any for now, such as `customer.created`. Billing will list the ones it handles.
-4. Save both secrets in the account's Secrets Store (`eac3493b9fef4234a832f5f3fdcc8a41`), where the GitHub App keys are. `apps/api/wrangler.jsonc` binds them to `relayrunner-api` by name:
+4. Save both secrets in the account's Secrets Store (`eac3493b9fef4234a832f5f3fdcc8a41`), where the GitHub App keys are. `apps/api/wrangler.jsonc` binds them to `kinhin-relay-api` by name:
 
    ```sh
    set -a; source .env; set +a

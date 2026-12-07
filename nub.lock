@@ -98,24 +98,24 @@ importers:
 
   apps/agents:
     dependencies:
+      '@kinhin-relay/activity':
+        specifier: workspace:*
+        version: link:../../packages/activity
+      '@kinhin-relay/api-types':
+        specifier: workspace:*
+        version: link:../../packages/api-types
+      '@kinhin-relay/errors':
+        specifier: workspace:*
+        version: link:../../packages/errors
+      '@kinhin-relay/providers':
+        specifier: workspace:*
+        version: link:../../packages/providers
+      '@kinhin-relay/runner-order':
+        specifier: workspace:*
+        version: link:../../packages/runner-order
       '@modelcontextprotocol/server':
         specifier: ^2.4.0
         version: 2.4.0
-      '@relayrunner/activity':
-        specifier: workspace:*
-        version: link:../../packages/activity
-      '@relayrunner/api-types':
-        specifier: workspace:*
-        version: link:../../packages/api-types
-      '@relayrunner/errors':
-        specifier: workspace:*
-        version: link:../../packages/errors
-      '@relayrunner/providers':
-        specifier: workspace:*
-        version: link:../../packages/providers
-      '@relayrunner/runner-order':
-        specifier: workspace:*
-        version: link:../../packages/runner-order
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -138,40 +138,40 @@ importers:
       '@better-auth/oauth-provider':
         specifier: 'catalog:'
         version: 1.7.16(@better-auth/core@1.7.16(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.5(zod@4.6.7))(jose@6.2.15)(kysely@0.29.8)(nanostores@1.5.5))(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-auth@1.7.16(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261104.1)(kysely@0.29.8))(react@19.3.1)(react-dom@19.3.1(react@19.3.1))(vitest@5.1.0(@types/node@24.19.2)(vite@8.3.7(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))))(better-call@1.4.5(zod@4.6.7))
-      '@relayrunner/access':
+      '@kinhin-relay/access':
         specifier: workspace:*
         version: link:../../packages/access
-      '@relayrunner/activity':
+      '@kinhin-relay/activity':
         specifier: workspace:*
         version: link:../../packages/activity
-      '@relayrunner/api-types':
+      '@kinhin-relay/api-types':
         specifier: workspace:*
         version: link:../../packages/api-types
-      '@relayrunner/blacksmith-cli':
+      '@kinhin-relay/blacksmith-cli':
         specifier: workspace:*
         version: link:../../packages/blacksmith-cli
-      '@relayrunner/email':
+      '@kinhin-relay/email':
         specifier: workspace:*
         version: link:../../packages/email
-      '@relayrunner/errors':
+      '@kinhin-relay/errors':
         specifier: workspace:*
         version: link:../../packages/errors
-      '@relayrunner/github-webhooks':
+      '@kinhin-relay/github-webhooks':
         specifier: workspace:*
         version: link:../../packages/github-webhooks
-      '@relayrunner/lint-runner':
+      '@kinhin-relay/lint-runner':
         specifier: workspace:*
         version: link:../../packages/lint-runner
-      '@relayrunner/log':
+      '@kinhin-relay/log':
         specifier: workspace:*
         version: link:../../packages/log
-      '@relayrunner/machine-protocol':
+      '@kinhin-relay/machine-protocol':
         specifier: workspace:*
         version: link:../../packages/machine-protocol
-      '@relayrunner/providers':
+      '@kinhin-relay/providers':
         specifier: workspace:*
         version: link:../../packages/providers
-      '@relayrunner/runner-order':
+      '@kinhin-relay/runner-order':
         specifier: workspace:*
         version: link:../../packages/runner-order
       aws4fetch:
@@ -239,22 +239,22 @@ importers:
       '@fontsource/jetbrains-mono':
         specifier: ^5.3.0
         version: 5.3.0
-      '@relayrunner/activity':
+      '@kinhin-relay/activity':
         specifier: workspace:*
         version: link:../../packages/activity
-      '@relayrunner/api-types':
+      '@kinhin-relay/api-types':
         specifier: workspace:*
         version: link:../../packages/api-types
-      '@relayrunner/errors':
+      '@kinhin-relay/errors':
         specifier: workspace:*
         version: link:../../packages/errors
-      '@relayrunner/posthog-proxy':
+      '@kinhin-relay/posthog-proxy':
         specifier: workspace:*
         version: link:../../packages/posthog-proxy
-      '@relayrunner/providers':
+      '@kinhin-relay/providers':
         specifier: workspace:*
         version: link:../../packages/providers
-      '@relayrunner/runner-order':
+      '@kinhin-relay/runner-order':
         specifier: workspace:*
         version: link:../../packages/runner-order
       '@resvg/resvg-js':
@@ -297,30 +297,30 @@ importers:
       '@fontsource-variable/jetbrains-mono':
         specifier: 'catalog:'
         version: 5.3.0
+      '@kinhin-relay/access':
+        specifier: workspace:*
+        version: link:../../packages/access
+      '@kinhin-relay/activity':
+        specifier: workspace:*
+        version: link:../../packages/activity
+      '@kinhin-relay/api-types':
+        specifier: workspace:*
+        version: link:../../packages/api-types
+      '@kinhin-relay/errors':
+        specifier: workspace:*
+        version: link:../../packages/errors
+      '@kinhin-relay/posthog-proxy':
+        specifier: workspace:*
+        version: link:../../packages/posthog-proxy
+      '@kinhin-relay/providers':
+        specifier: workspace:*
+        version: link:../../packages/providers
+      '@kinhin-relay/runner-order':
+        specifier: workspace:*
+        version: link:../../packages/runner-order
       '@pierre/diffs':
         specifier: 1.6.4
         version: 1.6.4(@shikijs/themes@4.6.0)(react@19.3.1)(react-dom@19.3.1(react@19.3.1))
-      '@relayrunner/access':
-        specifier: workspace:*
-        version: link:../../packages/access
-      '@relayrunner/activity':
-        specifier: workspace:*
-        version: link:../../packages/activity
-      '@relayrunner/api-types':
-        specifier: workspace:*
-        version: link:../../packages/api-types
-      '@relayrunner/errors':
-        specifier: workspace:*
-        version: link:../../packages/errors
-      '@relayrunner/posthog-proxy':
-        specifier: workspace:*
-        version: link:../../packages/posthog-proxy
-      '@relayrunner/providers':
-        specifier: workspace:*
-        version: link:../../packages/providers
-      '@relayrunner/runner-order':
-        specifier: workspace:*
-        version: link:../../packages/runner-order
       '@tanstack/react-query':
         specifier: ^5.108.2
         version: 5.108.2(@types/react@19.3.0)(react@19.3.1)
@@ -409,10 +409,10 @@ importers:
 
   apps/webhooks:
     dependencies:
-      '@relayrunner/errors':
+      '@kinhin-relay/errors':
         specifier: workspace:*
         version: link:../../packages/errors
-      '@relayrunner/github-webhooks':
+      '@kinhin-relay/github-webhooks':
         specifier: workspace:*
         version: link:../../packages/github-webhooks
       effect:
@@ -431,16 +431,16 @@ importers:
 
   packages/access:
     dependencies:
-      '@relayrunner/errors':
+      '@kinhin-relay/errors':
         specifier: workspace:*
         version: link:../errors
 
   packages/activity:
     dependencies:
-      '@relayrunner/providers':
+      '@kinhin-relay/providers':
         specifier: workspace:*
         version: link:../providers
-      '@relayrunner/runner-order':
+      '@kinhin-relay/runner-order':
         specifier: workspace:*
         version: link:../runner-order
       zod:
@@ -449,7 +449,7 @@ importers:
 
   packages/api-types:
     dependencies:
-      '@relayrunner/providers':
+      '@kinhin-relay/providers':
         specifier: workspace:*
         version: link:../providers
 
@@ -502,7 +502,7 @@ importers:
 
   packages/runner-order:
     dependencies:
-      '@relayrunner/providers':
+      '@kinhin-relay/providers':
         specifier: workspace:*
         version: link:../providers
       zod:

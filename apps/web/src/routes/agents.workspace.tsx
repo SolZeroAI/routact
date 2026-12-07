@@ -79,7 +79,7 @@ function PickWorkspaces({
         <CardHeader>
           <CardTitle>No workspace yet</CardTitle>
           <CardDescription>
-            An agent reads your workspaces, and installing the RelayRunner GitHub App on an account
+            An agent reads your workspaces, and installing the Kinhin Relay GitHub App on an account
             or org makes one. Install it, then connect the agent again.
           </CardDescription>
         </CardHeader>

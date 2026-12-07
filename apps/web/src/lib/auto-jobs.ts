@@ -1,4 +1,4 @@
-import type { RunnerKey } from "@relayrunner/runner-order";
+import type { RunnerKey } from "@kinhin-relay/runner-order";
 import { api } from "@/lib/api";
 
 /** A job whose relay hands its runner to the Router (`auto`), and what the Router page set for it. */

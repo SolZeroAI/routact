@@ -1,4 +1,4 @@
-// A new installation's recent workflow runs, read from GitHub. RelayRunner otherwise only knows the
+// A new installation's recent workflow runs, read from GitHub. Kinhin Relay otherwise only knows the
 // runs whose webhooks it received, so a workspace made a minute ago has nothing to evaluate a
 // provider against (src/reports/evaluations.ts lists workflows and builds baselines from workflow_run and
 // job_timing). Installing the App queues one import (src/ingest/webhook-queue.ts), which the installation
@@ -17,7 +17,7 @@
 //
 // GitHub cost: one runs page per 100 runs (at most MAX_PAGES a repo, MAX_REPOS repos), one call for
 // each repo's default branch, and one jobs call per baseline run, at most MAX_JOB_READS in all.
-import { toWebhookMessage, type WebhookMessage } from "@relayrunner/github-webhooks";
+import { toWebhookMessage, type WebhookMessage } from "@kinhin-relay/github-webhooks";
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { createDb, type Db, schema } from "../db/index.ts";
 import type { Env } from "../env.ts";

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
-import type { WebhookMessage } from "@relayrunner/github-webhooks";
-import type { LintResult } from "@relayrunner/lint-runner/protocol";
+import type { WebhookMessage } from "@kinhin-relay/github-webhooks";
+import type { LintResult } from "@kinhin-relay/lint-runner/protocol";
 import {
   changedLines,
   likelyPreExisting,

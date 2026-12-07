@@ -2,7 +2,7 @@
 // like a credential hidden, and a cap on how much of a long log is kept. Log export
 // (src/telemetry/logs.ts) sends them to an OTLP endpoint and src/telemetry/bucket.ts writes them to
 // a bucket.
-import type { WorkflowJob } from "@relayrunner/github-webhooks";
+import type { WorkflowJob } from "@kinhin-relay/github-webhooks";
 import { redactSecrets } from "../operator/feedback.ts";
 import { ANSI } from "../reports/job-failures.ts";
 import { stepSpanId } from "./spans.ts";

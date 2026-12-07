@@ -2,13 +2,13 @@
   "$schema": "./node_modules/wrangler/config-schema.json",
   // The MCP server agents connect to: https://agents.relayrunner.app/mcp. Stateless; read-only apart from
   // send_feedback.
-  // Each tool call is one or two GETs to relayrunner-api over the binding below, with the agent's
+  // Each tool call is one or two GETs to kinhin-relay-api over the binding below, with the agent's
   // own access token; the API checks it and the workspace (apps/api/src/auth/agent-auth.ts).
-  "name": "relayrunner-agents",
+  "name": "kinhin-relay-agents",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-03",
   "compatibility_flags": ["nodejs_compat"],
-  // The RelayRunner Cloudflare account (separate from Atticus's personal account).
+  // The Kinhin Relay Cloudflare account (separate from Atticus's personal account).
   "account_id": "b233b6d6fd9eae9e093651bfb043c119",
   // Only the custom domain: the OAuth tokens name https://agents.relayrunner.app/mcp as their
   // audience, so no other hostname would work anyway.
@@ -24,7 +24,7 @@
   "upload_source_maps": true,
   // The agent skills in skills/ at the repo root, which src/skills.ts serves over MCP.
   "rules": [{ "type": "Text", "globs": ["**/*.md"], "fallthrough": true }],
-  "services": [{ "binding": "API", "service": "relayrunner-api" }],
+  "services": [{ "binding": "API", "service": "kinhin-relay-api" }],
   "vars": {
     // Must match AGENTS_MCP_URL in apps/api/wrangler.jsonc.
     "MCP_URL": "https://agents.relayrunner.app/mcp",

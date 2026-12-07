@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 
-/** The relayrunner runner-head mark and wordmark, as on the main site's header. */
+/** The kinhin-relay runner-head mark and wordmark, as on the main site's header. */
 export function Brand({ className }: { className?: string }) {
   return (
     <span
@@ -10,7 +10,7 @@ export function Brand({ className }: { className?: string }) {
       )}
     >
       <img src="/runner-head.svg" alt="" className="size-[26px] shrink-0" />
-      relayrunner
+      kinhin-relay
     </span>
   );
 }

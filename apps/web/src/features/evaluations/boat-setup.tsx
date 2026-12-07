@@ -184,7 +184,7 @@ function BoatChecklist({ readiness, editable }: { readiness: BoatReadiness; edit
                 ? "Boat stopped accepting the connection. Connect it again."
                 : account
                   ? null
-                  : "Sign in or sign up on Boat. RelayRunner only reads your plan, limits and CI setup."
+                  : "Sign in or sign up on Boat. Kinhin Relay only reads your plan, limits and CI setup."
             }
             action={
               account ? null : connectButton(readiness.rejected ? "Reconnect Boat" : "Connect Boat")

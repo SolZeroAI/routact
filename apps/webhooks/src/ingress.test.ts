@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import type { WebhookMessage } from "@relayrunner/github-webhooks";
+import type { WebhookMessage } from "@kinhin-relay/github-webhooks";
 import { handleRequest, type Env } from "./ingress.ts";
 
 const secret = "test-secret";
@@ -71,7 +71,7 @@ const workflowJob = JSON.stringify({
     workflow_name: "CI",
     status: "queued",
     conclusion: null,
-    labels: ["relayrunner"],
+    labels: ["kinhin-relay"],
     head_branch: "main",
     head_sha: "abc",
     runner_name: null,
@@ -136,7 +136,7 @@ describe("webhook ingress", () => {
       action: "queued",
       installationId: 7,
       repository: { fullName: "acme/app" },
-      job: { id: 42, labels: ["relayrunner"] },
+      job: { id: 42, labels: ["kinhin-relay"] },
     });
   });
 

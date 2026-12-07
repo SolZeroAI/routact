@@ -10,7 +10,7 @@
 //
 // Each finished job on a machine reaches the Router of the job's workspace (machineJobEnded).
 
-import type { MachineUnhealthy } from "@relayrunner/activity";
+import type { MachineUnhealthy } from "@kinhin-relay/activity";
 import {
   FIRST_BACKOFF_MS,
   MAX_BACKOFF_MS,

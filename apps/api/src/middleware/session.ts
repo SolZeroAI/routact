@@ -3,7 +3,7 @@ import { createMiddleware } from "hono/factory";
 import { agentBearer, agentMayCall, agentSession } from "../auth/agent-auth.ts";
 import { createAuth } from "../auth/auth.ts";
 import type { AppEnv } from "../app.ts";
-import { AppError } from "@relayrunner/errors";
+import { AppError } from "@kinhin-relay/errors";
 import { annotate } from "../tracing.ts";
 
 // Builds this request's auth instance and attaches the signed-in user and session, or null.
@@ -19,7 +19,7 @@ export const attachSession = createMiddleware<AppEnv>(async (c, next) => {
     const result = await agentSession(c.env, auth, token);
 
     if (!result) throw new AppError("INVALID_TOKEN");
-    annotate({ "user.id": result.user.id, "relayrunner.agent_grant_id": result.agent.grantId });
+    annotate({ "user.id": result.user.id, "kinhin-relay.agent_grant_id": result.agent.grantId });
 
     if (!agentMayCall(c.req.method, url.pathname)) {
       throw new AppError("AGENT_NOT_ALLOWED");

@@ -17,7 +17,7 @@ const skills = import.meta.glob("../../../../skills/*/**/*.md", {
   eager: true,
 }) as Record<string, string>;
 
-const RAW_SKILLS = "https://raw.githubusercontent.com/relayrunner/relayrunner/main/skills/";
+const RAW_SKILLS = "https://raw.githubusercontent.com/SolZeroAI/routact/master/skills/";
 
 export const SETUP_PATH = "/setup.md";
 export const skillPath = (file: string) => `/skills/${file}`;
@@ -35,7 +35,7 @@ export function setupGuide(site: URL): string {
   return onSite(text, site);
 }
 
-/** Every skill file, by its path under skills/ (like `relayrunner/SKILL.md`). */
+/** Every skill file, by its path under skills/ (like `kinhin-relay/SKILL.md`). */
 export const skillFiles = () =>
   Object.entries(skills).map(([path, text]) => ({
     file: path.slice(path.indexOf("/skills/") + "/skills/".length),
@@ -47,4 +47,4 @@ export const skillText = (text: string, site: URL) => onSite(text, site);
 
 /** The one-line prompt users paste into their agent. */
 export const setupPrompt = (site: URL) =>
-  `Set up RelayRunner in this checkout using ${new URL(SETUP_PATH, site).href}`;
+  `Set up Kinhin Relay in this checkout using ${new URL(SETUP_PATH, site).href}`;

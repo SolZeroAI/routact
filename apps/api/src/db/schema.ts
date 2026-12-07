@@ -2,11 +2,11 @@
 // account, verification), then the organization plugin's, renamed to workspaces (see auth.ts).
 // Gateway tables (installations and their repos, then machines and routes) follow. After changing anything
 // here, run `pnpm db:generate` to write a new migration.
-import { JOB_LOG_CHOICES, type MachineSharing } from "@relayrunner/activity";
-import type { JobUsage } from "@relayrunner/machine-protocol";
-import type { HostedProviderId } from "@relayrunner/providers";
-import type { ProviderStatus } from "@relayrunner/providers/catalog";
-import type { RetryRunner } from "@relayrunner/runner-order";
+import { JOB_LOG_CHOICES, type MachineSharing } from "@kinhin-relay/activity";
+import type { JobUsage } from "@kinhin-relay/machine-protocol";
+import type { HostedProviderId } from "@kinhin-relay/providers";
+import type { ProviderStatus } from "@kinhin-relay/providers/catalog";
+import type { RetryRunner } from "@kinhin-relay/runner-order";
 import type { StepTime } from "../reports/step-phases.ts";
 import { sql } from "drizzle-orm";
 import {
@@ -43,7 +43,7 @@ export const user = sqliteTable("user", {
   // dashboard's workspace list only asks GitHub every few minutes.
   installationsSyncedAt: integer("installations_synced_at", { mode: "timestamp_ms" }),
   // The Terms of Service and Privacy Policy versions they last agreed to, and when
-  // (@relayrunner/activity LEGAL_VERSIONS, routes/me.ts). Null until they first agree.
+  // (@kinhin-relay/activity LEGAL_VERSIONS, routes/me.ts). Null until they first agree.
   termsVersion: text("terms_version"),
   privacyVersion: text("privacy_version"),
   legalAgreedAt: integer("legal_agreed_at", { mode: "timestamp_ms" }),
@@ -129,9 +129,9 @@ export const workspace = sqliteTable(
     slug: text("slug").notNull().unique(),
     logo: text("logo"),
     metadata: text("metadata"),
-    // JSON RunnerOrder (@relayrunner/runner-order). Null means the default order.
+    // JSON RunnerOrder (@kinhin-relay/runner-order). Null means the default order.
     runnerOrder: text("runner_order"),
-    // JSON RetrySettings (@relayrunner/runner-order): automatic retries of jobs whose runner failed
+    // JSON RetrySettings (@kinhin-relay/runner-order): automatic retries of jobs whose runner failed
     // (src/routing/retries.ts). Null means off.
     retrySettings: text("retry_settings"),
     // Whether the Router skips a hosted runner type that stopped picking up jobs
@@ -235,7 +235,7 @@ export const githubInstallation = sqliteTable("github_installation", {
 
 // The last 14 days of an installation's workflow runs, read from GitHub once when the App is
 // installed (src/run-history.ts), so a new workspace can evaluate a provider against the runs it
-// had before RelayRunner saw any webhooks. One row per installation; goes away with it.
+// had before Kinhin Relay saw any webhooks. One row per installation; goes away with it.
 export const runHistoryImport = sqliteTable("run_history_import", {
   installationId: integer("installation_id")
     .primaryKey({ autoIncrement: false })
@@ -263,8 +263,8 @@ export const githubEnterpriseOrganization = sqliteTable("github_enterprise_organ
 });
 
 // A repository an installation can see, mirrored from GitHub so activity can name its repo and
-// tell public from private. RelayRunner doesn't manage repos and there is no opt-in: a job that
-// asks for `runs-on: relayrunner` from a connected installation is the opt-in. Rows are written by
+// tell public from private. Kinhin Relay doesn't manage repos and there is no opt-in: a job that
+// asks for `runs-on: kinhin-relay` from a connected installation is the opt-in. Rows are written by
 // webhooks (src/github/repositories.ts) and go away with their installation.
 export const githubRepository = sqliteTable(
   "github_repository",
@@ -288,7 +288,7 @@ export const githubRepository = sqliteTable(
   (table) => [index("github_repository_installation_idx").on(table.installationId)],
 );
 
-// Better Auth's device authorization plugin: one row per `relayrunner connect` sign-in in flight.
+// Better Auth's device authorization plugin: one row per `kinhin-relay connect` sign-in in flight.
 // The CLI polls with device_code while the user approves user_code in the dashboard. The plugin
 // deletes the row once the CLI redeems it.
 export const deviceCode = sqliteTable("device_code", {
@@ -305,7 +305,7 @@ export const deviceCode = sqliteTable("device_code", {
   clientId: text("client_id"),
   scope: text("scope"),
   // Set for an agent's code (OAuth device grant, src/auth/agent-auth.ts): the OAuth client it's for
-  // and the resources (the MCP URL) its tokens are bound to. Null for `relayrunner connect`.
+  // and the resources (the MCP URL) its tokens are bound to. Null for `kinhin-relay connect`.
   oauthClientId: text("oauth_client_id"),
   resources: text("resources", { mode: "json" }).$type<string[]>(),
   // Where the CLI asked for the code from (src/machines/device-origin.ts), so the approval page can show it
@@ -316,14 +316,14 @@ export const deviceCode = sqliteTable("device_code", {
   ...timestamps,
 });
 
-// A machine RelayRunner can route jobs to. Two sources:
-// - 'connect': enrolled with `relayrunner connect`; it authenticates with its own token, not a
+// A machine Kinhin Relay can route jobs to. Two sources:
+// - 'connect': enrolled with `kinhin-relay connect`; it authenticates with its own token, not a
 //   user session, and runs one-job JIT runners the gateway mints. It belongs to its user (user_id),
 //   not to a workspace (#318): it takes jobs in the workspaces its owner picked (machine_workspace,
 //   #363). workspace_id is null.
 // - 'github': a self-hosted runner already registered in a connected org (#159) or on one of its
 //   repos (#162).
-//   RelayRunner never talks to the machine: it reads the runner's status from GitHub and steers
+//   Kinhin Relay never talks to the machine: it reads the runner's status from GitHub and steers
 //   jobs to it with routing_label, a label it added to the runner on GitHub. token_hash and
 //   enrollment_hash stay null. It is the org's, so it belongs to its installation's one workspace
 //   (workspace_id) and goes with it; user_id is null.
@@ -376,7 +376,7 @@ export const machine = sqliteTable(
     // runners added from GitHub are the org's shared runners and start as 'anyone'.
     sharing: text("sharing").$type<MachineSharing>().notNull().default("only_me"),
     // 'github' only: the installation whose org the runner is registered in, GitHub's runner id,
-    // the label RelayRunner added to it (`rr-runner-<hex>`), and the runner's labels as last read
+    // the label Kinhin Relay added to it (`rr-runner-<hex>`), and the runner's labels as last read
     // from GitHub (JSON array), for when GitHub can't be reached.
     installationId: integer("installation_id").references(() => githubInstallation.id, {
       onDelete: "set null",
@@ -400,7 +400,7 @@ export const machine = sqliteTable(
     memoryMb: integer("memory_mb"),
     osVersion: text("os_version"),
     deviceReportedAt: integer("device_reported_at", { mode: "timestamp_ms" }),
-    // 'connect' only: the relayrunner CLI version from its last hello, such as "0.7.0". Null for
+    // 'connect' only: the kinhin-relay CLI version from its last hello, such as "0.7.0". Null for
     // CLIs older than 0.7.0, which don't send it.
     cliVersion: text("cli_version"),
     // 'connect' only: the Mac app's version, such as "0.2.0", when the Mac app runs the CLI. Null
@@ -443,7 +443,7 @@ export const macAppFirstUse = sqliteTable(
 );
 
 // Which workspaces a connected machine takes jobs in (#363). Its owner picks them on /device, from
-// the Runners page and with `relayrunner workspaces`. A row only counts while the owner is still a
+// the Runners page and with `kinhin-relay workspaces`. A row only counts while the owner is still a
 // member there (src/machines/machines.ts inWorkspace), and membership sync deletes the rows for a workspace
 // the owner leaves. Adopted GitHub runners don't use this: they have machine.workspace_id.
 export const machineWorkspace = sqliteTable(
@@ -465,10 +465,10 @@ export const machineWorkspace = sqliteTable(
   ],
 );
 
-// A GitHub Actions job in a run that RelayRunner routed, for the dashboard's Activity page. A run
-// is ours once its `runs-on: relayrunner` pick job arrives (kind 'pick'). Every other job in that
+// A GitHub Actions job in a run that Kinhin Relay routed, for the dashboard's Activity page. A run
+// is ours once its `runs-on: kinhin-relay` pick job arrives (kind 'pick'). Every other job in that
 // run is stored too (kind 'job'): those are the real work, and GitHub has already resolved their
-// `runs-on` to the pick's answer, so `labels` is the runner RelayRunner selected. Jobs from runs
+// `runs-on` to the pick's answer, so `labels` is the runner Kinhin Relay selected. Jobs from runs
 // with no pick are never stored. Rows are written by workflow_job webhooks (src/ingest/jobs.ts) and go
 // away with their installation, or after 90 days (src/ingest/retention.ts).
 export const workflowJob = sqliteTable(
@@ -484,7 +484,7 @@ export const workflowJob = sqliteTable(
     repositoryFullName: text("repository_full_name").notNull(),
     runId: integer("run_id").notNull(),
     runAttempt: integer("run_attempt").notNull(),
-    // 'pick' (asked for the relayrunner label) or 'job' (another job in a pick's run).
+    // 'pick' (asked for the kinhin-relay label) or 'job' (another job in a pick's run).
     kind: text("kind", { enum: ["pick", "job"] }).notNull(),
     workflowName: text("workflow_name"),
     name: text("name").notNull(),
@@ -530,7 +530,7 @@ export const workflowJob = sqliteTable(
 // Every job in a connected repo, whatever runner took it (src/ingest/job-timings.ts). While a job is
 // queued or running (completed_at null) the Runs page shows it live; once it finishes the usage
 // report counts it: how many jobs finished in under a minute and what GitHub's round-up to whole
-// minutes cost. Unlike workflow_job, this keeps jobs RelayRunner never saw a pick for. Written by
+// minutes cost. Unlike workflow_job, this keeps jobs Kinhin Relay never saw a pick for. Written by
 // each of the job's webhooks, rolled up into job_timing_daily by the hourly cron once its day is
 // past the raw retention window (dropped 7 days after it was first seen if it never finished), and
 // gone with the installation.
@@ -821,7 +821,7 @@ export const workflowRun = sqliteTable(
     headBranch: text("head_branch"),
     headSha: text("head_sha").notNull(),
     pullRequestNumber: integer("pull_request_number"),
-    // The coding agents the run came from (AgentIds in @relayrunner/api-types, comma-separated), from
+    // The coding agents the run came from (AgentIds in @kinhin-relay/api-types, comma-separated), from
     // the account that started it, then the co-author trailers in its head commit's message. Null
     // for none, and for runs stored before it was read.
     agent: text("agent"),
@@ -1003,7 +1003,7 @@ export const pullRequestTestComment = sqliteTable(
   ],
 );
 
-// An automatic retry (src/routing/retries.ts): RelayRunner re-ran the relay of a run attempt whose routed
+// An automatic retry (src/routing/retries.ts): Kinhin Relay re-ran the relay of a run attempt whose routed
 // job its runner failed, so the next attempt picks again. One row per retried attempt, written
 // before the re-run is asked for, so a redelivered webhook can never retry twice. The next
 // attempt's pick reads it to place the retry and keep the original attempt's starter.
@@ -1021,7 +1021,7 @@ export const jobRetry = sqliteTable(
     // The job that failed and the relay that was re-run.
     jobId: integer("job_id").notNull(),
     relayJobId: integer("relay_job_id").notNull(),
-    // A RetryKind (@relayrunner/activity).
+    // A RetryKind (@kinhin-relay/activity).
     kind: text("kind").notNull(),
     // Where the retry goes (RetryRunner).
     runner: text("runner").$type<RetryRunner>().notNull(),
@@ -1047,7 +1047,7 @@ export const jobRetry = sqliteTable(
 );
 
 // The workspace's audit log for the Activity page: one append-only row per event, typed by
-// @relayrunner/activity (src/reports/activity.ts writes and reads it). `data` holds the type's own fields
+// @kinhin-relay/activity (src/reports/activity.ts writes and reads it). `data` holds the type's own fields
 // as JSON. The id increases with time, so it orders the log and pages it. Rows go with their
 // workspace or after 90 days (src/ingest/retention.ts), and a job's event goes with its workflow_job row.
 export const activityEvent = sqliteTable(
@@ -1062,7 +1062,7 @@ export const activityEvent = sqliteTable(
     // What the event is about. Each is set for its own kind of event, for joining live state.
     machineId: text("machine_id").references(() => machine.id, { onDelete: "set null" }),
     jobId: integer("job_id").references(() => workflowJob.id, { onDelete: "cascade" }),
-    // The user who did it. Null for things RelayRunner or a machine did on their own.
+    // The user who did it. Null for things Kinhin Relay or a machine did on their own.
     actorUserId: text("actor_user_id").references(() => user.id, { onDelete: "set null" }),
     data: text("data", { mode: "json" }).$type<Record<string, unknown>>().notNull(),
     occurredAt: integer("occurred_at", { mode: "timestamp_ms" })
@@ -1144,7 +1144,7 @@ export const repoRunnerOrder = sqliteTable(
     // GitHub's repository id, stable across renames, and its owner/name when the order was saved.
     repositoryId: integer("repository_id").notNull(),
     repository: text("repository").notNull(),
-    // JSON RunnerOrder (@relayrunner/runner-order).
+    // JSON RunnerOrder (@kinhin-relay/runner-order).
     runnerOrder: text("runner_order").notNull(),
     updatedBy: text("updated_by").references(() => user.id, { onDelete: "set null" }),
     updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
@@ -1277,7 +1277,7 @@ export const actionsUsageDay = sqliteTable(
   (table) => [primaryKey({ columns: [table.installationId, table.day] })],
 );
 
-// Which GitHub accounts installed the opt-in RelayRunner Spend App, which reads org billing
+// Which GitHub accounts installed the opt-in Kinhin Relay Spend App, which reads org billing
 // (src/github/spend-app.ts). Keyed by GitHub account, since it's installed apart from the main App and
 // can come before it. Written by the Spend App's installation webhooks and reconciled hourly.
 export const spendInstallation = sqliteTable("spend_installation", {
@@ -1613,7 +1613,7 @@ export const feedback = sqliteTable(
   ],
 );
 
-// Runner prices operators record, on top of the base list in @relayrunner/providers
+// Runner prices operators record, on top of the base list in @kinhin-relay/providers
 // (BASE_PRICES): USD for a minute of one provider rate from a UTC day (YYYY-MM-DD), until the same
 // rate's next row. Global, not per workspace. A wrong row is deleted and added again; a real
 // change is a new row from its own day, so past jobs keep the price they ran at.
@@ -1672,7 +1672,7 @@ export const runnerRelease = sqliteTable("runner_release", {
 
 /**
  * Providers as operators saved them in the admin (apps/api/src/providers/routes/admin-providers.ts), on top of
- * the code list in @relayrunner/providers (see its catalog.ts). A row for a provider in code
+ * the code list in @kinhin-relay/providers (see its catalog.ts). A row for a provider in code
  * replaces its text and links; a row with a new id adds a provider, matched by its label prefixes.
  * Deleting a row puts a provider in code back as it was, or removes an added one.
  */
@@ -1689,9 +1689,9 @@ export const provider = sqliteTable("provider", {
   docsUrl: text("docs_url"),
   /** An https image for an added provider's mark; providers in code have their own. */
   logoUrl: text("logo_url"),
-  /** An https price file the provider publishes (price-file.ts in @relayrunner/providers). */
+  /** An https price file the provider publishes (price-file.ts in @kinhin-relay/providers). */
   priceUrl: text("price_url"),
-  /** live | hidden | off (ProviderStatus in @relayrunner/providers/catalog). */
+  /** live | hidden | off (ProviderStatus in @kinhin-relay/providers/catalog). */
   status: text("status").$type<ProviderStatus>().notNull().default("live"),
   /** Listed first on the Providers page. Null keeps the code's choice. */
   featured: integer("featured", { mode: "boolean" }),
@@ -1764,7 +1764,7 @@ export const providerConnection = sqliteTable(
     workspaceId: text("workspace_id")
       .notNull()
       .references(() => workspace.id, { onDelete: "cascade" }),
-    // A BILLING_PROVIDER_IDS id from @relayrunner/providers, such as "depot".
+    // A BILLING_PROVIDER_IDS id from @kinhin-relay/providers, such as "depot".
     provider: text("provider").notNull(),
     // "v<key version>.<iv>.<ciphertext>", base64url. Bound to this workspace and provider.
     token: text("token").notNull(),

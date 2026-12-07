@@ -8,7 +8,7 @@
 // each, carrying the trace and span ids of its step's span (src/telemetry/spans.ts), so a tool that
 // also gets the traces shows a step's lines with it.
 import { retryDelaySeconds } from "../queue-retry.ts";
-import type { WebhookMessage, WorkflowJob } from "@relayrunner/github-webhooks";
+import type { WebhookMessage, WorkflowJob } from "@kinhin-relay/github-webhooks";
 import { createDb, type Db, schema } from "../db/index.ts";
 import type { Env } from "../env.ts";
 import { jobLog } from "../github/actions-api.ts";
@@ -44,7 +44,7 @@ import {
 } from "./spans.ts";
 import { log } from "../log.ts";
 
-export const JOB_LOG_QUEUE = "relayrunner-job-logs";
+export const JOB_LOG_QUEUE = "kinhin-relay-job-logs";
 
 /** One finished job whose log goes to its workspace's OTLP endpoint or bucket. */
 export interface JobLogMessage {
@@ -158,8 +158,8 @@ export function logsRequest(
               severityText: SEVERITIES[record.severity].text,
               body: { stringValue: record.body },
               attributes: encodeAttributes({
-                "relayrunner.step.number": record.step?.number,
-                "relayrunner.step.name": record.step?.name,
+                "kinhin-relay.step.number": record.step?.number,
+                "kinhin-relay.step.name": record.step?.name,
               }),
               ...(trace && {
                 traceId: trace.traceId,
@@ -179,8 +179,8 @@ function jobResource(row: Pick<ExportRow, "serviceName">, repository: Repository
     "service.name": row.serviceName,
     ...repositoryResource(repository),
     ...jobAttributes(repository, job),
-    "relayrunner.run.attempt": job.runAttempt,
-    "relayrunner.job.conclusion": job.conclusion,
+    "kinhin-relay.run.attempt": job.runAttempt,
+    "kinhin-relay.job.conclusion": job.conclusion,
   };
 }
 
@@ -377,8 +377,8 @@ export function testLogs(
   fetcher: typeof fetch = fetch,
   now = Date.now(),
 ) {
-  const request = logsRequest({ "service.name": row.serviceName, "relayrunner.test": true }, [
-    { timeUnixNano: nanos(now), severity: "info", body: "RelayRunner test log", step: null },
+  const request = logsRequest({ "service.name": row.serviceName, "kinhin-relay.test": true }, [
+    { timeUnixNano: nanos(now), severity: "info", body: "Kinhin Relay test log", step: null },
   ]);
 
   return postOtlp(otlpUrl(row.endpoint, "logs"), headers, JSON.stringify(request), fetcher);

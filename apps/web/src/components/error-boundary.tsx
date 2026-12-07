@@ -4,7 +4,7 @@ import { useCallback, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { PageMessage } from "@/components/page-message";
 import { cn } from "@/lib/utils";
-import { AppError } from "@relayrunner/errors";
+import { AppError } from "@kinhin-relay/errors";
 
 // After a deploy, an open tab can ask for a page's code by a file name that no longer exists.
 const isStaleBuild = (error: unknown) =>
@@ -14,7 +14,7 @@ const isStaleBuild = (error: unknown) =>
   );
 
 function describe(error: unknown): string {
-  if (isStaleBuild(error)) return "RelayRunner was updated. Reload to get the latest version.";
+  if (isStaleBuild(error)) return "Kinhin Relay was updated. Reload to get the latest version.";
 
   if (error instanceof AppError) {
     if (error.status === 401) return "Your session ended. Sign in again to keep going.";
@@ -23,11 +23,11 @@ function describe(error: unknown): string {
 
     if (error.status === 404) return "We couldn't find that.";
 
-    return "RelayRunner couldn't load this right now.";
+    return "Kinhin Relay couldn't load this right now.";
   }
 
   if (error instanceof TypeError && /fetch|network/i.test(error.message))
-    return "Couldn't reach RelayRunner. Check your connection.";
+    return "Couldn't reach Kinhin Relay. Check your connection.";
 
   return "Something broke while showing this page.";
 }

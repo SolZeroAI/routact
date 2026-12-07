@@ -1,7 +1,7 @@
 // Why jobs couldn't route (GET /api/workspaces/:id/unroutable), for the Router page, and the
 // words for each reason, which Admin › Routing shares.
-import type { SkipReason } from "@relayrunner/activity";
-import { RUNNER_KEYS, RUNNER_LABELS, type RunnerKey } from "@relayrunner/runner-order";
+import type { SkipReason } from "@kinhin-relay/activity";
+import { RUNNER_KEYS, RUNNER_LABELS, type RunnerKey } from "@kinhin-relay/runner-order";
 import { DOCS_URL } from "@/components/site-footer";
 import { api } from "@/lib/api";
 import { startOfDay } from "@/lib/time-zone";

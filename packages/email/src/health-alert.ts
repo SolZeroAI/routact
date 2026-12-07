@@ -20,6 +20,6 @@ export function renderHealthAlertEmail(ctx: { failing: number; lines: string[] }
     title,
     bodyHtml: `${escapeHtml(intro)}<br><br>${ctx.lines.map(escapeHtml).join("<br>")}`,
     text: [intro, "", ...ctx.lines].join("\n"),
-    footNoteHtml: "Internal alert for RelayRunner operators.",
+    footNoteHtml: "Internal alert for Kinhin Relay operators.",
   });
 }

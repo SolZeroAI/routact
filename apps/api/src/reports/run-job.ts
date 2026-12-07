@@ -1,10 +1,10 @@
-// What a `run` message tells a connected machine about its job, so `relayrunner connect` and the
+// What a `run` message tells a connected machine about its job, so `kinhin-relay connect` and the
 // Mac app can name it, link to it and show how long it usually takes there. Read from job_timing,
 // whose row the job's `queued` webhook writes before the job is claimed.
 //
 // Database cost: one primary-key read of job_timing, joined to its run's workflow_run row by
 // primary key, then typicalJobTime's range of job_timing_job_idx.
-import type { RunJob } from "@relayrunner/machine-protocol";
+import type { RunJob } from "@kinhin-relay/machine-protocol";
 import { and, eq } from "drizzle-orm";
 import { type Db, schema } from "../db/index.ts";
 import { typicalJobTime } from "./job-times.ts";

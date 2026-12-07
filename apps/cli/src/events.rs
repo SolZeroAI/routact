@@ -93,7 +93,7 @@ pub enum Event {
         job: String,
         result: String,
     },
-    /// The line `connect` adds to ~/.relayrunner/history.jsonl (history.rs).
+    /// The line `connect` adds to ~/.kinhin-relay/history.jsonl (history.rs).
     JobEnd(history::Entry),
     Offline {
         reason: &'static str,

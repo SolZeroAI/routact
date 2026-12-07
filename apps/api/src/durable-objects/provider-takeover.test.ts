@@ -116,7 +116,7 @@ describe("ProviderTakeover", () => {
       "insert into github_installation (id, account_id, account_login, account_type, created_at, updated_at) values (7, 10, 'acme', 'Organization', ?1, ?1)",
       "insert into workspace (id, installation_id, name, slug, created_at) values ('w1', 7, 'W', 'w', ?1)",
       // The run's relay, and where it sent the job.
-      "insert into workflow_job (id, installation_id, repository_id, repository_full_name, run_id, run_attempt, name, kind, status, labels, head_sha, github_created_at, created_at, updated_at) values (41, 7, 1, 'acme/app', 9, 1, 'relay', 'pick', 'completed', '[\"relayrunner\"]', 'abc', ?1, ?1, ?1)",
+      "insert into workflow_job (id, installation_id, repository_id, repository_full_name, run_id, run_attempt, name, kind, status, labels, head_sha, github_created_at, created_at, updated_at) values (41, 7, 1, 'acme/app', 9, 1, 'relay', 'pick', 'completed', '[\"kinhin-relay\"]', 'abc', ?1, ?1, ?1)",
       "insert into route_decision (workspace_id, repository_id, run_id, run_attempt, pick_job_id, step, runner, skipped, not_in_order, machine, github, hosted, created_at) values ('w1', 1, 9, 1, 'relay-a', 'groundbox', 'groundbox-2vcpu', '[]', '[]', '[]', '[]', '{}', ?1)",
     ])
       await testEnv.DB.prepare(sql).bind(now).run();
@@ -266,7 +266,7 @@ describe("ProviderTakeover", () => {
     await takeover.start(work);
     github.workflowJobRunner.mockResolvedValue({
       status: "completed",
-      runnerName: "relayrunner-move-77",
+      runnerName: "kinhin-relay-move-77",
     });
     await takeover.alarm();
     expect(providerPicked).not.toHaveBeenCalled();

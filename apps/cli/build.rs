@@ -8,5 +8,5 @@ fn main() {
         .nth(1)
         .expect("a version in apps/cli/package.json");
     let version = after.split('"').nth(1).expect("a quoted version");
-    println!("cargo:rustc-env=RELAYRUNNER_VERSION={version}");
+    println!("cargo:rustc-env=KINHIN_RELAY_VERSION={version}");
 }

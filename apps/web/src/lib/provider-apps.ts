@@ -1,4 +1,4 @@
-import type { HostedProviderId } from "@relayrunner/providers";
+import type { HostedProviderId } from "@kinhin-relay/providers";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 

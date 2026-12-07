@@ -3,7 +3,7 @@ import { vi } from "vitest";
 // Test helpers for Access-gated routes: a fake Zero Trust team whose certs `fetch` serves, and
 // JWTs signed by it. Importing this module, and each `accessJwt()`, stubs the global fetch for the
 // certs URL.
-const ACCESS_TEAM = "relayrunner.cloudflareaccess.com";
+const ACCESS_TEAM = "kinhin-relay.cloudflareaccess.com";
 const ACCESS_AUD = "aud-preview";
 export const accessEnv = { ACCESS_TEAM_DOMAIN: ACCESS_TEAM, ACCESS_AUD };
 

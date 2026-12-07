@@ -1,7 +1,7 @@
 import { escapeHtml, renderEmailCard, strong, type RenderedEmail } from "./card.ts";
 
 /**
- * Security notice when a machine finishes `relayrunner connect`. A machine token can pick up the
+ * Security notice when a machine finishes `kinhin-relay connect`. A machine token can pick up the
  * CI jobs of every workspace its owner is in, so the person who approved it hears about it, and
  * can revoke it if it wasn't them. `workspaceNames` lists those workspaces; it can be empty for
  * someone who hasn't installed the App anywhere yet.
@@ -23,13 +23,13 @@ export function renderMachineConnectedEmail(ctx: {
 
   const reach = names
     ? `It can now run CI jobs in ${names} whenever they are routed to it, and in any workspace you join later.`
-    : "It will run CI jobs in your workspaces once you install RelayRunner on a GitHub account.";
+    : "It will run CI jobs in your workspaces once you install Kinhin Relay on a GitHub account.";
 
   return renderEmailCard({
-    subject: names ? `New machine connected to ${names}` : "New machine connected to RelayRunner",
+    subject: names ? `New machine connected to ${names}` : "New machine connected to Kinhin Relay",
     preheader: names
       ? `${machine} can now run CI jobs in ${names}.`
-      : `${machine} was connected to your RelayRunner account.`,
+      : `${machine} was connected to your Kinhin Relay account.`,
     eyebrow: "Security",
     title: "A machine was connected",
     bodyHtml: [
@@ -50,7 +50,7 @@ export function renderMachineConnectedEmail(ctx: {
       `Turn off these emails: ${ctx.settingsUrl}`,
     ].join("\n"),
     cta: { url: ctx.machinesUrl, label: "Review machines →" },
-    footNoteHtml: `If you didn't run <code>relayrunner connect</code>, revoke this machine now.<br><a href="${escapeHtml(ctx.settingsUrl)}" style="color:inherit;">Turn off these emails</a>`,
+    footNoteHtml: `If you didn't run <code>kinhin-relay connect</code>, revoke this machine now.<br><a href="${escapeHtml(ctx.settingsUrl)}" style="color:inherit;">Turn off these emails</a>`,
   });
 }
 

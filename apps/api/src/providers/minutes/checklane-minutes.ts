@@ -1,17 +1,17 @@
 // Checklane's free minutes, for the Checklane step's minutes limit: like Blacksmith's
 // (src/providers/minutes/blacksmith-minutes.ts), a step with `limit` takes a job only while there's room left
 // in Checklane's free minutes this month. Checklane has no usage API, so the count comes from what
-// RelayRunner sees itself: every finished Checklane job on the GitHub account, from the
+// Kinhin Relay sees itself: every finished Checklane job on the GitHub account, from the
 // workflow_job webhooks, at list price (provider_spend_month, src/providers/prices/provider-spend.ts). That
-// includes jobs that didn't go through a relay, in every repo the RelayRunner App is installed on.
+// includes jobs that didn't go through a relay, in every repo the Kinhin Relay App is installed on.
 // Jobs in repos without the App aren't seen, so the count can only fall behind.
 //
 // Checklane counts its 3,000 free minutes a month in 2-vCPU minutes and bills the same rate per
 // vCPU at every size, so a month's list-price spend over the 2-vCPU minute price is the free minutes
 // used. Its month is the UTC calendar month, the same one spend is kept by.
 // https://checklane.sh/docs/billing/free-minutes
-import { FREE_MINUTES } from "@relayrunner/runner-order";
-import { listRate } from "@relayrunner/providers";
+import { FREE_MINUTES } from "@kinhin-relay/runner-order";
+import { listRate } from "@kinhin-relay/providers";
 import type { Db } from "../../db/index.ts";
 import type { MinutesUsage } from "../../routing/minutes-rule.ts";
 import { loadPriceBook } from "../prices/prices.ts";

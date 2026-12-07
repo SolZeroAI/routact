@@ -1,8 +1,0 @@
-{
-  "mcpServers": {
-    "relayrunner": {
-      "type": "http",
-      "url": "https://agents.relayrunner.app/mcp"
-    }
-  }
-}

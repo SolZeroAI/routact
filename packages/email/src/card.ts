@@ -1,5 +1,5 @@
 /**
- * The shared RelayRunner email shell, after ~/Code/uploads' packages/email.
+ * The shared Kinhin Relay email shell, after ~/Code/uploads' packages/email.
  *
  * Colors track the dashboard's --rr-* tokens (apps/web/src/styles.css); when one moves there, move
  * it here too. Web fonts don't load in most mail clients, so the fallback stacks are the design:
@@ -85,7 +85,7 @@ export function link(href: string, label: string): string {
   return `<a href="${escapeHtml(href)}" style="color:${INK};text-decoration:underline;">${escapeHtml(label)}</a>`;
 }
 
-/** Dark card shared by every RelayRunner email. */
+/** Dark card shared by every Kinhin Relay email. */
 export function renderEmailCard(input: EmailCardInput): RenderedEmail {
   const cta = input.cta
     ? `<tr><td style="padding-bottom:16px;">
@@ -115,7 +115,7 @@ export function renderEmailCard(input: EmailCardInput): RenderedEmail {
 <tr><td align="center" style="padding:40px 16px;">
   <table role="presentation" width="520" cellpadding="0" cellspacing="0" style="max-width:520px;width:100%;">
     <tr><td style="padding:0 2px 16px;font-family:${MONO};font-size:14px;font-weight:600;letter-spacing:.01em;color:${INK};">
-      <img src="https://relayrunner.dev/favicon.png" width="24" height="24" alt="" style="vertical-align:middle;border:0;">&nbsp;relayrunner
+      <img src="https://relayrunner.dev/favicon.png" width="24" height="24" alt="" style="vertical-align:middle;border:0;">&nbsp;kinhin-relay
     </td></tr>
     <tr><td style="background-color:${PANEL};border:1px solid ${LINE};border-radius:10px;padding:32px;">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
@@ -128,7 +128,7 @@ export function renderEmailCard(input: EmailCardInput): RenderedEmail {
       </table>
     </td></tr>
     <tr><td align="center" style="font-family:${MONO};font-size:11px;line-height:1.9;color:#6e7681;padding:22px 4px 0;">
-      RelayRunner &middot; run your CI jobs on your own machine
+      Kinhin Relay &middot; run your CI jobs on your own machine
     </td></tr>
   </table>
 </td></tr>

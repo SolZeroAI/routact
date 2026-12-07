@@ -1,5 +1,5 @@
 /**
- * GitHub user tokens: the ones a person's RelayRunner sign-in holds, which act as them (their
+ * GitHub user tokens: the ones a person's Kinhin Relay sign-in holds, which act as them (their
  * personal account's billing, their installations and memberships).
  *
  * They last 8 hours. Better Auth renews one through its refresh token when it runs out, but GitHub's
@@ -132,7 +132,7 @@ export function isExpired(expiresAt: Date | string | null | undefined, now = Dat
 /**
  * Forget a person's GitHub tokens after they revoked the App's authorization: they no longer
  * work, and without them every read that needs them says "sign in again" at once instead of when
- * the access token next expires. Their RelayRunner sessions stay; signing in gets new tokens.
+ * the access token next expires. Their Kinhin Relay sessions stay; signing in gets new tokens.
  */
 export async function forgetGitHubTokens(db: Db, githubUserId: number) {
   const forgotten = await db

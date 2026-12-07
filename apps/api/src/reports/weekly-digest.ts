@@ -16,9 +16,9 @@ import type {
   DigestProvider,
   UnreadGitHubMinutes,
   WeeklyDigestInput,
-} from "@relayrunner/email";
-import { isUnreadReason } from "@relayrunner/email";
-import { providerName, providerOfEnvironment } from "@relayrunner/providers";
+} from "@kinhin-relay/email";
+import { isUnreadReason } from "@kinhin-relay/email";
+import { providerName, providerOfEnvironment } from "@kinhin-relay/providers";
 import { and, eq, gte, isNull, lt, sql } from "drizzle-orm";
 import { type Db, createDb, schema } from "../db/index.ts";
 import { workspaceRecipients } from "../notifications.ts";

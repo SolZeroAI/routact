@@ -1,7 +1,7 @@
 name: Apply D1 migrations
 
-# Applies apps/api/migrations to the production D1 database (relayrunner) on every merge to main
-# that touches them. Needs the CLOUDFLARE_API_TOKEN repo secret (D1 Edit on the RelayRunner account;
+# Applies apps/api/migrations to the production D1 database (kinhin-relay) on every merge to main
+# that touches them. Needs the CLOUDFLARE_API_TOKEN repo secret (D1 Edit on the Kinhin Relay account;
 # wrangler.jsonc pins the account id).
 on:
   push:
@@ -44,10 +44,10 @@ jobs:
       - name: Check the token is set
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
-            echo "::error::Add a CLOUDFLARE_API_TOKEN secret (D1 Edit on the RelayRunner account)."
+            echo "::error::Add a CLOUDFLARE_API_TOKEN secret (D1 Edit on the Kinhin Relay account)."
             exit 1
           fi
       - name: List pending migrations
-        run: pnpm --filter @relayrunner/api exec wrangler d1 migrations list relayrunner --remote
+        run: pnpm --filter @kinhin-relay/api exec wrangler d1 migrations list kinhin-relay --remote
       - name: Apply migrations
-        run: pnpm --filter @relayrunner/api db:migrate:remote
+        run: pnpm --filter @kinhin-relay/api db:migrate:remote

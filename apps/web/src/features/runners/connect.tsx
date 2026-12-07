@@ -1,5 +1,5 @@
 // What the Runners page shows before a workspace has a machine: how to connect one.
-import { RUNNER_LABELS, type RunnerKey, type RunnerStep } from "@relayrunner/runner-order";
+import { RUNNER_LABELS, type RunnerKey, type RunnerStep } from "@kinhin-relay/runner-order";
 import { CheckIcon, CirclePlayIcon, CloudIcon, CopyIcon, LaptopIcon, XIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { CONNECT_COMMAND, CopyCommand } from "@/components/add-runner";

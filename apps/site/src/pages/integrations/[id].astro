@@ -71,7 +71,7 @@ const alsoLabel =
 const diff: ["ctx" | "add" | "del", string][] = [
   ["ctx", "jobs:"],
   ["add", "+  relay:"],
-  ["add", "+    uses: relayrunner/actions/.github/workflows/relay.yml@v1"],
+  ["add", "+    uses: kinhin-relay/actions/.github/workflows/relay.yml@v1"],
   ["add", "+    with:"],
   ...shape.inputs.map((input): ["add", string] => ["add", `+      ${input}`]),
   ["ctx", "   test:"],
@@ -177,7 +177,7 @@ if (throughputFirst) groups.reverse();
   {description}
   path={integrationPath(id)}
   image={`/og${integrationPath(id)}.png`}
-  imageAlt={`RelayRunner: your machines first, ${name} when they're busy.`}
+  imageAlt={`Kinhin Relay: your machines first, ${name} when they're busy.`}
 >
   <script type="application/ld+json" slot="head" set:html={JSON.stringify(faqData)} />
 
@@ -419,7 +419,7 @@ if (throughputFirst) groups.reverse();
           <li>
             <h3>Add relays to your jobs</h3>
             <p>
-              Run <code>npx relayrunner init</code> in your repo to add a relay to each job you pick.
+              Run <code>npx kinhin-relay init</code> in your repo to add a relay to each job you pick.
             </p>
           </li>
         </ol>

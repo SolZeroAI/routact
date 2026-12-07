@@ -43,6 +43,6 @@ describe("traced", () => {
 });
 
 test("annotate tags the active span", () => {
-  annotate({ "relayrunner.runner": "ubuntu-latest" });
-  expect(span.setAttributes).toHaveBeenLastCalledWith({ "relayrunner.runner": "ubuntu-latest" });
+  annotate({ "kinhin-relay.runner": "ubuntu-latest" });
+  expect(span.setAttributes).toHaveBeenLastCalledWith({ "kinhin-relay.runner": "ubuntu-latest" });
 });

@@ -2,7 +2,7 @@
 // come back out (src/providers/connections/provider-tokens.ts); the dashboard sees each header's name and last four
 // characters, and leaves a value blank to keep the saved one.
 import { eq } from "drizzle-orm";
-import type { JobLogChoice } from "@relayrunner/activity";
+import type { JobLogChoice } from "@kinhin-relay/activity";
 import { type Db, schema } from "../db/index.ts";
 import type { Env } from "../env.ts";
 import { sealToken, tokenHint } from "../providers/connections/provider-tokens.ts";
@@ -67,7 +67,7 @@ export async function telemetryView(db: Db, workspaceId: string) {
 
 /**
  * Why an endpoint can't be used, or null when it can: https only, a host name rather than an IP,
- * no credentials in the URL, and not RelayRunner itself.
+ * no credentials in the URL, and not Kinhin Relay itself.
  */
 export function endpointProblem(endpoint: string, credentials = "in a header"): string | null {
   let url: URL;
@@ -90,7 +90,7 @@ export function endpointProblem(endpoint: string, credentials = "in a header"): 
     return "The endpoint must be reachable on the internet";
 
   if (["relayrunner.app", "relayrunner.dev"].some((d) => host === d || host.endsWith(`.${d}`)))
-    return "The endpoint can't be RelayRunner itself";
+    return "The endpoint can't be Kinhin Relay itself";
 
   if (url.search || url.hash) return "Leave the query string out of the endpoint";
 
@@ -212,7 +212,7 @@ export async function testTelemetry(
   let sent = await sendSpans(
     row,
     headers,
-    [{ resource: { "relayrunner.test": true }, spans: await testSpans() }],
+    [{ resource: { "kinhin-relay.test": true }, spans: await testSpans() }],
     fetcher,
   );
 

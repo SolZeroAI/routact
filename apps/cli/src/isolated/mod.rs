@@ -13,22 +13,22 @@ use std::sync::Arc;
 const RUNNER_IMAGE: &str = "ghcr.io/actions/actions-runner";
 const RELEASES: &str = "https://github.com/apple/container/releases";
 pub const START_SCRIPT: &str = include_str!("start.sh");
-const START_PATH: &str = "/usr/local/bin/relayrunner-start";
+const START_PATH: &str = "/usr/local/bin/kinhin-relay-start";
 /// Where a job's repo cache is mounted in its VM. The start script points the tools at it.
-const CACHE_MOUNT: &str = "/relayrunner/shared";
+const CACHE_MOUNT: &str = "/kinhin-relay/shared";
 /// Where a job's Docker disk shows up in its VM.
-const DOCKER_DISK: &str = "/relayrunner/docker.img";
+const DOCKER_DISK: &str = "/kinhin-relay/docker.img";
 const GH_KEYRING: &str = "/usr/share/keyrings/githubcli-archive-keyring.gpg";
 const TOOLS: &str = "build-essential pkg-config cmake python3-pip python3-venv python-is-python3 zip xz-utils zstd bzip2 wget rsync file gettext-base bc time git-lfs sqlite3 docker-compose-v2 netcat-openbsd iputils-ping dnsutils iproute2 libssl-dev gh";
 const NO_DNS: i32 = 3;
-/// What `relayrunner firewall on` installs.
-pub const RULES_FILE: &str = "/etc/pf.anchors/app.relayrunner";
+/// What `kinhin-relay firewall on` installs.
+pub const RULES_FILE: &str = "/etc/pf.anchors/app.kinhin-relay";
 pub const DAEMON_FILE: &str = "/Library/LaunchDaemons/app.relayrunner.firewall.plist";
 /// Each slot's VMs get a network of their own, and Apple's tool keeps networks apart, so a job
 /// can't reach another job running at the same time. Slot n gets 192.168.(64 + n).0/24 and
 /// fd72:656c:6179:n::/64, so every job network sits in `JOB_NETWORKS` and `JOB_NETWORKS_V6`, and
 /// Apple's default network (192.168.64.0/24) in the first.
-const NETWORK_PREFIX: &str = "relayrunner-slot-";
+const NETWORK_PREFIX: &str = "kinhin-relay-slot-";
 pub const JOB_NETWORKS: &str = "192.168.64.0/18";
 pub const JOB_NETWORKS_V6: &str = "fd72:656c:6179::/48";
 pub const MOST_NETWORKS: u32 = 63;
@@ -122,7 +122,7 @@ impl DebugLog {
         };
         let _ = std::fs::remove_file(&log.path);
         log.write(&format!(
-            "relayrunner {} (rust), {} {}",
+            "kinhin-relay {} (rust), {} {}",
             crate::VERSION,
             std::env::consts::OS,
             std::env::consts::ARCH
@@ -174,7 +174,7 @@ pub fn job_image(base: &str, tools: bool) -> String {
     hash.update(dockerfile(base, tools));
     hash.update(START_SCRIPT);
     let hex = format!("{:x}", hash.finalize());
-    format!("relayrunner-runner:{}", &hex[..12])
+    format!("kinhin-relay-runner:{}", &hex[..12])
 }
 
 /// Each VM's size as asked for with --cpus and --memory.
@@ -259,7 +259,7 @@ pub fn vm_size(slots: u32, wanted: Wanted, cores: u32, memory_bytes: u64) -> (u3
 
 pub fn dns_message(base: &str) -> String {
     format!(
-        "Linux VMs on this Mac can't look up hostnames, though the Mac itself can.\nVPN or DNS filtering software often causes this, even when it's disconnected or its app is closed. Quit it fully, then run `relayrunner connect` again.\n\nTo check, this should print an address:\n  container run --rm {base} getent ahostsv4 github.com\n\nTo run jobs on the Mac without VMs for now, use `relayrunner connect --no-isolated`."
+        "Linux VMs on this Mac can't look up hostnames, though the Mac itself can.\nVPN or DNS filtering software often causes this, even when it's disconnected or its app is closed. Quit it fully, then run `kinhin-relay connect` again.\n\nTo check, this should print an address:\n  container run --rm {base} getent ahostsv4 github.com\n\nTo run jobs on the Mac without VMs for now, use `kinhin-relay connect --no-isolated`."
     )
 }
 
@@ -348,7 +348,7 @@ pub async fn prepare(options: Prepare<'_>) -> Result<Isolation, Error> {
             "Building the job image from {base}. This happens once per runner version…"
         ));
         let context = std::env::temp_dir().join(format!(
-            "relayrunner-image-{}-{}",
+            "kinhin-relay-image-{}-{}",
             std::process::id(),
             fastrand::u32(..)
         ));
@@ -474,7 +474,7 @@ async fn create_network(slot: u32, debug: Option<&DebugLog>) -> bool {
         "network",
         "create",
         "--label",
-        "app.relayrunner=1",
+        "app.kinhin-relay=1",
         "--subnet",
         &network_subnet(slot),
         "--subnet-v6",
@@ -520,7 +520,7 @@ async fn prune(
 
 /// The VM's name, which is also how a running job is found and deleted.
 pub fn container_name(route_id: &str) -> String {
-    let mut name = String::from("relayrunner-");
+    let mut name = String::from("kinhin-relay-");
     let mut dash = false;
     for c in route_id.to_lowercase().chars() {
         if c.is_ascii_lowercase() || c.is_ascii_digit() {
@@ -564,7 +564,7 @@ pub fn run_args(
         args.extend(["--network".into(), network.clone()]);
     }
     if isolation.local_network {
-        args.extend(["-e".into(), "RELAYRUNNER_LOCAL_NETWORK=1".into()]);
+        args.extend(["-e".into(), "KINHIN_RELAY_LOCAL_NETWORK=1".into()]);
     }
     // A comma would end the mount's source early, so a path with one goes without a cache.
     if let Some(lease) = cache.filter(|l| !l.dir.to_string_lossy().contains(',')) {
@@ -579,7 +579,7 @@ pub fn run_args(
                 lease.dir.display()
             ),
             "-e".into(),
-            format!("RELAYRUNNER_CACHE={access}"),
+            format!("KINHIN_RELAY_CACHE={access}"),
         ]);
         // The start script loop-mounts it at /var/lib/docker. A colon would split the volume.
         if let Some(disk) = lease.docker.as_ref().map(|d| d.display().to_string())
@@ -612,9 +612,9 @@ pub async fn cleanup(route_id: &str, isolation: &Arc<Isolation>) {
     }
 }
 
-/// Apple's `container` CLI. Tests point RELAYRUNNER_CONTAINER at a stand-in.
+/// Apple's `container` CLI. Tests point KINHIN_RELAY_CONTAINER at a stand-in.
 pub fn container_command() -> String {
-    std::env::var("RELAYRUNNER_CONTAINER").unwrap_or_else(|_| "container".into())
+    std::env::var("KINHIN_RELAY_CONTAINER").unwrap_or_else(|_| "container".into())
 }
 
 /// Runs a `container` command to the end and logs it. (exit code or None when it couldn't start,
@@ -658,8 +658,8 @@ mod tests {
     fn tags_job_images_by_what_builds_them() {
         // A change to the Dockerfile or start script changes the tag, so the image is built again.
         let base = "ghcr.io/actions/actions-runner:2.330.0";
-        assert_eq!(job_image(base, true), "relayrunner-runner:19cae825fde5");
-        assert_eq!(job_image(base, false), "relayrunner-runner:75bc012268f2");
+        assert_eq!(job_image(base, true), "kinhin-relay-runner:c2f4ad651555");
+        assert_eq!(job_image(base, false), "kinhin-relay-runner:c887712b5544");
     }
 
     #[test]
@@ -715,10 +715,10 @@ mod tests {
 
     #[test]
     fn names_containers_and_builds_run_args() {
-        assert_eq!(container_name("RT_1.ab"), "relayrunner-rt-1-ab");
+        assert_eq!(container_name("RT_1.ab"), "kinhin-relay-rt-1-ab");
         let isolation = Isolation {
             base: "b".into(),
-            image: "relayrunner-runner:x".into(),
+            image: "kinhin-relay-runner:x".into(),
             local_network: true,
             debug: DebugLog {
                 path: "/dev/null".into(),
@@ -732,7 +732,7 @@ mod tests {
         let args = run_args("rt_1", 1, &isolation, None).join(" ");
         assert_eq!(
             args,
-            "run --rm --name relayrunner-rt-1 --cpus 4 --memory 8g --progress none -e RUNNER_JIT_CONFIG -e ACTIONS_RUNNER_PRINT_LOG_TO_STDOUT=false --network relayrunner-slot-1 -e RELAYRUNNER_LOCAL_NETWORK=1 --user 0 --cap-add ALL relayrunner-runner:x /usr/local/bin/relayrunner-start"
+            "run --rm --name kinhin-relay-rt-1 --cpus 4 --memory 8g --progress none -e RUNNER_JIT_CONFIG -e ACTIONS_RUNNER_PRINT_LOG_TO_STDOUT=false --network kinhin-relay-slot-1 -e KINHIN_RELAY_LOCAL_NETWORK=1 --user 0 --cap-add ALL kinhin-relay-runner:x /usr/local/bin/kinhin-relay-start"
         );
         // A slot without a network of its own runs on Apple's default network.
         assert!(!run_args("rt_1", 2, &isolation, None).contains(&"--network".to_string()));
@@ -755,12 +755,12 @@ mod tests {
         let dir = home.join("acme/app").display().to_string();
         assert_eq!(
             mount(&saving),
-            format!("type=bind,source={dir},target=/relayrunner/shared RELAYRUNNER_CACHE=save")
+            format!("type=bind,source={dir},target=/kinhin-relay/shared KINHIN_RELAY_CACHE=save")
         );
         assert_eq!(
             mount(&reading),
             format!(
-                "type=bind,source={dir},target=/relayrunner/shared,readonly RELAYRUNNER_CACHE=read"
+                "type=bind,source={dir},target=/kinhin-relay/shared,readonly KINHIN_RELAY_CACHE=read"
             )
         );
         let args = run_args("rt_1", 2, &isolation, Some(&saving));

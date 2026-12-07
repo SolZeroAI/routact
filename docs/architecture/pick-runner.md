@@ -4,7 +4,7 @@
 
 ## What it does
 
-The pick runner is how RelayRunner gets hold of a `relay` job. Every relay job asks for `runs-on: relayrunner`, and GitHub only hands a job to a runner registered with a matching label. So for each queued relay job, the gateway registers its own one-job runner with the `relayrunner` label, claims the job, and completes it with a `runner` output. It never runs a step.
+The pick runner is how Kinhin Relay gets hold of a `relay` job. Every relay job asks for `runs-on: kinhin-relay`, and GitHub only hands a job to a runner registered with a matching label. So for each queued relay job, the gateway registers its own one-job runner with the `kinhin-relay` label, claims the job, and completes it with a `runner` output. It never runs a step.
 
 The pick runner is the piece that decides, so it has to get the job before anything can be chosen. If GitHub never offers the relay job to the pick runner, nothing is routed: no machine, no GitHub-hosted runner, no Blacksmith. The relay job just stays queued.
 
@@ -20,11 +20,11 @@ The pick runner uses exactly that. Nothing is provisioned and no VM starts. The 
 ```mermaid
 flowchart LR
   subgraph repo["Your repo"]
-    R["relay job<br/>runs-on: relayrunner"]
-    Rec["Runner record on the repo<br/>relayrunner-pick-1234<br/>label relayrunner"]
+    R["relay job<br/>runs-on: kinhin-relay"]
+    Rec["Runner record on the repo<br/>kinhin-relay-pick-1234<br/>label kinhin-relay"]
   end
   subgraph gh["GitHub org"]
-    Q["Job queue<br/>relay, needs label relayrunner"]
+    Q["Job queue<br/>relay, needs label kinhin-relay"]
     subgraph def["Default runner group (private repos only)"]
       Mac["Atticus's Mac<br/>label self-hosted"]
     end
@@ -59,10 +59,10 @@ Each step below zooms into one numbered arrow of the map above.
 ```mermaid
 flowchart LR
   subgraph repo["Your repo"]
-    W["Workflow run starts"] --> R["relay job<br/>runs-on: relayrunner"]
+    W["Workflow run starts"] --> R["relay job<br/>runs-on: kinhin-relay"]
   end
   subgraph gh["GitHub org"]
-    Q["Job queue<br/>relay, needs label relayrunner"]
+    Q["Job queue<br/>relay, needs label kinhin-relay"]
     subgraph def["Default runner group"]
       Mac["Atticus's Mac<br/>label self-hosted"]
     end
@@ -71,15 +71,15 @@ flowchart LR
   Q -. "no runner has the label yet" .-> def
 ```
 
-The `relay` job comes from `relay.yml` in [relayrunner/actions](https://github.com/relayrunner/actions) and asks for `runs-on: relayrunner`. GitHub looks for a runner that has every label the job asks for. No runner has `relayrunner` yet, so the job waits in the queue. GitHub keeps a self-hosted job queued for up to 24 hours.
+The `relay` job comes from `relay.yml` in [kinhin-relay/actions](https://github.com/kinhin-relay/actions) and asks for `runs-on: kinhin-relay`. GitHub looks for a runner that has every label the job asks for. No runner has `kinhin-relay` yet, so the job waits in the queue. GitHub keeps a self-hosted job queued for up to 24 hours.
 
 ### 2. GitHub tells the gateway
 
 ```mermaid
 flowchart LR
-  GH["GitHub<br/>workflow_job: queued<br/>labels: relayrunner"] -- "webhook" --> I["Webhooks Worker"]
+  GH["GitHub<br/>workflow_job: queued<br/>labels: kinhin-relay"] -- "webhook" --> I["Webhooks Worker"]
   I --> CQ["Cloudflare Queue"]
-  CQ --> C{"API queue consumer:<br/>label relayrunner?"}
+  CQ --> C{"API queue consumer:<br/>label kinhin-relay?"}
   C -- "yes" --> P["Start PickRunner<br/>named after the job id"]
   C -- "no" --> O["Other paths<br/>(machine routes, Activity)"]
 ```
@@ -91,9 +91,9 @@ The App gets a `workflow_job` webhook with `action: queued` and the job's labels
 ```mermaid
 flowchart LR
   P["PickRunner"] -- "1. App JWT for an<br/>installation token" --> API["GitHub REST API"]
-  P -- "2. POST /repos/{owner}/{repo}/actions/runners/generate-jitconfig<br/>name: relayrunner-pick-1234<br/>labels: relayrunner" --> API
+  P -- "2. POST /repos/{owner}/{repo}/actions/runners/generate-jitconfig<br/>name: kinhin-relay-pick-1234<br/>labels: kinhin-relay" --> API
   subgraph repo["The job's repo"]
-    Rec["Runner relayrunner-pick-1234<br/>label relayrunner"]
+    Rec["Runner kinhin-relay-pick-1234<br/>label kinhin-relay"]
   end
   API -- "creates" --> Rec
   API -- "3. returns encoded_jit_config<br/>(this runner's credentials)" --> P
@@ -107,7 +107,7 @@ If GitHub refuses the repo endpoint, the call goes to `/orgs/{org}/actions/runne
 
 ```mermaid
 sequenceDiagram
-  participant P as PickRunner (acting as relayrunner-pick-1234)
+  participant P as PickRunner (acting as kinhin-relay-pick-1234)
   participant S as GitHub runner service
 
   P->>P: decode the JIT config (runner id, RSA key, service URLs)
@@ -129,7 +129,7 @@ flowchart TD
   L -- "no" --> N["Not offered"]
   L -- "yes" --> G{"Repo runner, or its<br/>group allows this repo?"}
   G -- "no, e.g. an org fallback runner,<br/>a public repo, Default blocks public" --> N
-  G -- "yes" --> O["Offered to relayrunner-pick-1234"]
+  G -- "yes" --> O["Offered to kinhin-relay-pick-1234"]
   N --> T["After 4 minutes the PickRunner deletes its runner<br/>and logs no-job; the relay stays queued"]
 ```
 
@@ -139,7 +139,7 @@ Both checks must pass. The group check only applies to an org fallback runner, a
 
 ```mermaid
 flowchart LR
-  M["Claimed job message<br/>steps, repo, run, relay inputs"] --> C{"Only RelayRunner<br/>check steps?"}
+  M["Claimed job message<br/>steps, repo, run, relay inputs"] --> C{"Only Kinhin Relay<br/>check steps?"}
   C -- "yes" --> K["Run the checks here<br/>complete as passed or failed"]
   C -- "no" --> R["Workspace Router<br/>walks the runner order"]
   R --> D["Complete the relay<br/>output runner=label,<br/>or fail with a reason"]
@@ -148,13 +148,13 @@ flowchart LR
   D --> X
 ```
 
-The PickRunner claims the job and completes it without running any steps. A job made only of `relayrunner/actions/checks/*` steps is answered as a check (`apps/api/src/checks/native-checks.ts`). Otherwise the workspace's Router picks a runner (see routing), and the relay completes with a `runner` output or fails with a reason. The decision is recorded for the Activity page. A JIT runner gets one job, so GitHub removes it afterwards. The PickRunner logs `relayrunner pick finished` with a `result`: `routed`, `no_runner`, `check_passed`, `check_failed`, `no-job` or `error`.
+The PickRunner claims the job and completes it without running any steps. A job made only of `kinhin-relay/actions/checks/*` steps is answered as a check (`apps/api/src/checks/native-checks.ts`). Otherwise the workspace's Router picks a runner (see routing), and the relay completes with a `runner` output or fails with a reason. The decision is recorded for the Activity page. A JIT runner gets one job, so GitHub removes it afterwards. The PickRunner logs `kinhin-relay pick finished` with a `result`: `routed`, `no_runner`, `check_passed`, `check_failed`, `no-job` or `error`.
 
 ## Who gets the job: labels and runner groups
 
 GitHub offers a queued job to a self-hosted runner only when **both** of these hold:
 
-1. **The labels match.** The job's `runs-on` labels are all on the runner. The pick runner has exactly one label, `relayrunner`. GitHub adds no `self-hosted`, OS or arch defaults to a JIT runner, so ordinary `runs-on: self-hosted` jobs can't land on it.
+1. **The labels match.** The job's `runs-on` labels are all on the runner. The pick runner has exactly one label, `kinhin-relay`. GitHub adds no `self-hosted`, OS or arch defaults to a JIT runner, so ordinary `runs-on: self-hosted` jobs can't land on it.
 2. **The runner's group allows the repo.** Every org runner lives in exactly one runner group, and the group says which repos may use its runners:
    - **Repository access:** all repos, or selected repos only.
    - **Allow public repositories:** off by default. While it's off, no public repo's job reaches any runner in the group.
@@ -166,13 +166,13 @@ Both rules only apply to runners registered in the org. A runner registered on a
 | ------------------------------- | ----------------------------- | ------------------------------------------ |
 | The job's repo                  | any, public or private        | Pick runner claims the relay and routes it |
 | Org fallback, Default group     | private, allowed by Default   | Pick runner claims the relay and routes it |
-| Org fallback, Default group     | public, Default blocks public | Blocked: failed `RelayRunner` check        |
+| Org fallback, Default group     | public, Default blocks public | Blocked: failed `Kinhin Relay` check       |
 
 ## Where it registers
 
 Every pick runner first registers on the job's own repo (`POST /repos/{owner}/{repo}/actions/runners/generate-jitconfig`, `mintRepoFirst` in `apps/api/src/routing/repo-runner.ts`), in orgs and personal accounts alike. That needs the App's repository permission **Administration: Read & write**. Machine runners do the same (`apps/api/src/routing/machine-runner.ts`). The org's runner groups never come into it, so a public org repo's relay is answered without anyone changing a group, and Default can stay private-only for the long-lived runners an org adds (a fork PR can't target those).
 
-GitHub refuses the repo endpoint (a 4xx) when an org installation hasn't accepted Administration, or when the org's Actions policy only allows org-level runners. Then the pick falls back to the installation's own scope (`installationRunnerScope`: the org for an org installation), logs `relayrunner pick runner registered on the org`, and, on the first runner for the job, checks the Default group first (see failure modes). A personal account has no org to fall back to, so a refusal there is an error. The App has to be public for a personal account to install it at all. See [docs/github-app.md](../github-app.md) for that and the permissions.
+GitHub refuses the repo endpoint (a 4xx) when an org installation hasn't accepted Administration, or when the org's Actions policy only allows org-level runners. Then the pick falls back to the installation's own scope (`installationRunnerScope`: the org for an org installation), logs `kinhin-relay pick runner registered on the org`, and, on the first runner for the job, checks the Default group first (see failure modes). A personal account has no org to fall back to, so a refusal there is an error. The App has to be public for a personal account to install it at all. See [docs/github-app.md](../github-app.md) for that and the permissions.
 
 What a repo runner changes:
 
@@ -191,19 +191,19 @@ What a repo runner changes:
 
 ## Failure modes
 
-- **The org refuses repo-level runners, and Default leaves the repo out (public repos not allowed, private only, or a selected list without it).** GitHub would never offer the relay to an org runner. Before falling back, the PickRunner reads the Default group (`apps/api/src/routing/pick-access.ts`) and, when it leaves the repo out, registers no runner: it logs `relayrunner pick blocked`, adds a `job.unroutable` entry to Activity with the reason and the fix, posts a failed `RelayRunner` check run on the commit, and doesn't retry (the sweep skips it too). The relay job itself still stays queued on GitHub until someone cancels it or GitHub's 24-hour queue limit ends it, because only a runner GitHub hands the job to can fail it. Before this check the PickRunner logged `no-job` after 4 minutes with no explanation anywhere (relayrunner/relayrunner and relayrunner/actions on 2026-11-06, relayrunner-ci-tests on 2026-11-08). If the group can't be read, the pick goes ahead as before.
+- **The org refuses repo-level runners, and Default leaves the repo out (public repos not allowed, private only, or a selected list without it).** GitHub would never offer the relay to an org runner. Before falling back, the PickRunner reads the Default group (`apps/api/src/routing/pick-access.ts`) and, when it leaves the repo out, registers no runner: it logs `kinhin-relay pick blocked`, adds a `job.unroutable` entry to Activity with the reason and the fix, posts a failed `Kinhin Relay` check run on the commit, and doesn't retry (the sweep skips it too). The relay job itself still stays queued on GitHub until someone cancels it or GitHub's 24-hour queue limit ends it, because only a runner GitHub hands the job to can fail it. Before this check the PickRunner logged `no-job` after 4 minutes with no explanation anywhere (kinhin-relay/kinhin-relay and kinhin-relay/actions on 2026-11-06, kinhin-relay-ci-tests on 2026-11-08). If the group can't be read, the pick goes ahead as before.
 - **Org fallback, Default limited to selected workflows.** This isn't checked yet, so a workflow outside the list still fails silently with `no-job`.
 - **A pick runner takes a different relay job.** GitHub matches on the label, not the job, so a runner made for one relay can be handed another one from the same repo (or, for an org fallback runner, any repo) that's waiting (often an older one). That job is answered correctly, but the runner's own job is left with nobody. When a runner finishes, it asks GitHub whether its own job is still queued and, if so, starts a replacement, up to 4 runners per job (`apps/api/src/routing/pick-attempts.ts`). Before this, one lost job stole the next job's runner, and so on, until the queue emptied (2026-11-06 to 2026-11-09).
-- **A pick runner is left registered.** If closing its session or deleting it fails, GitHub keeps showing it idle and can hand it a job nobody will ever take. Failures are logged (`relayrunner pick cleanup failed`), the delete is tried twice, and the 15-minute sweep removes `relayrunner-pick-*` runners whose run has ended (`apps/api/src/routing/pick-sweep.ts`).
+- **A pick runner is left registered.** If closing its session or deleting it fails, GitHub keeps showing it idle and can hand it a job nobody will ever take. Failures are logged (`kinhin-relay pick cleanup failed`), the delete is tried twice, and the 15-minute sweep removes `kinhin-relay-pick-*` runners whose run has ended (`apps/api/src/routing/pick-sweep.ts`).
 - **The `queued` webhook is lost, or a deploy cuts a runner off mid-wait.** The 15-minute sweep starts another runner for any relay recorded as queued for more than 5 minutes, within the same 4-runner limit. A relay whose `queued` webhook never arrived has no row, so the sweep can't see it.
-- **Another runner in the org has the `relayrunner` label.** It could take relay jobs instead of the gateway. GitHub picks among matching runners, and RelayRunner doesn't prevent it.
+- **Another runner in the org has the `kinhin-relay` label.** It could take relay jobs instead of the gateway. GitHub picks among matching runners, and Kinhin Relay doesn't prevent it.
 - **GitHub sends a message the client doesn't handle.** The poll ignores anything but a job request and logs its type (`runner poll message dropped`).
 - **The installation lacks "Self-hosted runners: write" on the org, or "Administration: write" on a personal repo.** `generate-jitconfig` fails, and the pick logs `result: error`. (An org that lacks Administration falls back to the org instead.) An account that installed the App before Administration was added has to accept the new permission on GitHub first.
 
 ## Code
 
-- `apps/api/src/ingest/webhook-queue.ts`: `queued` webhooks with the `relayrunner` label start a PickRunner.
-- `apps/api/src/durable-objects/pick-runner.ts`: registration, waiting, claiming, answering, cleanup, the `relayrunner pick finished` log.
+- `apps/api/src/ingest/webhook-queue.ts`: `queued` webhooks with the `kinhin-relay` label start a PickRunner.
+- `apps/api/src/durable-objects/pick-runner.ts`: registration, waiting, claiming, answering, cleanup, the `kinhin-relay pick finished` log.
 - `apps/api/src/github/runners-api.ts`: `runnerScope`, `generateJitConfig`, `deleteRunner`, `runnerBusy`, `DEFAULT_RUNNER_GROUP_ID`, `listOrgRunnerGroups`, `getOrgRunnerGroup`.
 - `apps/api/src/github/installations.ts`: `installationRunnerScope`, the org or repo scope for an installation.
 - `apps/api/src/github/github-runners.ts`: `groupBlocksRepo`, the one rule for whether a runner group takes a repo's jobs, shared by the pick runner and routing to added runners.

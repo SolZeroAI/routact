@@ -1,13 +1,13 @@
 #!/bin/sh
 set -eu
 drop=""
-if [ "${RELAYRUNNER_LOCAL_NETWORK:-}" != 1 ]; then
+if [ "${KINHIN_RELAY_LOCAL_NETWORK:-}" != 1 ]; then
   drop="--bounding-set -net_admin,-net_raw"
   dns=$(awk '$1 == "nameserver" && $2 ~ /^[0-9.]+$/ { printf "%s%s", sep, $2; sep = ", " }' /etc/resolv.conf)
   allow_dns=""
   [ -z "$dns" ] || allow_dns="ip daddr { $dns } meta l4proto { tcp, udp } th dport 53 accept"
   nft -f - <<EOF
-table inet relayrunner {
+table inet kinhin-relay {
   chain private {
     oifname { "lo", "docker0" } accept
     oifname "br-*" accept
@@ -33,13 +33,13 @@ docker_disk=""
 if command -v dockerd >/dev/null 2>&1; then
   # Docker's images and build cache from the Mac (src/isolated/cache.rs), on a disk of their own.
   # A new disk is empty and gets formatted here; one that won't mount leaves Docker on the VM's disk.
-  disk=/relayrunner/docker.img
+  disk=/kinhin-relay/docker.img
   if [ -f "$disk" ]; then
     [ "$(od -An -tx1 -j1080 -N2 "$disk" | tr -d ' \n')" = 53ef ] || mkfs.ext4 -q -F "$disk" || true
     mkdir -p /var/lib/docker
     # Only a job that saves keeps what it does to the disk; others have a copy that's deleted.
     mount -o loop "$disk" /var/lib/docker 2>/dev/null \
-      && [ "${RELAYRUNNER_CACHE:-}" = save ] && docker_disk=/var/lib/docker
+      && [ "${KINHIN_RELAY_CACHE:-}" = save ] && docker_disk=/var/lib/docker
   fi
   mount -o remount,rw /proc/sys 2>/dev/null || true
   dockerd >/var/log/dockerd.log 2>&1 &
@@ -63,18 +63,18 @@ done
 # The repo's tool cache from the Mac (src/isolated/cache.rs). A job that can't save to it gets
 # it under a layer on the VM's own disk, which goes with the VM.
 cache=""
-if [ -n "${RELAYRUNNER_CACHE:-}" ] && [ -d /relayrunner/shared ]; then
-  cache=/relayrunner/shared
-  if [ "$RELAYRUNNER_CACHE" != save ]; then
-    cache=/relayrunner/cache
-    mkdir -p /relayrunner/layer/up /relayrunner/layer/work "$cache"
-    mount -t overlay overlay -o lowerdir=/relayrunner/shared,upperdir=/relayrunner/layer/up,workdir=/relayrunner/layer/work "$cache" || cache=""
+if [ -n "${KINHIN_RELAY_CACHE:-}" ] && [ -d /kinhin-relay/shared ]; then
+  cache=/kinhin-relay/shared
+  if [ "$KINHIN_RELAY_CACHE" != save ]; then
+    cache=/kinhin-relay/cache
+    mkdir -p /kinhin-relay/layer/up /kinhin-relay/layer/work "$cache"
+    mount -t overlay overlay -o lowerdir=/kinhin-relay/shared,upperdir=/kinhin-relay/layer/up,workdir=/kinhin-relay/layer/work "$cache" || cache=""
   fi
 fi
 if [ -n "$cache" ]; then
   # In the shared folder, files show as owned by whoever looks at them. Under the layer they show
   # as root's, so the runner takes them over there; only their metadata is copied up.
-  [ "$cache" = /relayrunner/shared ] || chown -R runner:runner "$cache"
+  [ "$cache" = /kinhin-relay/shared ] || chown -R runner:runner "$cache"
   # Points a tool's cache folder in the runner's home at its folder in the cache.
   link() {
     mkdir -p "$cache/$1"

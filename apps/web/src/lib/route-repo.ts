@@ -1,5 +1,5 @@
-import { platformOf } from "@relayrunner/providers";
-import { relayJobFor } from "@relayrunner/runner-order";
+import { platformOf } from "@kinhin-relay/providers";
+import { relayJobFor } from "@kinhin-relay/runner-order";
 import type { RouterSetup, SetupJob, SetupWorkflow } from "./router-setup.ts";
 
 /** A repo for the "Route a repo" sheet, with the workflows it has left to route. */
@@ -29,15 +29,15 @@ export type RepoProgress = {
 };
 
 const ROUTE_SKILL_URL =
-  "https://raw.githubusercontent.com/relayrunner/relayrunner/main/skills/relayrunner-route-jobs/SKILL.md";
+  "https://raw.githubusercontent.com/SolZeroAI/routact/master/skills/kinhin-relay-route-jobs/SKILL.md";
 
 /** Installs the agent skills (skills/ at the repo root) with the skills CLI. */
-export const SKILLS_INSTALL = "npx skills add relayrunner/relayrunner";
+export const SKILLS_INSTALL = "npx skills add SolZeroAI/routact";
 
 // Ends both prompts: the skill for the details, and a nudge to install it so the next repo needs no prompt.
-const DETAILS = `Details: ${ROUTE_SKILL_URL}\n\nIf the RelayRunner skills aren't installed, suggest \`${SKILLS_INSTALL}\` for next time.`;
-const BRANCH = "relayrunner/route-jobs";
-const PR_TITLE = "ci: route jobs through RelayRunner";
+const DETAILS = `Details: ${ROUTE_SKILL_URL}\n\nIf the Kinhin Relay skills aren't installed, suggest \`${SKILLS_INSTALL}\` for next time.`;
+const BRANCH = "kinhin-relay/route-jobs";
+const PR_TITLE = "ci: route jobs through Kinhin Relay";
 
 // Jobs that ship something start unchecked: `init` skips most of them, and they're the ones a
 // person wants to look at before moving.
@@ -167,18 +167,18 @@ function routeSteps(named: boolean, auto: boolean): string[] {
 
   return [
     named
-      ? "Run `npx relayrunner@latest init --plan --json`. Match the jobs listed by workflow and job name, and leave every other job alone. If init refuses the repo, say why and skip it."
-      : "Run `npx relayrunner@latest init --plan --json`. If init refuses the repo, say why and skip it.",
+      ? "Run `npx kinhin-relay@latest init --plan --json`. Match the jobs listed by workflow and job name, and leave every other job alone. If init refuses the repo, say why and skip it."
+      : "Run `npx kinhin-relay@latest init --plan --json`. If init refuses the repo, say why and skip it.",
     named
-      ? `Run \`npx relayrunner@latest init --apply <those job ids>${flags}\`. If init skips one, don't hand-edit it; say why.`
-      : `Run \`npx relayrunner@latest init --apply all${flags}\`. Don't hand-edit skipped jobs; say why each was skipped.`,
+      ? `Run \`npx kinhin-relay@latest init --apply <those job ids>${flags}\`. If init skips one, don't hand-edit it; say why.`
+      : `Run \`npx kinhin-relay@latest init --apply all${flags}\`. Don't hand-edit skipped jobs; say why each was skipped.`,
   ];
 }
 
-// Offers the pull request checks in the same PR, where the repo has no relayrunner.yml yet. With
+// Offers the pull request checks in the same PR, where the repo has no kinhin-relay.yml yet. With
 // several repos, the question comes once, with the first.
 const checksStep = (several: boolean) =>
-  `If the repo has no relayrunner.yml in .github/ or the root, offer to add .github/relayrunner.yml with \`checks: { pr-title: true, pr-description: true }\` in the same PR. Suggest pr-title only if recent commits already follow Conventional Commits. ${several ? "Ask once for all repos, with the first one." : "Add it only if I say yes."}`;
+  `If the repo has no kinhin-relay.yml in .github/ or the root, offer to add .github/kinhin-relay.yml with \`checks: { pr-title: true, pr-description: true }\` in the same PR. Suggest pr-title only if recent commits already follow Conventional Commits. ${several ? "Ask once for all repos, with the first one." : "Add it only if I say yes."}`;
 
 const numbered = (steps: string[]) => steps.map((step, i) => `${i + 1}. ${step}`).join("\n");
 const jobLine = (job: PickedJob) => `${job.workflow} / ${job.job}`;
@@ -188,8 +188,8 @@ export function routePrompt(repo: string, jobs: PickedJob[] | null, auto: boolea
   const named = jobs !== null;
 
   const intro = named
-    ? `Route these GitHub Actions jobs in ${repo} through RelayRunner:\n${jobs.map((job) => `- ${jobLine(job)}`).join("\n")}`
-    : `Route ${repo}'s GitHub Actions jobs through RelayRunner.`;
+    ? `Route these GitHub Actions jobs in ${repo} through Kinhin Relay:\n${jobs.map((job) => `- ${jobLine(job)}`).join("\n")}`
+    : `Route ${repo}'s GitHub Actions jobs through Kinhin Relay.`;
 
   return [
     intro,
@@ -213,7 +213,7 @@ export function routeAllPrompt(
     .join("\n");
 
   return [
-    `Route GitHub Actions jobs through RelayRunner in these repos, one PR per repo:\n${list}`,
+    `Route GitHub Actions jobs through Kinhin Relay in these repos, one PR per repo:\n${list}`,
     `For each repo:\n${numbered([
       `Clone it with gh into a temp folder, on a new branch named ${BRANCH}.`,
       ...routeSteps(true, auto),

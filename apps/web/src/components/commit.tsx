@@ -4,7 +4,7 @@ import {
   agentName,
   isAgentLogin,
   type RunAgent,
-} from "@relayrunner/api-types";
+} from "@kinhin-relay/api-types";
 import { GitCommitHorizontalIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";

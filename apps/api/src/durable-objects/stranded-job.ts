@@ -56,7 +56,7 @@ export class StrandedJob extends DurableObject<Env> {
       result = await traced(
         "stranded.end",
         {
-          "relayrunner.route_id": work.routeId,
+          "kinhin-relay.route_id": work.routeId,
           "github.job_id": work.jobId,
           "github.repository": work.repo,
         },
@@ -84,7 +84,7 @@ async function endJob(env: Env, work: StrandedWork) {
       { name: strandedRunnerName(work.routeId), labels: [routeLabel(work.routeId)] },
       {
         fallbackScope: () => installationRunnerScope(db, work.installationId, work.repo),
-        log: { msg: "relayrunner stranded runner registered on the org", ...work },
+        log: { msg: "kinhin-relay stranded runner registered on the org", ...work },
       },
     ),
     latestRunnerVersion({ db }),

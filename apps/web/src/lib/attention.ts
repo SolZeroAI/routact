@@ -1,4 +1,4 @@
-import { unhealthyMachinesText } from "@relayrunner/activity";
+import { unhealthyMachinesText } from "@kinhin-relay/activity";
 import { type LiveJob, type LiveJobs, matches, waitReason } from "./live-jobs.ts";
 import { lowDisk } from "./machine-disk.ts";
 import type { Machine } from "./machines.ts";
@@ -6,7 +6,7 @@ import { isPersonal } from "./personal-runner.ts";
 import { runnerUpdate } from "./runner-update.ts";
 
 /**
- * What fixes an attention item: unpausing the machine, running `relayrunner connect` on it, its
+ * What fixes an attention item: unpausing the machine, running `kinhin-relay connect` on it, its
  * runner page on GitHub, adding a runner, adding back or removing a runner GitHub no longer has,
  * sending a skipped machine its next job now, or the runner's panel when the signed-in user can't fix it themselves.
  */

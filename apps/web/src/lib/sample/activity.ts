@@ -7,23 +7,23 @@ import type {
   ActivityQuery,
   ActivityResult,
 } from "@/lib/activity";
-import { relayInputs } from "@relayrunner/runner-order";
+import { relayInputs } from "@kinhin-relay/runner-order";
 
 /** The Activity log's example entries, narrowed as the API would by `query`. */
 export function sampleActivityPage(query: ActivityQuery): ActivityPage {
   const at = (minutesAgo: number) => new Date(Date.now() - minutesAgo * 60_000).toISOString();
-  const runs = "https://github.com/relayrunner/relayrunner-ci-tests/actions/runs";
+  const runs = "https://github.com/kinhin-relay/kinhin-relay-ci-tests/actions/runs";
   const atticus = { login: "atticoos", member: { id: "u1", name: "Atticus White" } };
   const zach = { login: "zach", member: { id: "u2", name: "Zach Ross" } };
 
   const job = (id: number, minutesAgo: number, rest: Partial<ActivityJob>): ActivityJob => ({
     id,
     repositoryId: 1,
-    repository: "relayrunner/relayrunner-ci-tests",
+    repository: "kinhin-relay/kinhin-relay-ci-tests",
     private: true,
     runId: id * 10,
     runAttempt: 1,
-    workflow: "RelayRunner dev",
+    workflow: "Kinhin Relay dev",
     name: "test",
     runner: { type: "github", label: "ubuntu-latest" },
     walk: null,
@@ -101,7 +101,7 @@ export function sampleActivityPage(query: ActivityQuery): ActivityPage {
               key: "github",
               reason: "minutes_limit",
               minutes: {
-                account: "relayrunner",
+                account: "kinhin-relay",
                 usedMinutes: 1640,
                 quotaMinutes: 2000,
                 percent: 80,
@@ -163,8 +163,8 @@ export function sampleActivityPage(query: ActivityQuery): ActivityPage {
       id: 103,
       type: "settings.job_size",
       data: {
-        repository: "relayrunner/relayrunner-ci-tests",
-        workflow: "RelayRunner dev",
+        repository: "kinhin-relay/kinhin-relay-ci-tests",
+        workflow: "Kinhin Relay dev",
         job: "test",
         size: 8,
         first: "machine",
@@ -211,10 +211,10 @@ export function sampleActivityPage(query: ActivityQuery): ActivityPage {
       id: 10,
       type: "job.unroutable",
       data: {
-        repository: "relayrunner/relayrunner-ci-tests",
+        repository: "kinhin-relay/kinhin-relay-ci-tests",
         runId: 90,
         runAttempt: 1,
-        workflow: "RelayRunner dev",
+        workflow: "Kinhin Relay dev",
         job: "relay",
         reason: `No runner available: the only machine that fits, ${mac.name}, is paused.`,
         walk: {
@@ -286,7 +286,7 @@ export function sampleActivityPage(query: ActivityQuery): ActivityPage {
       actor: null,
       machine: null,
       job: job(3, 0.2, {
-        workflow: "RelayRunner machine test",
+        workflow: "Kinhin Relay machine test",
         name: "machine",
         runner: { type: "machine", machineId: "m1", name: mac.name },
         runnerName: "Atticus-s-MacBook-0123456789ab",
@@ -322,7 +322,7 @@ export function sampleActivityPage(query: ActivityQuery): ActivityPage {
       machine: null,
       job: job(2, 38, {
         private: false,
-        repository: "relayrunner/actions",
+        repository: "kinhin-relay/actions",
         runnerName: "GitHub Actions 7",
         status: "completed",
         conclusion: "success",
@@ -384,7 +384,7 @@ export function sampleActivityPage(query: ActivityQuery): ActivityPage {
       type: "check.completed",
       data: {
         check: "Lint",
-        repository: "relayrunner/relayrunner-ci-tests",
+        repository: "kinhin-relay/kinhin-relay-ci-tests",
         repositoryId: 1,
         pullRequest: null,
         headSha: "4f9c2e1a7b",
@@ -401,12 +401,12 @@ export function sampleActivityPage(query: ActivityQuery): ActivityPage {
       type: "check.completed",
       data: {
         check: "PR title",
-        repository: "relayrunner/relayrunner-ci-tests",
+        repository: "kinhin-relay/kinhin-relay-ci-tests",
         repositoryId: 1,
         pullRequest: 42,
         headSha: "abc123",
         conclusion: "success",
-        url: "https://github.com/relayrunner/relayrunner-ci-tests/runs/1",
+        url: "https://github.com/kinhin-relay/kinhin-relay-ci-tests/runs/1",
       },
       occurredAt: at(2),
       actor: null,
@@ -476,7 +476,7 @@ function sampleResult(item: ActivityItem): ActivityResult | null {
 
 export function sampleActivityOptions(): ActivityOptions {
   return {
-    repositories: ["relayrunner/actions", "relayrunner/relayrunner-ci-tests"],
+    repositories: ["kinhin-relay/actions", "kinhin-relay/kinhin-relay-ci-tests"],
     machines: [{ id: "m1", name: "Atticuss-MacBook-Pro.local" }],
   };
 }

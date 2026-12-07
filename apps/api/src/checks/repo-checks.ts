@@ -1,4 +1,4 @@
-// Which pull request checks each of a workspace's repos turns on in its relayrunner.yml, for the
+// Which pull request checks each of a workspace's repos turns on in its kinhin-relay.yml, for the
 // dashboard's read-only view (Settings › GitHub). The file stays the only switch: this reads it
 // from each repo's default branch, the same way the checks do.
 
@@ -20,7 +20,7 @@ const CACHE_MS = 60_000;
 
 export interface RepoChecks {
   repository: string;
-  // Where the file is, such as ".github/relayrunner.yml".
+  // Where the file is, such as ".github/kinhin-relay.yml".
   path: string;
   // Why the file couldn't be read, or null. When set, the checks below are all off.
   error: string | null;
@@ -32,7 +32,7 @@ export interface RepoChecks {
 }
 
 export interface RepoChecksView {
-  // Only repos that have a relayrunner.yml, by name.
+  // Only repos that have a kinhin-relay.yml, by name.
   repositories: RepoChecks[];
   // How many repos were read, and how many the installation has.
   checked: number;
@@ -89,7 +89,7 @@ export async function repoChecks(
   return view;
 }
 
-/** One repo's row, or null when it has no relayrunner.yml. */
+/** One repo's row, or null when it has no kinhin-relay.yml. */
 export function repoChecksOf(repository: string, config: ConfigResult): RepoChecks | null {
   if (config.kind === "none") return null;
 

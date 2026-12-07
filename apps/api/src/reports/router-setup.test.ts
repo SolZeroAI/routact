@@ -57,7 +57,7 @@ test("lists workflows, routed or not, and the hosted labels jobs ran on", async 
 
   const rows = [
     // CI: one routed run (a relay, then jobs on two Blacksmith sizes), one run before the relay.
-    job(installationId, 1, { name: "relay-lint / RelayRunner", labels: ["relayrunner"] }),
+    job(installationId, 1, { name: "relay-lint / Kinhin Relay", labels: ["kinhin-relay"] }),
     job(installationId, 1, { name: "lint", labels: ["blacksmith-2vcpu-ubuntu-2404"] }),
     job(installationId, 1, { name: "test", labels: ["blacksmith-4vcpu-ubuntu-2404"] }),
     job(installationId, 2, { name: "test", labels: ["blacksmith-4vcpu-ubuntu-2404"] }),

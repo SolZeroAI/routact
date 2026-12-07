@@ -22,7 +22,7 @@ on:
 jobs:
   # Picks a runner for the test job from your runner order.
   relay-test:
-    uses: relayrunner/actions/.github/workflows/relay.yml@v1
+    uses: kinhin-relay/actions/.github/workflows/relay.yml@v1
     with:
       os: linux
 
@@ -45,7 +45,7 @@ jobs:
       - run: npm run lint
 ```
 
-`npx relayrunner init` makes this change for you. See [Move your workflows over](/docs/get-started/move-over).
+`npx kinhin-relay init` makes this change for you. See [Move your workflows over](/docs/get-started/move-over).
 
 ## What stays the same
 

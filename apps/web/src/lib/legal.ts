@@ -1,4 +1,4 @@
-import { LEGAL_VERSIONS, legalToAgree } from "@relayrunner/activity";
+import { LEGAL_VERSIONS, legalToAgree } from "@kinhin-relay/activity";
 import { redirect } from "@tanstack/react-router";
 import { api } from "@/lib/api";
 import { cachedSession, forgetSession } from "@/lib/session";

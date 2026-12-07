@@ -1,10 +1,10 @@
 // Makes the npm tarballs for a release of the Rust CLI: one package per platform holding its
-// binary, and `relayrunner` itself, which only holds apps/cli/bin/relayrunner.js and depends on
+// binary, and `kinhin-relay` itself, which only holds apps/cli/bin/kinhin-relay.js and depends on
 // every platform package as optional, so npm installs just the one for the computer it's on.
 //
 //   node scripts/npm-packages.mjs <binaries dir> <out dir> [--allow-missing]
 //
-// The binaries dir holds relayrunner-<os>-<arch> for each platform in PLATFORMS. Every package
+// The binaries dir holds kinhin-relay-<os>-<arch> for each platform in PLATFORMS. Every package
 // takes apps/cli/package.json's version. The tarballs land in <out dir>, platform packages first,
 // in the order to publish them; their paths are printed one per line. A missing binary is an
 // error, unless --allow-missing (for smoke tests on one platform), which skips that package.
@@ -21,14 +21,14 @@ import {
 import { join, resolve } from "node:path";
 
 // os and cpu as npm and Node name them. The Release workflow's build matrix and the launcher
-// (apps/cli/bin/relayrunner.js) list the same four.
+// (apps/cli/bin/kinhin-relay.js) list the same four.
 const PLATFORMS = [
   { os: "darwin", cpu: "arm64", name: "macOS on Apple silicon" },
   { os: "darwin", cpu: "x64", name: "macOS on Intel" },
   { os: "linux", cpu: "arm64", name: "Linux on arm64" },
   { os: "linux", cpu: "x64", name: "Linux on x64" },
 ];
-const packageName = ({ os, cpu }) => `@relayrunner/cli-${os}-${cpu}`;
+const packageName = ({ os, cpu }) => `@kinhin-relay/cli-${os}-${cpu}`;
 
 const root = resolve(import.meta.dirname, "..");
 const cli = JSON.parse(readFileSync(join(root, "apps/cli/package.json"), "utf8"));
@@ -56,15 +56,15 @@ function main(args) {
   const shared = { version: cli.version, license: cli.license };
   const tarballs = [];
   for (const platform of PLATFORMS) {
-    const binary = join(binaries, `relayrunner-${platform.os}-${platform.cpu}`);
+    const binary = join(binaries, `kinhin-relay-${platform.os}-${platform.cpu}`);
     if (!existsSync(binary)) {
       if (allowMissing) continue;
       throw new Error(`No binary at ${binary}.`);
     }
     const dir = join(stage, `cli-${platform.os}-${platform.cpu}`);
     mkdirSync(dir, { recursive: true });
-    copyFileSync(binary, join(dir, "relayrunner"));
-    chmodSync(join(dir, "relayrunner"), 0o755);
+    copyFileSync(binary, join(dir, "kinhin-relay"));
+    chmodSync(join(dir, "kinhin-relay"), 0o755);
     writeFileSync(
       join(dir, "package.json"),
       `${JSON.stringify(
@@ -72,10 +72,10 @@ function main(args) {
           name: packageName(platform),
           ...shared,
           repository: cli.repository,
-          description: `The relayrunner CLI for ${platform.name}. Install relayrunner, which picks this for you.`,
+          description: `The kinhin-relay CLI for ${platform.name}. Install kinhin-relay, which picks this for you.`,
           os: [platform.os],
           cpu: [platform.cpu],
-          files: ["relayrunner"],
+          files: ["kinhin-relay"],
           preferUnplugged: true,
         },
         null,
@@ -85,10 +85,10 @@ function main(args) {
     tarballs.push(pack(dir, out));
   }
 
-  const dir = join(stage, "relayrunner");
+  const dir = join(stage, "kinhin-relay");
   mkdirSync(join(dir, "bin"), { recursive: true });
-  copyFileSync(join(root, "apps/cli/bin/relayrunner.js"), join(dir, "bin/relayrunner.js"));
-  chmodSync(join(dir, "bin/relayrunner.js"), 0o755);
+  copyFileSync(join(root, "apps/cli/bin/kinhin-relay.js"), join(dir, "bin/kinhin-relay.js"));
+  chmodSync(join(dir, "bin/kinhin-relay.js"), 0o755);
   for (const file of ["README.md", "LICENSE", "CHANGELOG.md"]) {
     if (existsSync(join(root, "apps/cli", file)))
       copyFileSync(join(root, "apps/cli", file), join(dir, file));
@@ -103,7 +103,7 @@ function main(args) {
         repository: cli.repository,
         type: "module",
         engines: cli.engines,
-        bin: { relayrunner: "./bin/relayrunner.js" },
+        bin: { "kinhin-relay": "./bin/kinhin-relay.js" },
         files: ["bin"],
         optionalDependencies: Object.fromEntries(
           PLATFORMS.map((platform) => [packageName(platform), cli.version]),

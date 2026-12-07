@@ -3,7 +3,7 @@
  * once, when job_timing first records it finished (src/ingest/job-timings.ts), into one rollup per
  * installation and hour (src/db/schema.ts). The report adds those up, so it never reads single jobs.
  */
-import { usesRelayRunner } from "../routing/labels.ts";
+import { usesKinhinRelay } from "../routing/labels.ts";
 import { and, gte, notInArray, sql } from "drizzle-orm";
 import { type Db, schema } from "../db/index.ts";
 
@@ -34,7 +34,7 @@ function resultOf(conclusion: string | null): Result {
  * neither does (like on the Usage page).
  */
 export function countsAsJob(conclusion: string | null, labels: string[]) {
-  return conclusion !== "skipped" && !usesRelayRunner(labels);
+  return conclusion !== "skipped" && !usesKinhinRelay(labels);
 }
 
 /** The upsert adding a finished job to its installation's hour, to send in a batch. */

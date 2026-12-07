@@ -61,7 +61,7 @@ const storeSecrets = (config: DeployConfig) =>
     return { required, optional: Object.assign({}, ...extra) };
   });
 
-/** Every queue and its consumer settings, as RelayRunner's wrangler.jsonc had them. */
+/** Every queue and its consumer settings, as Kinhin Relay's wrangler.jsonc had them. */
 const QUEUES = {
   WEBHOOK_QUEUE: { name: "github-webhooks", batchSize: 10, maxRetries: 6, dlq: true },
   INSTALLATION_TASKS: { name: "installation-tasks", batchSize: 10, maxRetries: 5, dlq: false },

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Releases RelayRunner for Mac from this Mac, at apps/mac/package.json's version (Tegami bumps it),
+# Releases Kinhin Relay for Mac from this Mac, at apps/mac/package.json's version (Tegami bumps it),
 # from a commit on main. Needs, in this Mac's keychain: a Developer ID Application certificate, a
-# notarytool profile named "relayrunner" (xcrun notarytool store-credentials) and Sparkle's private
+# notarytool profile named "kinhin-relay" (xcrun notarytool store-credentials) and Sparkle's private
 # key (setup-sparkle.sh's bin/generate_keys). Also gh, signed in.
 #
 #   apps/mac/scripts/release.sh            build, notarize and publish
@@ -17,13 +17,13 @@ root="$(cd ../.. && pwd)"
 dry_run=false
 [[ "${1:-}" == "--dry-run" ]] && dry_run=true
 
-repo=relayrunner/relayrunner
+repo=SolZeroAI/routact
 version="$(node -p "require('./package.json').version")"
 cli_version="$(node -p "require('$root/apps/cli/package.json').version")"
 tag="mac-v$version"
-dmg="dist/RelayRunner-$version.dmg"
-zip="dist/RelayRunner-$version.zip"
-profile="${RELAYRUNNER_NOTARY_PROFILE:-relayrunner}"
+dmg="dist/Kinhin-Relay-$version.dmg"
+zip="dist/Kinhin-Relay-$version.zip"
+profile="${KINHIN_RELAY_NOTARY_PROFILE:-kinhin-relay}"
 step() { printf '\n==> %s\n' "$*"; }
 fail() { echo "error: $*" >&2; exit 1; }
 
@@ -35,7 +35,7 @@ xcrun notarytool history --keychain-profile "$profile" >/dev/null ||
 if ! $dry_run; then
   gh auth status >/dev/null 2>&1 || fail "gh isn't signed in: run gh auth login."
   gh release view "$tag" --repo "$repo" >/dev/null 2>&1 &&
-    fail "$tag is out already. Merge a Tegami entry for @relayrunner/mac and its version PR first."
+    fail "$tag is out already. Merge a Tegami entry for @kinhin-relay/mac and its version PR first."
   [[ -z "$(git -C "$root" status --porcelain)" ]] || fail "the checkout has uncommitted changes."
   git -C "$root" fetch --quiet origin main
   git -C "$root" merge-base --is-ancestor HEAD origin/main ||
@@ -44,8 +44,8 @@ fi
 echo "Version $version (CLI $cli_version), signed by $identity"
 
 step "Building"
-RELAYRUNNER_SIGN_IDENTITY="$identity" bash scripts/build-app.sh
-app=dist/RelayRunner.app
+KINHIN_RELAY_SIGN_IDENTITY="$identity" bash scripts/build-app.sh
+app=dist/KinhinRelay.app
 
 notarize() {
   xcrun notarytool submit "$1" --keychain-profile "$profile" --wait --timeout 30m
@@ -59,10 +59,10 @@ xcrun stapler staple "$app"
 
 step "Making the DMG"
 staging="$(mktemp -d)"
-ditto "$app" "$staging/RelayRunner.app"
+ditto "$app" "$staging/KinhinRelay.app"
 ln -s /Applications "$staging/Applications"
 rm -f "$dmg" "$zip"
-hdiutil create -quiet -fs APFS -format ULFO -volname RelayRunner -srcfolder "$staging" "$dmg"
+hdiutil create -quiet -fs APFS -format ULFO -volname "Kinhin Relay" -srcfolder "$staging" "$dmg"
 codesign --force --timestamp --sign "$identity" "$dmg"
 notarize "$dmg"
 xcrun stapler staple "$dmg"
@@ -81,15 +81,15 @@ notes="$(awk -v v="## $version" '$0 == v { found=1; next } found && /^## / { exi
   CHANGELOG.md 2>/dev/null |
   sed -E 's/^- [0-9a-f]{7,}: /- /; s/^### Major Changes$/### Breaking changes/;
     s/^### Minor Changes$/### New/; s/^### Patch Changes$/### Fixes and improvements/' || true)"
-notes="${notes:-RelayRunner for Mac $version}"$'\n\n'"Includes the relayrunner CLI $cli_version."
+notes="${notes:-Kinhin Relay for Mac $version}"$'\n\n'"Includes the kinhin-relay CLI $cli_version."
 appcast="$root/apps/site/public/mac/appcast.xml"
 mkdir -p "$(dirname "$appcast")"
 cat >"$appcast" <<XML
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Written by apps/mac/scripts/release.sh: the newest RelayRunner for Mac, for Sparkle. -->
+<!-- Written by apps/mac/scripts/release.sh: the newest Kinhin Relay for Mac, for Sparkle. -->
 <rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
   <channel>
-    <title>RelayRunner for Mac</title>
+    <title>Kinhin Relay for Mac</title>
     <item>
       <title>$version</title>
       <pubDate>$(LC_ALL=C date -u "+%a, %d %b %Y %H:%M:%S +0000")</pubDate>
@@ -100,7 +100,7 @@ cat >"$appcast" <<XML
 $notes
 ]]></description>
       <sparkle:fullReleaseNotesLink>https://github.com/$repo/blob/main/apps/mac/CHANGELOG.md</sparkle:fullReleaseNotesLink>
-      <enclosure url="https://github.com/$repo/releases/download/$tag/RelayRunner-$version.zip" $signature type="application/octet-stream"/>
+      <enclosure url="https://github.com/$repo/releases/download/$tag/Kinhin-Relay-$version.zip" $signature type="application/octet-stream"/>
     </item>
   </channel>
 </rss>
@@ -116,7 +116,7 @@ fi
 step "Making the $tag release"
 # Not marked latest, so the CLI's release stays the one GitHub shows first.
 gh release create "$tag" "$dmg" "$zip" --repo "$repo" --target "$(git -C "$root" rev-parse HEAD)" \
-  --title "RelayRunner for Mac $version" --latest=false \
+  --title "Kinhin Relay for Mac $version" --latest=false \
   --notes "$notes"
 
 step "Bumping the Homebrew cask"
@@ -125,12 +125,12 @@ tap="$(mktemp -d)/homebrew-tap"
 gh repo clone relayrunner/homebrew-tap "$tap" -- --quiet
 mkdir -p "$tap/Casks"
 cat >"$tap/Casks/relayrunner.rb" <<RUBY
-cask "relayrunner" do
+cask "kinhin-relay" do
   version "$version"
   sha256 "$sha"
 
-  url "https://github.com/$repo/releases/download/mac-v#{version}/RelayRunner-#{version}.dmg"
-  name "RelayRunner"
+  url "https://github.com/$repo/releases/download/mac-v#{version}/Kinhin-Relay-#{version}.dmg"
+  name "Kinhin Relay"
   desc "Take GitHub Actions jobs on your Mac from the menu bar"
   homepage "https://relayrunner.dev/"
 
@@ -143,24 +143,24 @@ cask "relayrunner" do
   depends_on arch: :arm64
   depends_on macos: ">= :sonoma"
 
-  app "RelayRunner.app"
+  app "KinhinRelay.app"
 
-  # ~/.relayrunner is shared with the relayrunner CLI, so it stays.
+  # ~/.kinhin-relay is shared with the kinhin-relay CLI, so it stays.
   zap trash: "~/Library/Preferences/app.relayrunner.mac.plist"
 end
 RUBY
 git -C "$tap" add Casks/relayrunner.rb
-git -C "$tap" commit --quiet -m "relayrunner $version"
+git -C "$tap" commit --quiet -m "kinhin-relay $version"
 git -C "$tap" push --quiet
 
 step "Opening the appcast PR"
 branch="release/$tag"
 git -C "$root" checkout -B "$branch"
 git -C "$root" add apps/site/public/mac/appcast.xml
-git -C "$root" commit --quiet -m "chore(mac): release RelayRunner for Mac $version"
+git -C "$root" commit --quiet -m "chore(mac): release Kinhin Relay for Mac $version"
 git -C "$root" push --quiet -u origin "$branch"
-gh pr create --repo "$repo" --head "$branch" --title "chore(mac): release RelayRunner for Mac $version" \
+gh pr create --repo "$repo" --head "$branch" --title "chore(mac): release Kinhin Relay for Mac $version" \
   --body "Points the Mac app's update feed at $version. The DMG and update zip are on the [$tag release](https://github.com/$repo/releases/tag/$tag), and the Homebrew cask is bumped. Apps get the update once this merges and the site deploys."
 
 echo
-echo "Released RelayRunner for Mac $version. Merge the appcast PR to ship the update to existing installs."
+echo "Released Kinhin Relay for Mac $version. Merge the appcast PR to ship the update to existing installs."

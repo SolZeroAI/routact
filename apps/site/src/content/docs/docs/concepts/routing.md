@@ -12,7 +12,7 @@ A job opts in to routing with a relay job. The relay names the runners the job m
 ```yaml
 jobs:
   relay-test:
-    uses: relayrunner/actions/.github/workflows/relay.yml@v1
+    uses: kinhin-relay/actions/.github/workflows/relay.yml@v1
     with:
       machine: macOS, ARM64
       github: macos-latest
@@ -35,8 +35,8 @@ With only these inputs, the job runs only on the providers you name. Set one to 
 
 ## What happens on a push
 
-1. The relay job is queued on GitHub with `runs-on: relayrunner`.
-2. GitHub tells RelayRunner, which answers the relay itself. It runs no steps and bills no minutes. This takes about a second.
+1. The relay job is queued on GitHub with `runs-on: kinhin-relay`.
+2. GitHub tells Kinhin Relay, which answers the relay itself. It runs no steps and bills no minutes. This takes about a second.
 3. The relay goes down your workspace's [runner order](/docs/concepts/runner-order) from the top. It skips any provider the job didn't name, and picks the first one that can take the job now.
 4. The relay finishes with a `runner` output: a one-time label for a machine, or the job's own label for a hosted provider.
 5. Your job runs on that label. A machine gets a fresh one-job runner for it.
@@ -71,7 +71,7 @@ While a machine is skipped, it shows under **Needs attention** on the Runners pa
 
 Machines you connect with the CLI or the Mac app also report their free disk. When one has less than 5 GB left, it shows under **Needs attention** before jobs start failing.
 
-**Re-run failed jobs** on GitHub reuses the earlier pick, so a job that went to a runner you added from GitHub goes straight back to it. If it fails setup there again while the Router skips that runner, RelayRunner re-runs the relay once the run finishes, so the job picks another runner. This happens whether or not automatic retries are on.
+**Re-run failed jobs** on GitHub reuses the earlier pick, so a job that went to a runner you added from GitHub goes straight back to it. If it fails setup there again while the Router skips that runner, Kinhin Relay re-runs the relay once the run finishes, so the job picks another runner. This happens whether or not automatic retries are on.
 
 When no other step can take a job, the Router still sends it to the machine rather than failing the relay. Jobs whose `runs-on` names the machine directly don't go through the Router, so free up the machine's disk to get those running again.
 
@@ -107,13 +107,13 @@ The relay fails straight away with one line that names why each provider couldn'
 
 > No runner available: no self-hosted machine is online and idle; `github` isn't set on this relay.
 
-The relay's log and the run's summary page show the same line, with a link to the dashboard page that fixes it. On a pull request, a **RelayRunner: couldn't route** check shows the reason too.
+The relay's log and the run's summary page show the same line, with a link to the dashboard page that fixes it. On a pull request, a **Kinhin Relay: couldn't route** check shows the reason too.
 
 The job that needs the relay doesn't start. Re-run it once a machine is back, or add a fallback: give the relay a `github` label and keep GitHub-hosted in the runner order.
 
 ## When a machine goes away mid-job
 
-Routing happens before a job starts. If you stop `relayrunner connect` or the machine sleeps while a job is running, that job fails, the same as on any self-hosted runner. Turn on [automatic retries](#automatic-retries) to have the Router re-run it, or see [Re-running a job](#re-running-a-job).
+Routing happens before a job starts. If you stop `kinhin-relay connect` or the machine sleeps while a job is running, that job fails, the same as on any self-hosted runner. Turn on [automatic retries](#automatic-retries) to have the Router re-run it, or see [Re-running a job](#re-running-a-job).
 
 To take a machine out of rotation without cutting off a running job, [pause it](/docs/runners/self-hosted#pause) first.
 
@@ -148,11 +148,11 @@ Turn this on with **Retry jobs when their runner fails** under **Settings** on t
 - **Send the retry to**: any runner, the same runner first, or a different runner first. When nothing else can take a retry meant for a different runner, it goes back to the one it failed on.
 - **Retries per run**: 1 or 2.
 
-A repo can turn retries on or off for itself with [`retry`](/docs/reference/repo-config#retry) in its `relayrunner.yml`. Each retry shows on the Activity page with the reason. Runs with more than one relay aren't retried yet.
+A repo can turn retries on or off for itself with [`retry`](/docs/reference/repo-config#retry) in its `kinhin-relay.yml`. Each retry shows on the Activity page with the reason. Runs with more than one relay aren't retried yet.
 
-## When RelayRunner can't answer
+## When Kinhin Relay can't answer
 
-If the GitHub App isn't installed on the repo's owner, or RelayRunner can't be reached, the relay job stays queued until GitHub gives up on it. It doesn't fall back on its own, because only RelayRunner can answer a relay. See [Troubleshooting](/docs/reference/troubleshooting).
+If the GitHub App isn't installed on the repo's owner, or Kinhin Relay can't be reached, the relay job stays queued until GitHub gives up on it. It doesn't fall back on its own, because only Kinhin Relay can answer a relay. See [Troubleshooting](/docs/reference/troubleshooting).
 
 ## See why a job ran where it did
 

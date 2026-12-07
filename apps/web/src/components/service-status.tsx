@@ -35,7 +35,7 @@ function upstreamLabel({ name, state }: UpstreamStatus) {
 }
 
 /**
- * RelayRunner's own status from GET /api/status (status.relayrunner.dev, read by the API), and the
+ * Kinhin Relay's own status from GET /api/status (status.relayrunner.dev, read by the API), and the
  * worst upstream service with trouble. Until the first answer, and when the status page can't be
  * read, it reads as operational: a missing status never puts a banner up.
  */
@@ -70,7 +70,7 @@ export function StatusDot({ state, className }: { state: ServiceState; className
 }
 
 /**
- * The sidebar's status row: a dot and the short state, linking to the status page. RelayRunner's
+ * The sidebar's status row: a dot and the short state, linking to the status page. Kinhin Relay's
  * own trouble comes first; while it's operational, an upstream outage shows as degraded.
  */
 export function StatusLink({ className }: { className?: string }) {
@@ -96,7 +96,7 @@ export function StatusLink({ className }: { className?: string }) {
 
 /**
  * A thin bar over every page while something is wrong, with the incident's title. While
- * RelayRunner is operational and an upstream service isn't, the bar names that service instead.
+ * Kinhin Relay is operational and an upstream service isn't, the bar names that service instead.
  */
 export function StatusBanner() {
   const { state, incident, upstream } = useServiceStatus();

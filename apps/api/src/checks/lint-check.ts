@@ -1,10 +1,10 @@
-// Lint check runs from the opt-in RelayRunner Checks App. A repo lists tools under `checks.lint`
-// in relayrunner.yml (src/checks/repo-config.ts). On each pull request push a LintRunner Durable Object
+// Lint check runs from the opt-in Kinhin Relay Checks App. A repo lists tools under `checks.lint`
+// in kinhin-relay.yml (src/checks/repo-config.ts). On each pull request push a LintRunner Durable Object
 // (src/durable-objects/lint-runner.ts) opens one in-progress check run per tool, runs them all in
 // one container (packages/lint-runner) and finishes the runs.
 
-import type { WebhookMessage } from "@relayrunner/github-webhooks";
-import type { LintResult, LintTool, Problem } from "@relayrunner/lint-runner/protocol";
+import type { WebhookMessage } from "@kinhin-relay/github-webhooks";
+import type { LintResult, LintTool, Problem } from "@kinhin-relay/lint-runner/protocol";
 import { containerRunnerAllowed } from "../routing/container-runner.ts";
 import type { Env } from "../env.ts";
 import {
@@ -386,7 +386,7 @@ export function lintUnavailableOutput(reason: string): CheckRunOutput {
   return {
     conclusion: "neutral",
     title: "Lint didn't run",
-    summary: `RelayRunner couldn't run lint for this commit: ${reason}`,
+    summary: `Kinhin Relay couldn't run lint for this commit: ${reason}`,
   };
 }
 

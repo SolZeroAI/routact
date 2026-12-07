@@ -1,5 +1,5 @@
 /**
- * Our own workspaces: the ones every member of is an operator, such as the relayrunner org and the
+ * Our own workspaces: the ones every member of is an operator, such as the kinhin-relay org and the
  * test repos' accounts. Admin › Workspaces hides them by default so early-access accounts stand
  * out, and operator pings skip them. A workspace with any non-operator member counts as a real
  * one, so a customer who adds an operator to their org never disappears.

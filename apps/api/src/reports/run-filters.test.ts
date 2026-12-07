@@ -5,8 +5,8 @@ import {
   mergeAgents,
   parseRunFilters,
   runAgent,
-} from "@relayrunner/api-types";
-import type { WebhookMessage } from "@relayrunner/github-webhooks";
+} from "@kinhin-relay/api-types";
+import type { WebhookMessage } from "@kinhin-relay/github-webhooks";
 import { beforeAll, describe, expect, test } from "vitest";
 import { createDb, schema } from "../db/index.ts";
 import type { Env } from "../env.ts";

@@ -1,7 +1,7 @@
 import type { RequestContext } from "../../request-context.ts";
 import type { RequestInput } from "../../effect/request.ts";
 import { redirect, readCookie, writeCookie, clearCookie } from "../../web-response.ts";
-import { isBillingProvider } from "@relayrunner/providers";
+import { isBillingProvider } from "@kinhin-relay/providers";
 import { z } from "zod";
 import { blacksmithDirectMinutes, blacksmithMinutes } from "../minutes/blacksmith-minutes.ts";
 import { checklaneMinutes } from "../minutes/checklane-minutes.ts";
@@ -40,7 +40,7 @@ import {
   signInKey,
 } from "../connections/groundbox-oauth.ts";
 import { and, eq } from "drizzle-orm";
-import { AppError } from "@relayrunner/errors";
+import { AppError } from "@kinhin-relay/errors";
 
 const ConnectBody = z.object({
   token: z.string().trim().min(8).max(4096),
@@ -122,7 +122,7 @@ export const providerRoutes = {
     };
   },
   // The Router's Checklane step: the workspace's GitHub account's free Checklane minutes this
-  // month, counted from the Checklane jobs RelayRunner has seen finish. Nothing to connect.
+  // month, counted from the Checklane jobs Kinhin Relay has seen finish. Nothing to connect.
   checklaneMinutes: async (c: RequestContext) =>
     await checklaneMinutes(c.var.db, c.var.workspace.installationId),
   // The Router's Groundbox step: its free minutes this month and whether it's holding jobs, read

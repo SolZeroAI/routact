@@ -1,4 +1,4 @@
-import { minuteBuckets, type PullRequestMinutes } from "@relayrunner/api-types";
+import { minuteBuckets, type PullRequestMinutes } from "@kinhin-relay/api-types";
 import { describe, expect, test } from "vitest";
 import { bucketPosition, stateOf } from "./pull-requests";
 

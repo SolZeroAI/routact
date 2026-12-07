@@ -1,5 +1,5 @@
 import { generateKeyPairSync } from "node:crypto";
-import type { WebhookMessage } from "@relayrunner/github-webhooks";
+import type { WebhookMessage } from "@kinhin-relay/github-webhooks";
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { createDb } from "../db/index.ts";
 import type { Env } from "../env.ts";
@@ -173,7 +173,7 @@ function batchOf(messages: JobLogMessage[]) {
   const acked: number[] = [];
 
   const batch = {
-    queue: "relayrunner-job-logs",
+    queue: "kinhin-relay-job-logs",
     messages: messages.map((body, i) => ({
       body,
       attempts: 1,
@@ -537,7 +537,7 @@ describe("bucket", () => {
       bucket: { error: expect.stringContaining("403") },
     });
     expect(puts[0]!.url).toBe(
-      "https://0123456789abcdef.r2.cloudflarestorage.com/ci-logs/github/relayrunner-test.ndjson.gz",
+      "https://0123456789abcdef.r2.cloudflarestorage.com/ci-logs/github/kinhin-relay-test.ndjson.gz",
     );
     expect(puts[0]!.lines[0]).toMatchObject({ type: "test" });
   });

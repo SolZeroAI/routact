@@ -1,10 +1,10 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "relayrunner-api",
+  "name": "kinhin-relay-api",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-03",
   "compatibility_flags": ["nodejs_compat"],
-  // The RelayRunner Cloudflare account (separate from Atticus's personal account).
+  // The Kinhin Relay Cloudflare account (separate from Atticus's personal account).
   "account_id": "b233b6d6fd9eae9e093651bfb043c119",
   // Off: everything reaches this Worker by its custom domains or the dashboard's service binding,
   // and a workers.dev hostname skips the zones' firewall rules.
@@ -42,7 +42,7 @@
   "version_metadata": { "binding": "CF_VERSION_METADATA" },
   "vars": {
     // The dashboard origin (apps/web forwards /api/* here over a service binding): GitHub's OAuth
-    // callback and the link `relayrunner connect` opens. Switch to https://app.relayrunner.dev once
+    // callback and the link `kinhin-relay connect` opens. Switch to https://app.relayrunner.dev once
     // that domain moves to this account. Local dev overrides this in .dev.vars.
     "BETTER_AUTH_URL": "https://app.relayrunner.dev",
     // Where links in emails point (src/email.ts): the dashboard people use, not the OAuth host.
@@ -55,49 +55,49 @@
     // An Email Routing rule on relayrunner.app forwards it to the team.
     "FEEDBACK_EMAIL": "feedback@relayrunner.app",
     // Dashboard origins other than BETTER_AUTH_URL that may sign in through the oAuthProxy plugin:
-    // previews (<alias>-relayrunner-app.relayrun.workers.dev; only this account's Workers live
+    // previews (<alias>-kinhin-relay-app.relayrun.workers.dev; only this account's Workers live
     // under relayrun.workers.dev) and the old workers.dev dashboard, which older CLIs still open.
-    "PREVIEW_ORIGINS": "https://*-relayrunner-app.relayrun.workers.dev, https://relayrunner-app.relayrun.workers.dev",
+    "PREVIEW_ORIGINS": "https://*-kinhin-relay-app.relayrun.workers.dev, https://kinhin-relay-app.relayrun.workers.dev",
     // Share the session cookie across relayrun.workers.dev, so signing in once on production
     // workers.dev or any preview signs in every preview URL (per-branch and per-commit).
     "SESSION_COOKIE_DOMAIN": "relayrun.workers.dev",
     // The GitHub App's slug, as in https://github.com/apps/<slug>.
-    "GITHUB_APP_SLUG": "relayrunner",
+    "GITHUB_APP_SLUG": "kinhin-relay",
     // The GitHub App's numeric ID, the `iss` of the App JWTs that mint installation tokens.
     "GITHUB_APP_ID": "5605512",
-    // The RelayRunner Checks App's numeric ID: the separate, opt-in App that runs lint check runs.
+    // The Kinhin Relay Checks App's numeric ID: the separate, opt-in App that runs lint check runs.
     "GITHUB_CHECKS_APP_ID": "5672393",
-    // The RelayRunner Spend App's numeric ID: the separate, opt-in App that reads org billing.
+    // The Kinhin Relay Spend App's numeric ID: the separate, opt-in App that reads org billing.
     "GITHUB_SPEND_APP_ID": "5718856",
-    // The "RelayRunner" OAuth app on Boat (boat app list), for "Connect Boat" in Evaluate. Its redirect
+    // The "Kinhin Relay" OAuth app on Boat (boat app list), for "Connect Boat" in Evaluate. Its redirect
     // URI is <BETTER_AUTH_URL>/api/providers/boat/callback. Empty: Boat connects by pasted key only.
     "BOAT_OAUTH_CLIENT_ID": "boatapp_MYFNPQAP4Ktm3PFehqVWfQXH",
-    // The "RelayRunner" partner app on Groundbox (gbc_..., from Groundbox), for "Connect with
+    // The "Kinhin Relay" partner app on Groundbox (gbc_..., from Groundbox), for "Connect with
     // Groundbox" in Settings › Providers. Its redirect URI is
     // <BETTER_AUTH_URL>/api/providers/groundbox/callback. Empty: Groundbox connects by pasted key only.
     "GROUNDBOX_OAUTH_CLIENT_ID": "gbc_oF6Kj06yHehfCxVC3fN7aXyM",
     // Zero Trust team domain and the Access app AUD whose JWTs /api/admin/* accepts
-    // (packages/access): only "relayrunner-app admin views" (app.relayrunner.{app,dev}/admin and
-    // /api/admin). Not "relayrunner-app previews": previews run unreviewed code, which must not be
+    // (packages/access): only "kinhin-relay-app admin views" (app.kinhin-relay.{app,dev}/admin and
+    // /api/admin). Not "kinhin-relay-app previews": previews run unreviewed code, which must not be
     // able to pass a visitor's previews JWT on to the production admin API, so admin views work on
     // the production hosts only. Requests to this Worker's own URLs, from the dashboard's
     // workers.dev host, or from a preview carry no accepted JWT and get 403.
-    "ACCESS_TEAM_DOMAIN": "relayrunner.cloudflareaccess.com",
+    "ACCESS_TEAM_DOMAIN": "kinhin-relay.cloudflareaccess.com",
     "ACCESS_AUD": "45a666d9534b30a03ef5e04e9ce04da805afa430d00b6bffddeb245aef130460",
     // Alert when at least this many webhook deliveries are dead-lettered in an hour
     // (src/ingest/dead-letter-alert.ts). Set DEAD_LETTER_ALERT_WEBHOOK_URL with `cf workers secrets update` to
     // also post the alert to a Slack or Discord incoming webhook.
     "DEAD_LETTER_ALERT_THRESHOLD": "10",
-    // Orgs whose `runs-on: relayrunner-container` jobs get a container runner, comma-separated
+    // Orgs whose `runs-on: kinhin-relay-container` jobs get a container runner, comma-separated
     // (src/routing/container-runner.ts). Each container is billed to this account, so it's an allowlist.
-    "CONTAINER_RUNNER_ORGS": "relayrunner",
+    "CONTAINER_RUNNER_ORGS": "kinhin-relay",
     // Test accounts left out of the Slack operator pings (src/operator/operator-pings.ts), by GitHub user id,
     // comma-separated. Operators are always left out. 8841125 = ajwhitetest (onboarding tests).
     "OPERATOR_PINGS_IGNORE_GITHUB_IDS": "8841125",
     // PostHog (US) project token for the product events the 15-minute cron sends
     // (src/operator/product-events.ts). The same public token the site and dashboard use.
     // The AI Gateway that model calls from src/ai go through (env.AI.run's gateway option).
-    "AI_GATEWAY_ID": "relayrunner-ai-gateway",
+    "AI_GATEWAY_ID": "kinhin-relay-ai-gateway",
     "POSTHOG_TOKEN": "phc_rKhrH8DbYLh3TKrdXtZjP5agS5a8xmj8tsEn6EJhQpCE",
   },
   // Transactional email through Cloudflare Email Sending (src/email.ts). send.relayrunner.app is
@@ -117,15 +117,15 @@
   // Workers AI, for the decision models in src/ai. Calls are off until an operator turns them on
   // in Admin › AI, and go through the AI_GATEWAY_ID gateway. The binding needs no API token.
   "ai": { "binding": "AI" },
-  // Feature flags (src/flags.ts, docs/feature-flags.md), from the "relayrunner" Flagship app.
+  // Feature flags (src/flags.ts, docs/feature-flags.md), from the "kinhin-relay" Flagship app.
   // `wrangler dev` uses a local flag store that starts empty, so every flag is off until you copy
-  // the real ones down with `pnpm --filter @relayrunner/api flags:pull`.
+  // the real ones down with `pnpm --filter @kinhin-relay/api flags:pull`.
   "flagship": [{ "binding": "FLAGS", "app_id": "95c8465d-fccc-4ab0-aca0-228994c84e52" }],
   // Webhook dead letters (src/ingest/dead-letters.ts), kept out of D1 on purpose: D1 failing is the
   // likeliest reason a delivery dead-letters. Create once, with the 30-day retention:
-  //   cf r2 buckets create --name relayrunner-webhook-dead-letters
-  //   cf r2 buckets lifecycle update relayrunner-webhook-dead-letters --rules '[{"id":"expire-30d","enabled":true,"conditions":{"prefix":""},"deleteObjectsTransition":{"condition":{"type":"Age","maxAge":2592000}}}]'
-  "r2_buckets": [{ "binding": "DEAD_LETTERS", "bucket_name": "relayrunner-webhook-dead-letters" }],
+  //   cf r2 buckets create --name kinhin-relay-webhook-dead-letters
+  //   cf r2 buckets lifecycle update kinhin-relay-webhook-dead-letters --rules '[{"id":"expire-30d","enabled":true,"conditions":{"prefix":""},"deleteObjectsTransition":{"condition":{"type":"Age","maxAge":2592000}}}]'
+  "r2_buckets": [{ "binding": "DEAD_LETTERS", "bucket_name": "kinhin-relay-webhook-dead-letters" }],
   // The CI history archive (archive/README.md): Basin streams that jobs and runs go to before the
   // hourly cleanup deletes them from D1.
   "pipelines": [
@@ -140,7 +140,7 @@
   // From the account's Secrets Store (default_secrets_store), not a Worker secret.
   // GITHUB_APP_PRIVATE_KEY is the App's private key converted to PKCS#8 PEM, which is what
   // WebCrypto imports (GitHub downloads PKCS#1):
-  //   openssl pkcs8 -topk8 -nocrypt -in relayrunner.*.private-key.pem
+  //   openssl pkcs8 -topk8 -nocrypt -in kinhin-relay.*.private-key.pem
   // Locally, `wrangler dev` reads a local store: seed it once with
   //   wrangler secrets-store secret create eac3493b9fef4234a832f5f3fdcc8a41 --name GITHUB_APP_PRIVATE_KEY --scopes workers
   "secrets_store_secrets": [
@@ -197,7 +197,7 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "relayrunner",
+      "database_name": "kinhin-relay",
       "database_id": "e6f4f176-aa75-45fe-83f7-64e468cc23f6",
       "migrations_dir": "migrations",
     },
@@ -231,7 +231,7 @@
   // One instance per provider evaluation (src/workflows/evaluation.ts). Deploying creates it.
   "workflows": [
     {
-      "name": "relayrunner-evaluations",
+      "name": "kinhin-relay-evaluations",
       "binding": "EVALUATIONS",
       "class_name": "EvaluationWorkflow",
     },
@@ -265,38 +265,38 @@
   // export (src/ingest/webhook-queue.ts) processes it. Messages that fail max_retries times (with backoff,
   // about half an hour) move to the DLQ, whose consumer archives them to R2 and only then acks.
   // The producer is for replays from /api/admin/webhooks. Create both queues once:
-  //   cf queues create --queue-name relayrunner-github-webhooks
-  //   cf queues create --queue-name relayrunner-github-webhooks-dlq
+  //   cf queues create --queue-name kinhin-relay-github-webhooks
+  //   cf queues create --queue-name kinhin-relay-github-webhooks-dlq
   "queues": {
     "producers": [
-      { "binding": "WEBHOOK_QUEUE", "queue": "relayrunner-github-webhooks" },
+      { "binding": "WEBHOOK_QUEUE", "queue": "kinhin-relay-github-webhooks" },
       // The 15-minute cron's per-installation work (src/github/installation-tasks.ts). Create once:
-      //   cf queues create --queue-name relayrunner-installation-tasks
-      { "binding": "INSTALLATION_TASKS", "queue": "relayrunner-installation-tasks" },
+      //   cf queues create --queue-name kinhin-relay-installation-tasks
+      { "binding": "INSTALLATION_TASKS", "queue": "kinhin-relay-installation-tasks" },
       // Finished runs and jobs as spans for workspaces that export traces (src/telemetry). Create once:
-      //   cf queues create --queue-name relayrunner-telemetry
-      { "binding": "TELEMETRY_QUEUE", "queue": "relayrunner-telemetry" },
+      //   cf queues create --queue-name kinhin-relay-telemetry
+      { "binding": "TELEMETRY_QUEUE", "queue": "kinhin-relay-telemetry" },
       // Finished jobs whose logs workspaces export (src/telemetry/logs.ts). Create once:
-      //   cf queues create --queue-name relayrunner-job-logs
-      { "binding": "JOB_LOG_QUEUE", "queue": "relayrunner-job-logs" },
+      //   cf queues create --queue-name kinhin-relay-job-logs
+      { "binding": "JOB_LOG_QUEUE", "queue": "kinhin-relay-job-logs" },
       // Operator pings to Slack as they happen (src/operator/ping-queue.ts). Operator-only: customer
       // notifications don't go on it. Create once:
-      //   cf queues create --queue-name relayrunner-operator-pings
-      { "binding": "OPERATOR_PINGS", "queue": "relayrunner-operator-pings" },
+      //   cf queues create --queue-name kinhin-relay-operator-pings
+      { "binding": "OPERATOR_PINGS", "queue": "kinhin-relay-operator-pings" },
     ],
     "consumers": [
       {
-        "queue": "relayrunner-github-webhooks",
+        "queue": "kinhin-relay-github-webhooks",
         "max_batch_size": 10,
         "max_batch_timeout": 5,
         "max_retries": 6,
-        "dead_letter_queue": "relayrunner-github-webhooks-dlq",
+        "dead_letter_queue": "kinhin-relay-github-webhooks-dlq",
       },
       // Most tasks record their own failure and the next cron run repeats them, so the handler drops
       // them after two tries. A weekly digest or run history import runs once, so it gets six
       // (ONE_OFF_ATTEMPTS in src/github/installation-tasks.ts) and opens a health issue if all fail.
       {
-        "queue": "relayrunner-installation-tasks",
+        "queue": "kinhin-relay-installation-tasks",
         "max_batch_size": 10,
         "max_batch_timeout": 5,
         "max_retries": 5,
@@ -304,7 +304,7 @@
       // Up to 100 spans' messages per batch, sent as one request per workspace. 429s, 5xx and
       // network errors retry with backoff for about an hour (src/telemetry/export.ts), then drop.
       {
-        "queue": "relayrunner-telemetry",
+        "queue": "kinhin-relay-telemetry",
         "max_batch_size": 100,
         "max_batch_timeout": 5,
         "max_retries": 8,
@@ -312,7 +312,7 @@
       // A few jobs at a time, since each streams a log of up to 20 MB. The consumer queues its own
       // retries with a count (src/telemetry/logs.ts), so the queue retries only a crashed batch.
       {
-        "queue": "relayrunner-job-logs",
+        "queue": "kinhin-relay-job-logs",
         "max_batch_size": 4,
         "max_batch_timeout": 5,
         "max_retries": 2,
@@ -320,13 +320,13 @@
       // A failed Slack post retries with backoff (src/queue-retry.ts) for about half an hour, then
       // drops: a late ping is worth little, so no DLQ.
       {
-        "queue": "relayrunner-operator-pings",
+        "queue": "kinhin-relay-operator-pings",
         "max_batch_size": 10,
         "max_batch_timeout": 2,
         "max_retries": 6,
       },
       {
-        "queue": "relayrunner-github-webhooks-dlq",
+        "queue": "kinhin-relay-github-webhooks-dlq",
         "max_batch_size": 10,
         "max_batch_timeout": 5,
         // Retries a failed R2 write (with backoff, about an hour and a half) instead of dropping it.

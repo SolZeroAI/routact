@@ -6,7 +6,7 @@ import {
   type PullRequestMinutes,
   type PullRequestReport,
   type PullRequestSort,
-} from "@relayrunner/api-types";
+} from "@kinhin-relay/api-types";
 import { api } from "./api";
 import { unlessDefault } from "./search-params";
 import { type RangeOptions, rangeQuery, type TimeRange } from "./time-range";

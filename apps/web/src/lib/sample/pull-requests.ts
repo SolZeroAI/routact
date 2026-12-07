@@ -8,7 +8,7 @@ import {
   runAgent,
   parseRunFilters,
   agentMatches,
-} from "@relayrunner/api-types";
+} from "@kinhin-relay/api-types";
 import { DAY_MS } from "@/lib/job-times";
 import { seededRandom } from "./shared";
 

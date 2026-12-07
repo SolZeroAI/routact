@@ -10,7 +10,7 @@
 // labels and hands them to the workspace's Router, which keeps the state (updateHealth).
 
 import { MISSED_AFTER_MS } from "../reports/job-sql.ts";
-import { hostedProviderOf, type HostedProviderId } from "@relayrunner/providers";
+import { hostedProviderOf, type HostedProviderId } from "@kinhin-relay/providers";
 import { and, eq, gte, isNull, or, sql } from "drizzle-orm";
 import { createDb, schema } from "../db/index.ts";
 import type { Env } from "../env.ts";

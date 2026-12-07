@@ -1,4 +1,4 @@
-# @relayrunner/errors
+# @kinhin-relay/errors
 
 Every error code the API can return, and the one shape it returns them in. Used by [`apps/api`](../../apps/api) (which throws them), [`apps/web`](../../apps/web) and [`apps/agents`](../../apps/agents) (which read them), and [`apps/site`](../../apps/site) (the [Errors](https://relayrunner.dev/docs/reference/errors) page and the OpenAPI enum).
 
@@ -21,4 +21,4 @@ Every non-2xx response has this body:
 
 Add it to `ERRORS` before returning it. Name feature-specific codes `DOMAIN_FAILURE` (`PROVIDER_EXISTS`, `GITHUB_RATE_LIMITED`) so the code alone says what broke. Write the message as a plain sentence a person or an agent can act on.
 
-Two kinds of code live elsewhere on purpose: the OAuth device-flow codes (`authorization_pending`, `slow_down` and so on), which RFC 8628 names, and the Router's skip reasons in `@relayrunner/activity`, which are saved with each route decision rather than returned as errors.
+Two kinds of code live elsewhere on purpose: the OAuth device-flow codes (`authorization_pending`, `slow_down` and so on), which RFC 8628 names, and the Router's skip reasons in `@kinhin-relay/activity`, which are saved with each route decision rather than returned as errors.

@@ -44,7 +44,7 @@ test("emails a workspace's owners when its App is paused, reminds on schedule, a
   ]);
   expect(send).toHaveBeenCalledTimes(1);
   const [message] = send.mock.calls[0]!;
-  expect(message.subject).toBe("RelayRunner is paused on GitHub (Acme)");
+  expect(message.subject).toBe("Kinhin Relay is paused on GitHub (Acme)");
   expect(message.text).toContain(
     `https://github.com/organizations/acme-health/settings/installations/${workspace.installationId}`,
   );
@@ -56,9 +56,9 @@ test("emails a workspace's owners when its App is paused, reminds on schedule, a
   await sweep(day(6));
   await sweep(day(30));
   expect(send.mock.calls.map(([message]) => message.subject)).toEqual([
-    "RelayRunner is paused on GitHub (Acme)",
-    "Reminder: RelayRunner is paused on GitHub (Acme)",
-    "Reminder: RelayRunner is paused on GitHub (Acme)",
+    "Kinhin Relay is paused on GitHub (Acme)",
+    "Reminder: Kinhin Relay is paused on GitHub (Acme)",
+    "Reminder: Kinhin Relay is paused on GitHub (Acme)",
   ]);
 
   await suspend(null);
@@ -107,7 +107,7 @@ test("emails a workspace's owners when its GitHub minutes limit can't be applied
   await alertWorkspaces(env, db, await takeHealthAlerts(db, at));
   const [message] = send.mock.calls[0]!;
   expect(message.subject).toBe("Your GitHub minutes limit isn't being applied (Acme)");
-  expect(message.text).toContain("Install the RelayRunner Spend App on acme-minutes");
+  expect(message.text).toContain("Install the Kinhin Relay Spend App on acme-minutes");
 
   // Reading the minutes again clears it.
   await db

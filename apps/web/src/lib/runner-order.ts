@@ -1,4 +1,4 @@
-import type { RunnerOrder } from "@relayrunner/runner-order";
+import type { RunnerOrder } from "@kinhin-relay/runner-order";
 import { api } from "@/lib/api";
 
 /**

@@ -7,7 +7,7 @@ import { GitHubError } from "../github/github-api.ts";
 // fetch and WebCrypto so it runs in a Durable Object. Ported from the PR #21 spike (apps/gateway),
 // which tested it against github.com in November 2026; see that README for what it found.
 
-export const userAgent = "relayrunner-gateway/0.1";
+export const userAgent = "kinhin-relay-gateway/0.1";
 
 interface RsaParameters {
   d: string;

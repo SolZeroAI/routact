@@ -1,6 +1,6 @@
 // Native checks: small checks a PickRunner answers itself, with no VM and no billed minute. A job
-// is a native check when its steps use a check action from relayrunner/actions, such as
-// `uses: relayrunner/actions/checks/pr-title@v1`. The action also runs as an ordinary action, so
+// is a native check when its steps use a check action from kinhin-relay/actions, such as
+// `uses: kinhin-relay/actions/checks/pr-title@v1`. The action also runs as an ordinary action, so
 // the same job still works if it's pointed at any other runner.
 //
 // `checks/lint` runs the lint container (src/checks/lint-check.ts) on the job's commit with the tools in
@@ -8,12 +8,12 @@
 // demand. The commit is read with the job's own GITHUB_TOKEN, so the repo needs no App that can
 // read its code.
 
-import { LINT_TOOLS, type LintTool } from "@relayrunner/lint-runner/protocol";
+import { LINT_TOOLS, type LintTool } from "@kinhin-relay/lint-runner/protocol";
 import type { FreeCheck as FreeCheckData } from "./free-checks.ts";
 import { context, dictionary, isRecord, scalar } from "../routing/pipeline-context.ts";
 import type { JobAnnotation } from "../routing/runner-protocol.ts";
 
-const CHECKS_REPO = "relayrunner/actions";
+const CHECKS_REPO = "kinhin-relay/actions";
 const CHECKS_PATH = "checks/";
 
 const CHECKS = ["pr-title", "lint"] as const;
@@ -51,7 +51,7 @@ export interface CheckDeps {
 }
 
 /**
- * Reads the job message's steps. A job with no relayrunner check step is not native (null). A job
+ * Reads the job message's steps. A job with no kinhin-relay check step is not native (null). A job
  * with one must be all check steps with literal inputs, since a Worker can't run anything else.
  */
 export function nativeJob(steps: unknown): NativeJob | null {
@@ -66,20 +66,20 @@ export function nativeJob(steps: unknown): NativeJob | null {
     if (check === null)
       return {
         kind: "unsupported",
-        reason: `RelayRunner runs a job natively only when every step is a RelayRunner check. Step ${index + 1} (${stepLabel(step)}) isn't, so move it to another job or route this job with the relay.`,
+        reason: `Kinhin Relay runs a job natively only when every step is a Kinhin Relay check. Step ${index + 1} (${stepLabel(step)}) isn't, so move it to another job or route this job with the relay.`,
       };
 
     if (!isCheckName(check))
       return {
         kind: "unsupported",
-        reason: `RelayRunner doesn't run the \`${check}\` check natively yet.`,
+        reason: `Kinhin Relay doesn't run the \`${check}\` check natively yet.`,
       };
     const inputs = literalInputs(isRecord(step) ? step.inputs : undefined);
 
     if (!inputs)
       return {
         kind: "unsupported",
-        reason: `The \`${check}\` check takes only literal inputs when RelayRunner runs it natively.`,
+        reason: `The \`${check}\` check takes only literal inputs when Kinhin Relay runs it natively.`,
       };
     checks.push({ check, inputs });
   }
@@ -118,7 +118,10 @@ async function runCheck(
       const target = jobCommit(contextData);
 
       if (!target)
-        return { ok: false, reason: "RelayRunner couldn't read this job's repository and commit." };
+        return {
+          ok: false,
+          reason: "Kinhin Relay couldn't read this job's repository and commit.",
+        };
       const tools = parseList(step.inputs.tools);
       const unknown = tools.filter((tool) => !(LINT_TOOLS as readonly string[]).includes(tool));
 
@@ -207,7 +210,7 @@ export function checkConventionalTitle(title: string, types: string[] = []): Che
   return { ok: true };
 }
 
-// `relayrunner/actions/checks/<name>` on any ref, or null for any other step.
+// `kinhin-relay/actions/checks/<name>` on any ref, or null for any other step.
 function checkReference(step: unknown): string | null {
   if (!isRecord(step) || !isRecord(step.reference)) return null;
   const { name, path } = step.reference;

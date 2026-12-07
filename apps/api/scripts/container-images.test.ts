@@ -24,7 +24,7 @@ function fixture(files: Record<string, string>): string {
 }
 
 const config = `{
-  "name": "relayrunner-api", // trailing comment with "quotes"
+  "name": "kinhin-relay-api", // trailing comment with "quotes"
   /* block comment */
   "account_id": "abc",
   "vars": { "URL": "https://example.com/*not-a-comment*/", },
@@ -46,7 +46,7 @@ describe("parseJsonc", () => {
       name: string;
     };
 
-    expect(parsed.name).toBe("relayrunner-api");
+    expect(parsed.name).toBe("kinhin-relay-api");
   });
 });
 
@@ -54,8 +54,8 @@ describe("dockerfileImages", () => {
   it("names each repository the way wrangler deploy does", () => {
     const images = dockerfileImages(config, "/repo/apps/api");
     expect(images.map((image) => [image.repository, image.context])).toEqual([
-      ["relayrunner-api-containerrunner-runner", "/repo/apps/api/container"],
-      ["relayrunner-api-lintrunner-lint", "/repo/apps/lint"],
+      ["kinhin-relay-api-containerrunner-runner", "/repo/apps/api/container"],
+      ["kinhin-relay-api-lintrunner-lint", "/repo/apps/lint"],
     ]);
   });
 
@@ -110,7 +110,7 @@ describe("withRegistryImages", () => {
     );
 
     expect(out).not.toContain('"dockerfile"');
-    expect(out).toContain(`"image": "${ref("relayrunner-api-lintrunner-lint")}"`);
+    expect(out).toContain(`"image": "${ref("kinhin-relay-api-lintrunner-lint")}"`);
     expect(out).toContain("// trailing comment");
     expect(dockerfileImages(out, "/repo/apps/api")).toEqual([]);
   });

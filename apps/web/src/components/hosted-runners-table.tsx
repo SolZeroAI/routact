@@ -1,7 +1,7 @@
 // The hosted runners table, the same one the site's /integrations page shows: each runner cloud's
 // list price for one runner of the picked platform and size, with its cheapest plan, and here a
 // Connect button for the ones this workspace hasn't connected yet.
-import { providerPlans } from "@relayrunner/providers";
+import { providerPlans } from "@kinhin-relay/providers";
 import {
   hourText,
   minuteText,
@@ -12,7 +12,7 @@ import {
   type TablePlatform,
   type TableSize,
   UNPRICED_TABLE_ROWS,
-} from "@relayrunner/providers/runner-table";
+} from "@kinhin-relay/providers/runner-table";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRightIcon, CheckIcon } from "lucide-react";
 import { useState } from "react";

@@ -1,4 +1,4 @@
-import type { ShapePlatform } from "@relayrunner/providers";
+import type { ShapePlatform } from "@kinhin-relay/providers";
 import {
   type MachineRunners,
   machineRunnersOf,
@@ -6,7 +6,7 @@ import {
   preferFirst,
   type RelayInputs,
   type RunnerKey,
-} from "@relayrunner/runner-order";
+} from "@kinhin-relay/runner-order";
 import { Recent } from "../recent.ts";
 import { accountUsage } from "../providers/minutes/actions-billing.ts";
 import { accountSpend } from "../providers/prices/provider-spend.ts";
@@ -28,7 +28,7 @@ import { DurableObject } from "cloudflare:workers";
 import { and, eq, isNotNull, isNull, or } from "drizzle-orm";
 import { createDb, schema } from "../db/index.ts";
 import type { Env } from "../env.ts";
-import type { QueueEntry } from "@relayrunner/machine-protocol";
+import type { QueueEntry } from "@kinhin-relay/machine-protocol";
 import { GitHubRateLimitError } from "../github/github-api.ts";
 import {
   appInstallationToken,
@@ -76,8 +76,8 @@ import {
 } from "../routing/stranded-jobs.ts";
 import { log as baseLog, logDispatch, withLogContext } from "../log.ts";
 import { traced } from "../tracing.ts";
-import { providersOfAppSlugs, type HostedProviderId } from "@relayrunner/providers";
-import { type ProviderAccess, unhealthyCauseText } from "@relayrunner/activity";
+import { providersOfAppSlugs, type HostedProviderId } from "@kinhin-relay/providers";
+import { type ProviderAccess, unhealthyCauseText } from "@kinhin-relay/activity";
 import {
   APP_CHECKED,
   APPS_TTL_MS,
@@ -405,25 +405,25 @@ export class Router extends DurableObject<Env> {
       traced(
         "router.route",
         {
-          "relayrunner.workspace_id": job.workspaceId,
+          "kinhin-relay.workspace_id": job.workspaceId,
           "github.installation_id": job.installationId,
           "github.repository": job.repo,
           "github.run_id": job.runId,
-          "relayrunner.retry": Boolean(job.retry),
+          "kinhin-relay.retry": Boolean(job.retry),
         },
         async (span) => {
           const startedAt = Date.now();
           const decision = await this.decide(job);
           logDecision(job, decision, Date.now() - startedAt);
           span.setAttributes({
-            "relayrunner.skipped": decision.skipped.length,
-            "relayrunner.own_order": Boolean(decision.ownOrder),
+            "kinhin-relay.skipped": decision.skipped.length,
+            "kinhin-relay.own_order": Boolean(decision.ownOrder),
             ...(decision.runner === null
-              ? { "relayrunner.reason": decision.reason }
+              ? { "kinhin-relay.reason": decision.reason }
               : {
-                  "relayrunner.runner": decision.runner,
-                  "relayrunner.step": decision.step,
-                  "relayrunner.waited": Boolean(decision.waited),
+                  "kinhin-relay.runner": decision.runner,
+                  "kinhin-relay.step": decision.step,
+                  "kinhin-relay.waited": Boolean(decision.waited),
                 }),
           });
 

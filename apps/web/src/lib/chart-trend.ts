@@ -1,4 +1,4 @@
-import { interpolate } from "@relayrunner/api-types";
+import { interpolate } from "@kinhin-relay/api-types";
 
 // How a chart's time axis and its trend line are worked out. Kept free of `@/` imports so tests
 // can load it, like time-range.ts.

@@ -1,16 +1,16 @@
 ---
 title: Move your workflows over
-description: What relayrunner init changes in your GitHub Actions workflows, and which jobs it leaves alone.
+description: What kinhin-relay init changes in your GitHub Actions workflows, and which jobs it leaves alone.
 ---
 
-Routing a job through RelayRunner is one change: a relay job in front of it, and a `runs-on` that points at the relay's answer. `relayrunner init` makes that change for you.
+Routing a job through Kinhin Relay is one change: a relay job in front of it, and a `runs-on` that points at the relay's answer. `kinhin-relay init` makes that change for you.
 
 ## Run init
 
 Inside a checkout of the repo:
 
 ```sh
-npx relayrunner init
+npx kinhin-relay init
 ```
 
 It sorts every job into three groups and lets you pick from the first:
@@ -19,7 +19,7 @@ It sorts every job into three groups and lets you pick from the first:
 - **Already routed.** The job already runs where a relay sends it.
 - **Skipped, with the reason.** See below.
 
-To see the list without changing anything, run `relayrunner init --plan`. To route jobs without prompts, run `relayrunner init --apply test,lint`, or `--apply all` for every ready job. Add `--exact` to keep each job on its old label instead of writing its shape.
+To see the list without changing anything, run `kinhin-relay init --plan`. To route jobs without prompts, run `kinhin-relay init --apply test,lint`, or `--apply all` for every ready job. Add `--exact` to keep each job on its old label instead of writing its shape.
 
 ## Route repos from the dashboard
 
@@ -27,7 +27,7 @@ On the dashboard's Router page, **Route a repo** takes you through one repo at a
 
 1. Pick a repo. Repos your org's Default runner group leaves out are marked, with the fix.
 2. Pick its jobs from recent runs, and a size for each if you want one other than the default.
-3. Copy a prompt for your coding agent, which runs `init`, offers to add [pull request checks](/docs/concepts/optimized-checks) if the repo has no `relayrunner.yml`, and opens a PR. Or copy the `init` command.
+3. Copy a prompt for your coding agent, which runs `init`, offers to add [pull request checks](/docs/concepts/optimized-checks) if the repo has no `kinhin-relay.yml`, and opens a PR. Or copy the `init` command.
 
 After you copy, the sheet waits for the repo's first routed run and says when it's routed. **Next repo** moves on, and from the second repo one prompt can cover the rest.
 
@@ -47,7 +47,7 @@ jobs:
 ```yaml
 jobs:
   relay-test:
-    uses: relayrunner/actions/.github/workflows/relay.yml@v1
+    uses: kinhin-relay/actions/.github/workflows/relay.yml@v1
     with:
       os: linux
 

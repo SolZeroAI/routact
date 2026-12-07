@@ -1,11 +1,11 @@
-import type { WebhookMessage, WorkflowJob } from "@relayrunner/github-webhooks";
-import { relayInputs } from "@relayrunner/runner-order";
+import type { WebhookMessage, WorkflowJob } from "@kinhin-relay/github-webhooks";
+import { relayInputs } from "@kinhin-relay/runner-order";
 import { beforeAll, describe, expect, test, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import { createDb, schema } from "../db/index.ts";
 import { recordEvent } from "./activity-log.ts";
 import type { Env } from "../env.ts";
-import { type ActivityPage, type GithubActor, activityCursor } from "@relayrunner/activity";
+import { type ActivityPage, type GithubActor, activityCursor } from "@kinhin-relay/activity";
 import * as testing from "../testing.ts";
 import { processWebhook } from "./webhook-queue.ts";
 import { runningJobs, startedJobStatus } from "./jobs.ts";
@@ -75,10 +75,10 @@ function jobEvent(
     action,
     installationId,
     receivedAt: new Date().toISOString(),
-    repository: { id: 55, fullName: "relayrunner/relayrunner-ci-tests" },
+    repository: { id: 55, fullName: "kinhin-relay/kinhin-relay-ci-tests" },
     job: {
       runAttempt: 1,
-      workflowName: "RelayRunner dev",
+      workflowName: "Kinhin Relay dev",
       status: action,
       conclusion: null,
       headBranch: "main",
@@ -113,10 +113,10 @@ function pickContext(
   return {
     startedBy,
     triggeredBy,
-    repo: "relayrunner/relayrunner-ci-tests",
+    repo: "kinhin-relay/kinhin-relay-ci-tests",
     runId,
     runAttempt,
-    workflow: "RelayRunner dev",
+    workflow: "Kinhin Relay dev",
     workflowPath: null,
     ...relayInputs({ machine: ["macOS"], github: ["ubuntu-latest"] }),
   };
@@ -154,7 +154,7 @@ describe("Activity: why a job ran where", () => {
     });
     await processWebhook(
       env,
-      jobEvent(installationId, { id: runId + 1, runId, name: "pick", labels: ["relayrunner"] }),
+      jobEvent(installationId, { id: runId + 1, runId, name: "pick", labels: ["kinhin-relay"] }),
     );
     await processWebhook(
       env,
@@ -207,7 +207,7 @@ describe("Activity: why a job ran where", () => {
     });
     await processWebhook(
       env,
-      jobEvent(installationId, { id: runId + 1, runId, name: "pick", labels: ["relayrunner"] }),
+      jobEvent(installationId, { id: runId + 1, runId, name: "pick", labels: ["kinhin-relay"] }),
     );
     await processWebhook(
       env,
@@ -255,7 +255,7 @@ describe("Activity: why a job ran where", () => {
     ] as const)
       await processWebhook(
         env,
-        jobEvent(installationId, { id, runId, name, labels: ["relayrunner"] }),
+        jobEvent(installationId, { id, runId, name, labels: ["kinhin-relay"] }),
       );
     await processWebhook(
       env,
@@ -276,7 +276,7 @@ describe("Activity: why a job ran where", () => {
     const { cookie, installationId, runId } = await connectedWorkspace();
     await processWebhook(
       env,
-      jobEvent(installationId, { id: runId + 1, runId, name: "pick", labels: ["relayrunner"] }),
+      jobEvent(installationId, { id: runId + 1, runId, name: "pick", labels: ["kinhin-relay"] }),
     );
     await processWebhook(
       env,
@@ -305,15 +305,15 @@ describe("Activity: why a job ran where", () => {
       decision,
       reason: decision.reason,
     });
-    // RelayRunner can't see the repo: no walk, still logged.
+    // Kinhin Relay can't see the repo: no walk, still logged.
     await recordPick(createDb(env.DB), {
       workspaceId,
       repositoryId: null,
-      context: { ...pickContext(runId + 1), repo: "relayrunner/hidden" },
+      context: { ...pickContext(runId + 1), repo: "kinhin-relay/hidden" },
       jobName: "relay",
       pickJobId: "relay-job",
       decision: null,
-      reason: "No runner available: RelayRunner doesn't have access to relayrunner/hidden.",
+      reason: "No runner available: Kinhin Relay doesn't have access to kinhin-relay/hidden.",
     });
 
     const { items } = await activity(cookie, "?filter=job");
@@ -321,16 +321,16 @@ describe("Activity: why a job ran where", () => {
       {
         type: "job.unroutable",
         job: null,
-        data: { repository: "relayrunner/hidden", walk: null },
+        data: { repository: "kinhin-relay/hidden", walk: null },
       },
       {
         type: "job.unroutable",
         job: null,
         data: {
-          repository: "relayrunner/relayrunner-ci-tests",
+          repository: "kinhin-relay/kinhin-relay-ci-tests",
           runId,
           runAttempt: 1,
-          workflow: "RelayRunner dev",
+          workflow: "Kinhin Relay dev",
           job: "relay",
           reason: "No runner available: no self-hosted machine with macOS is online and idle.",
           walk: {
@@ -358,7 +358,7 @@ describe("Activity: jobs that couldn't run", () => {
     if (decision.runner !== null) throw new Error("expected no runner");
     await processWebhook(
       env,
-      jobEvent(installationId, { id: runId + 1, runId, name: "relay", labels: ["relayrunner"] }),
+      jobEvent(installationId, { id: runId + 1, runId, name: "relay", labels: ["kinhin-relay"] }),
     );
     await recordPick(createDb(env.DB), {
       workspaceId,
@@ -407,7 +407,7 @@ describe("Activity: jobs that couldn't run", () => {
     const { cookie, installationId, runId } = await connectedWorkspace();
     await processWebhook(
       env,
-      jobEvent(installationId, { id: runId + 1, runId, name: "relay", labels: ["relayrunner"] }),
+      jobEvent(installationId, { id: runId + 1, runId, name: "relay", labels: ["kinhin-relay"] }),
     );
     await skipped(installationId, runId, runId + 2, "deploy");
     const { jobs, items } = await activity(cookie);
@@ -444,7 +444,7 @@ describe("Activity: jobs that couldn't run", () => {
 describe("Activity", () => {
   test("lists the job a pick routed, with the runner it selected", async () => {
     const { cookie, installationId, runId } = await connectedWorkspace();
-    const pick = { id: runId + 1, runId, name: "pick", labels: ["relayrunner"] };
+    const pick = { id: runId + 1, runId, name: "pick", labels: ["kinhin-relay"] };
     const test = { id: runId + 2, runId, name: "test", labels: ["ubuntu-latest"] };
 
     await processWebhook(env, jobEvent(installationId, pick));
@@ -453,7 +453,7 @@ describe("Activity", () => {
 
     await processWebhook(
       env,
-      jobEvent(installationId, { ...pick, runnerName: "relayrunner-pick-1" }, "in_progress"),
+      jobEvent(installationId, { ...pick, runnerName: "kinhin-relay-pick-1" }, "in_progress"),
     );
     await processWebhook(
       env,
@@ -473,15 +473,15 @@ describe("Activity", () => {
     expect(jobs).toMatchObject([
       {
         id: test.id,
-        workflow: "RelayRunner dev",
+        workflow: "Kinhin Relay dev",
         name: "test",
         runner: { type: "github", label: "ubuntu-latest" },
         runnerName: "GitHub Actions 3",
         status: "in_progress",
-        repository: "relayrunner/relayrunner-ci-tests",
+        repository: "kinhin-relay/kinhin-relay-ci-tests",
         startedAt: "2026-11-04T18:01:00.000Z",
-        url: `https://github.com/relayrunner/relayrunner-ci-tests/actions/runs/${runId}/job/${test.id}`,
-        runUrl: `https://github.com/relayrunner/relayrunner-ci-tests/actions/runs/${runId}`,
+        url: `https://github.com/kinhin-relay/kinhin-relay-ci-tests/actions/runs/${runId}/job/${test.id}`,
+        runUrl: `https://github.com/kinhin-relay/kinhin-relay-ci-tests/actions/runs/${runId}`,
       },
     ]);
     // One event for the job, however many webhooks it got.
@@ -492,7 +492,7 @@ describe("Activity", () => {
     const { cookie, installationId, runId } = await connectedWorkspace();
     await processWebhook(
       env,
-      jobEvent(installationId, { id: runId + 1, runId, name: "pick", labels: ["relayrunner"] }),
+      jobEvent(installationId, { id: runId + 1, runId, name: "pick", labels: ["kinhin-relay"] }),
     );
     await processWebhook(
       env,
@@ -520,7 +520,7 @@ describe("Activity", () => {
       .values({ id: machineId, workspaceId, name: "Atticus's MacBook" });
     await processWebhook(
       env,
-      jobEvent(installationId, { id: runId + 1, runId, name: "pick", labels: ["relayrunner"] }),
+      jobEvent(installationId, { id: runId + 1, runId, name: "pick", labels: ["kinhin-relay"] }),
     );
     const test = { id: runId + 2, runId, name: "test", labels: ["rr-0123456789ab"] };
 
@@ -556,7 +556,7 @@ describe("Activity", () => {
       .values({ id: machineId, workspaceId, name: "studio" });
     await processWebhook(
       env,
-      jobEvent(installationId, { id: runId + 1, runId, name: "pick", labels: ["relayrunner"] }),
+      jobEvent(installationId, { id: runId + 1, runId, name: "pick", labels: ["kinhin-relay"] }),
     );
     machineFor.mockResolvedValueOnce(machineId);
     await processWebhook(
@@ -585,7 +585,7 @@ describe("Activity", () => {
     const { cookie, installationId, runId } = await connectedWorkspace();
     await processWebhook(
       env,
-      jobEvent(installationId, { id: runId + 1, runId, name: "pick", labels: ["relayrunner"] }),
+      jobEvent(installationId, { id: runId + 1, runId, name: "pick", labels: ["kinhin-relay"] }),
     );
     const test = { id: runId + 2, runId, name: "test", labels: ["ubuntu-latest"] };
     await processWebhook(
@@ -623,7 +623,7 @@ describe("Activity", () => {
     for (const { installationId, runId } of [mine, theirs]) {
       await processWebhook(
         env,
-        jobEvent(installationId, { id: runId + 1, runId, name: "pick", labels: ["relayrunner"] }),
+        jobEvent(installationId, { id: runId + 1, runId, name: "pick", labels: ["kinhin-relay"] }),
       );
       await processWebhook(
         env,
@@ -644,7 +644,7 @@ describe("Activity", () => {
     const { cookie, installationId, workspaceId, runId } = await connectedWorkspace();
     await processWebhook(
       env,
-      jobEvent(installationId, { id: runId + 1, runId, name: "pick", labels: ["relayrunner"] }),
+      jobEvent(installationId, { id: runId + 1, runId, name: "pick", labels: ["kinhin-relay"] }),
     );
     await processWebhook(
       env,
@@ -668,7 +668,7 @@ describe("Activity", () => {
     const { cookie, installationId, runId } = await connectedWorkspace();
     await processWebhook(
       env,
-      jobEvent(installationId, { id: runId + 1, runId, name: "pick", labels: ["relayrunner"] }),
+      jobEvent(installationId, { id: runId + 1, runId, name: "pick", labels: ["kinhin-relay"] }),
     );
 
     for (let i = 0; i < 51; i += 1)
@@ -779,7 +779,7 @@ describe("startedJobStatus", () => {
       runAttempt: 1,
       kind: "pick" as const,
       name: "pick",
-      labels: ["relayrunner"],
+      labels: ["kinhin-relay"],
       headSha: "abc",
       status,
       githubCreatedAt: new Date(),
@@ -816,11 +816,11 @@ describe("Activity: who started a job", () => {
       action: "in_progress",
       installationId,
       receivedAt: new Date().toISOString(),
-      repository: { id: 55, fullName: "relayrunner/relayrunner-ci-tests" },
+      repository: { id: 55, fullName: "kinhin-relay/kinhin-relay-ci-tests" },
       run: {
         id: runId,
         runAttempt,
-        workflowName: "RelayRunner dev",
+        workflowName: "Kinhin Relay dev",
         workflowId: null,
         workflowPath: null,
         defaultBranch: null,
@@ -867,7 +867,7 @@ describe("Activity: who started a job", () => {
     });
     await processWebhook(
       env,
-      jobEvent(installationId, { id: runId + 4, runId, name: "pick", labels: ["relayrunner"] }),
+      jobEvent(installationId, { id: runId + 4, runId, name: "pick", labels: ["kinhin-relay"] }),
     );
     await processWebhook(
       env,
@@ -941,7 +941,7 @@ describe("Activity: who started a job", () => {
     ]);
   });
 
-  test("jobs from before RelayRunner kept starters show none", async () => {
+  test("jobs from before Kinhin Relay kept starters show none", async () => {
     const { cookie, installationId, workspaceId, runId } = await connectedWorkspace();
     await routedRun(installationId, workspaceId, runId, null);
     const { jobs } = await activity(cookie);

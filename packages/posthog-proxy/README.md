@@ -1,4 +1,4 @@
-# @relayrunner/posthog-proxy
+# @kinhin-relay/posthog-proxy
 
 Forwards `/ingest/*` on our own domains to PostHog (US cloud), so analytics requests are
 first-party and ad blockers don't drop them. The site Worker (`apps/site`) and the dashboard Worker

@@ -36,7 +36,7 @@ SELECT `installation_id`, `completed_at` / 3600000 * 3600000,
 FROM `job_timing`
 WHERE `completed_at` IS NOT NULL
 	AND coalesce(`conclusion`, '') != 'skipped'
-	AND lower(`labels`) NOT LIKE '%"relayrunner"%'
+	AND lower(`labels`) NOT LIKE '%"kinhin-relay"%'
 GROUP BY 1, 2;
 --> statement-breakpoint
 INSERT INTO `job_count_hour` (`hour`, `success`, `failed`, `cancelled`)

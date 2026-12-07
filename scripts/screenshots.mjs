@@ -96,12 +96,12 @@ function prepare(swaps) {
 
 const servers = [
   names.length &&
-    start("@relayrunner/web", ["--port", String(PORT), "--strictPort"], {
+    start("@kinhin-relay/web", ["--port", String(PORT), "--strictPort"], {
       VITE_AUTH_DISABLED: "true",
     }),
   // Without --ignore-lock, Astro moves to the background under a coding agent, or defers to a dev
   // server that's already running.
-  siteNames.length && start("@relayrunner/site", ["--port", String(SITE_PORT), "--ignore-lock"]),
+  siteNames.length && start("@kinhin-relay/site", ["--port", String(SITE_PORT), "--ignore-lock"]),
 ].filter(Boolean);
 
 try {

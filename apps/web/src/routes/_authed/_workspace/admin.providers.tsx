@@ -3,8 +3,8 @@ import {
   FIXED_STATUS,
   PROVIDER_STATUSES,
   type ProviderStatus,
-} from "@relayrunner/providers/catalog";
-import { PRICE_FILE_PATH } from "@relayrunner/providers";
+} from "@kinhin-relay/providers/catalog";
+import { PRICE_FILE_PATH } from "@kinhin-relay/providers";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PencilIcon, PlusIcon, RotateCcwIcon, StarIcon, Trash2Icon } from "lucide-react";
 import { type FormEvent, useState } from "react";

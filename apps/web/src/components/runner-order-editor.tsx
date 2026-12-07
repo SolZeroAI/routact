@@ -31,8 +31,8 @@ import {
   stepMachineRunners,
   type RunnerKey,
   type RunnerStep,
-} from "@relayrunner/runner-order";
-import { HOSTED_PROVIDER_IDS, type HostedProviderId } from "@relayrunner/providers";
+} from "@kinhin-relay/runner-order";
+import { HOSTED_PROVIDER_IDS, type HostedProviderId } from "@kinhin-relay/providers";
 import { Link, useRouter } from "@tanstack/react-router";
 import {
   ArrowDownIcon,
@@ -68,7 +68,7 @@ import {
   type FreeMinutesByProvider,
   noFreeMinutes,
 } from "@/lib/free-minutes";
-import { AppError } from "@relayrunner/errors";
+import { AppError } from "@kinhin-relay/errors";
 import type { Machine } from "@/lib/machines";
 import { providerInfo } from "@/lib/provider-catalog";
 import { previewRoute, type StepVerdict } from "@/lib/route-preview";
@@ -412,15 +412,15 @@ function limitAvailability(accounts: AccountUsage[]): LimitAvailability {
   const reasons = new Set(accounts.map((account) => account.reason));
 
   if (reasons.has("missing_permission"))
-    return blocked("Install RelayRunner Spend to share your org's billing.");
+    return blocked("Install Kinhin Relay Spend to share your org's billing.");
 
   if (reasons.has("sign_in_needed"))
     return blocked("Sign in again to share your account's minutes.");
 
-  if (reasons.has("enterprise")) return blocked("Needs RelayRunner on your enterprise.");
+  if (reasons.has("enterprise")) return blocked("Needs Kinhin Relay on your enterprise.");
 
   if (reasons.has("enterprise_permission"))
-    return blocked("Your enterprise needs to accept RelayRunner's billing permission.");
+    return blocked("Your enterprise needs to accept Kinhin Relay's billing permission.");
 
   if (reasons.has("not_read_yet")) return blocked("Waiting for the first minutes reading.", false);
 

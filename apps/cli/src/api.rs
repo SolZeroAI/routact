@@ -105,7 +105,7 @@ pub fn call_as_machine(
 }
 
 /// Why a request failed, for "Couldn't …: <reason>.": the API's message and code when it sent one
-/// (@relayrunner/errors), otherwise the status.
+/// (@kinhin-relay/errors), otherwise the status.
 pub fn failure_reason(server: &str, status: u16, body: &Value) -> String {
     let error = &body["error"];
     match (error["code"].as_str(), error["message"].as_str()) {

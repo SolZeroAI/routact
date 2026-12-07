@@ -1,5 +1,5 @@
 import { track } from "@/lib/analytics";
-import { FEEDBACK_LIMITS } from "@relayrunner/activity";
+import { FEEDBACK_LIMITS } from "@kinhin-relay/activity";
 import { useRouter } from "@tanstack/react-router";
 import { CheckIcon } from "lucide-react";
 import { type ComponentProps, type FormEvent, type ReactNode, useState } from "react";

@@ -26,7 +26,7 @@ export type SignalRow = {
   runnerKey: string | null;
   /** On runner rows, the runs-on labels the subject names. */
   labels: string[] | null;
-  /** On runner rows for jobs RelayRunner routed to a runner added from GitHub, its name. */
+  /** On runner rows for jobs Kinhin Relay routed to a runner added from GitHub, its name. */
   runnerName: string | null;
   count: number;
   minutes: number;

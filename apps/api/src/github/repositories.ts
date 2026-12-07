@@ -1,4 +1,4 @@
-import type { InstallationRepo } from "@relayrunner/github-webhooks";
+import type { InstallationRepo } from "@kinhin-relay/github-webhooks";
 import { and, asc, eq, isNull, lte, sql } from "drizzle-orm";
 import { type Db, schema } from "../db/index.ts";
 import { findInstallation } from "./installations.ts";

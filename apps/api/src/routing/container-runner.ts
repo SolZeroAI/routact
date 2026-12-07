@@ -1,4 +1,4 @@
-// Container runners: a real runner for jobs that ask for `runs-on: relayrunner-container`. Each
+// Container runners: a real runner for jobs that ask for `runs-on: kinhin-relay-container`. Each
 // queued job gets a ContainerRunner Durable Object (src/durable-objects/container-runner.ts),
 // which mints a one-job JIT runner on that label and boots a Cloudflare Container with it. The
 // container runs GitHub's runner, takes one job and exits. Kept free of Durable Object APIs so the
@@ -7,7 +7,7 @@
 import { hasLabels, parseLabels } from "./routing.ts";
 
 // The `runs-on` label a job uses to run in a container.
-export const CONTAINER_LABEL = "relayrunner-container";
+export const CONTAINER_LABEL = "kinhin-relay-container";
 
 // The smallest size GitHub's runner fits in: ½ vCPU, 4 GiB. `lite` (256 MiB) is too small for the
 // runner and a job's tools.

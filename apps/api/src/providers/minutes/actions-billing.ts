@@ -3,12 +3,12 @@
 // included quota runs out. Everything is per installation (one GitHub account), never pooled
 // across a workspace: each account has its own quota.
 //
-// Orgs are read with the RelayRunner Spend App's installation token when the org has installed it
+// Orgs are read with the Kinhin Relay Spend App's installation token when the org has installed it
 // (src/github/spend-app.ts), falling back to the main App's (Organization Administration: read) if GitHub
 // refuses it. An org that installed the main App before it asked for Organization Administration,
 // and hasn't accepted it since, gets refused by both until it accepts or installs Spend.
 // A personal account's report only opens to its owner's own user-to-server token (User permission
-// Plan: read), so those are read with the token from the owner's RelayRunner sign-in (#208).
+// Plan: read), so those are read with the token from the owner's Kinhin Relay sign-in (#208).
 //
 // An org inside a GitHub enterprise shares the enterprise's pooled minutes, which only an install
 // on the enterprise can read (src/github/enterprise.ts). The poll reads each enterprise install's report
@@ -32,7 +32,7 @@ import {
   or,
   sql,
 } from "drizzle-orm";
-import { UNREAD_REASONS } from "@relayrunner/email";
+import { UNREAD_REASONS } from "@kinhin-relay/email";
 import { recordOverage } from "../../reports/activity.ts";
 import { createAuth } from "../../auth/auth.ts";
 import { changedRows, jsonStatements } from "../../db/changed-rows.ts";
@@ -140,7 +140,7 @@ export interface AccountUsage {
   budget: { amountUsd: number; preventFurtherUsage: boolean } | null;
   cycleStart: string;
   readAt: string | null;
-  // Whether the org installed the RelayRunner Spend App, which reads its billing. Null for a
+  // Whether the org installed the Kinhin Relay Spend App, which reads its billing. Null for a
   // personal account, whose billing is read with its owner's sign-in instead.
   spendApp: boolean | null;
   // The enterprise whose shared minutes these are (its slug), when the org is in one we read.
@@ -317,7 +317,7 @@ const accountKind = (accountType: string) =>
   accountType === "Enterprise" ? "enterprise" : accountType === "User" ? "user" : "org";
 
 /**
- * The personal account owner's GitHub token, from their RelayRunner sign-in. Only the owner's
+ * The personal account owner's GitHub token, from their Kinhin Relay sign-in. Only the owner's
  * token can read the account's billing, and only while they're a member of the workspace the
  * installation belongs to: someone who left keeps their token out of it. Null when there's none.
  */

@@ -1,5 +1,5 @@
 {
-  "name": "@relayrunner/runner-order",
+  "name": "@kinhin-relay/runner-order",
   "private": true,
   "license": "Apache-2.0",
   "version": "0.0.0",
@@ -9,7 +9,7 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@relayrunner/providers": "workspace:*",
+    "@kinhin-relay/providers": "workspace:*",
     "zod": "catalog:"
   }
 }

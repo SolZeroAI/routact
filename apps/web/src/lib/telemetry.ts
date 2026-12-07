@@ -1,4 +1,4 @@
-import type { JobLogChoice as LogChoice } from "@relayrunner/activity";
+import type { JobLogChoice as LogChoice } from "@kinhin-relay/activity";
 import { api } from "@/lib/api";
 
 export type { LogChoice };

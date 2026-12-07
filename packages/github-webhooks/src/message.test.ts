@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { ranSteps, toWebhookMessage } from "./message.ts";
 
 describe("toWebhookMessage", () => {
-  test("returns null for events RelayRunner ignores or payloads missing what it needs", () => {
+  test("returns null for events Kinhin Relay ignores or payloads missing what it needs", () => {
     expect(toWebhookMessage("star", "d", { action: "created" })).toBeNull();
     expect(toWebhookMessage("workflow_job", "d", null)).toBeNull();
     expect(
@@ -461,12 +461,12 @@ describe("events nothing reads", () => {
     expect(toWebhookMessage("workflow_job", "d", skipped(["ubuntu-latest"]))).toBeNull();
   });
 
-  test("a skipped job that asked for RelayRunner, or has no labels, is kept", () => {
+  test("a skipped job that asked for Kinhin Relay, or has no labels, is kept", () => {
     for (const labels of [
-      ["relayrunner"],
+      ["kinhin-relay"],
       ["rr-0123456789ab"],
       ["rr-runner-0123abcd"],
-      ["relayrunner-container"],
+      ["kinhin-relay-container"],
       [],
     ])
       expect(toWebhookMessage("workflow_job", "d", skipped(labels))).not.toBeNull();

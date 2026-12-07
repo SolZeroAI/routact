@@ -6,7 +6,7 @@
 
 import { recordEvent } from "../ingest/activity-log.ts";
 import { cents, classRate, pricePeriods, RUNNER_LABELS, rateFor } from "../reports/runner-rates.ts";
-import type { ActivityEvent } from "@relayrunner/activity";
+import type { ActivityEvent } from "@kinhin-relay/activity";
 import { and, eq, gte, isNull, lt, sql } from "drizzle-orm";
 import { type Db, schema } from "../db/index.ts";
 import { createCheckRun } from "../github/repos-api.ts";
@@ -60,7 +60,7 @@ export async function recordFreeCheck(db: Db, installationId: number, data: Free
 /**
  * Logs a free check in the workspace of the main App's installation on `repository`, for checks
  * that know the repo only by name: the Checks App's lint runs (its installation has no row) and
- * native check jobs. Skipped when RelayRunner doesn't know the repo or it isn't in a workspace.
+ * native check jobs. Skipped when Kinhin Relay doesn't know the repo or it isn't in a workspace.
  */
 export async function recordRepoCheck(
   db: Db,

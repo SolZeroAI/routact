@@ -1,5 +1,5 @@
 import { generateKeyPairSync } from "node:crypto";
-import { toWebhookMessage } from "@relayrunner/github-webhooks";
+import { toWebhookMessage } from "@kinhin-relay/github-webhooks";
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { app } from "../app.ts";
 import type { Env } from "../env.ts";
@@ -191,7 +191,7 @@ describe("installing the GitHub App makes a workspace (#316)", () => {
 
     const location = new URL(response.headers.get("location")!);
     expect(`${location.origin}${location.pathname}`).toBe(
-      "https://github.com/apps/relayrunner-test/installations/new",
+      "https://github.com/apps/kinhin-relay-test/installations/new",
     );
 
     const state = await verifyInstallState(
@@ -636,7 +636,7 @@ describe("coming back to a dashboard page after the install (next)", () => {
 
     const location = new URL(response.headers.get("location")!);
     expect(`${location.origin}${location.pathname}`).toBe(
-      "https://github.com/apps/relayrunner-test/installations/new",
+      "https://github.com/apps/kinhin-relay-test/installations/new",
     );
 
     const state = await verifyInstallState(

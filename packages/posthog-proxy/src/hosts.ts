@@ -1,5 +1,5 @@
 /**
- * Where the site and dashboard send analytics from: production builds on RelayRunner's own
+ * Where the site and dashboard send analytics from: production builds on Kinhin Relay's own
  * domains and their subdomains. Anyone else running a copy of this repo, on their own domain,
  * sends nothing to our PostHog project, and neither do localhost and workers.dev previews.
  */

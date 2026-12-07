@@ -1,4 +1,4 @@
-import type { WorkflowRunPoint } from "@relayrunner/api-types";
+import type { WorkflowRunPoint } from "@kinhin-relay/api-types";
 import { describe, expect, test } from "vitest";
 import {
   groupRuns,

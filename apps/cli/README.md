@@ -1,12 +1,12 @@
-# RelayRunner CLI
+# Kinhin Relay CLI
 
-Connects a machine to the RelayRunner gateway so it can run GitHub Actions jobs
+Connects a machine to the Kinhin Relay gateway so it can run GitHub Actions jobs
 in your workspaces. It's published to npm as
-[`relayrunner`](https://www.npmjs.com/package/relayrunner) and needs Node.js 22
+[`kinhin-relay`](https://www.npmjs.com/package/kinhin-relay) and needs Node.js 22
 or newer on macOS or Linux (x64 or ARM64).
 
 ```sh
-npm install --global relayrunner   # or use npx relayrunner
+npm install --global kinhin-relay   # or use npx kinhin-relay
 ```
 
 Machines only take jobs from private repositories. To opt jobs in, see the
@@ -14,20 +14,20 @@ Machines only take jobs from private repositories. To opt jobs in, see the
 [docs/agent-install.md](../../docs/agent-install.md). To teach your coding
 agent the CLI, see the [agent skills](../../skills).
 
-## `relayrunner connect`
+## `kinhin-relay connect`
 
 ```sh
-npx relayrunner connect
+npx kinhin-relay connect
 ```
 
 The first run signs you in: it shows a code and opens the dashboard, where you
 name this machine and approve. The machine is yours, and it's in every workspace
-you're a member of (one per GitHub account or org RelayRunner is installed on),
+you're a member of (one per GitHub account or org Kinhin Relay is installed on),
 so there's no workspace to pick. `connect` prints which ones it's in. If you
 aren't in one yet, say because you skipped the install or an org owner hasn't
 accepted your install request, it says so and links to the install. The
 machine can still go online, and it takes jobs once you're in a workspace. The machine token is
-saved to `~/.relayrunner/machine.json` (mode 0600); later runs reuse it. The
+saved to `~/.kinhin-relay/machine.json` (mode 0600); later runs reuse it. The
 gateway sends a new token every time `connect` comes online and the old one
 stops working, so a copy of `machine.json` from a backup or a synced dotfiles
 folder can't sign in as the machine.
@@ -36,9 +36,9 @@ While it runs, the machine is online: it keeps a WebSocket open to the gateway,
 runs the jobs it's sent and prints what happens, including the
 repo each job is from. It reconnects on its own if the connection drops. Ctrl-C
 takes it offline; a job that's running stops with it. Press `p` to pause or
-resume it without going offline (see `relayrunner pause`). The terminal tab's
+resume it without going offline (see `kinhin-relay pause`). The terminal tab's
 title shows the machine and what it's doing, such as
-`RelayRunner · M3P0 · Waiting for jobs`.
+`Kinhin Relay · M3P0 · Waiting for jobs`.
 
 `connect` installs the latest GitHub runner when it starts. While it stays
 open, it checks for a newer one every 6 hours, waiting until no job is running,
@@ -63,7 +63,7 @@ If another `connect` signs in as this machine while it's online, this one stops
 and says so. When that happens from a different network, the person who
 approved the machine also gets an email, since someone else may have its token.
 
-- `--server <url>` or `RELAYRUNNER_URL` points it at another gateway. Changing it signs in again.
+- `--server <url>` or `KINHIN_RELAY_URL` points it at another gateway. Changing it signs in again.
   It must be https, except for `localhost` while developing, since the token goes
   out on every connect.
 - `--name <name>` changes the suggested machine name (default: the hostname if
@@ -73,7 +73,7 @@ approved the machine also gets an email, since someone else may have its token.
 - `--concurrency <n>` sets how many jobs it runs at once. The default is 2 on a
   computer with 8 or more CPU cores, otherwise 1, and `connect` prints it. Each
   slot runs its jobs in its own copy of the runner,
-  `~/.relayrunner/runner/<version>/slot-<n>/`, made when `connect` starts (a
+  `~/.kinhin-relay/runner/<version>/slot-<n>/`, made when `connect` starts (a
   copy-on-write clone where the disk supports it). With more than one slot,
   each line of a job's output starts with its slot, such as `[slot 2]`.
 - On a Mac with Apple silicon, each job runs in its own Linux VM, so a job
@@ -90,9 +90,9 @@ approved the machine also gets an email, since someone else may have its token.
     your local network. It guards against accidents: a job that sets out to
     remove it can, through Docker. `--local-network` turns the firewall off,
     for jobs that need something on your network.
-  - `relayrunner firewall on` adds a firewall on the Mac itself, which no job
+  - `kinhin-relay firewall on` adds a firewall on the Mac itself, which no job
     can remove. It asks for your password and stays on after a restart.
-    `relayrunner firewall off` removes it.
+    `kinhin-relay firewall off` removes it.
   - `--macos` also takes macOS jobs, which run on the Mac itself. Linux jobs
     still run in a VM.
   - `--cpus <n>` and `--memory <gb>` set the size of each job's VM. Without
@@ -104,7 +104,7 @@ approved the machine also gets an email, since someone else may have its token.
   - `connect` removes the images it downloaded or built for older runner
     versions. It never removes images you got yourself. With `--image`, the
     VMs keep your image when a newer runner comes out.
-  - `~/.relayrunner/isolated.log` records each `container` command and its
+  - `~/.kinhin-relay/isolated.log` records each `container` command and its
     result, never a job's output or credentials. Send it along when you report
     a problem.
 - If the machine is removed in the dashboard, `connect` deletes the saved token.
@@ -115,32 +115,32 @@ A new machine runs only jobs you started (`only-me`). Right after signing in,
 if any of your workspaces has other members, `connect` asks "Who can run jobs on
 this machine?": Only me, or Anyone in your workspaces (teammates' and bots' jobs
 too). It doesn't ask when you're alone in all of them, on later runs, or without
-a terminal to answer. [`relayrunner share`](#relayrunner-share) changes it later.
+a terminal to answer. [`kinhin-relay share`](#kinhin-relay-share) changes it later.
 
 When you approve the machine in the browser, you pick which of your workspaces it
-runs jobs in. `connect` then prints them with `Change with: relayrunner workspaces`
-([`relayrunner workspaces`](#relayrunner-workspaces)).
+runs jobs in. `connect` then prints them with `Change with: kinhin-relay workspaces`
+([`kinhin-relay workspaces`](#kinhin-relay-workspaces)).
 
-Run inside a checkout of a private repo where no job uses RelayRunner yet,
+Run inside a checkout of a private repo where no job uses Kinhin Relay yet,
 `connect` first asks whether to set it up (default no). Yes runs the same picker
-as [`relayrunner init`](#relayrunner-init). No is remembered for that repo in
-`~/.relayrunner/declined-repos.json`, so it doesn't ask again; `init` still
+as [`kinhin-relay init`](#kinhin-relay-init). No is remembered for that repo in
+`~/.kinhin-relay/declined-repos.json`, so it doesn't ask again; `init` still
 works there. It never asks outside a repo, in a public repo, in a repo that's
 already set up, or without a terminal to answer.
 
 Jobs run in `actions/runner`, GitHub's official self-hosted runner, which is downloaded into
-`~/.relayrunner/runner/<version>` on first connect and checked against its
-SHA-256. Set `RELAYRUNNER_HOME` to keep everything somewhere else.
+`~/.kinhin-relay/runner/<version>` on first connect and checked against its
+SHA-256. Set `KINHIN_RELAY_HOME` to keep everything somewhere else.
 
-## `relayrunner login`
+## `kinhin-relay login`
 
 ```sh
-npx relayrunner login
+npx kinhin-relay login
 ```
 
 Signs this machine in without putting it online: the same browser sign-in as the
 first `connect`, then it saves the token and exits. It's for a coding agent
-setting up RelayRunner (see [docs/agent-install.md](../../docs/agent-install.md)),
+setting up Kinhin Relay (see [docs/agent-install.md](../../docs/agent-install.md)),
 which can't keep `connect` running after its session ends. Run `connect`
 afterwards to take jobs.
 
@@ -148,10 +148,10 @@ If the machine is already signed in to that gateway, it says so and exits. A
 token that's no longer valid is replaced. `--server`, `--name` and `--share` work as they do
 for `connect`.
 
-## `relayrunner whoami`
+## `kinhin-relay whoami`
 
 ```sh
-npx relayrunner whoami
+npx kinhin-relay whoami
 ```
 
 Asks the gateway who the saved machine token belongs to and prints the machine,
@@ -162,17 +162,17 @@ the workspaces it's in, who enrolled it (name and email) and whether it's online
   exits 1. The saved token is left alone; the next `connect` replaces it.
 - Gateway unreachable: prints what's saved locally, marked unverified, and exits 0.
 - `--json` prints the same as JSON (never the token). `--server <url>` or
-  `RELAYRUNNER_URL` only reports a sign-in for that gateway.
+  `KINHIN_RELAY_URL` only reports a sign-in for that gateway.
 
-## `relayrunner init`
+## `kinhin-relay init`
 
 ```sh
-npx relayrunner init
+npx kinhin-relay init
 ```
 
 Run inside a checkout, it routes the repo's GitHub Actions jobs through
-RelayRunner: each chosen job gets a `relay-<job>` job in front of it (the
-reusable workflow in [relayrunner/actions](https://github.com/relayrunner/actions)),
+Kinhin Relay: each chosen job gets a `relay-<job>` job in front of it (the
+reusable workflow in [kinhin-relay/actions](https://github.com/kinhin-relay/actions)),
 and its `runs-on` becomes the relay's answer. The job's old label becomes the
 fallback when no machine is free. It only edits `.github/workflows/`, keeps
 comments and formatting, and never commits.
@@ -205,40 +205,40 @@ checked with an anonymous GitHub API call, so it doesn't matter which account
   deploy jobs, with a warning, for when you're fine giving the machine their
   secrets and cloud access. Name them in `--apply` too.
 
-## `relayrunner pause` and `relayrunner resume`
+## `kinhin-relay pause` and `kinhin-relay resume`
 
 ```sh
-npx relayrunner pause
-npx relayrunner resume
+npx kinhin-relay pause
+npx kinhin-relay resume
 ```
 
 Pausing stops new jobs routing to this machine while it stays connected and
 enrolled. A job it's already running finishes. `resume` lets jobs route here
 again. You can do the same from the machine's ⋯ menu on the
-Runners page, and a running `relayrunner connect` prints when that happens.
-In the terminal running `relayrunner connect`, `p` does the same.
+Runners page, and a running `kinhin-relay connect` prints when that happens.
+In the terminal running `kinhin-relay connect`, `p` does the same.
 Both exit 1 when not signed in or when the token is no longer valid.
 
-## `relayrunner history`
+## `kinhin-relay history`
 
 ```sh
-npx relayrunner history              # the last 20 jobs this machine ran
-npx relayrunner history --limit 50
-npx relayrunner history --json
+npx kinhin-relay history              # the last 20 jobs this machine ran
+npx kinhin-relay history --limit 50
+npx kinhin-relay history --json
 ```
 
-Lists the jobs `relayrunner connect` ran on this machine, newest first, with
+Lists the jobs `kinhin-relay connect` ran on this machine, newest first, with
 each one's result and how long it took. They're kept in
-`~/.relayrunner/history.jsonl`, which RelayRunner for Mac reads too.
+`~/.kinhin-relay/history.jsonl`, which Kinhin Relay for Mac reads too.
 
-## `relayrunner jobs`
+## `kinhin-relay jobs`
 
 ```sh
-npx relayrunner jobs                 # the jobs this machine ran in the last week
-npx relayrunner jobs --before <ms>   # the page after, from the last page's hint
-npx relayrunner jobs --result failed --repo acme/app   # only some of them
-npx relayrunner jobs 123456789       # one job's steps and, if it failed, why
-npx relayrunner jobs --json
+npx kinhin-relay jobs                 # the jobs this machine ran in the last week
+npx kinhin-relay jobs --before <ms>   # the page after, from the last page's hint
+npx kinhin-relay jobs --result failed --repo acme/app   # only some of them
+npx kinhin-relay jobs 123456789       # one job's steps and, if it failed, why
+npx kinhin-relay jobs --json
 ```
 
 Unlike `history`, which reads this computer's own file, `jobs` asks the
@@ -246,14 +246,14 @@ gateway, so it shows GitHub's steps for each job and, for a failed one, the
 failed step, its annotations and the end of its log. Jobs running or waiting
 to start on the machine come first. `--repo`, `--workflow`, `--result`
 (`succeeded`, `failed` or `canceled`) and `--since <ms>` narrow the list. A
-machine only sees jobs that ran on it. RelayRunner for Mac's Jobs window reads
+machine only sees jobs that ran on it. Kinhin Relay for Mac's Jobs window reads
 the same.
 
-## `relayrunner blacksmith`
+## `kinhin-relay blacksmith`
 
 ```sh
-npx relayrunner blacksmith connect
-npx relayrunner blacksmith connect --workspace acme
+npx kinhin-relay blacksmith connect
+npx kinhin-relay blacksmith connect --workspace acme
 ```
 
 Connects a Blacksmith organization so Settings › Providers shows its real
@@ -261,34 +261,34 @@ usage. It runs Blacksmith's own `blacksmith org-token create`, which you
 approve in your browser as a Blacksmith org admin, and sends only the token it
 prints (PUT /api/machines/me/providers/blacksmith/connection). It never signs
 in to Blacksmith or reads Blacksmith's saved credentials. Without Blacksmith's
-CLI on PATH it offers to download it into `~/.relayrunner/bin`, checked
+CLI on PATH it offers to download it into `~/.kinhin-relay/bin`, checked
 against the SHA-256 Blacksmith publishes (`--yes` skips the question). The
 token must be for the GitHub organization a workspace is on, and goes to that
 workspace, or the one `--workspace` names, which you must own or administer.
 A token for any other organization is refused. Exits 1 when not signed
 in.
 
-## `relayrunner share`
+## `kinhin-relay share`
 
 ```sh
-npx relayrunner share            # show the current setting
-npx relayrunner share only-me    # run only jobs you started
-npx relayrunner share anyone     # run any job in your workspaces
+npx kinhin-relay share            # show the current setting
+npx kinhin-relay share only-me    # run only jobs you started
+npx kinhin-relay share anyone     # run any job in your workspaces
 ```
 
 Who can run jobs on this machine. `only-me` takes only jobs you started on
 GitHub; `anyone` takes any job in your workspaces, including teammates' and
 bots'. It's one setting for all of them.
 It's the same setting as the sharing icon on the machine's card on the Runners
-page, and only the machine's owner can change it there. `relayrunner whoami`
+page, and only the machine's owner can change it there. `kinhin-relay whoami`
 shows it too. Exits 1 when not signed in or when the token is no longer valid.
 
-## `relayrunner workspaces`
+## `kinhin-relay workspaces`
 
 ```sh
-npx relayrunner workspaces                # list the ones it's in and the ones it isn't
-npx relayrunner workspaces add acme       # run jobs from Acme here too
-npx relayrunner workspaces remove acme    # stop running Acme's jobs here
+npx kinhin-relay workspaces                # list the ones it's in and the ones it isn't
+npx kinhin-relay workspaces add acme       # run jobs from Acme here too
+npx kinhin-relay workspaces remove acme    # stop running Acme's jobs here
 ```
 
 Which of your workspaces this machine runs jobs in, the same choice as the
@@ -306,15 +306,15 @@ that name.
 
 ## Building
 
-The CLI is written in Rust. npm ships it as `relayrunner`, which holds only
-`bin/relayrunner.js`, plus one `@relayrunner/cli-<os>-<cpu>` package per
+The CLI is written in Rust. npm ships it as `kinhin-relay`, which holds only
+`bin/kinhin-relay.js`, plus one `@kinhin-relay/cli-<os>-<cpu>` package per
 platform with the binary (`scripts/npm-packages.mjs` makes them). The Mac app
 bundles the same binary. Its version is `package.json`'s.
 
 ```sh
 cargo test
-cargo build --release   # target/release/relayrunner
-cargo run -- --help     # or `pnpm relayrunner --help` from the repo root
+cargo build --release   # target/release/kinhin-relay
+cargo run -- --help     # or `pnpm kinhin-relay --help` from the repo root
 ```
 
 The messages it exchanges with the gateway are checked against

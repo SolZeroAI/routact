@@ -1,4 +1,4 @@
-import type { WebhookMessage } from "@relayrunner/github-webhooks";
+import type { WebhookMessage } from "@kinhin-relay/github-webhooks";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
 import { createDb, schema } from "../db/index.ts";
@@ -96,7 +96,7 @@ function batchOf(messages: TelemetryMessage[]) {
   const retried: number[] = [];
 
   const batch = {
-    queue: "relayrunner-telemetry",
+    queue: "kinhin-relay-telemetry",
     messages: messages.map((body, i) => ({
       body,
       attempts: 1,
@@ -210,7 +210,7 @@ describe("exporting", () => {
       resource: { "vcs.repository.name": "acme/app" },
     });
     expect(queued[0]!.spans.map((s) => s.name)).toEqual(["build", "Waiting for a runner"]);
-    expect(queued[0]!.spans[0]!.attributes["relayrunner.provider"]).toBe("github");
+    expect(queued[0]!.spans[0]!.attributes["kinhin-relay.provider"]).toBe("github");
 
     // A job still running isn't exported yet.
     const running = jobMessage(workspace.installationId);
@@ -251,7 +251,7 @@ describe("exporting", () => {
     } as Extract<WebhookMessage, { event: "workflow_run" }>);
     expect(queued[0]!.spans[0]).toMatchObject({
       name: "RUN CI",
-      attributes: { "relayrunner.routed": false, "relayrunner.retry": false },
+      attributes: { "kinhin-relay.routed": false, "kinhin-relay.retry": false },
     });
   });
 

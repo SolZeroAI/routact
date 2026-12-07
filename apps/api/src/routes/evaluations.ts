@@ -16,8 +16,8 @@ import { importing, runHistoryState, withGitHubWorkflows } from "../ingest/run-h
 import { canManage } from "../auth/roles.ts";
 import { jobFailure } from "../reports/job-failures.ts";
 import { workspaceProviderApps } from "../providers/connections/provider-apps.ts";
-import { AppError } from "@relayrunner/errors";
-import { AUTO_SIZES, labelForSize, providerPlans } from "@relayrunner/providers";
+import { AppError } from "@kinhin-relay/errors";
+import { AUTO_SIZES, labelForSize, providerPlans } from "@kinhin-relay/providers";
 import { currentProviders } from "../providers/catalog/provider-catalog.ts";
 
 const StartBody = z.object({
@@ -26,7 +26,7 @@ const StartBody = z.object({
   provider: z.string().trim().min(1).max(64),
   vcpus: z.number().int().min(1).max(64),
   workflowName: z.string().trim().max(256).nullish(),
-  // `relayrunner benchmark` on a repo that doesn't route the workflow on its default branch: the
+  // `kinhin-relay benchmark` on a repo that doesn't route the workflow on its default branch: the
   // branch it's about to push and the commit, whose push run becomes attempt 1.
   push: z
     .object({
@@ -46,7 +46,7 @@ const Id = z.coerce.number().int().positive();
 // cost money on the provider.
 //
 // The handlers need c.var.user, c.var.workspace and c.var.role. The dashboard reaches them with its
-// session and active workspace (evaluationRoutes); `relayrunner eval` with its machine token, as the
+// session and active workspace (evaluationRoutes); `kinhin-relay eval` with its machine token, as the
 // machine's owner in the workspace it names (routes/machines/machine-evaluations.ts). Both start the
 // same evaluation, so each can follow one the other started.
 export const evaluationHandlers = {
@@ -76,7 +76,7 @@ export const evaluationHandlers = {
     };
   },
   // The providers an evaluation can run on, with the sizes each offers and where to sign up, for
-  // `relayrunner eval`'s pick (the dashboard has these in its own bundle).
+  // `kinhin-relay eval`'s pick (the dashboard has these in its own bundle).
   providers: async (_c: RequestContext) => ({
     providers: currentProviders()
       .filter((p) => isEvaluable(p.id) && p.status !== "off")

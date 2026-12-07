@@ -21,7 +21,7 @@ import Analytics from "./Analytics.astro";
 const { entry } = Astro.locals.starlightRoute;
 const isDoc = entry.id.startsWith("docs/");
 const image = new URL(isDoc ? `/og/${entry.id}.png` : "/og-image.png", Astro.site).href;
-const imageAlt = isDoc ? entry.data.title : "RelayRunner: one router for every CI runner";
+const imageAlt = isDoc ? entry.data.title : "Kinhin Relay: one router for every CI runner";
 const markdown = isDoc ? markdownPath(entry) : undefined;
 ---
 

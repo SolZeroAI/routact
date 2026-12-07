@@ -1,5 +1,5 @@
-import type { Stickiness, StickinessState } from "@relayrunner/api-types";
-import type { CatalogProvider, ProviderStatus } from "@relayrunner/providers/catalog";
+import type { Stickiness, StickinessState } from "@kinhin-relay/api-types";
+import type { CatalogProvider, ProviderStatus } from "@kinhin-relay/providers/catalog";
 import { api } from "@/lib/api";
 import type { Setup } from "@/lib/admin-setup";
 

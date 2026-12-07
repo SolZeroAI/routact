@@ -1,4 +1,4 @@
-// A repo's RelayRunner settings: `relayrunner.yml` in `.github/` or at the repo root, read from the
+// A repo's Kinhin Relay settings: `kinhin-relay.yml` in `.github/` or at the repo root, read from the
 // default branch so a pull request can't change the checks it gets. The App can read only these
 // two files (single-file Contents permission). No file means no checks.
 //
@@ -15,12 +15,12 @@
 
 import { parse } from "yaml";
 import { z } from "zod";
-import { LINT_TOOLS, type LintTool } from "@relayrunner/lint-runner/protocol";
-import { retrySettingsSchema, type RetrySettings } from "@relayrunner/runner-order";
+import { LINT_TOOLS, type LintTool } from "@kinhin-relay/lint-runner/protocol";
+import { retrySettingsSchema, type RetrySettings } from "@kinhin-relay/runner-order";
 import { repoFile } from "../github/repos-api.ts";
 
 // The first one found wins.
-export const CONFIG_PATHS = [".github/relayrunner.yml", "relayrunner.yml"] as const;
+export const CONFIG_PATHS = [".github/kinhin-relay.yml", "kinhin-relay.yml"] as const;
 
 const typeList = z
   .union([z.array(z.string()), z.string()])
@@ -85,7 +85,7 @@ export type ConfigResult =
     }
   | { kind: "invalid"; path: string; error: string };
 
-/** Parses a relayrunner.yml. An empty file is valid and turns everything off. */
+/** Parses a kinhin-relay.yml. An empty file is valid and turns everything off. */
 export function parseRepoConfig(path: string, text: string): ConfigResult {
   let data: unknown;
 

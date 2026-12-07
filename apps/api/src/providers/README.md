@@ -1,6 +1,6 @@
 # Providers in the API
 
-Everything the API does for runner providers: their listings, prices, included minutes and the accounts workspaces connect. Data and pure functions that other apps need too live in [`@relayrunner/providers`](../../../../packages/providers).
+Everything the API does for runner providers: their listings, prices, included minutes and the accounts workspaces connect. Data and pure functions that other apps need too live in [`@kinhin-relay/providers`](../../../../packages/providers).
 
 - **`catalog/`**: the provider list with operator rows on top (`provider-catalog.ts`), saving a listing and the workspace that manages it (`provider-listing.ts`), and finding the provider in a job's labels (`cloud-providers.ts`).
 - **`prices/`**: list prices with operator overrides (`prices.ts`), the daily price check that reads price pages and price files (`price-check.ts`), and what an account has spent on a provider this month (`provider-spend.ts`).

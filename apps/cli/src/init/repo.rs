@@ -1,4 +1,4 @@
-//! The checkout `relayrunner init` runs in: its root, its workflow files, and which GitHub repo
+//! The checkout `kinhin-relay init` runs in: its root, its workflow files, and which GitHub repo
 //! `origin` points at and whether that repo is public. Nothing here needs a GitHub sign-in.
 
 use super::workflows::WorkflowFile;

@@ -3,7 +3,7 @@ import {
   BLACKSMITH_PORT,
   type CliRequest,
   type CliResponse,
-} from "@relayrunner/blacksmith-cli/protocol";
+} from "@kinhin-relay/blacksmith-cli/protocol";
 import type { Env } from "../env.ts";
 import { errorMessage } from "../errors.ts";
 import { log } from "../log.ts";

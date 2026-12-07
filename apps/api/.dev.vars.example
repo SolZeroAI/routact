@@ -23,7 +23,7 @@ LOG_ENV=development
 # DEAD_LETTER_ALERT_WEBHOOK_URL=
 # Post operator pings (signups, installs, first machines, unroutable runs) to a Slack incoming webhook.
 # OPERATOR_SLACK_WEBHOOK_URL=
-# Orgs whose `runs-on: relayrunner-container` jobs and lint checks get a container, comma-separated.
+# Orgs whose `runs-on: kinhin-relay-container` jobs and lint checks get a container, comma-separated.
 # Containers need Docker locally.
 # CONTAINER_RUNNER_ORGS=your-org
 

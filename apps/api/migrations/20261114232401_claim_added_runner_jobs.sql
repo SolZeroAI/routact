@@ -1,4 +1,4 @@
--- Jobs that ran on a runner added from GitHub before RelayRunner matched them by the runner's name
+-- Jobs that ran on a runner added from GitHub before Kinhin Relay matched them by the runner's name
 -- (they asked for it by hand, such as `runs-on: self-hosted`): put them under that runner too.
 -- The same match recordJobTiming makes for new jobs, and claimRunnerJobs for a newly added runner.
 UPDATE `job_timing` SET `machine_id` = (

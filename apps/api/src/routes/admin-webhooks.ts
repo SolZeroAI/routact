@@ -15,7 +15,7 @@ import {
   type DeadLetterFilter,
 } from "../ingest/dead-letters.ts";
 import { who } from "../middleware/admin.ts";
-import { AppError } from "@relayrunner/errors";
+import { AppError } from "@kinhin-relay/errors";
 import { log } from "../log.ts";
 
 // The most a bulk replay sends at once. Fix the cause first, then replay a slice.

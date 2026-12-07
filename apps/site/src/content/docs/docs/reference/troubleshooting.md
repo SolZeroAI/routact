@@ -7,20 +7,20 @@ Start with the **Activity** page in the dashboard. Most routing questions are an
 
 ## The relay job stays queued
 
-`relay-<job> / RelayRunner` never starts, and nothing shows on the Activity page.
+`relay-<job> / Kinhin Relay` never starts, and nothing shows on the Activity page.
 
 - **The GitHub App isn't installed** on the repo's owner, or doesn't include this repo. Check **Settings → GitHub** in the repo owner's workspace. If the install was a request to an org owner, it needs approving on GitHub first.
-- **Your org limits actions.** Allow `relayrunner/actions/*` in the org's Actions settings.
-- **A runner group blocks it.** A failed `RelayRunner` check on the commit says what to change.
-- **Another runner has the `relayrunner` label.** Remove it, or it may take relays instead of RelayRunner.
+- **Your org limits actions.** Allow `kinhin-relay/actions/*` in the org's Actions settings.
+- **A runner group blocks it.** A failed `Kinhin Relay` check on the commit says what to change.
+- **Another runner has the `kinhin-relay` label.** Remove it, or it may take relays instead of Kinhin Relay.
 
 A relay nobody answers stays queued until GitHub cancels it after 24 hours. Cancel the run and push again once it's fixed.
 
 ## The relay failed with "No runner available"
 
-The message starts with the reason you can act on, then says why each other provider couldn't take the job. The job's log and the run's summary page show the same message, with a link to the dashboard page that fixes it. On a pull request, a **RelayRunner: couldn't route** check shows the reason, and turns green once a re-run routes. The usual causes:
+The message starts with the reason you can act on, then says why each other provider couldn't take the job. The job's log and the run's summary page show the same message, with a link to the dashboard page that fixes it. On a pull request, a **Kinhin Relay: couldn't route** check shows the reason, and turns green once a re-run routes. The usual causes:
 
-- **"no self-hosted machine is online and idle"**: start `relayrunner connect`, or add a `github` fallback to the relay.
+- **"no self-hosted machine is online and idle"**: start `kinhin-relay connect`, or add a `github` fallback to the relay.
 - **"is paused"**: resume the machine.
 - **"only runs … jobs"**: the machine is shared with **only me**, and someone else started the run. See [sharing](/docs/runners/self-hosted#who-can-run-jobs-on-it).
 - **"public repos never run on self-hosted machines"**: give the relay a `github` label.
@@ -49,19 +49,19 @@ The machine is missing something the hosted image has: a tool, a Linux package, 
 
 - **"Jobs run on this Mac itself"** when `connect` starts: Apple's container tool isn't set up, so jobs aren't isolated. Install it from [its releases page](https://github.com/apple/container/releases), run `container system start`, then start `connect` again.
 - **"needs Apple's container tool"** or **"isn't running"**: a flag you passed needs VMs. Install the tool from [its releases page](https://github.com/apple/container/releases) and run `container system start`.
-- **"needs macOS 26 or later"** or **"needs a Mac with Apple silicon"**: this computer can't run jobs in VMs. Run `relayrunner connect` without the VM flags.
+- **"needs macOS 26 or later"** or **"needs a Mac with Apple silicon"**: this computer can't run jobs in VMs. Run `kinhin-relay connect` without the VM flags.
 - **A macOS job never reaches the Mac**: jobs in VMs run on Linux. Add `--macos` to run macOS jobs on the Mac itself.
-- **A job can't reach a server on your network**: jobs in VMs are kept off your Mac and local network. Add `--local-network`. If you turned on the firewall on the Mac, also run `relayrunner firewall off`.
+- **A job can't reach a server on your network**: jobs in VMs are kept off your Mac and local network. Add `--local-network`. If you turned on the firewall on the Mac, also run `kinhin-relay firewall off`.
 - **A job runs out of memory, or is slow**: give each VM more with `--cpus` and `--memory`, or lower `--concurrency`.
 - **A job needs a tool the VM doesn't have**: install it in the job, use its `setup-*` action, or pass your own image with `--image`.
 - **`ping` fails in a job**: that's expected in a VM. Use `curl` to test a connection.
 
-For anything else, `~/.relayrunner/isolated.log` records what happened. It holds no job output or credentials, so you can attach it to an issue.
+For anything else, `~/.kinhin-relay/isolated.log` records what happened. It holds no job output or credentials, so you can attach it to an issue.
 
 ## connect says the machine was removed
 
-Someone removed it from the Runners page. Run `relayrunner connect` again to sign in as a new machine.
+Someone removed it from the Runners page. Run `kinhin-relay connect` again to sign in as a new machine.
 
 ## Still stuck
 
-Ask in [GitHub issues](https://github.com/relayrunner/relayrunner/issues), or send feedback. See [Feedback](/docs/contribute/feedback).
+Ask in [GitHub issues](https://github.com/SolZeroAI/routact/issues), or send feedback. See [Feedback](/docs/contribute/feedback).

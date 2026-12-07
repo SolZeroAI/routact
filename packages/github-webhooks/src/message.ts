@@ -1,7 +1,7 @@
 // The queue message for one verified GitHub delivery. The ingress Worker builds it and the API
 // Worker's queue consumer reads it.
 //
-// It carries only the fields RelayRunner acts on, never the raw payload: a Cloudflare Queues
+// It carries only the fields Kinhin Relay acts on, never the raw payload: a Cloudflare Queues
 // message is capped at 128 KB, and GitHub payloads can be much larger. Add a field here when the
 // consumer needs it.
 
@@ -126,8 +126,8 @@ export interface InstallationSummary {
   permissions?: Record<string, string> | null;
 }
 
-// Which GitHub App the delivery came from. Absent means the main RelayRunner App; "checks" is the
-// separate, opt-in RelayRunner Checks App (lint check runs) and "spend" the opt-in RelayRunner
+// Which GitHub App the delivery came from. Absent means the main Kinhin Relay App; "checks" is the
+// separate, opt-in Kinhin Relay Checks App (lint check runs) and "spend" the opt-in Kinhin Relay
 // Spend App (org billing). Each posts to its own webhook path.
 export type WebhookApp = "checks" | "spend";
 
@@ -200,7 +200,7 @@ const PULL_REQUEST_ACTIONS = new Set(["opened", "reopened", "synchronize", "edit
 // The check_suite actions that ask the App to run its checks. `completed` is only a report.
 const CHECK_SUITE_ACTIONS = new Set(["requested", "rerequested"]);
 
-// Delivery → queue message, or null when RelayRunner doesn't act on this event (or the payload is
+// Delivery → queue message, or null when Kinhin Relay doesn't act on this event (or the payload is
 // missing what it needs). Never throws.
 export function toWebhookMessage(
   event: string,
@@ -494,10 +494,10 @@ function repos(value: unknown): InstallationRepo[] {
 }
 
 // A job GitHub skipped (its `if:` was false, or a job it needs failed) that never asked for a
-// RelayRunner runner. It never ran and every report leaves skipped jobs out, so it isn't worth a
+// Kinhin Relay runner. It never ran and every report leaves skipped jobs out, so it isn't worth a
 // queue message or a row. Jobs with no labels stay: a relay that couldn't route leaves its
 // dependents skipped with no labels, and Activity names them. The label rules match the API's
-// usesRelayRunner, routeIdFromLabels, routingLabelFromLabels and CONTAINER_LABEL.
+// usesKinhinRelay, routeIdFromLabels, routingLabelFromLabels and CONTAINER_LABEL.
 function skippedElsewhere(job: Record<string, any>, labels: string[]) {
   if (job.status !== "completed" || job.conclusion !== "skipped" || labels.length === 0)
     return false;
@@ -505,7 +505,7 @@ function skippedElsewhere(job: Record<string, any>, labels: string[]) {
   return !labels.some((label) => {
     const lower = label.toLowerCase();
 
-    return lower === "relayrunner" || lower.startsWith("relayrunner-") || lower.startsWith("rr-");
+    return lower === "kinhin-relay" || lower.startsWith("kinhin-relay-") || lower.startsWith("rr-");
   });
 }
 

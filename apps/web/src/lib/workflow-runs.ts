@@ -1,5 +1,5 @@
 // A workflow's runs as the workflow page reads them: which job ends them, and a typical run's shape.
-import type { WorkflowReport, WorkflowRunPoint } from "@relayrunner/api-types";
+import type { WorkflowReport, WorkflowRunPoint } from "@kinhin-relay/api-types";
 import { interpolate } from "./chart-trend";
 
 export type ChartMetric = "time" | "cost" | "wait";

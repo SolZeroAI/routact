@@ -1,6 +1,6 @@
 // Provider evaluations (apps/api/src/reports/evaluations.ts): a workflow run five times on a provider,
 // compared with its recent runs. These mirror the API's shapes.
-import { AUTO_SIZES, labelForSize } from "@relayrunner/providers";
+import { AUTO_SIZES, labelForSize } from "@kinhin-relay/providers";
 import { api } from "@/lib/api";
 
 export const EVALUATION_RUNS = 5;
@@ -77,7 +77,7 @@ export interface EvaluationReport {
   workflow: string | null;
   workflowPath: string;
   ref: string;
-  /** On a branch `relayrunner benchmark` pushed: the commit whose push run is run 1. */
+  /** On a branch `kinhin-relay benchmark` pushed: the commit whose push run is run 1. */
   headSha: string | null;
   runs: number;
   runId: number | null;

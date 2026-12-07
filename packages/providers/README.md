@@ -1,6 +1,6 @@
-# @relayrunner/providers
+# @kinhin-relay/providers
 
-What RelayRunner knows about each place a job can run, as plain data and pure functions with no database or network. The API ([`apps/api`](../../apps/api)), the dashboard ([`apps/web`](../../apps/web)), the site ([`apps/site`](../../apps/site)) and the MCP server ([`apps/agents`](../../apps/agents)) all read it, so it holds nothing that only one of them needs.
+What Kinhin Relay knows about each place a job can run, as plain data and pure functions with no database or network. The API ([`apps/api`](../../apps/api)), the dashboard ([`apps/web`](../../apps/web)), the site ([`apps/site`](../../apps/site)) and the MCP server ([`apps/agents`](../../apps/agents)) all read it, so it holds nothing that only one of them needs.
 
 ## What's in it
 

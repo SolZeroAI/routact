@@ -1,4 +1,4 @@
-// Provider facts for the site, from @relayrunner/providers (the same list the API and dashboard
+// Provider facts for the site, from @kinhin-relay/providers (the same list the API and dashboard
 // use), plus the logo tiles in public/providers/.
 import {
   BASE_BOOK,
@@ -8,9 +8,9 @@ import {
   PROVIDERS,
   rateText,
   type ProviderId,
-} from "@relayrunner/providers";
+} from "@kinhin-relay/providers";
 
-export { isProviderId } from "@relayrunner/providers";
+export { isProviderId } from "@kinhin-relay/providers";
 
 export { PROVIDERS, type ProviderId };
 

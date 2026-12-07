@@ -15,7 +15,7 @@ export function sampleRepoChecks(): RepoChecksView {
       {
         ...none,
         repository: "acme/api",
-        path: ".github/relayrunner.yml",
+        path: ".github/kinhin-relay.yml",
         prTitle: { types: [] },
         prDescription: { minLength: 50 },
         lint: { tools: ["oxlint", "typos"], paths: [] },
@@ -23,14 +23,14 @@ export function sampleRepoChecks(): RepoChecksView {
       {
         ...none,
         repository: "acme/docs",
-        path: "relayrunner.yml",
+        path: "kinhin-relay.yml",
         prTitle: { types: ["docs"] },
         failingTestsComment: false,
       },
       {
         ...none,
         repository: "acme/web",
-        path: ".github/relayrunner.yml",
+        path: ".github/kinhin-relay.yml",
         error: 'checks: Unrecognized key: "pr-titel"',
       },
     ],

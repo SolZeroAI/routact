@@ -1,4 +1,4 @@
-import { PRICE_FILE_PATH, rateText } from "@relayrunner/providers";
+import { PRICE_FILE_PATH, rateText } from "@kinhin-relay/providers";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { ArrowRightIcon, ArrowUpRightIcon, CircleAlertIcon, CircleCheckIcon } from "lucide-react";
 import { type FormEvent, useState } from "react";

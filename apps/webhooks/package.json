@@ -1,5 +1,5 @@
 {
-  "name": "@relayrunner/webhooks",
+  "name": "@kinhin-relay/webhooks",
   "private": true,
   "license": "Apache-2.0",
   "type": "module",
@@ -10,8 +10,8 @@
     "effect:diagnostics": "effect-tsgo tsc --noEmit"
   },
   "dependencies": {
-    "@relayrunner/errors": "workspace:*",
-    "@relayrunner/github-webhooks": "workspace:*",
+    "@kinhin-relay/errors": "workspace:*",
+    "@kinhin-relay/github-webhooks": "workspace:*",
     "effect": "4.1.5"
   },
   "devDependencies": {

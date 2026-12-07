@@ -5,13 +5,13 @@ import {
   listRate,
   priceBook,
   type ProviderId,
-} from "@relayrunner/providers";
+} from "@kinhin-relay/providers";
 import { describe, expect, test } from "vitest";
 
 const rate = (provider: ProviderId, label: string, at?: number) =>
   listRate(BASE_BOOK, provider, label, at);
 
-// Which rate each label is priced at is checked in @relayrunner/providers' prices.test.ts. These
+// Which rate each label is priced at is checked in @kinhin-relay/providers' prices.test.ts. These
 // check how the price book picks a price by day, against past prices, which don't change.
 describe("list prices", () => {
   test("a job is priced at what a minute cost on the day it ran", () => {

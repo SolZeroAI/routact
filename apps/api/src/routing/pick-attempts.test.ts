@@ -28,14 +28,14 @@ describe("afterAttempt", () => {
 describe("pick runner names", () => {
   test("round-trip the job id, with or without an attempt", () => {
     expect(pickJobIdFromRunnerName(pickRunnerName(128907696567))).toBe(128907696567);
-    expect(pickRunnerName(42, 3)).toBe("relayrunner-pick-42-3");
+    expect(pickRunnerName(42, 3)).toBe("kinhin-relay-pick-42-3");
     expect(pickJobIdFromRunnerName(pickRunnerName(42, 3))).toBe(42);
   });
 
   test("ignore other runners", () => {
-    expect(pickJobIdFromRunnerName("relayrunner-container-42")).toBeNull();
+    expect(pickJobIdFromRunnerName("kinhin-relay-container-42")).toBeNull();
     expect(pickJobIdFromRunnerName("Atticuss-MacBook-Pro")).toBeNull();
-    expect(pickJobIdFromRunnerName("relayrunner-pick-abc")).toBeNull();
+    expect(pickJobIdFromRunnerName("kinhin-relay-pick-abc")).toBeNull();
   });
 });
 

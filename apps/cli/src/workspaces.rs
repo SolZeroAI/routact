@@ -1,4 +1,4 @@
-//! `relayrunner workspaces [list|add|remove]`: which of its owner's workspaces this machine runs
+//! `kinhin-relay workspaces [list|add|remove]`: which of its owner's workspaces this machine runs
 //! jobs in.
 
 use crate::api::{self, Reply};
@@ -111,14 +111,14 @@ fn find<'a>(list: &'a [Choice], query: &str) -> Result<Option<&'a Choice>, Vec<&
 }
 
 /// Why a machine has no workspaces, for `connect` and `whoami`: its owner has none yet (install
-/// RelayRunner), or the machine just isn't in any of theirs (`relayrunner workspaces add`).
+/// Kinhin Relay), or the machine just isn't in any of theirs (`kinhin-relay workspaces add`).
 pub fn empty_notice(credentials: &Credentials) -> String {
     let name = &credentials.machine.name;
     if let Outcome::Ok(choice) = fetch(credentials, None)
         && !choice.others.is_empty()
     {
         return format!(
-            "{name} isn't in any of your workspaces, so it takes no jobs. Add one with `relayrunner workspaces add <name>` ({}).",
+            "{name} isn't in any of your workspaces, so it takes no jobs. Add one with `kinhin-relay workspaces add <name>` ({}).",
             names(&choice.others)
         );
     }
@@ -128,12 +128,12 @@ pub fn empty_notice(credentials: &Credentials) -> String {
 /// Said after signing in when the machine isn't in any workspace yet.
 pub fn no_workspace_yet(machine: &str, server: &str) -> String {
     format!(
-        "{machine} isn't in a workspace yet. It takes jobs once RelayRunner is installed on a GitHub account or org you belong to, or once an org owner accepts your install request.\nInstall: {}/api/github/install",
+        "{machine} isn't in a workspace yet. It takes jobs once Kinhin Relay is installed on a GitHub account or org you belong to, or once an org owner accepts your install request.\nInstall: {}/api/github/install",
         server.trim_end_matches('/')
     )
 }
 
-/// What `relayrunner workspaces` prints.
+/// What `kinhin-relay workspaces` prints.
 fn describe(current: &MachineWorkspaces) -> String {
     let MachineWorkspaces {
         machine,
@@ -143,7 +143,7 @@ fn describe(current: &MachineWorkspaces) -> String {
     let name = &machine.name;
     if workspaces.is_empty() && others.is_empty() {
         return format!(
-            "{name} isn't in a workspace yet. It takes jobs once RelayRunner is installed on a GitHub account or org you belong to."
+            "{name} isn't in a workspace yet. It takes jobs once Kinhin Relay is installed on a GitHub account or org you belong to."
         );
     }
     let mut lines = vec![format!("{name} runs jobs in:")];
@@ -161,9 +161,9 @@ fn describe(current: &MachineWorkspaces) -> String {
         lines.push(format!("Sharing: {}", share.summary("these workspaces")));
     }
     if !others.is_empty() {
-        lines.push("Add one with `relayrunner workspaces add <name>`.".into());
+        lines.push("Add one with `kinhin-relay workspaces add <name>`.".into());
     } else if !workspaces.is_empty() {
-        lines.push("Remove one with `relayrunner workspaces remove <name>`.".into());
+        lines.push("Remove one with `kinhin-relay workspaces remove <name>`.".into());
     }
     lines.join("\n")
 }
@@ -274,7 +274,7 @@ pub fn command(credentials: &Credentials, args: &[String]) -> Result<(), Error> 
         None if !crate::ui::can_ask() => {
             return Err(Error::new(
                 "USAGE",
-                format!("Name the workspace: `relayrunner workspaces {action} <name>`."),
+                format!("Name the workspace: `kinhin-relay workspaces {action} <name>`."),
             ));
         }
         None => {
@@ -302,14 +302,14 @@ pub fn command(credentials: &Credentials, args: &[String]) -> Result<(), Error> 
                 println!("{name} now runs jobs in {}.", names(&now.workspaces));
                 if Share::from_sharing(&now.machine.sharing) == Some(Share::Anyone) {
                     eprintln!(
-                        "Warning: {name} is set to run anyone's jobs, so anyone who can push to {}'s private repos can run jobs on it. Use `relayrunner share only-me` to limit it to jobs you started.",
+                        "Warning: {name} is set to run anyone's jobs, so anyone who can push to {}'s private repos can run jobs on it. Use `kinhin-relay share only-me` to limit it to jobs you started.",
                         picked.name
                     );
                 }
             } else if now.workspaces.is_empty() {
                 println!("{name} no longer runs jobs in {}.", picked.name);
                 eprintln!(
-                    "{name} isn't in any workspace now, so it takes no jobs. Add one with `relayrunner workspaces add <name>`."
+                    "{name} isn't in any workspace now, so it takes no jobs. Add one with `kinhin-relay workspaces add <name>`."
                 );
             } else {
                 println!(

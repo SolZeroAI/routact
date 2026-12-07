@@ -1,4 +1,4 @@
-import { machineRunnersOf } from "@relayrunner/runner-order";
+import { machineRunnersOf } from "@kinhin-relay/runner-order";
 import type { Machine } from "./machines.ts";
 
 /**

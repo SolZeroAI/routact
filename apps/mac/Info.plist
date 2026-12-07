@@ -3,13 +3,13 @@
 <plist version="1.0">
 <dict>
   <key>CFBundleExecutable</key>
-  <string>RelayRunner</string>
+  <string>KinhinRelay</string>
   <key>CFBundleIdentifier</key>
   <string>app.relayrunner.mac</string>
   <key>CFBundleName</key>
-  <string>RelayRunner</string>
+  <string>Kinhin Relay</string>
   <key>CFBundleDisplayName</key>
-  <string>RelayRunner</string>
+  <string>Kinhin Relay</string>
   <key>CFBundleIconFile</key>
   <string>AppIcon</string>
   <key>CFBundlePackageType</key>
@@ -20,7 +20,7 @@
   <string>__VERSION__</string>
   <key>CFBundleVersion</key>
   <string>__VERSION__</string>
-  <!-- The bundled relayrunner CLI's version, shown in the About tab. -->
+  <!-- The bundled kinhin-relay CLI's version, shown in the About tab. -->
   <key>RRCLIVersion</key>
   <string>__CLI_VERSION__</string>
   <key>LSMinimumSystemVersion</key>

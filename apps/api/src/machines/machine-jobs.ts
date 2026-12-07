@@ -1,4 +1,4 @@
-// The jobs a connected machine ran, for RelayRunner for Mac, which asks with the machine's own
+// The jobs a connected machine ran, for Kinhin Relay for Mac, which asks with the machine's own
 // token (`Authorization: Bearer rrm_…`) rather than a person's session. A machine only ever sees
 // jobs that ran on it: their name, times and result, the steps GitHub reports and, for a failed
 // one, why (machineJobFailure). It ran those jobs, so nothing here is new to it.

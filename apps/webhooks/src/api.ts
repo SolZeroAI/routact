@@ -1,15 +1,15 @@
 /**
  * The webhook ingress as an Effect HttpApi: one endpoint per GitHub App, each taking the raw signed
  * body. Failures answer with the same `{ error: { code, message } }` body as every other API
- * failure, from `@relayrunner/errors`, plus the error's tag.
+ * failure, from `@kinhin-relay/errors`, plus the error's tag.
  */
-import { ERRORS, type ErrorCode } from "@relayrunner/errors";
+import { ERRORS, type ErrorCode } from "@kinhin-relay/errors";
 import * as Schema from "effect/Schema";
 import { HttpApi, HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
 const ErrorDetail = Schema.Struct({ code: Schema.String, message: Schema.String });
 
-/** The body `@relayrunner/errors` gives a code. */
+/** The body `@kinhin-relay/errors` gives a code. */
 export const errorBody = (code: ErrorCode) => ({ error: { code, message: ERRORS[code].message } });
 
 export class WebhookSignatureInvalid extends Schema.TaggedError<WebhookSignatureInvalid>()(

@@ -7,7 +7,7 @@
 // 24-second job on 4 vCPU bills 4. Cost follows runtime instead. Jobs come with GitHub's job id
 // and their billable minutes but no cost or start time, only when they were created and how long
 // they ran.
-import type { CliRequest } from "@relayrunner/blacksmith-cli/protocol";
+import type { CliRequest } from "@kinhin-relay/blacksmith-cli/protocol";
 import {
   type AdapterContext,
   type BillingAdapter,

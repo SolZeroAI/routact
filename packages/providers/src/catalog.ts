@@ -151,12 +151,12 @@ export function catalogProviderOf(
 }
 
 // Ids that mean something else in environment keys and routes.
-const RESERVED = new Set(["machine", "container", "self-hosted", "relayrunner", "catalog", "new"]);
+const RESERVED = new Set(["machine", "container", "self-hosted", "kinhin-relay", "catalog", "new"]);
 
-// Labels that already mean a runner of GitHub's, a person's own, or RelayRunner's.
-const TAKEN_STARTS = ["ubuntu", "windows", "macos", "xcode", "self-hosted", "relayrunner"];
+// Labels that already mean a runner of GitHub's, a person's own, or Kinhin Relay's.
+const TAKEN_STARTS = ["ubuntu", "windows", "macos", "xcode", "self-hosted", "kinhin-relay"];
 
-/** Why a new provider can't take this id or these prefixes, as an API error code (@relayrunner/errors). */
+/** Why a new provider can't take this id or these prefixes, as an API error code (@kinhin-relay/errors). */
 export type ProviderProblem =
   | "PROVIDER_ID_INVALID"
   | "PROVIDER_EXISTS"

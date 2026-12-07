@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url";
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
-import type { CliRequest, CliResponse } from "@relayrunner/blacksmith-cli/protocol";
+import type { CliRequest, CliResponse } from "@kinhin-relay/blacksmith-cli/protocol";
 import { blacksmith } from "./blacksmith.ts";
 import { boat, boatLimits } from "./boat.ts";
 import { depot } from "./depot.ts";
@@ -263,7 +263,7 @@ describe("Blacksmith", () => {
 
     return {
       requests,
-      ctx: (options: Record<string, string> = { organization: "relayrunner" }) => ({
+      ctx: (options: Record<string, string> = { organization: "kinhin-relay" }) => ({
         ...ctx(noFetch, options),
         cli,
       }),
@@ -272,9 +272,9 @@ describe("Blacksmith", () => {
 
   test("verify runs the CLI with the org token and organization, and names the installation", async () => {
     const { ctx: withCli, requests } = fakeCli({ ok: true, usage, jobPages: [] });
-    expect(await blacksmith.verify(withCli())).toEqual({ accountName: "relayrunner" });
+    expect(await blacksmith.verify(withCli())).toEqual({ accountName: "kinhin-relay" });
     expect(requests).toEqual([
-      { kind: "verify", token: "tok_secret", organization: "relayrunner" },
+      { kind: "verify", token: "tok_secret", organization: "kinhin-relay" },
     ]);
   });
 
@@ -299,7 +299,7 @@ describe("Blacksmith", () => {
       {
         kind: "usage",
         token: "tok_secret",
-        organization: "relayrunner",
+        organization: "kinhin-relay",
         // Whole days, from the window's UTC midnight.
         start: "2026-11-19T00:00:00.000Z",
         end: "2026-11-20T18:59:41.000Z",
@@ -323,7 +323,7 @@ describe("Blacksmith", () => {
     expect(result.jobs[0]).toEqual({
       jobId: "136072852458",
       runId: "44671361640",
-      repository: "relayrunner/relayrunner",
+      repository: "kinhin-relay/kinhin-relay",
       jobName: "Apply migrations to production D1",
       runnerLabel: "blacksmith-4vcpu-ubuntu-2404",
       startedAt: new Date("2026-11-20T03:59:59Z"),
@@ -343,7 +343,7 @@ describe("Blacksmith", () => {
     const noOrg = fakeCli({ ok: true, usage, jobPages: [] });
     await expect(blacksmith.verify(noOrg.ctx({}))).rejects.toBeInstanceOf(ProviderApiError);
     expect(noOrg.requests).toEqual([]);
-    const noCli = { ...ctx(fetch, { organization: "relayrunner" }) };
+    const noCli = { ...ctx(fetch, { organization: "kinhin-relay" }) };
     await expect(blacksmith.verify(noCli)).rejects.toBeInstanceOf(ProviderApiError);
   });
 });

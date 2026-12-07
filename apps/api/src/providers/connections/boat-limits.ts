@@ -9,7 +9,7 @@
 // The count comes from Boat's own `GET /api/v1/limits`, read with the workspace's Boat connection
 // (Settings › Providers). Without one, with a key Boat refuses, or when the read fails, the step
 // takes the job as it always has: a missing number shouldn't stall CI.
-import type { StartLimit, StartWindow } from "@relayrunner/activity";
+import type { StartLimit, StartWindow } from "@kinhin-relay/activity";
 import { and, eq } from "drizzle-orm";
 import { type Db, schema } from "../../db/index.ts";
 import { errorMessage } from "../../errors.ts";

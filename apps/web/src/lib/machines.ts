@@ -1,11 +1,11 @@
-import { AppError } from "@relayrunner/errors";
+import { AppError } from "@kinhin-relay/errors";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
-import type { MachineUnhealthy } from "@relayrunner/activity";
+import type { MachineUnhealthy } from "@kinhin-relay/activity";
 import type { MachineDevice, MachineVm } from "./device.ts";
 
 /**
- * A machine jobs can route to (GET /api/machines): enrolled with `relayrunner connect`, or a
+ * A machine jobs can route to (GET /api/machines): enrolled with `kinhin-relay connect`, or a
  * self-hosted runner added from GitHub.
  */
 export type Machine = {
@@ -37,7 +37,7 @@ export type Machine = {
   canRevoke?: boolean;
   /** "github" for a runner added from GitHub. Missing from an API that predates them. */
   source?: "connect" | "github";
-  /** The label RelayRunner added to a GitHub runner to route jobs to it. */
+  /** The label Kinhin Relay added to a GitHub runner to route jobs to it. */
   routingLabel?: string | null;
   /** A GitHub runner's org and whether GitHub still has it. Its group access: machineAccess. */
   github?: {
@@ -64,7 +64,7 @@ export type Machine = {
    */
   vm?: MachineVm | null;
   /**
-   * The relayrunner CLI version from its last hello, and the newer release to update to, or null
+   * The kinhin-relay CLI version from its last hello, and the newer release to update to, or null
    * when up to date. Null for a runner added from GitHub or a CLI older than 0.7.0. Missing from an
    * API that predates it.
    */
@@ -257,7 +257,7 @@ export function listGithubRunners({
 }
 
 /**
- * Adds runners from the org, or from one repo (`repositoryId`): RelayRunner labels each on GitHub
+ * Adds runners from the org, or from one repo (`repositoryId`): Kinhin Relay labels each on GitHub
  * and routes jobs to it from then on.
  */
 export function addGithubRunners(
@@ -332,7 +332,7 @@ export function resumeMachine(id: string) {
   });
 }
 
-/** Revokes the machine's token. Its CLI has to run `relayrunner connect` again. */
+/** Revokes the machine's token. Its CLI has to run `kinhin-relay connect` again. */
 export function revokeMachine(id: string) {
   return api<{ machine: Machine }>(`/machines/${encodeURIComponent(id)}`, { method: "DELETE" });
 }
@@ -348,7 +348,7 @@ export function removeMachineFromWorkspace(id: string) {
 export type DeviceCodeStatus = {
   user_code: string;
   status: "pending" | "approved" | "denied";
-  // When `relayrunner connect` asked for the code, and roughly where from (an ISO country code and
+  // When `kinhin-relay connect` asked for the code, and roughly where from (an ISO country code and
   // a city, either missing when Cloudflare couldn't tell). `differentCountry` is true when that's
   // a different country from the browser looking at it, null when either side is unknown.
   requested_at?: string;
@@ -365,7 +365,7 @@ export type DeviceCodeStatus = {
 };
 
 /**
- * Looks up a `relayrunner connect` code without claiming it: the code belongs to whoever approves
+ * Looks up a `kinhin-relay connect` code without claiming it: the code belongs to whoever approves
  * or denies it, not whoever first opens the link (which may be another browser's account).
  */
 export function openDeviceCode(userCode: string) {

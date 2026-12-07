@@ -1,8 +1,8 @@
 // The runner environment a job ran on (a machine, a GitHub-hosted class, a provider's runner type,
 // a self-hosted group), worked out from its labels when a report reads it.
-import type { DeviceKind, Environment } from "@relayrunner/api-types";
+import type { DeviceKind, Environment } from "@kinhin-relay/api-types";
 import { and, inArray } from "drizzle-orm";
-import { runnerSize } from "@relayrunner/providers";
+import { runnerSize } from "@kinhin-relay/providers";
 import { INSTANCE, usesContainerRunner } from "../routing/container-runner.ts";
 import { type Db, schema } from "../db/index.ts";
 import { cloudProviderFor, isGitHubHostedLabel } from "../providers/catalog/cloud-providers.ts";

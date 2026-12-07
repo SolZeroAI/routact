@@ -17,8 +17,8 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { getActionsUsage, type AccountUsage } from "@/lib/actions-usage";
 import { type AutoJob, type AutoJobs, getAutoJobs, setAutoJob, setAutoSize } from "@/lib/auto-jobs";
-import { AUTO_SIZES } from "@relayrunner/providers";
-import type { RunnerKey } from "@relayrunner/runner-order";
+import { AUTO_SIZES } from "@kinhin-relay/providers";
+import type { RunnerKey } from "@kinhin-relay/runner-order";
 import {
   Select,
   SelectContent,

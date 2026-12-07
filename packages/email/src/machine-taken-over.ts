@@ -35,17 +35,17 @@ export function renderMachineTakenOverEmail(ctx: {
     bodyHtml: [
       `${strong(ctx.machineName)} was online from ${escapeHtml(was)} when a new connection from ${escapeHtml(now)} took over on ${escapeHtml(when)}${escapeHtml(ips)}.`,
       "<br><br>",
-      `If you moved networks or started ${code("relayrunner connect")} somewhere else, you can ignore this. Otherwise someone has a copy of the machine's token and is getting its jobs.`,
+      `If you moved networks or started ${code("kinhin-relay connect")} somewhere else, you can ignore this. Otherwise someone has a copy of the machine's token and is getting its jobs.`,
     ].join(""),
     text: [
       "A machine connected from somewhere else",
       "",
       `${ctx.machineName} was online from ${was} when a new connection from ${now} took over on ${when}${ips}.`,
-      "If you moved networks or started `relayrunner connect` somewhere else, you can ignore this. Otherwise someone has a copy of the machine's token and is getting its jobs.",
+      "If you moved networks or started `kinhin-relay connect` somewhere else, you can ignore this. Otherwise someone has a copy of the machine's token and is getting its jobs.",
       "",
       `Not you? Revoke it, then sign in again on the machine: ${ctx.machinesUrl}`,
     ].join("\n"),
     cta: { url: ctx.machinesUrl, label: "Review machines →" },
-    footNoteHtml: `Not you? Revoke the machine, then run ${code("relayrunner connect")} on it to sign in again.`,
+    footNoteHtml: `Not you? Revoke the machine, then run ${code("kinhin-relay connect")} on it to sign in again.`,
   });
 }

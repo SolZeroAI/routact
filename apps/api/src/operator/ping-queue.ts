@@ -8,7 +8,7 @@ import { env } from "cloudflare:workers";
 import type { Env } from "../env.ts";
 import { log } from "../log.ts";
 
-export const OPERATOR_PINGS_QUEUE = "relayrunner-operator-pings";
+export const OPERATOR_PINGS_QUEUE = "kinhin-relay-operator-pings";
 
 export type OperatorPingMessage =
   | { kind: "signup"; userId: string }

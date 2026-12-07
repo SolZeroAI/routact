@@ -1,12 +1,12 @@
-//! `relayrunner blacksmith connect`: connect a Blacksmith organization so the dashboard shows its
-//! real usage (Settings › Providers). Blacksmith has no usage API, so RelayRunner reads usage with
+//! `kinhin-relay blacksmith connect`: connect a Blacksmith organization so the dashboard shows its
+//! real usage (Settings › Providers). Blacksmith has no usage API, so Kinhin Relay reads usage with
 //! Blacksmith's own CLI and an org token. This command makes that token here, on the user's
 //! computer: it runs `blacksmith org-token create`, which the user approves in their browser as a
 //! Blacksmith org admin, and sends only the printed token to the gateway
 //! (PUT /api/machines/me/providers/blacksmith/connection). It never signs in to Blacksmith itself,
 //! and never reads or sends Blacksmith's own saved credentials.
 //!
-//! Blacksmith's CLI is used from PATH, or from ~/.relayrunner/bin, where this downloads it from
+//! Blacksmith's CLI is used from PATH, or from ~/.kinhin-relay/bin, where this downloads it from
 //! Blacksmith's release host after asking, checked against the SHA-256 that host publishes.
 
 use crate::api::{self, Reply};
@@ -21,11 +21,11 @@ use std::process::{Command, Stdio};
 
 const RELEASES: &str = "https://clireleases.blacksmith.sh/cli/latest";
 // The org token's label in Blacksmith's list of tokens.
-const TOKEN_LABEL: &str = "relayrunner";
+const TOKEN_LABEL: &str = "kinhin-relay";
 
 #[derive(Debug, Default, PartialEq)]
 pub struct Args {
-    /// The RelayRunner workspace to connect it to: a name, slug or id.
+    /// The Kinhin Relay workspace to connect it to: a name, slug or id.
     pub workspace: Option<String>,
     /// Download Blacksmith's CLI without asking.
     pub yes: bool,
@@ -36,7 +36,7 @@ impl Args {
         let usage = || {
             Error::new(
                 "USAGE",
-                "Usage: relayrunner blacksmith connect [--workspace NAME] [--yes]",
+                "Usage: kinhin-relay blacksmith connect [--workspace NAME] [--yes]",
             )
         };
         let mut args = Args::default();
@@ -159,7 +159,7 @@ fn find_or_download(yes: bool) -> Result<PathBuf, Error> {
         if !ui::can_ask() {
             return Err(Error::new(
                 "BLACKSMITH_CLI_MISSING",
-                "Blacksmith's CLI isn't installed. Install it (https://docs.blacksmith.sh/blacksmith-cli/overview), or run again with --yes to download it into ~/.relayrunner/bin.",
+                "Blacksmith's CLI isn't installed. Install it (https://docs.blacksmith.sh/blacksmith-cli/overview), or run again with --yes to download it into ~/.kinhin-relay/bin.",
             ));
         }
         let question = format!(
@@ -389,7 +389,7 @@ pub fn command(credentials: &Credentials, rest: &[String]) -> Result<(), Error> 
     ui::intro("Connect Blacksmith");
     let blacksmith = find_or_download(args.yes)?;
     ui::step(
-        "Approve the org token in your browser for the GitHub organization your RelayRunner workspace is on. Blacksmith asks you to sign in first.",
+        "Approve the org token in your browser for the GitHub organization your Kinhin Relay workspace is on. Blacksmith asks you to sign in first.",
     );
     let minted = mint(&blacksmith)?;
     // The token is only ever shown once, so a connection that fails leaves it unused.
@@ -514,8 +514,8 @@ mod tests {
         let output = [
             "Opening browser to authenticate...",
             "Waiting for authentication...",
-            "Org token minted for relayrunner. It will not be shown again.",
-            "Provide it to your agent with: blacksmith auth login --api-token - --non-interactive --organization relayrunner",
+            "Org token minted for kinhin-relay. It will not be shown again.",
+            "Provide it to your agent with: blacksmith auth login --api-token - --non-interactive --organization kinhin-relay",
             "3760036089|1sQAf5abcdefghijklmnop",
         ];
         let mut minted = Minted::default();
@@ -530,7 +530,7 @@ mod tests {
                 "Waiting for authentication..."
             ]
         );
-        assert_eq!(minted.organization.as_deref(), Some("relayrunner"));
+        assert_eq!(minted.organization.as_deref(), Some("kinhin-relay"));
         assert_eq!(
             minted.token.as_deref(),
             Some("3760036089|1sQAf5abcdefghijklmnop")

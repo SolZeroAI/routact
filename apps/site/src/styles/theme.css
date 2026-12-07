@@ -1,5 +1,5 @@
 /*
- * RelayRunner theme for Starlight. Colors are the dashboard's tokens (apps/web/src/styles.css),
+ * Kinhin Relay theme for Starlight. Colors are the dashboard's tokens (apps/web/src/styles.css),
  * which come from the landing page's DESIGN.md: green "go" accent, cool grays. Starlight's dark
  * theme is the :root default and light is [data-theme="light"]. Its gray scale runs from
  * --sl-color-white (text) to --sl-color-black (page background) in both themes.

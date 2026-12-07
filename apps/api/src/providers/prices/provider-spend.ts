@@ -7,7 +7,7 @@
  * finish, so a busy month can go a little past the limit.
  */
 import { billedMinutes } from "../../reports/runner-rates.ts";
-import { hasListPrices, type HostedProviderId, listRate } from "@relayrunner/providers";
+import { hasListPrices, type HostedProviderId, listRate } from "@kinhin-relay/providers";
 import { and, eq, sql } from "drizzle-orm";
 import { cycleStart } from "../minutes/actions-billing.ts";
 import { type Db, schema } from "../../db/index.ts";

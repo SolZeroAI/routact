@@ -1,4 +1,4 @@
-//! Tells someone at the terminal when npm has a newer relayrunner. It asks the npm registry at
+//! Tells someone at the terminal when npm has a newer kinhin-relay. It asks the npm registry at
 //! most once a day and keeps the answer in <home>/update-check.json, so most runs read a file and
 //! never touch the network. Any failure means no notice.
 
@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use std::time::Duration;
 
 pub const CHECK_INTERVAL: Duration = Duration::from_secs(24 * 60 * 60);
-const REGISTRY_URL: &str = "https://registry.npmjs.org/relayrunner/latest";
+const REGISTRY_URL: &str = "https://registry.npmjs.org/kinhin-relay/latest";
 
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -62,12 +62,12 @@ pub fn notice(latest: &str) -> String {
         .map(|p| p.to_string_lossy().contains("/_npx/"))
         .unwrap_or(false);
     let command = if via_npx {
-        "npx relayrunner@latest connect"
+        "npx kinhin-relay@latest connect"
     } else {
-        "npm install --global relayrunner@latest"
+        "npm install --global kinhin-relay@latest"
     };
     format!(
-        "relayrunner {latest} is available (you have {}). Update with `{command}`.",
+        "kinhin-relay {latest} is available (you have {}). Update with `{command}`.",
         crate::VERSION
     )
 }

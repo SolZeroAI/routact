@@ -12,7 +12,7 @@ export const GET: APIRoute = () =>
         specVersion: "1.0",
         entries: [
           {
-            identifier: "urn:air:relayrunner.app:mcp:relayrunner",
+            identifier: "urn:air:relayrunner.app:mcp:kinhin-relay",
             type: "application/mcp-server-card+json",
             url: SERVER_CARD_URL,
           },

@@ -16,7 +16,7 @@ import { environmentFor, environmentProvider, nameMachines } from "./environment
 import { billedMinutes } from "./runner-rates.ts";
 import { inWorkspace, matrixName, RAN, BILLED_MINUTES } from "./job-sql.ts";
 import { jobFilterSql } from "./run-filters.ts";
-import { HOSTED_PROVIDER_IDS } from "@relayrunner/providers";
+import { HOSTED_PROVIDER_IDS } from "@kinhin-relay/providers";
 import type {
   FastestRunner,
   RunFilters,
@@ -25,7 +25,7 @@ import type {
   WorkflowReport,
   WorkflowRunner,
   WorkflowRunPoint,
-} from "@relayrunner/api-types";
+} from "@kinhin-relay/api-types";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { type Db, schema } from "../db/index.ts";
 import { EVALUABLE_PROVIDERS, jobRate, median } from "./evaluations.ts";

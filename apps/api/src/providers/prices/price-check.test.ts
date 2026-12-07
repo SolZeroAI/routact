@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { readFileSync } from "node:fs";
-import { parsePriceFile, PRICE_SOURCES, type PriceSource } from "@relayrunner/providers";
+import { parsePriceFile, PRICE_SOURCES, type PriceSource } from "@kinhin-relay/providers";
 import { beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import type { Env } from "../../env.ts";
 import { checkPrices } from "./price-check.ts";
@@ -163,7 +163,7 @@ const file = (prices: unknown[], extra: Record<string, unknown> = {}) =>
   JSON.stringify({ version: 1, prices, ...extra });
 
 describe("price files", () => {
-  test("read each price, and leave out rates RelayRunner doesn't have", () => {
+  test("read each price, and leave out rates Kinhin Relay doesn't have", () => {
     expect(
       parsePriceFile(
         "groundbox",

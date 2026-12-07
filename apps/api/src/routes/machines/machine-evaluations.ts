@@ -1,13 +1,13 @@
 import { eq } from "drizzle-orm";
 import { createMiddleware } from "hono/factory";
-import { AppError } from "@relayrunner/errors";
+import { AppError } from "@kinhin-relay/errors";
 import { schema } from "../../db/index.ts";
 import type { MachineEnv } from "../../middleware/machine.ts";
 import { chooseWorkspace } from "../../providers/connections/provider-connections.ts";
 
-// `relayrunner eval`: the dashboard's evaluation routes (routes/evaluations.ts), called with the
+// `kinhin-relay eval`: the dashboard's evaluation routes (routes/evaluations.ts), called with the
 // machine's token as the machine's owner. The token lives on the owner's computer, so it acts as
-// them, as `relayrunner blacksmith connect` does, with their role in the workspace: any member
+// them, as `kinhin-relay blacksmith connect` does, with their role in the workspace: any member
 // looks, owners and admins start and stop.
 //
 // `?workspace=` (an id, slug or name) names the workspace. Without it, `?owner=` (the GitHub

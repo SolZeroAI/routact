@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, test, vi } from "vitest";
-import { WEBHOOK_DLQ, WEBHOOK_QUEUE, type WebhookMessage } from "@relayrunner/github-webhooks";
+import { WEBHOOK_DLQ, WEBHOOK_QUEUE, type WebhookMessage } from "@kinhin-relay/github-webhooks";
 import type { Env } from "../env.ts";
 import { recordJobTiming } from "./job-timings.ts";
 import { recordWorkflowJob, setJobMachine } from "./jobs.ts";
@@ -58,13 +58,13 @@ function workflowJob(labels: string[], action = "queued", runAttempt = 1): Webho
     action,
     installationId: 7,
     receivedAt: new Date().toISOString(),
-    repository: { id: 1, fullName: "relayrunner/relayrunner" },
+    repository: { id: 1, fullName: "kinhin-relay/kinhin-relay" },
     job: {
       id: 42,
       runId: 9,
       runAttempt,
       name: "pick",
-      workflowName: "RelayRunner dev",
+      workflowName: "Kinhin Relay dev",
       status: action,
       conclusion: null,
       labels,
@@ -98,7 +98,7 @@ describe("webhook queue consumer", () => {
     let finish!: () => void;
     // The first message's pick stays slow until the second message is done.
     start.mockImplementationOnce(() => new Promise<void>((resolve) => (finish = resolve)));
-    const slow = message(workflowJob(["relayrunner"]));
+    const slow = message(workflowJob(["kinhin-relay"]));
     const fast = message(installation);
     const done = consumer.handleWebhookBatch(batch(WEBHOOK_QUEUE, [slow, fast]), env);
     await vi.waitFor(() => expect(fast.ack).toHaveBeenCalledOnce());
@@ -130,10 +130,10 @@ describe("webhook queue consumer", () => {
     error.mockRestore();
   });
 
-  test("says a workflow job that asks for relayrunner was handled as a pick", async () => {
-    expect(await consumer.processWebhook(env, workflowJob(["RelayRunner"]))).toMatchObject({
+  test("says a workflow job that asks for kinhin-relay was handled as a pick", async () => {
+    expect(await consumer.processWebhook(env, workflowJob(["Kinhin-Relay"]))).toMatchObject({
       handler: "pick",
-      labels: ["RelayRunner"],
+      labels: ["Kinhin-Relay"],
       runAttempt: 1,
     });
   });
@@ -149,7 +149,7 @@ describe("webhook queue consumer", () => {
       workspaceId: null,
     });
     // Its timing is kept from the start, for the Runs page while it runs and the usage report once
-    // it finishes, even though RelayRunner didn't route it.
+    // it finishes, even though Kinhin Relay didn't route it.
     expect(recordJobTiming).toHaveBeenCalledOnce();
     await consumer.processWebhook(env, workflowJob(["ubuntu-latest"], "completed"));
     expect(recordJobTiming).toHaveBeenCalledTimes(2);
@@ -158,19 +158,19 @@ describe("webhook queue consumer", () => {
     log.mockRestore();
   });
 
-  test("wakes a pick runner, keyed by job id, only when a relayrunner job is queued", async () => {
+  test("wakes a pick runner, keyed by job id, only when a kinhin-relay job is queued", async () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     start.mockClear();
-    await consumer.processWebhook(env, workflowJob(["relayrunner"]));
+    await consumer.processWebhook(env, workflowJob(["kinhin-relay"]));
     expect(getByName).toHaveBeenLastCalledWith("42");
     expect(start).toHaveBeenCalledWith({
       jobId: 42,
       installationId: 7,
-      repo: "relayrunner/relayrunner",
+      repo: "kinhin-relay/kinhin-relay",
       // When GitHub queued it, for the pick's queued-age fields.
       queuedAt: expect.any(Number),
     });
-    await consumer.processWebhook(env, workflowJob(["relayrunner"], "in_progress"));
+    await consumer.processWebhook(env, workflowJob(["kinhin-relay"], "in_progress"));
     expect(start).toHaveBeenCalledOnce();
     log.mockRestore();
   });
@@ -181,7 +181,7 @@ describe("webhook queue consumer", () => {
     vi.mocked(recordWorkflowJob).mockClear();
 
     const outcome = await consumer.processWebhook(env, {
-      ...workflowJob(["relayrunner"]),
+      ...workflowJob(["kinhin-relay"]),
       app: "checks",
     });
 
@@ -191,7 +191,7 @@ describe("webhook queue consumer", () => {
     log.mockRestore();
   });
 
-  test("starts a container runner for a queued relayrunner-container job from an allowed org", async () => {
+  test("starts a container runner for a queued kinhin-relay-container job from an allowed org", async () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     const startContainer = vi.fn();
     const containers = vi.fn(() => ({ start: startContainer }));
@@ -204,25 +204,25 @@ describe("webhook queue consumer", () => {
       }) as unknown as Env;
 
     await consumer.processWebhook(
-      withContainers("RelayRunner"),
-      workflowJob(["Relayrunner-Container"]),
+      withContainers("Kinhin-Relay"),
+      workflowJob(["Kinhin-Relay-Container"]),
     );
     expect(containers).toHaveBeenLastCalledWith("42");
     expect(startContainer).toHaveBeenCalledWith({
       jobId: 42,
       installationId: 7,
-      repo: "relayrunner/relayrunner",
+      repo: "kinhin-relay/kinhin-relay",
     });
     // Later actions, orgs outside the allowlist and an unset allowlist start nothing.
     await consumer.processWebhook(
-      withContainers("relayrunner"),
-      workflowJob(["relayrunner-container"], "in_progress"),
+      withContainers("kinhin-relay"),
+      workflowJob(["kinhin-relay-container"], "in_progress"),
     );
     await consumer.processWebhook(
       withContainers("other-org"),
-      workflowJob(["relayrunner-container"]),
+      workflowJob(["kinhin-relay-container"]),
     );
-    await consumer.processWebhook(withContainers(), workflowJob(["relayrunner-container"]));
+    await consumer.processWebhook(withContainers(), workflowJob(["kinhin-relay-container"]));
     expect(startContainer).toHaveBeenCalledOnce();
     log.mockRestore();
   });
@@ -269,7 +269,7 @@ describe("webhook queue consumer", () => {
       const now = Date.now();
       await db
         .prepare(
-          "insert into github_installation (id, account_id, account_login, account_type, created_at, updated_at) values (7, 10, 'relayrunner', 'Organization', ?, ?)",
+          "insert into github_installation (id, account_id, account_login, account_type, created_at, updated_at) values (7, 10, 'kinhin-relay', 'Organization', ?, ?)",
         )
         .bind(now, now)
         .run();
@@ -419,7 +419,7 @@ describe("webhook queue consumer", () => {
       const now = Date.now();
       await db
         .prepare(
-          "insert into workflow_job (id, installation_id, repository_id, repository_full_name, run_id, run_attempt, name, kind, status, labels, head_sha, github_created_at, created_at, updated_at) values (43, 7, 1, 'relayrunner/relayrunner', 9, 1, 'build', 'other', 'completed', '[\"rr-0123456789ab\"]', 'abc', ?1, ?1, ?1)",
+          "insert into workflow_job (id, installation_id, repository_id, repository_full_name, run_id, run_attempt, name, kind, status, labels, head_sha, github_created_at, created_at, updated_at) values (43, 7, 1, 'kinhin-relay/kinhin-relay', 9, 1, 'build', 'other', 'completed', '[\"rr-0123456789ab\"]', 'abc', ?1, ?1, ?1)",
         )
         .bind(now)
         .run();
@@ -510,7 +510,7 @@ describe("webhook queue consumer", () => {
         runAttempt: 2,
         workspaceId: "w1",
         installationId: 7,
-        repo: "relayrunner/relayrunner",
+        repo: "kinhin-relay/kinhin-relay",
       });
       expect(run).toHaveBeenCalledWith({ route, workspaceId: "w1" });
       // Every machine that fits is full: the re-run waits in the Router's line.
@@ -544,7 +544,7 @@ describe("webhook queue consumer", () => {
         routeId: "abcdefabcdef",
         jobId: 42,
         installationId: 7,
-        repo: "relayrunner/relayrunner",
+        repo: "kinhin-relay/kinhin-relay",
         reason: "not_routable",
       });
       expect(run).not.toHaveBeenCalled();

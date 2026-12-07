@@ -6,8 +6,8 @@ import {
   type RunFilterOptions,
   runMatches,
   tallyRunFilters,
-} from "@relayrunner/api-types";
-import { relayInputs } from "@relayrunner/runner-order";
+} from "@kinhin-relay/api-types";
+import { relayInputs } from "@kinhin-relay/runner-order";
 import type { RouteWalk } from "../route-walk";
 import { SAMPLE_FAILED_JOB } from "./evaluations";
 import type { Environment, TypicalTime } from "../job-times";
@@ -61,7 +61,7 @@ export function sampleJobFailure(jobId?: number): JobFailure {
       "##[group]Run pnpm check",
       "pnpm check",
       "##[endgroup]",
-      "> relayrunner@ check /home/runner/work/app/app",
+      "> kinhin-relay@ check /home/runner/work/app/app",
       "> pnpm lint && pnpm typecheck",
       "",
       "src/routes/runs.ts(49,7): error TS18047: 'user' is possibly 'null'.",

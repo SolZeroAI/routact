@@ -1,6 +1,6 @@
 import { runnerClass } from "../reports/runner-rates.ts";
 import { JOB_TIMING_RETENTION_DAYS, RAW_RETENTION_DAYS } from "../time.ts";
-import type { WebhookMessage, WorkflowJob } from "@relayrunner/github-webhooks";
+import type { WebhookMessage, WorkflowJob } from "@kinhin-relay/github-webhooks";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
 import { createDb, schema } from "../db/index.ts";
@@ -33,7 +33,7 @@ describe("runnerClass", () => {
     [["windows-2025-vs2026"], null, "windows-2-core"],
     [["windows-11-vs2026-arm"], null, "windows-arm-2-core"],
     [["self-hosted", "linux"], null, "self-hosted"],
-    [["RelayRunner"], null, "self-hosted"],
+    [["Kinhin-Relay"], null, "self-hosted"],
     [["rr-0123456789ab"], null, "self-hosted"],
     [["build-box"], "Default", "self-hosted"],
     [["ubuntu-latest-8-cores"], "GitHub Actions", "other"],
@@ -157,7 +157,7 @@ async function usage(cookie: string, days = 30) {
 }
 
 describe("usage report", () => {
-  test("counts short jobs and the cost of rounding up, for jobs RelayRunner didn't route", async () => {
+  test("counts short jobs and the cost of rounding up, for jobs Kinhin Relay didn't route", async () => {
     const { cookie, installationId } = await connectedWorkspace();
     // 2 short Linux jobs (1 billed minute each), one 90s Linux job (2 minutes), one 30s macOS job.
     await processWebhook(env, finished(installationId, 12));
@@ -217,7 +217,7 @@ describe("usage report", () => {
     await processWebhook(
       env,
       finished(installationId, 5, {
-        labels: ["relayrunner"],
+        labels: ["kinhin-relay"],
         runnerName: "pick",
         runnerGroupName: "Default",
       }),
@@ -600,7 +600,7 @@ describe("routed job minutes", () => {
     for (const job of [
       finished(installationId, 30),
       finished(installationId, 0, { conclusion: "skipped" }),
-      finished(installationId, 12, { labels: ["relayrunner"] }),
+      finished(installationId, 12, { labels: ["kinhin-relay"] }),
     ])
       expect(await processWebhook(env, job)).not.toHaveProperty("routedStep");
   });

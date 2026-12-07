@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Installs the npm packages the way a user would and checks `relayrunner` runs.
+# Installs the npm packages the way a user would and checks `kinhin-relay` runs.
 #
 #   scripts/smoke-npm-package.sh                      build this platform's Rust CLI and pack it
-#   scripts/smoke-npm-package.sh <tarball>...         install these (relayrunner and a platform package)
+#   scripts/smoke-npm-package.sh <tarball>...         install these (kinhin-relay and a platform package)
 #
 # CLI_PROFILE=debug packs a debug build instead of the release one (CI on pull requests).
 set -euo pipefail
@@ -27,14 +27,14 @@ if [[ ${#tarballs[@]} -eq 0 ]]; then
   # Spelled as Node and the package names spell it, such as linux-x64.
   platform="$(node -p 'process.platform + "-" + process.arch')"
   mkdir "$smoke_dir/bins"
-  cp "$root/apps/cli/target/$profile/relayrunner" "$smoke_dir/bins/relayrunner-$platform"
+  cp "$root/apps/cli/target/$profile/kinhin-relay" "$smoke_dir/bins/kinhin-relay-$platform"
   mapfile -t tarballs < <(node "$root/scripts/npm-packages.mjs" "$smoke_dir/bins" "$smoke_dir/out" --allow-missing)
 fi
 
-prefix="$smoke_dir/relayrunner-install"
+prefix="$smoke_dir/kinhin-relay-install"
 # The other platforms' packages are optional, so npm skips them, even when they aren't published.
 npm install --global --prefix "$prefix" "${tarballs[@]}"
 export PATH="$prefix/bin:$PATH"
 
-relayrunner --help
-bash "$root/scripts/smoke-cli-binary.sh" "$(command -v relayrunner)"
+kinhin-relay --help
+bash "$root/scripts/smoke-cli-binary.sh" "$(command -v kinhin-relay)"

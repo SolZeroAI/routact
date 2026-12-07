@@ -4,8 +4,8 @@ import {
   runnerPlatform,
   runnerSize,
   sizeText,
-} from "@relayrunner/providers";
-import { minuteText } from "@relayrunner/providers/runner-table";
+} from "@kinhin-relay/providers";
+import { minuteText } from "@kinhin-relay/providers/runner-table";
 import { useState } from "react";
 import {
   ChartTip,
@@ -21,7 +21,7 @@ import { plural } from "@/lib/job-times";
 import { PRICE_VIEWS, type PriceView, type ProviderRunner } from "@/lib/providers";
 import { cn } from "@/lib/utils";
 
-// Every runner a provider sells (the catalog in @relayrunner/providers), as a grid of systems by
+// Every runner a provider sells (the catalog in @kinhin-relay/providers), as a grid of systems by
 // vCPUs, or as a chart of price against vCPUs, one line per system. Runners the workspace's jobs
 // ran on are marked.
 

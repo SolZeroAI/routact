@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { beforeAll, describe, expect, test, vi } from "vitest";
-import { FLAG_KEYS, type FlagKey } from "@relayrunner/api-types";
+import { FLAG_KEYS, type FlagKey } from "@kinhin-relay/api-types";
 import type { AppEnv } from "./app.ts";
 import type { Env } from "./env.ts";
 import { respondError } from "./errors.ts";

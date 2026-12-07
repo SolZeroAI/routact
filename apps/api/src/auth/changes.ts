@@ -1,5 +1,5 @@
 import { type NewActivityEvent, recordEvent } from "../ingest/activity-log.ts";
-import type { ActivityEvent } from "@relayrunner/activity";
+import type { ActivityEvent } from "@kinhin-relay/activity";
 import { agentClientName } from "./agent-auth.ts";
 import type { RequestContext } from "../request-context.ts";
 

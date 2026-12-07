@@ -11,8 +11,8 @@ import {
 
 describe("usesContainerRunner", () => {
   test("matches the label in any case", () => {
-    expect(usesContainerRunner(["RelayRunner-Container"])).toBe(true);
-    expect(usesContainerRunner(["relayrunner", "ubuntu-latest"])).toBe(false);
+    expect(usesContainerRunner(["Kinhin-Relay-Container"])).toBe(true);
+    expect(usesContainerRunner(["kinhin-relay", "ubuntu-latest"])).toBe(false);
   });
 });
 
@@ -27,10 +27,10 @@ describe("containerLabels", () => {
 
 describe("containerRunnerAllowed", () => {
   test("allows listed orgs only, ignoring case and spaces", () => {
-    expect(containerRunnerAllowed("relayrunner, Acme", "acme")).toBe(true);
-    expect(containerRunnerAllowed("relayrunner", "acme")).toBe(false);
-    expect(containerRunnerAllowed(undefined, "relayrunner")).toBe(false);
-    expect(containerRunnerAllowed("", "relayrunner")).toBe(false);
+    expect(containerRunnerAllowed("kinhin-relay, Acme", "acme")).toBe(true);
+    expect(containerRunnerAllowed("kinhin-relay", "acme")).toBe(false);
+    expect(containerRunnerAllowed(undefined, "kinhin-relay")).toBe(false);
+    expect(containerRunnerAllowed("", "kinhin-relay")).toBe(false);
   });
 });
 

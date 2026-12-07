@@ -1,6 +1,6 @@
 // A provider's free minutes for the dev preview (lib/sample/answers.ts), like GET
 // /api/providers/:provider/minutes.
-import { FREE_MINUTES, type FreeMinutesProvider } from "@relayrunner/runner-order";
+import { FREE_MINUTES, type FreeMinutesProvider } from "@kinhin-relay/runner-order";
 import type { FreeMinutes } from "../free-minutes.ts";
 
 /** Dev-preview data: `connected` a workspace partway through its free minutes. */

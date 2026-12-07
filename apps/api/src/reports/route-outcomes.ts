@@ -8,7 +8,7 @@
 //
 // Database cost: one statement, a range of route_decision_workspace_idx (the workspace, created in
 // the window), grouped so repeated walks come back once.
-import { MOVE_REASONS, type MoveReason, type SkipReason } from "@relayrunner/activity";
+import { MOVE_REASONS, type MoveReason, type SkipReason } from "@kinhin-relay/activity";
 import { sql } from "drizzle-orm";
 import { type Db, schema } from "../db/index.ts";
 import { type Buckets, bucketStarts, chartBuckets, type Window } from "./report-window.ts";

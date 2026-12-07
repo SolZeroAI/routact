@@ -2,7 +2,7 @@
 // the model and win over its answer: names like these are clear, and the model leans on the
 // workflow's name ("CI / tests" in a Deploy workflow reads as deploy). Rules apply when types are
 // read, so a rule added here also sorts older jobs.
-import type { JobType } from "@relayrunner/api-types";
+import type { JobType } from "@kinhin-relay/api-types";
 
 const RULES: [JobType, RegExp][] = [
   [

@@ -5,10 +5,10 @@
   // agents that ask for it with `Accept: text/markdown` and answers 404s. /ingest/* is PostHog,
   // forwarded by the Worker (packages/posthog-proxy). Every other file is
   // served from assets without invoking it.
-  "name": "relayrunner-site",
+  "name": "kinhin-relay-site",
   "main": "./worker/index.ts",
   "compatibility_date": "2026-11-03",
-  // The RelayRunner Cloudflare account (separate from Atticus's personal account).
+  // The Kinhin Relay Cloudflare account (separate from Atticus's personal account).
   "account_id": "b233b6d6fd9eae9e093651bfb043c119",
   "assets": {
     "directory": "./dist",
@@ -22,7 +22,7 @@
   "workers_dev": false,
   // PR preview builds (`wrangler preview` in Workers Builds) get preview URLs under
   // relayrun.workers.dev, where the dashboard's session cookie is shared, so they sit behind the
-  // "relayrunner-app previews" Access app (docs/cloudflare-access.md).
+  // "kinhin-relay-app previews" Access app (docs/cloudflare-access.md).
   "preview_urls": true,
   // `wrangler preview` (branch preview builds) refuses to run without a previews block; it can be
   // empty because assets and compatibility settings stay at the top level.

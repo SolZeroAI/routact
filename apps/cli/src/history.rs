@@ -1,6 +1,6 @@
 //! The jobs this machine ran, newest last, one JSON object per line in
-//! ~/.relayrunner/history.jsonl. `connect` appends a line when each job's runner exits, the Mac
-//! app reads the file, and `relayrunner history` prints it. totals.json beside it counts the jobs
+//! ~/.kinhin-relay/history.jsonl. `connect` appends a line when each job's runner exits, the Mac
+//! app reads the file, and `kinhin-relay history` prints it. totals.json beside it counts the jobs
 //! trimmed off it.
 
 use crate::error::Error;
@@ -88,7 +88,7 @@ pub fn path() -> PathBuf {
     crate::credentials::home().join("history.jsonl")
 }
 
-/// The jobs trimmed off the history file, and how long they took, in ~/.relayrunner/totals.json.
+/// The jobs trimmed off the history file, and how long they took, in ~/.kinhin-relay/totals.json.
 /// With the jobs still in the history file, they make every job this machine has run, which the
 /// Mac app shows.
 #[derive(Serialize, Deserialize, Default)]
@@ -184,7 +184,7 @@ pub fn read(file: &Path, limit: usize) -> Vec<Entry> {
     entries
 }
 
-/// `relayrunner history [--json] [--limit N]`.
+/// `kinhin-relay history [--json] [--limit N]`.
 pub fn command(args: &[String]) -> Result<(), Error> {
     let mut json = false;
     let mut limit = 20;
@@ -205,7 +205,7 @@ pub fn command(args: &[String]) -> Result<(), Error> {
                 return Err(Error::new(
                     "INVALID_ARGUMENT",
                     format!(
-                        "Unknown option {other:?}. Usage: relayrunner history [--json] [--limit N]"
+                        "Unknown option {other:?}. Usage: kinhin-relay history [--json] [--limit N]"
                     ),
                 ));
             }
@@ -221,7 +221,7 @@ pub fn command(args: &[String]) -> Result<(), Error> {
     }
     if entries.is_empty() {
         println!(
-            "No jobs have run on this machine yet. Jobs show here once `relayrunner connect` runs one."
+            "No jobs have run on this machine yet. Jobs show here once `kinhin-relay connect` runs one."
         );
         return Ok(());
     }

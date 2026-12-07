@@ -1,8 +1,8 @@
 // GitHub's actions/runner releases, so the dashboard can say when a machine's runner is behind.
 // GitHub stops sending jobs to a runner about 30 days after a newer release comes out, and
-// `relayrunner connect` installs the latest runner only when it starts, so a machine left connected
+// `kinhin-relay connect` installs the latest runner only when it starts, so a machine left connected
 // for weeks falls behind. The hourly cron refreshes the list; reports read it through d1-cache.
-import { isNewerVersion } from "@relayrunner/machine-protocol";
+import { isNewerVersion } from "@kinhin-relay/machine-protocol";
 import { and, isNull, ne } from "drizzle-orm";
 import { z } from "zod";
 import { cachedRead } from "../d1-cache.ts";

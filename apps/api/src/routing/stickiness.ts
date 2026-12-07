@@ -11,7 +11,7 @@
  *   the last relay anywhere finished with no relay at all, for events it ran on there. Only the
  *   default branch counts: other branches may have been cut before the merge, or run a gated
  *   workflow that skips the relay for some changes, and we can't read workflow files to tell
- *   (the App's Contents access is relayrunner.yml only). So a workflow that never relayed on the
+ *   (the App's Contents access is kinhin-relay.yml only). So a workflow that never relayed on the
  *   default branch (one that only routes its pull requests, or a relay never merged) stays
  *   adopted. Nor do runs still going count, or runs that ended before their jobs ran (skipped,
  *   cancelled, broken YAML). Since is when the last of those runs settled and finished. It goes
@@ -29,7 +29,7 @@
 import { DAY_MS } from "../time.ts";
 import { and, eq, gte } from "drizzle-orm";
 import { type Db, schema } from "../db/index.ts";
-import type { Stickiness, StickinessState } from "@relayrunner/api-types";
+import type { Stickiness, StickinessState } from "@kinhin-relay/api-types";
 
 export type { Stickiness, StickinessState };
 

@@ -46,7 +46,7 @@ const first = cellKey("linux", 2);
   description="Route GitHub Actions jobs to Blacksmith, Depot, Namespace, Ubicloud, GitHub-hosted runners or your own machines, and compare their plans and prices."
   path="/integrations"
   image="/og/integrations.png"
-  imageAlt="RelayRunner splits a week of CI jobs across runner clouds: most go to your machines, Blacksmith and GitHub-hosted at no cost, the rest to Depot, Ubicloud and Namespace per minute."
+  imageAlt="Kinhin Relay splits a week of CI jobs across runner clouds: most go to your machines, Blacksmith and GitHub-hosted at no cost, the rest to Depot, Ubicloud and Namespace per minute."
 >
   <section class="wrap int-hero">
     <h1>Route GitHub Actions jobs to the runner that suits them.</h1>
@@ -240,8 +240,8 @@ const first = cellKey("linux", 2);
     heading="Start routing your jobs."
     body="Add relays once. After that, change the order in the dashboard."
     steps={[
-      { label: "In your repo, add relays to the jobs you want to route", command: "npx relayrunner init" },
-      { label: "Optionally, turn this computer into a runner", command: "npx relayrunner connect" },
+      { label: "In your repo, add relays to the jobs you want to route", command: "npx kinhin-relay init" },
+      { label: "Optionally, turn this computer into a runner", command: "npx kinhin-relay connect" },
     ]}
   />
 </LandingPage>

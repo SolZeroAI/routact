@@ -1,5 +1,5 @@
 // Writes to a workspace's Activity log. Reading it, for the Activity page, is activity.ts.
-import { ActivityEvent } from "@relayrunner/activity";
+import { ActivityEvent } from "@kinhin-relay/activity";
 import { type Db, schema } from "../db/index.ts";
 import { enqueueOperatorPing } from "../operator/ping-queue.ts";
 

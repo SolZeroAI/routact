@@ -40,7 +40,7 @@ interface Launched extends ContainerWork {
 // Installation tokens last an hour. One is reused across checks for a bit less than that.
 const TOKEN_REUSE_MS = 50 * 60_000;
 
-// One per queued `runs-on: relayrunner-container` job, addressed by job id. Mints a one-job JIT
+// One per queued `runs-on: kinhin-relay-container` job, addressed by job id. Mints a one-job JIT
 // runner on that label and boots a container that runs it (container/Dockerfile). GitHub hands
 // the runner any queued job with the label in the org, which is fine: every such job gets its own
 // container. An alarm checks on the container every minute, stops one that never got a job or ran
@@ -91,7 +91,7 @@ export class ContainerRunner extends DurableObject<Env> {
       );
 
       const jit = await generateJitConfig(token, scope, {
-        name: `relayrunner-container-${work.jobId}`,
+        name: `kinhin-relay-container-${work.jobId}`,
         labels: [CONTAINER_LABEL],
         // Only an org has runner groups to pick from.
         runnerGroupId:

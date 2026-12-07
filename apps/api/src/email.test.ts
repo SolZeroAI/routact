@@ -11,15 +11,15 @@ function envWith(send?: (message: unknown) => Promise<unknown>, extra: Partial<E
 }
 
 describe("sendEmail", () => {
-  it("sends from the RelayRunner sender with text and HTML", async () => {
+  it("sends from the Kinhin Relay sender with text and HTML", async () => {
     const send = vi.fn(async () => ({ messageId: "m" }));
     await sendEmail(envWith(send), { to: "a@example.com", template: "welcome", context: {} });
     expect(send).toHaveBeenCalledWith(
       expect.objectContaining({
         to: "a@example.com",
-        from: { name: "RelayRunner", email: DEFAULT_FROM },
-        subject: "Welcome to RelayRunner",
-        text: expect.stringContaining("relayrunner connect"),
+        from: { name: "Kinhin Relay", email: DEFAULT_FROM },
+        subject: "Welcome to Kinhin Relay",
+        text: expect.stringContaining("kinhin-relay connect"),
         html: expect.stringContaining("<!doctype html>"),
       }),
     );

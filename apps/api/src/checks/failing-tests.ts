@@ -186,7 +186,7 @@ export function isNewerRun(
 }
 
 // Marks the comment as the App's failing tests comment for anyone reading the raw Markdown.
-export const COMMENT_MARKER = "<!-- relayrunner:failing-tests -->";
+export const COMMENT_MARKER = "<!-- kinhin-relay:failing-tests -->";
 
 // Rows the comment lists at most, past which it says how many more.
 const MAX_ROWS = 25;
@@ -242,7 +242,7 @@ export function failingTestsComment(workflows: WorkflowFailures[]): string | nul
 
   lines.push(
     "",
-    "<sub>This comment updates as runs finish. Turn it off with `comments: { failing-tests: false }` in relayrunner.yml.</sub>",
+    "<sub>This comment updates as runs finish. Turn it off with `comments: { failing-tests: false }` in kinhin-relay.yml.</sub>",
   );
 
   return lines.join("\n");

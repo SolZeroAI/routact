@@ -36,7 +36,7 @@ export function sampleActionsUsage(): ActionsUsage {
       {
         ...base,
         installationId: 1,
-        accountLogin: "relayrunner",
+        accountLogin: "kinhin-relay",
         status: "ok",
         reason: null,
         plan: "free",

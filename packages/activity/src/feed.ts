@@ -1,10 +1,10 @@
-import type { HostedProviderId } from "@relayrunner/providers";
+import type { HostedProviderId } from "@kinhin-relay/providers";
 import type { ActivityEvent, ActivityFilter, ActivityResult, RouteWalk } from "./events.ts";
 
 // GET /api/activity's response. Types only: the API builds it, the dashboard reads it.
 
 /**
- * Where RelayRunner sent a job. A job on a route's `rr-<id>` label went to a machine: `name` is the
+ * Where Kinhin Relay sent a job. A job on a route's `rr-<id>` label went to a machine: `name` is the
  * machine's current name, or null before the route is claimed or once the machine is deleted. A job
  * on a hosted provider's label, such as `depot-ubuntu-24.04`, ran on that provider. Any other job
  * ran on the GitHub label the pick answered, such as `ubuntu-latest`.
@@ -25,7 +25,7 @@ export interface ActivityStarter {
 
 /**
  * Who started the job's run, and who re-ran it when that's someone else (null otherwise). Both
- * null for runs RelayRunner saw before it kept this.
+ * null for runs Kinhin Relay saw before it kept this.
  */
 export interface ActivityStarters {
   startedBy: ActivityStarter | null;
@@ -69,7 +69,7 @@ export type ActivityItem = ActivityEvent & {
   /** A logged event's id, or for a routed job (read from its own row) routedJobItemId. */
   id: number;
   occurredAt: string;
-  /** The user who did it, or null for things RelayRunner or a machine did on their own. */
+  /** The user who did it, or null for things Kinhin Relay or a machine did on their own. */
   actor: { id: string; name: string } | null;
   /** The machine's current name, falling back to its name at the time. */
   machine: { id: string | null; name: string } | null;

@@ -1,4 +1,4 @@
-// What RelayRunner routed for a workspace: how many jobs and billed minutes a pick sent to a runner.
+// What Kinhin Relay routed for a workspace: how many jobs and billed minutes a pick sent to a runner.
 //
 // A job was routed when a pick in its run attempt answered one of its `runs-on` labels. GitHub's
 // "Re-run failed jobs" doesn't run a pick that passed again, so a later attempt with no pick of its
@@ -10,8 +10,8 @@
 // it, the day's routed jobs go into routed_job_day (routedDayRollup), which keeps every day for
 // good, so a job is in one or the other, never both. route_decision outlives job_timing's rows, so
 // the rule can still be read then.
-import type { RoutedSums, RoutedTotals, RunFilters } from "@relayrunner/api-types";
-import { hasRunFilters } from "@relayrunner/api-types";
+import type { RoutedSums, RoutedTotals, RunFilters } from "@kinhin-relay/api-types";
+import { hasRunFilters } from "@kinhin-relay/api-types";
 import { sql, type SQLWrapper } from "drizzle-orm";
 import { type Db, isMissingTable, schema } from "../db/index.ts";
 import { DAY_MS, RAW_RETENTION_DAYS, utcDay } from "../time.ts";

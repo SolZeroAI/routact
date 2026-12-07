@@ -3,7 +3,7 @@ import { checkLabels } from "./repo-checks.ts";
 
 const repo = {
   repository: "acme/app",
-  path: "relayrunner.yml",
+  path: "kinhin-relay.yml",
   error: null,
   prTitle: null,
   prDescription: null,

@@ -2,7 +2,7 @@ import {
   encodeMessage,
   PROTOCOL_VERSION,
   type MachineMessage,
-} from "@relayrunner/machine-protocol";
+} from "@kinhin-relay/machine-protocol";
 import { describe, expect, test } from "vitest";
 import {
   CLOSE,

@@ -1,12 +1,12 @@
-import type { JobUsage } from "@relayrunner/machine-protocol";
-import { hostedProviderOf } from "@relayrunner/providers";
+import type { JobUsage } from "@kinhin-relay/machine-protocol";
+import { hostedProviderOf } from "@kinhin-relay/providers";
 import type {
   ActivityJob,
   ActivityRunner,
   ActivityStarters,
   RouteWalk,
-} from "@relayrunner/activity";
-import type { WebhookMessage } from "@relayrunner/github-webhooks";
+} from "@kinhin-relay/activity";
+import type { WebhookMessage } from "@kinhin-relay/github-webhooks";
 import { and, desc, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
 import { type Db, schema } from "../db/index.ts";
 import type { InstallationLookup } from "../github/installations.ts";
@@ -23,7 +23,7 @@ const rank = (status: SQL) =>
   sql`(case ${status} when 'completed' then 2 when 'in_progress' then 1 else 0 end)`;
 
 /**
- * Records a workflow_job delivery for the Activity page. A `pick` job (it asked for the relayrunner
+ * Records a workflow_job delivery for the Activity page. A `pick` job (it asked for the kinhin-relay
  * label) is always stored and marks its run as routed. Any other job is stored only when its run
  * already has a pick, and the Activity page lists it from this row. Returns whether anything was
  * written.
@@ -231,7 +231,7 @@ export function parseDate(value: string | null | undefined) {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
-// Where RelayRunner sent the job. The `rr-` label itself is never shown: it's a one-time id, not a
+// Where Kinhin Relay sent the job. The `rr-` label itself is never shown: it's a one-time id, not a
 // runner.
 function presentRunner(job: typeof table.$inferSelect, machineName: string | null): ActivityRunner {
   if (job.machineId || routeIdFromLabels(job.labels))
@@ -262,7 +262,7 @@ export function presentJob(
     runAttempt: job.runAttempt,
     workflow: job.workflowName,
     name: job.name,
-    // Where RelayRunner sent the job: GitHub resolved its runs-on to the pick's answer.
+    // Where Kinhin Relay sent the job: GitHub resolved its runs-on to the pick's answer.
     runner: presentRunner(job, machineName),
     // Why it went there: how the run's pick walked the runner order.
     walk,

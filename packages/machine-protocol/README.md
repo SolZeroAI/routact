@@ -1,6 +1,6 @@
-# @relayrunner/machine-protocol
+# @kinhin-relay/machine-protocol
 
-The messages a connected machine and the gateway exchange over the machine WebSocket. The API's `MachineLink` Durable Object holds one end, and `relayrunner connect` holds the other.
+The messages a connected machine and the gateway exchange over the machine WebSocket. The API's `MachineLink` Durable Object holds one end, and `kinhin-relay connect` holds the other.
 
 Used by [`apps/api`](../../apps/api). The Rust CLI ([`apps/cli`](../../apps/cli)) mirrors it and checks itself against `fixtures.json`.
 

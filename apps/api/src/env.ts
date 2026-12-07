@@ -1,8 +1,8 @@
 import type { EvaluationParams } from "./workflows/evaluation.ts";
 import type { Pipeline } from "cloudflare:pipelines";
 import type { ArchivedJob, ArchivedRun } from "./ingest/archive.ts";
-import type { AccessEnv } from "@relayrunner/access";
-import type { WebhookMessage } from "@relayrunner/github-webhooks";
+import type { AccessEnv } from "@kinhin-relay/access";
+import type { WebhookMessage } from "@kinhin-relay/github-webhooks";
 import type { BlacksmithSyncer } from "./durable-objects/blacksmith-syncer.ts";
 import type { ContainerRunner } from "./durable-objects/container-runner.ts";
 import type { LintRunner } from "./durable-objects/lint-runner.ts";
@@ -111,7 +111,7 @@ export interface Env extends AccessEnv {
   PREVIEW_ORIGINS?: string;
   // Parent domain the session cookie is shared on for hosts under it (see auth.ts).
   SESSION_COOKIE_DOMAIN?: string;
-  // The RelayRunner GitHub App's OAuth credentials, used as Better Auth's GitHub provider.
+  // The Kinhin Relay GitHub App's OAuth credentials, used as Better Auth's GitHub provider.
   GITHUB_APP_CLIENT_ID: string;
   GITHUB_APP_CLIENT_SECRET: string;
   // The App's URL slug (github.com/apps/<slug>), for the "Connect GitHub account" install link.
@@ -120,11 +120,11 @@ export interface Env extends AccessEnv {
   // sign the App JWTs that mint installation tokens.
   GITHUB_APP_ID: string;
   GITHUB_APP_PRIVATE_KEY: SecretsStoreSecret;
-  // The separate, opt-in RelayRunner Checks App (lint check runs; webhooks arrive tagged
+  // The separate, opt-in Kinhin Relay Checks App (lint check runs; webhooks arrive tagged
   // app: "checks"): its ID and private key, like the main App's.
   GITHUB_CHECKS_APP_ID: string;
   GITHUB_CHECKS_APP_PRIVATE_KEY: SecretsStoreSecret;
-  // The separate, opt-in RelayRunner Spend App, which reads org billing (Organization
+  // The separate, opt-in Kinhin Relay Spend App, which reads org billing (Organization
   // Administration: read) so the main App doesn't have to. No webhooks.
   GITHUB_SPEND_APP_ID: string;
   GITHUB_SPEND_APP_PRIVATE_KEY: SecretsStoreSecret;
@@ -132,12 +132,12 @@ export interface Env extends AccessEnv {
   // (src/providers/connections/provider-tokens.ts), from the Secrets Store. Optional so tests and local dev run without
   // it; connecting a provider fails until it's set.
   PROVIDER_TOKEN_KEY?: SecretsStoreSecret;
-  // The "RelayRunner" OAuth app on Boat (src/providers/connections/boat-oauth.ts): connecting Boat in one click.
+  // The "Kinhin Relay" OAuth app on Boat (src/providers/connections/boat-oauth.ts): connecting Boat in one click.
   // The client id is a var; the secret is in the Secrets Store. Without the id, Boat connects only
   // with a pasted API key, as before.
   BOAT_OAUTH_CLIENT_ID?: string;
   BOAT_OAUTH_CLIENT_SECRET?: SecretsStoreSecret;
-  // The "RelayRunner" partner app on Groundbox (src/providers/connections/groundbox-oauth.ts): connecting
+  // The "Kinhin Relay" partner app on Groundbox (src/providers/connections/groundbox-oauth.ts): connecting
   // Groundbox in one click. Groundbox's apps are public clients, so there's no secret. Without the
   // id, Groundbox connects only with a pasted API key, as before.
   GROUNDBOX_OAUTH_CLIENT_ID?: string;

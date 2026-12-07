@@ -11,7 +11,7 @@ beforeAll(async () => {
   env = await testing.createTestEnv({
     env: {
       PROVIDER_TOKEN_KEY: { get: async () => KEY },
-      GROUNDBOX_OAUTH_CLIENT_ID: "gbc_relayrunner_test",
+      GROUNDBOX_OAUTH_CLIENT_ID: "gbc_kinhin-relay_test",
     },
   });
 });
@@ -114,7 +114,7 @@ describe("Connect with Groundbox", () => {
     expect(authorize.origin + authorize.pathname).toBe("https://api.groundbox.dev/oauth/authorize");
     expect(Object.fromEntries(authorize.searchParams)).toMatchObject({
       response_type: "code",
-      client_id: "gbc_relayrunner_test",
+      client_id: "gbc_kinhin-relay_test",
       redirect_uri: "http://localhost:8787/api/providers/groundbox/callback",
       scope: "account:read billing:read",
       code_challenge_method: "S256",
@@ -131,7 +131,7 @@ describe("Connect with Groundbox", () => {
     const exchange = groundbox.tokenCalls[0]!;
     expect(exchange.get("grant_type")).toBe("authorization_code");
     expect(exchange.get("code")).toBe("gbo_the-code");
-    expect(exchange.get("client_id")).toBe("gbc_relayrunner_test");
+    expect(exchange.get("client_id")).toBe("gbc_kinhin-relay_test");
     expect(exchange.get("client_secret")).toBeNull();
     expect(exchange.get("code_verifier")).toMatch(/^[\w-]{43,128}$/);
 

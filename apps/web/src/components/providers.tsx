@@ -1,5 +1,5 @@
 import { CircleHelpIcon, CloudIcon, ZapIcon } from "lucide-react";
-import { type ProviderId, providerOfEnvironment, sizeText } from "@relayrunner/providers";
+import { type ProviderId, providerOfEnvironment, sizeText } from "@kinhin-relay/providers";
 import type { ReactNode } from "react";
 import {
   BlacksmithIcon,
@@ -236,7 +236,7 @@ export function ProviderMark({ provider, className }: { provider: Provider; clas
 }
 
 /**
- * A runner's mark: its provider's, except a `relayrunner connect` machine, which shows its device
+ * A runner's mark: its provider's, except a `kinhin-relay connect` machine, which shows its device
  * with a bolt, since it comes and goes with one person's terminal. Runners added from GitHub and
  * runner groups keep the self-hosted server.
  */

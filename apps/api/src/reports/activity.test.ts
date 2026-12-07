@@ -1,5 +1,5 @@
 import { recordEvent } from "../ingest/activity-log.ts";
-import type { ActivityPage } from "@relayrunner/activity";
+import type { ActivityPage } from "@kinhin-relay/activity";
 import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, test } from "vitest";
 import { recordMachineEvent } from "./activity.ts";

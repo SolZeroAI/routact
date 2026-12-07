@@ -1,5 +1,5 @@
-import { MACHINE_SHARING } from "@relayrunner/activity";
-import { AppError } from "@relayrunner/errors";
+import { MACHINE_SHARING } from "@kinhin-relay/activity";
+import { AppError } from "@kinhin-relay/errors";
 import { z } from "zod";
 import type { Db } from "../../db/index.ts";
 import type { Env } from "../../env.ts";

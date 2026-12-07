@@ -1,6 +1,6 @@
 // Evaluations for the dev preview (lib/sample/answers.ts), like GET /api/evaluations/:id. The
 // signed-out Evaluate page (routes/evaluate.$provider.tsx) shows sampleEvaluation as its example.
-import { labelForSize } from "@relayrunner/providers";
+import { labelForSize } from "@kinhin-relay/providers";
 import {
   type Attempt,
   EVALUATION_RUNS,

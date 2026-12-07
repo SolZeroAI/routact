@@ -2,10 +2,10 @@
   "$schema": "./node_modules/wrangler/config-schema.json",
   // Gateway dashboard: a React SPA served as Worker static assets, plus a tiny
   // Worker (worker/index.ts) that forwards /api/* to the API Worker.
-  "name": "relayrunner-app",
+  "name": "kinhin-relay-app",
   "main": "worker/index.ts",
   "compatibility_date": "2026-11-03",
-  // The RelayRunner Cloudflare account (separate from Atticus's personal account).
+  // The Kinhin Relay Cloudflare account (separate from Atticus's personal account).
   "account_id": "b233b6d6fd9eae9e093651bfb043c119",
   "assets": {
     "binding": "ASSETS",
@@ -28,20 +28,20 @@
   // so auth cookies stay first-party on workers.dev and on the custom domain.
   // /api/webhooks/* goes to the webhook ingress Worker instead, so API deploys never touch it.
   "services": [
-    { "binding": "API", "service": "relayrunner-api" },
-    { "binding": "WEBHOOKS", "service": "relayrunner-webhooks" },
+    { "binding": "API", "service": "kinhin-relay-api" },
+    { "binding": "WEBHOOKS", "service": "kinhin-relay-webhooks" },
   ],
   "workers_dev": true,
-  // Per-version and per-alias preview URLs (<alias>-relayrunner-app.relayrun.workers.dev). Put
+  // Per-version and per-alias preview URLs (<alias>-kinhin-relay-app.relayrun.workers.dev). Put
   // Cloudflare Access in front of them: docs/cloudflare-access.md.
   "preview_urls": true,
   "vars": {
     // Zero Trust team domain and Access app AUD whose JWTs the admin views accept
-    // (packages/access). Per-version preview URLs (<version>-relayrunner-app...) use these top-level
-    // vars, not `previews`, so the AUD has to be here too. The second AUD is "relayrunner-app admin
+    // (packages/access). Per-version preview URLs (<version>-kinhin-relay-app...) use these top-level
+    // vars, not `previews`, so the AUD has to be here too. The second AUD is "kinhin-relay-app admin
     // views" (app.relayrunner.app and app.relayrunner.dev, /admin and /api/admin). Production workers.dev has no Access app,
     // so a request there carries no JWT and /admin/* answers 403.
-    "ACCESS_TEAM_DOMAIN": "relayrunner.cloudflareaccess.com",
+    "ACCESS_TEAM_DOMAIN": "kinhin-relay.cloudflareaccess.com",
     "ACCESS_AUD": "bc8e87c4c78375b0b1e61b4a2a73354543030492e218d02a28c56bc0f95702f7, 45a666d9534b30a03ef5e04e9ce04da805afa430d00b6bffddeb245aef130460",
   },
   // Workers Logs, traces and Issues (errors grouped per Worker). Wrangler deploys overwrite
@@ -60,14 +60,14 @@
   // (PREVIEW_ORIGINS in apps/api/wrangler.jsonc), against production data.
   "previews": {
     "services": [
-      { "binding": "API", "service": "relayrunner-api" },
-      { "binding": "WEBHOOKS", "service": "relayrunner-webhooks" },
+      { "binding": "API", "service": "kinhin-relay-api" },
+      { "binding": "WEBHOOKS", "service": "kinhin-relay-webhooks" },
     ],
     "observability": { "enabled": true },
     // Vars aren't inherited either. ACCESS_AUD is the Application Audience tag of the Access app
-    // "relayrunner-app previews" (*-relayrunner-app.relayrun.workers.dev). It is not a secret.
+    // "kinhin-relay-app previews" (*-kinhin-relay-app.relayrun.workers.dev). It is not a secret.
     "vars": {
-      "ACCESS_TEAM_DOMAIN": "relayrunner.cloudflareaccess.com",
+      "ACCESS_TEAM_DOMAIN": "kinhin-relay.cloudflareaccess.com",
       "ACCESS_AUD": "bc8e87c4c78375b0b1e61b4a2a73354543030492e218d02a28c56bc0f95702f7",
     },
   },

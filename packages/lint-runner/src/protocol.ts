@@ -4,7 +4,7 @@
 
 export const LINT_PORT = 8080;
 
-// The tools the container can run. relayrunner.yml's `checks.lint` accepts exactly these.
+// The tools the container can run. kinhin-relay.yml's `checks.lint` accepts exactly these.
 export const LINT_TOOLS = [
   "oxlint",
   "oxfmt",

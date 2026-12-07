@@ -17,7 +17,7 @@ PR title and PR description read only the pull request's title and description, 
 
 ## Turn them on
 
-Add `relayrunner.yml` to the repo's root or `.github/` folder, and the checks run on every pull request with no workflow:
+Add `kinhin-relay.yml` to the repo's root or `.github/` folder, and the checks run on every pull request with no workflow:
 
 ```yaml
 checks:
@@ -28,11 +28,11 @@ checks:
 
 You change a repo's checks in this file, and the dashboard's **Settings › GitHub** page lists which checks each repo has on. Checks read the file from the default branch, so a pull request can't turn off its own checks.
 
-Lint needs the separate RelayRunner Checks GitHub App, which can read the repo's code. See [Repo config](/docs/reference/repo-config) for every setting.
+Lint needs the separate Kinhin Relay Checks GitHub App, which can read the repo's code. See [Repo config](/docs/reference/repo-config) for every setting.
 
 ## As a job
 
-You can also run the PR title check or lint as a workflow job, for example to lint on demand. Put the check in its own job on `runs-on: relayrunner`:
+You can also run the PR title check or lint as a workflow job, for example to lint on demand. Put the check in its own job on `runs-on: kinhin-relay`:
 
 ```yaml
 on:
@@ -41,9 +41,9 @@ on:
 
 jobs:
   pr-title:
-    runs-on: relayrunner
+    runs-on: kinhin-relay
     steps:
-      - uses: relayrunner/actions/checks/pr-title@v1
+      - uses: kinhin-relay/actions/checks/pr-title@v1
 ```
 
 Keep optimized checks in a job of their own. A job that mixes in other steps fails with the reason.
@@ -58,7 +58,7 @@ Each check is also an ordinary action, so the same job works on `ubuntu-latest` 
 | `checks/lint`     | Runs linters on the commit and reports each problem on its file and line. `tools` picks the [linters](/docs/reference/repo-config#checkslint) and `paths` limits which files count. |
 
 :::note[Lint is in preview]
-Lint runs in RelayRunner's own sandbox with no internet access. The job reads your code with its own `GITHUB_TOKEN`, which GitHub revokes when the job ends, so it needs no extra App. It's only on for organizations we've enabled so far. The job fails with the reason otherwise.
+Lint runs in Kinhin Relay's own sandbox with no internet access. The job reads your code with its own `GITHUB_TOKEN`, which GitHub revokes when the job ends, so it needs no extra App. It's only on for organizations we've enabled so far. The job fails with the reason otherwise.
 :::
 
 ## See what they saved

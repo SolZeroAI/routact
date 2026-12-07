@@ -1,9 +1,9 @@
-# @relayrunner/log
+# @kinhin-relay/log
 
 The Workers' logger. Each line is one JSON object with `level`, `event`, `msg` and the Worker's `service`, `env` and `version`, plus the fields of the surrounding context and the line's own. [docs/observability.md](../../docs/observability.md#logs) has the field rules and the catalog of wide events.
 
 ```ts
-import { createLogger, withLogContext } from "@relayrunner/log";
+import { createLogger, withLogContext } from "@kinhin-relay/log";
 
 const log = createLogger<"routing.decision">({ service: "api" });
 

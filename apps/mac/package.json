@@ -1,6 +1,6 @@
 {
-  "name": "@relayrunner/mac",
+  "name": "@kinhin-relay/mac",
   "version": "0.10.0",
   "private": true,
-  "description": "RelayRunner for Mac, the menu bar app. Never published to npm: Tegami versions it, and scripts/release.sh ships it."
+  "description": "Kinhin Relay for Mac, the menu bar app. Never published to npm: Tegami versions it, and scripts/release.sh ships it."
 }

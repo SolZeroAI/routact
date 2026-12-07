@@ -1,4 +1,4 @@
-import { ERRORS } from "@relayrunner/errors";
+import { ERRORS } from "@kinhin-relay/errors";
 import { createFileRoute } from "@tanstack/react-router";
 import { Trash2Icon } from "lucide-react";
 import { type FormEvent, useState } from "react";

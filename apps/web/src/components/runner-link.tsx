@@ -9,7 +9,7 @@ import {
   rateText,
   runnerSize,
   sizeText,
-} from "@relayrunner/providers";
+} from "@kinhin-relay/providers";
 import { type ReactNode, useState } from "react";
 import { providerOf, RunnerMark } from "@/components/providers";
 import { RunnerPanelLink } from "@/components/runner-panel-link";
@@ -237,7 +237,7 @@ function CloudBody({
   );
 }
 
-/** What a minute on this runner costs at list price, or null when RelayRunner doesn't know. */
+/** What a minute on this runner costs at list price, or null when Kinhin Relay doesn't know. */
 function listPrice(provider: string, label: string) {
   if (provider === "github")
     return isRate("github", label) ? githubRate(BASE_BOOK, label as never) : null;

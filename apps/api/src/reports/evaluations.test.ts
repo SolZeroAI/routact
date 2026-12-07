@@ -1,4 +1,4 @@
-import type { WebhookMessage } from "@relayrunner/github-webhooks";
+import type { WebhookMessage } from "@kinhin-relay/github-webhooks";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { createDb, type Db, schema } from "../db/index.ts";
@@ -23,7 +23,7 @@ vi.mock("../github/github-app.ts", async (original) => ({
 
 let env: Env;
 let db: Db;
-const bot = { id: 1, login: "relayrunner[bot]" };
+const bot = { id: 1, login: "kinhin-relay[bot]" };
 const person = { id: 2, login: "ada" };
 
 beforeEach(async () => {
@@ -317,7 +317,7 @@ test("compares runs with the workflow's recent passing runs", async () => {
   await job(2, 1, "test", at - 90 * 60_000, 20_000, 120_000);
   await job(3, 1, "test", at - 80 * 60_000, 0, 1_000);
   const ns = ["nscloud-ubuntu-24.04-amd64-4x16"];
-  await job(100, 1, "relay", at, 0, 1_000, ["relayrunner"]);
+  await job(100, 1, "relay", at, 0, 1_000, ["kinhin-relay"]);
   await job(100, 1, "test", at, 5_000, 80_000, ns);
   await job(100, 2, "test", at + 200_000, 2_000, 40_000, ns);
 
@@ -558,7 +558,7 @@ test("lists recent workflows with whether they relay and were dispatched", async
     runId: 7,
     runAttempt: 1,
     name: "relay",
-    labels: ["relayrunner"],
+    labels: ["kinhin-relay"],
     queuedAt: new Date(now - 60_000),
     startedAt: new Date(now - 59_000),
     completedAt: new Date(now - 58_000),
@@ -581,7 +581,7 @@ test("lists recent workflows with whether they relay and were dispatched", async
 // ---- On a pushed branch --------------------------------------------------------------------------
 
 const sha = "0123456789abcdef0123456789abcdef01234567";
-const onBranch = { ...start, push: { branch: "relayrunner/benchmark-namespace", sha } };
+const onBranch = { ...start, push: { branch: "kinhin-relay/benchmark-namespace", sha } };
 
 const pushRun = (headSha: string, id = 777, event = "push") =>
   ({
@@ -592,7 +592,7 @@ const pushRun = (headSha: string, id = 777, event = "push") =>
       id,
       runAttempt: 1,
       event,
-      headBranch: "relayrunner/benchmark-namespace",
+      headBranch: "kinhin-relay/benchmark-namespace",
       headSha,
       workflowPath: ".github/workflows/ci.yml",
     },
@@ -606,7 +606,7 @@ test("a branch evaluation waits for its push instead of dispatching, and its run
   expect(await row()).toMatchObject({
     state: "waiting",
     runId: null,
-    ref: "relayrunner/benchmark-namespace",
+    ref: "kinhin-relay/benchmark-namespace",
     headSha: sha,
   });
   // It looked for a run of the push (none yet), and never dispatched or asked for the default branch.
@@ -628,7 +628,7 @@ test("the push run's first relay job adopts it when it comes before the run even
   await evaluation({
     runId: null,
     state: "waiting",
-    ref: "relayrunner/benchmark-namespace",
+    ref: "kinhin-relay/benchmark-namespace",
     headSha: sha,
   });
   const sleep = vi.fn(async () => undefined);
@@ -655,7 +655,7 @@ test("a relay job that loses the adoption to another of the run's jobs still get
   await evaluation({
     runId: null,
     state: "waiting",
-    ref: "relayrunner/benchmark-namespace",
+    ref: "kinhin-relay/benchmark-namespace",
     headSha: sha,
   });
   // Another relay job of run 888 adopts it between this job's lookup and its own try.
@@ -709,7 +709,7 @@ test("a push that never ran the workflow stops holding it after 15 minutes", asy
   await evaluation({
     runId: null,
     state: "waiting",
-    ref: "relayrunner/benchmark-namespace",
+    ref: "kinhin-relay/benchmark-namespace",
     headSha: sha,
     createdAt: new Date(Date.now() - 16 * 60_000),
   });
@@ -732,7 +732,7 @@ test("a branch evaluation's own run doesn't make its workflow look routed", asyn
   // The evaluation's push run on its branch had relay jobs; the default branch's runs don't.
   await evaluation({
     runId: 7,
-    ref: "relayrunner/benchmark-namespace",
+    ref: "kinhin-relay/benchmark-namespace",
     headSha: sha,
     state: "done",
   });
@@ -756,7 +756,7 @@ test("a branch evaluation's own run doesn't make its workflow look routed", asyn
       githubUpdatedAt: new Date(now),
     });
 
-  await run(7, "relayrunner/benchmark-namespace", "push");
+  await run(7, "kinhin-relay/benchmark-namespace", "push");
   await run(8, "fix-a", "pull_request");
   await db.insert(schema.jobTiming).values({
     id: 1,
@@ -766,7 +766,7 @@ test("a branch evaluation's own run doesn't make its workflow look routed", asyn
     runId: 7,
     runAttempt: 1,
     name: "relay",
-    labels: ["relayrunner"],
+    labels: ["kinhin-relay"],
     queuedAt: new Date(now - 60_000),
     startedAt: new Date(now - 59_000),
     completedAt: new Date(now - 58_000),
@@ -779,7 +779,7 @@ test("a workflow that runs only on pull requests compares with its pull request 
   await evaluation({
     attempt: 2,
     createdAt: new Date(at),
-    ref: "relayrunner/benchmark-namespace",
+    ref: "kinhin-relay/benchmark-namespace",
     headSha: sha,
   });
 
@@ -805,7 +805,7 @@ test("a workflow that runs only on pull requests compares with its pull request 
   await run(1, "pull_request", "fix-a", 120);
   await run(2, "pull_request", "fix-b", 90);
   // An earlier branch evaluation's push run isn't a baseline run.
-  await run(3, "push", "relayrunner/benchmark-namespace", 80);
+  await run(3, "push", "kinhin-relay/benchmark-namespace", 80);
   let jobId = 1;
 
   for (const [runId, ms] of [

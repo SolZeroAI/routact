@@ -12,7 +12,7 @@ import {
 } from "../reports/signals.ts";
 import { requireWindow, windowDays } from "../reports/report-window.ts";
 import { JOB_TIMING_RETENTION_DAYS } from "../time.ts";
-import { AppError } from "@relayrunner/errors";
+import { AppError } from "@kinhin-relay/errors";
 
 const value = z.string().trim().min(1).max(300).optional();
 

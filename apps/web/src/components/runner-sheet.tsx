@@ -1,5 +1,5 @@
 import { RunnerLabels } from "@/components/runner-labels";
-import { sizeText } from "@relayrunner/providers";
+import { sizeText } from "@kinhin-relay/providers";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ChevronRightIcon } from "lucide-react";
@@ -195,7 +195,7 @@ function RunnerView({
 
 /**
  * A self-hosted runner's labels, as GitHub lists them: the ones a job's `runs-on` or `machine:`
- * matches, then the one RelayRunner added to route jobs to a runner added from GitHub.
+ * matches, then the one Kinhin Relay added to route jobs to a runner added from GitHub.
  */
 function Labels({ machine }: { machine: Machine }) {
   const labels = [
