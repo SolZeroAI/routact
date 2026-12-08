@@ -229,13 +229,13 @@ mod tests {
         }];
         vec![
             Event::SignIn {
-                url: "https://app.relayrunner.dev/device?user_code=ABCD-EFGH".into(),
+                url: "https://relay.kinhin.dev/device?user_code=ABCD-EFGH".into(),
                 code: "ABCD-EFGH".into(),
             },
             Event::Machine {
                 id: "m1".into(),
                 name: "ada-mbp".into(),
-                server: "https://app.relayrunner.dev/".into(),
+                server: "https://relay.kinhin.dev/".into(),
             },
             Event::Connecting { attempt: 1 },
             Event::Connected {},

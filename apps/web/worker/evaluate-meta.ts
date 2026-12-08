@@ -7,7 +7,7 @@
  */
 import { AUTO_SIZES, isProviderId, labelForSize, PROVIDERS } from "@kinhin-relay/providers";
 
-const SITE = "https://relayrunner.dev";
+const SITE = "https://relay.kinhin.dev";
 const PATH = /^\/evaluate\/([a-z0-9-]+)\/?$/;
 
 /** The provider a public Evaluate path names, when the dashboard can evaluate it. */

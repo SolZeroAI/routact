@@ -5,7 +5,7 @@ import { tegami } from "tegami";
 import { runCli } from "tegami/cli";
 import { github } from "tegami/plugins/github";
 
-const repository = process.env.GITHUB_REPOSITORY?.trim() || "SolZeroAI/routact";
+const repository = process.env.GITHUB_REPOSITORY?.trim() || "RabinApps/kinhin-relay";
 
 const HEADINGS = { major: "Major Changes", minor: "Minor Changes", patch: "Patch Changes" };
 

@@ -8,7 +8,7 @@ description: Letting a coding agent set up Kinhin Relay and route your jobs for 
 Give your agent Kinhin Relay's skills, so it knows the CLI, how to route jobs and how to read your CI:
 
 ```sh
-npx skills add SolZeroAI/routact
+npx skills add RabinApps/kinhin-relay
 ```
 
 It works with Claude Code, Codex, Cursor and most other coding agents, and asks which ones to install for. You get three skills:
@@ -28,14 +28,14 @@ In Claude Code or Codex, install the Kinhin Relay plugin instead. It adds the sa
 In Claude Code, run this inside a session, then run `/mcp` to sign in:
 
 ```text
-/plugin marketplace add SolZeroAI/routact
+/plugin marketplace add RabinApps/kinhin-relay
 /plugin install kinhin-relay@kinhin-relay
 ```
 
 In Codex, add the marketplace and install the plugin, then sign in to the server:
 
 ```sh
-codex plugin marketplace add SolZeroAI/routact
+codex plugin marketplace add RabinApps/kinhin-relay
 codex plugin add kinhin-relay@kinhin-relay
 codex mcp login kinhin-relay
 ```
@@ -47,7 +47,7 @@ If your agent is connected to the [MCP server](/docs/reference/mcp#skills) and s
 Without the skills, your agent can still do the whole setup: sign the machine in, pick which jobs to route, edit the workflows and show you the diff. Paste this into your agent, inside the repo's checkout:
 
 ```text
-Set up Kinhin Relay in this checkout using https://relayrunner.dev/setup.md
+Set up Kinhin Relay in this checkout using https://relay.kinhin.dev/setup.md
 ```
 
 The [setup guide](/setup.md) is plain Markdown written for agents. It tells the agent to:

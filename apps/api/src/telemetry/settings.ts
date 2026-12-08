@@ -89,7 +89,7 @@ export function endpointProblem(endpoint: string, credentials = "in a header"): 
   if (host === "localhost" || host.endsWith(".local") || !host.includes("."))
     return "The endpoint must be reachable on the internet";
 
-  if (["relayrunner.app", "relayrunner.dev"].some((d) => host === d || host.endsWith(`.${d}`)))
+  if (host === "relay.kinhin.dev" || host.endsWith(".relay.kinhin.dev"))
     return "The endpoint can't be Kinhin Relay itself";
 
   if (url.search || url.hash) return "Leave the query string out of the endpoint";

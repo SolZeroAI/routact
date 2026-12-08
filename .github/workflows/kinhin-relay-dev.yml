@@ -5,7 +5,7 @@ on:
 
 jobs:
   relay:
-    uses: kinhin-relay/actions/.github/workflows/relay.yml@v1
+    uses: RabinApps/kinhin-relay-actions/.github/workflows/relay.yml@v1
     with:
       github: ubuntu-latest
 

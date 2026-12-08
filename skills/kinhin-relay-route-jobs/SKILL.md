@@ -64,7 +64,7 @@ Then show `git diff` and explain it. Each routed job looks like this:
 ```yaml
 jobs:
   relay-test:
-    uses: kinhin-relay/actions/.github/workflows/relay.yml@v1
+    uses: RabinApps/kinhin-relay-actions/.github/workflows/relay.yml@v1
     with:
       os: linux
 
@@ -73,7 +73,7 @@ jobs:
     runs-on: ${{ needs.relay-test.outputs.runner }}
 ```
 
-The check keeps its name in GitHub, so required checks keep working. `os` is `linux` or `macos`. `arch: arm64` (Linux) or `arch: x64` (Intel macOS) appears only when the old label asked for it, and `cpus: 8` only when it asked for more than 2. Without `cpus`, the job's size is the one picked on the dashboard's Router page, so it can change without a commit. Which provider is tried first is the workspace's runner order, also on the Router page. A relay can instead name a provider's label (`github: ubuntu-latest`, `blacksmith: blacksmith-4vcpu-ubuntu-2404`), which pins the job to that label; see https://relayrunner.dev/docs/reference/relay-inputs.md.
+The check keeps its name in GitHub, so required checks keep working. `os` is `linux` or `macos`. `arch: arm64` (Linux) or `arch: x64` (Intel macOS) appears only when the old label asked for it, and `cpus: 8` only when it asked for more than 2. Without `cpus`, the job's size is the one picked on the dashboard's Router page, so it can change without a commit. Which provider is tried first is the workspace's runner order, also on the Router page. A relay can instead name a provider's label (`github: ubuntu-latest`, `blacksmith: blacksmith-4vcpu-ubuntu-2404`), which pins the job to that label; see https://relay.kinhin.dev/docs/reference/relay-inputs.md.
 
 ### Offer pull request checks
 
@@ -86,7 +86,7 @@ checks:
   pr-description: true # the PR must have a description
 ```
 
-Suggest `pr-title` only when the repo's recent commits or PR titles already follow Conventional Commits (`git log --oneline -20`), and say which types they use if they stick to a few (`pr-title: { types: [feat, fix, docs] }`). `pr-description` suits any repo. Add the file only if the user says yes, and leave out `lint` unless they ask: it's in preview. The checks read the file from the default branch, so they start once the PR merges. Docs: https://relayrunner.dev/docs/concepts/optimized-checks.md
+Suggest `pr-title` only when the repo's recent commits or PR titles already follow Conventional Commits (`git log --oneline -20`), and say which types they use if they stick to a few (`pr-title: { types: [feat, fix, docs] }`). `pr-description` suits any repo. Add the file only if the user says yes, and leave out `lint` unless they ask: it's in preview. The checks read the file from the default branch, so they start once the PR merges. Docs: https://relay.kinhin.dev/docs/concepts/optimized-checks.md
 
 ## 4. Open a PR
 
@@ -132,7 +132,7 @@ If the PR adds `kinhin-relay.yml`, add a line saying which checks it turns on an
 
 ## 5. Confirm it works
 
-The PR's own checks are the first routed run. With `kinhin-relay connect` running, the run shows `relay-<job> / Kinhin Relay` finishing in about a second, then the job. A runner name starting with the machine's name (from `kinhin-relay whoami`) means it ran on the machine; a GitHub-hosted name means the fallback. If the relay stays queued, the GitHub App probably isn't installed on the repo's owner: see https://relayrunner.dev/docs/reference/troubleshooting.md.
+The PR's own checks are the first routed run. With `kinhin-relay connect` running, the run shows `relay-<job> / Kinhin Relay` finishing in about a second, then the job. A runner name starting with the machine's name (from `kinhin-relay whoami`) means it ran on the machine; a GitHub-hosted name means the fallback. If the relay stays queued, the GitHub App probably isn't installed on the repo's owner: see https://relay.kinhin.dev/docs/reference/troubleshooting.md.
 
 ## Undo
 

@@ -11,9 +11,9 @@ import * as Order from "effect/Order";
 import * as Schema from "effect/Schema";
 import { HttpServerResponse } from "effect/http";
 import { HttpApiBuilder } from "effect/http-api";
-import { RoutactApi, ServiceStatus, type UpstreamStatus } from "./api.ts";
+import { KinhinRelayApi, ServiceStatus, type UpstreamStatus } from "./api.ts";
 
-const STATUS_PAGE_URL = "https://status.relayrunner.dev";
+const STATUS_PAGE_URL = "https://status.relay.kinhin.dev";
 const CACHE_SECONDS = 60;
 const UNKNOWN_CACHE_SECONDS = 15;
 
@@ -160,6 +160,6 @@ const respond = (status: ServiceStatus) =>
     },
   });
 
-export const StatusLive = HttpApiBuilder.group(RoutactApi, "status", (handlers) =>
+export const StatusLive = HttpApiBuilder.group(KinhinRelayApi, "status", (handlers) =>
   handlers.handle("get", () => Effect.map(fetchStatusPage, respond)),
 );

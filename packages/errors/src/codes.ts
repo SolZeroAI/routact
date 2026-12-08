@@ -116,7 +116,7 @@ export const ERRORS = {
   PROVIDER_NOT_LINKED: {
     status: 404,
     message:
-      "This workspace doesn't manage a provider listing. Email feedback@relayrunner.app to link one.",
+      "This workspace doesn't manage a provider listing. Email feedback@kinhin.dev to link one.",
   },
   PROVIDER_WORKSPACE_TAKEN: {
     status: 409,

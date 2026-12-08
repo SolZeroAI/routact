@@ -10,7 +10,7 @@ Start with the **Activity** page in the dashboard. Most routing questions are an
 `relay-<job> / Kinhin Relay` never starts, and nothing shows on the Activity page.
 
 - **The GitHub App isn't installed** on the repo's owner, or doesn't include this repo. Check **Settings → GitHub** in the repo owner's workspace. If the install was a request to an org owner, it needs approving on GitHub first.
-- **Your org limits actions.** Allow `kinhin-relay/actions/*` in the org's Actions settings.
+- **Your org limits actions.** Allow `RabinApps/kinhin-relay-actions/*` in the org's Actions settings.
 - **A runner group blocks it.** A failed `Kinhin Relay` check on the commit says what to change.
 - **Another runner has the `kinhin-relay` label.** Remove it, or it may take relays instead of Kinhin Relay.
 
@@ -64,4 +64,4 @@ Someone removed it from the Runners page. Run `kinhin-relay connect` again to si
 
 ## Still stuck
 
-Ask in [GitHub issues](https://github.com/SolZeroAI/routact/issues), or send feedback. See [Feedback](/docs/contribute/feedback).
+Ask in [GitHub issues](https://github.com/RabinApps/kinhin-relay/issues), or send feedback. See [Feedback](/docs/contribute/feedback).

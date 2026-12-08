@@ -29,7 +29,7 @@ Your workflows stay the same. Checks keep their names and logs stay in GitHub. Y
 ```yaml
 jobs:
   relay-test:
-    uses: kinhin-relay/actions/.github/workflows/relay.yml@v1
+    uses: RabinApps/kinhin-relay-actions/.github/workflows/relay.yml@v1
     with:
       os: linux # any available Linux runner
 

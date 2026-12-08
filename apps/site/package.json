@@ -10,7 +10,7 @@
     "preview": "wrangler dev",
     "typecheck": "astro sync && tsrs --noEmit",
     "images": "node scripts/images.mjs",
-    "build:site": "SITE_URL=https://relayrunner.dev nub run build",
+    "build:site": "SITE_URL=https://relay.kinhin.dev nub run build",
     "deploy": "nub run build:site && wrangler deploy",
     "deploy:preview": "nub run build && wrangler preview"
   },

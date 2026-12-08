@@ -14,7 +14,7 @@ Give the relay an exact label for each provider the job may use, and leave out `
 ```yaml
 jobs:
   relay-test:
-    uses: kinhin-relay/actions/.github/workflows/relay.yml@v1
+    uses: RabinApps/kinhin-relay-actions/.github/workflows/relay.yml@v1
     with:
       blacksmith: blacksmith-2vcpu-ubuntu-2404
       github: ubuntu-latest

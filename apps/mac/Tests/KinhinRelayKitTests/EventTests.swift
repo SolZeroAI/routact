@@ -7,8 +7,8 @@ final class EventTests: XCTestCase {
 
   func testParsesTheEventsTheAppUses() {
     XCTAssertEqual(
-      parse(#"{"v":1,"at":"2026-11-16T18:16:23.281Z","type":"machine","id":"m1","name":"M3P0","server":"https://app.relayrunner.dev"}"#),
-      .machine(id: "m1", name: "M3P0", server: URL(string: "https://app.relayrunner.dev")!)
+      parse(#"{"v":1,"at":"2026-11-16T18:16:23.281Z","type":"machine","id":"m1","name":"M3P0","server":"https://relay.kinhin.dev"}"#),
+      .machine(id: "m1", name: "M3P0", server: URL(string: "https://relay.kinhin.dev")!)
     )
     XCTAssertEqual(
       parse(#"{"v":1,"at":"x","type":"state","link":"online","paused":true,"jobs":["r1"]}"#),
@@ -27,8 +27,8 @@ final class EventTests: XCTestCase {
           link: .online, paused: false, jobs: [], waiting: 1, spilled: [1_763_481_000_000], slots: 2))
     )
     XCTAssertEqual(
-      parse(#"{"v":1,"at":"x","type":"sign-in","url":"https://app.relayrunner.dev/device?user_code=AB","code":"AB"}"#),
-      .signIn(url: URL(string: "https://app.relayrunner.dev/device?user_code=AB")!, code: "AB")
+      parse(#"{"v":1,"at":"x","type":"sign-in","url":"https://relay.kinhin.dev/device?user_code=AB","code":"AB"}"#),
+      .signIn(url: URL(string: "https://relay.kinhin.dev/device?user_code=AB")!, code: "AB")
     )
     XCTAssertEqual(
       parse(#"{"v":1,"at":"x","type":"job-repo","routeId":"r1","repo":"acme/api"}"#),
@@ -59,8 +59,8 @@ final class EventTests: XCTestCase {
       url: URL(string: "https://github.com/acme/app/actions/runs/1/job/2")!,
       runAttempt: 1, typicalMs: 150_000)
     let expected: [Event?] = [
-      .signIn(url: URL(string: "https://app.relayrunner.dev/device?user_code=ABCD-EFGH")!, code: "ABCD-EFGH"),
-      .machine(id: "m1", name: "ada-mbp", server: URL(string: "https://app.relayrunner.dev/")!),
+      .signIn(url: URL(string: "https://relay.kinhin.dev/device?user_code=ABCD-EFGH")!, code: "ABCD-EFGH"),
+      .machine(id: "m1", name: "ada-mbp", server: URL(string: "https://relay.kinhin.dev/")!),
       .other(type: "connecting"),
       .other(type: "connected"),
       .state(.init(link: .online, paused: false, jobs: [], slots: 2)),

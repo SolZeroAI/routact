@@ -11,14 +11,14 @@ The plugin is this one folder. `.claude-plugin/plugin.json` is the Claude Code m
 | `kinhin-relay` skill       | `/kinhin-relay:kinhin-relay`             | Set up machines with the CLI and run them day to day           |
 | `kinhin-relay-route-jobs`  | `/kinhin-relay:kinhin-relay-route-jobs`  | Route a repo's jobs, and explain the jobs it skips             |
 | `kinhin-relay-ci-insights` | `/kinhin-relay:kinhin-relay-ci-insights` | Answer questions about runners, runs and usage through the MCP |
-| Kinhin Relay MCP server    | (tools)                                  | Hosted server at `https://agents.relayrunner.app/mcp`          |
+| Kinhin Relay MCP server    | (tools)                                  | Hosted server at `https://relay.kinhin.dev/mcp`                |
 
 ## Install
 
 ### Claude Code
 
 ```
-/plugin marketplace add SolZeroAI/routact
+/plugin marketplace add RabinApps/kinhin-relay
 /plugin install kinhin-relay@kinhin-relay
 ```
 
@@ -27,18 +27,18 @@ Then run `/mcp` to sign in.
 ### Codex
 
 ```sh
-codex plugin marketplace add SolZeroAI/routact
+codex plugin marketplace add RabinApps/kinhin-relay
 codex plugin add kinhin-relay@kinhin-relay
 codex mcp login kinhin-relay
 ```
 
 ## Sign in
 
-The MCP server opens Kinhin Relay's sign-in in your browser. Sign in with GitHub and pick the workspaces the agent may read. It can only change settings after you turn on **Allow changes** for it under **Settings → Agents**. See [MCP server](https://relayrunner.dev/docs/reference/mcp).
+The MCP server opens Kinhin Relay's sign-in in your browser. Sign in with GitHub and pick the workspaces the agent may read. It can only change settings after you turn on **Allow changes** for it under **Settings → Agents**. See [MCP server](https://relay.kinhin.dev/docs/reference/mcp).
 
 ## Data and network access
 
-The plugin reaches `agents.relayrunner.app`, the hosted MCP server. It reads your workspace's runners, runs, routing and usage, and changes routing settings only where you allow it. The skills also tell your agent how to use the `kinhin-relay` CLI, which talks to `app.relayrunner.dev` when you run it. See the [privacy policy](https://relayrunner.dev/privacy) and [terms](https://relayrunner.dev/terms).
+The plugin reaches `relay.kinhin.dev/mcp`, the hosted MCP server. It reads your workspace's runners, runs, routing and usage, and changes routing settings only where you allow it. The skills also tell your agent how to use the `kinhin-relay` CLI, which talks to `relay.kinhin.dev` when you run it. See the [privacy policy](https://relay.kinhin.dev/privacy) and [terms](https://relay.kinhin.dev/terms).
 
 ## Updating
 

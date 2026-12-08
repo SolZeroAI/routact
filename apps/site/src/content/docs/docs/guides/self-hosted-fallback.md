@@ -14,7 +14,7 @@ This guide sends each job to your own runner when one is free, and to a GitHub-h
 
 ## 1. Add your runners
 
-Sign in to the [dashboard](https://app.relayrunner.dev) with GitHub and install the Kinhin Relay GitHub App. Then add runners either way:
+Sign in to the [dashboard](https://relay.kinhin.dev/login) with GitHub and install the Kinhin Relay GitHub App. Then add runners either way:
 
 - **Runners you already have.** On the **Runners** page, choose **Add runners from GitHub** and pick them. Nothing changes on the runner's machine.
 - **Any Mac or Linux computer.** Run `npx kinhin-relay connect` on it. It takes jobs while `connect` runs.
@@ -28,7 +28,7 @@ The relay picks the runner:
 ```yaml
 jobs:
   relay-test:
-    uses: kinhin-relay/actions/.github/workflows/relay.yml@v1
+    uses: RabinApps/kinhin-relay-actions/.github/workflows/relay.yml@v1
     with:
       machine: self-hosted
       github: ubuntu-latest

@@ -6,7 +6,7 @@ import { createTestEnv } from "./testing.ts";
 
 // Sign-in from a dashboard preview, end to end through the oAuthProxy plugin, with GitHub's OAuth
 // endpoints stubbed. Uses the production BETTER_AUTH_URL and the PREVIEW_ORIGINS from wrangler.jsonc.
-const production = "https://app.relayrunner.dev";
+const production = "https://relay.kinhin.dev";
 const preview = "https://feature-x-kinhin-relay-app.relayrun.workers.dev";
 
 // The old workers.dev dashboard, which older CLIs still open, signs in the same way.
@@ -205,7 +205,7 @@ describe("sharedCookieDomain", () => {
     ["relayrun.workers.dev", undefined],
     ["evilrelayrun.workers.dev", undefined],
     ["relayrun.workers.dev.evil.com", undefined],
-    ["app.relayrunner.app", undefined],
+    ["relay.kinhin.dev", undefined],
     ["localhost", undefined],
   ])("%s -> %s", (host, expected) => {
     expect(sharedCookieDomain(env, host)).toBe(expected);

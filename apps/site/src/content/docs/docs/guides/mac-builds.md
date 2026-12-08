@@ -32,7 +32,7 @@ npx kinhin-relay init
 
 ```yaml
 relay-build:
-  uses: kinhin-relay/actions/.github/workflows/relay.yml@v1
+  uses: RabinApps/kinhin-relay-actions/.github/workflows/relay.yml@v1
   with:
     os: macos
 ```

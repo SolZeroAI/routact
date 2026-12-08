@@ -16,7 +16,7 @@ import {
   testTelemetry,
 } from "../telemetry/settings.ts";
 import { destinationChanged, logsChanged } from "../telemetry/setting-changes.ts";
-import { RoutactApi } from "./api.ts";
+import { KinhinRelayApi } from "./api.ts";
 import { answerAppErrors, jsonBody, requestContext, requirePresent } from "./request.ts";
 
 // Settings → Telemetry: where the workspace sends its CI traces and job logs, and the bucket that
@@ -177,7 +177,7 @@ const testBucket = Effect.fn("log_bucket.test")(function* () {
   return yield* requirePresent(result, "BUCKET_NOT_CONFIGURED");
 });
 
-export const TelemetryLive = HttpApiBuilder.group(RoutactApi, "telemetry", (handlers) =>
+export const TelemetryLive = HttpApiBuilder.group(KinhinRelayApi, "telemetry", (handlers) =>
   handlers
     .handle("get", () => answerAppErrors(getTelemetry()))
     .handle("save", () => answerAppErrors(putTelemetry()))

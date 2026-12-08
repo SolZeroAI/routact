@@ -4,18 +4,18 @@ import { usageRoutes } from "../routes/usage.ts";
 import { jobTimesRoutes } from "../routes/job-times.ts";
 import { signalRoutes } from "../routes/signals.ts";
 import { runRoutes } from "../routes/runs.ts";
-import { RoutactApi } from "./api.ts";
+import { KinhinRelayApi } from "./api.ts";
 import { fromRoute } from "./request.ts";
 
 // The workspace's reports: Activity, Usage, Performance (job-times), Signals and History (runs). The shared handlers in src/routes parse each query and read D1; requireUser and requireWorkspace run first in app.ts.
 
-export const ActivityLive = HttpApiBuilder.group(RoutactApi, "activity", (handlers) =>
+export const ActivityLive = HttpApiBuilder.group(KinhinRelayApi, "activity", (handlers) =>
   handlers
     .handle("list", fromRoute("activity.list", activityRoutes.list))
     .handle("options", fromRoute("activity.options", activityRoutes.options)),
 );
 
-export const UsageLive = HttpApiBuilder.group(RoutactApi, "usage", (handlers) =>
+export const UsageLive = HttpApiBuilder.group(KinhinRelayApi, "usage", (handlers) =>
   handlers
     .handle("list", fromRoute("usage.list", usageRoutes.list))
     .handle("flow", fromRoute("usage.flow", usageRoutes.flow))
@@ -29,7 +29,7 @@ export const UsageLive = HttpApiBuilder.group(RoutactApi, "usage", (handlers) =>
     ),
 );
 
-export const JobTimesLive = HttpApiBuilder.group(RoutactApi, "jobTimes", (handlers) =>
+export const JobTimesLive = HttpApiBuilder.group(KinhinRelayApi, "jobTimes", (handlers) =>
   handlers
     .handle("list", fromRoute("jobTimes.list", jobTimesRoutes.list))
     .handle("runs", fromRoute("jobTimes.runs", jobTimesRoutes.runs))
@@ -39,13 +39,13 @@ export const JobTimesLive = HttpApiBuilder.group(RoutactApi, "jobTimes", (handle
     .handle("runner", fromRoute("jobTimes.runner", jobTimesRoutes.runner)),
 );
 
-export const SignalsLive = HttpApiBuilder.group(RoutactApi, "signals", (handlers) =>
+export const SignalsLive = HttpApiBuilder.group(KinhinRelayApi, "signals", (handlers) =>
   handlers
     .handle("list", fromRoute("signals.list", signalRoutes.list))
     .handle("runs", fromRoute("signals.runs", signalRoutes.runs)),
 );
 
-export const RunsLive = HttpApiBuilder.group(RoutactApi, "runs", (handlers) =>
+export const RunsLive = HttpApiBuilder.group(KinhinRelayApi, "runs", (handlers) =>
   handlers
     .handle("list", fromRoute("runs.list", runRoutes.list))
     .handle("filters", fromRoute("runs.filters", runRoutes.filters))

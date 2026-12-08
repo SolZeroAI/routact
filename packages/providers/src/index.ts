@@ -324,7 +324,7 @@ export const PROVIDERS: Record<ProviderId, ProviderInfo> = {
     labels: "kinhin-relay-container",
     example: "kinhin-relay-container",
     setup:
-      "Container runners are in early access. Email feedback@relayrunner.app to turn them on for your organization.",
+      "Container runners are in early access. Email feedback@kinhin.dev to turn them on for your organization.",
   },
   other: {
     name: "Other",

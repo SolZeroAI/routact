@@ -167,7 +167,7 @@ function ListingSection({ account, manager, onChange }: SectionProps) {
       <h2 className="text-base font-medium">Listing</h2>
       <p className="text-sm text-muted-foreground">
         What the Providers page and {provider.name}'s own page say about it. To change its name,
-        labels or runner sizes, email feedback@relayrunner.app.
+        labels or runner sizes, email feedback@kinhin.dev.
       </p>
       <Card className="py-4">
         <CardContent className="px-4">
@@ -288,7 +288,7 @@ function VisibilitySection({ account, manager, onChange }: SectionProps) {
       <p className="text-muted-foreground">
         {live
           ? `${provider.name} is listed on the Providers page, where people can add it to their runner order.`
-          : `${provider.name} isn't listed on the Providers page. Jobs on its labels still count as it. To list it, email feedback@relayrunner.app.`}
+          : `${provider.name} isn't listed on the Providers page. Jobs on its labels still count as it. To list it, email feedback@kinhin.dev.`}
       </p>
       {live && manager && (
         <div>

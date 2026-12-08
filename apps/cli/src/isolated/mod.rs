@@ -23,7 +23,7 @@ const TOOLS: &str = "build-essential pkg-config cmake python3-pip python3-venv p
 const NO_DNS: i32 = 3;
 /// What `kinhin-relay firewall on` installs.
 pub const RULES_FILE: &str = "/etc/pf.anchors/app.kinhin-relay";
-pub const DAEMON_FILE: &str = "/Library/LaunchDaemons/app.relayrunner.firewall.plist";
+pub const DAEMON_FILE: &str = "/Library/LaunchDaemons/dev.kinhin.relay.firewall.plist";
 /// Each slot's VMs get a network of their own, and Apple's tool keeps networks apart, so a job
 /// can't reach another job running at the same time. Slot n gets 192.168.(64 + n).0/24 and
 /// fd72:656c:6179:n::/64, so every job network sits in `JOB_NETWORKS` and `JOB_NETWORKS_V6`, and

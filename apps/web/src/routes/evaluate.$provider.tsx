@@ -1,5 +1,5 @@
 // The public start of evaluating a provider, where the site's runner list sends people
-// (relayrunner.dev/integrations). It shows the same steps as the dashboard's Evaluate page with
+// (relay.kinhin.dev/integrations). It shows the same steps as the dashboard's Evaluate page with
 // connecting GitHub as the first one, so signing up reads as part of the evaluation:
 //
 // - Signed out: "Continue with GitHub" installs the App and signs up in one trip
@@ -25,7 +25,7 @@ import { isKnownProvider, providerInfo } from "@/lib/provider-catalog";
 import { cn } from "@/lib/utils";
 import { Results } from "@/features/evaluations/results";
 
-const SITE_RUNNERS = "https://relayrunner.dev/integrations";
+const SITE_RUNNERS = "https://relay.kinhin.dev/integrations";
 
 // `as`: which state to show with auth disabled (local development and screenshots).
 type StartSearch = { as?: "signedout" | "install" | "requested" };
@@ -69,7 +69,7 @@ function StartPage() {
     <div className="min-h-screen">
       <header className="border-b">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3 sm:px-8">
-          <a href="https://relayrunner.dev" aria-label="Kinhin Relay home">
+          <a href="https://relay.kinhin.dev" aria-label="Kinhin Relay home">
             <Brand className="text-lg" />
           </a>
         </div>

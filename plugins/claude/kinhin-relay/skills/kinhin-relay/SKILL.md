@@ -17,7 +17,7 @@ To route a repo's jobs (relay jobs and `runs-on`), use the `kinhin-relay-route-j
 - Explain each step in a sentence before you run it.
 - Machines only take jobs from private repos. Don't try to work around that.
 - Leave sharing and workspaces to the user. Ask before `share anyone` or `workspaces add`.
-- For details, fetch the docs as Markdown: any page under https://relayrunner.dev/docs with `.md` added.
+- For details, fetch the docs as Markdown: any page under https://relay.kinhin.dev/docs with `.md` added.
 
 ## Install
 
@@ -68,7 +68,7 @@ On a Mac with Apple silicon, macOS 26 and Apple's `container` tool (started once
 - `--no-isolated`: run jobs on the Mac itself, where they can read the user's files.
 - `--isolated`: fail instead of falling back when VMs aren't available.
 
-`kinhin-relay firewall on` adds a block no job can remove (it asks for the user's password; `firewall off` removes it). Docs: https://relayrunner.dev/docs/runners/self-hosted.md
+`kinhin-relay firewall on` adds a block no job can remove (it asks for the user's password; `firewall off` removes it). Docs: https://relay.kinhin.dev/docs/runners/self-hosted.md
 
 ## Everyday commands
 
@@ -100,12 +100,12 @@ checks:
 
 `pr-title` and `pr-description` work in every repo. `lint` is in preview for some organizations and needs the Kinhin Relay Checks App.
 
-When you set up a repo (routing its jobs, or any CI change), offer `pr-title` and `pr-description` if it has no `kinhin-relay.yml` yet; suggest `pr-title` only if its commits already follow Conventional Commits. Suggest only linters the repo already uses or would pass. Docs: https://relayrunner.dev/docs/reference/repo-config.md
+When you set up a repo (routing its jobs, or any CI change), offer `pr-title` and `pr-description` if it has no `kinhin-relay.yml` yet; suggest `pr-title` only if its commits already follow Conventional Commits. Suggest only linters the repo already uses or would pass. Docs: https://relay.kinhin.dev/docs/reference/repo-config.md
 
-When a run on a pull request fails a test, the GitHub App posts one comment listing the failing tests with log links and edits it as runs finish. It's on by default; `comments: { failing-tests: false }` in the same file turns it off. Docs: https://relayrunner.dev/docs/reference/repo-config.md#commentsfailing-tests
+When a run on a pull request fails a test, the GitHub App posts one comment listing the failing tests with log links and edits it as runs finish. It's on by default; `comments: { failing-tests: false }` in the same file turns it off. Docs: https://relay.kinhin.dev/docs/reference/repo-config.md#commentsfailing-tests
 
-The same file's `retry: true` (or `false`) turns automatic retries on or off for the repo: the Router re-runs a job whose runner failed it, never one whose own steps failed. Docs: https://relayrunner.dev/docs/concepts/routing.md#automatic-retries
+The same file's `retry: true` (or `false`) turns automatic retries on or off for the repo: the Router re-runs a job whose runner failed it, never one whose own steps failed. Docs: https://relay.kinhin.dev/docs/concepts/routing.md#automatic-retries
 
 ## When something's wrong
 
-Fetch https://relayrunner.dev/docs/reference/troubleshooting.md and match the error. For why one job ran where it did, use `kinhin-relay-ci-insights` or the job's **Show why** on the dashboard's Activity page. On a Mac, `~/.kinhin-relay/isolated.log` has VM details with no job output or credentials.
+Fetch https://relay.kinhin.dev/docs/reference/troubleshooting.md and match the error. For why one job ran where it did, use `kinhin-relay-ci-insights` or the job's **Show why** on the dashboard's Activity page. On a Mac, `~/.kinhin-relay/isolated.log` has VM details with no job output or credentials.

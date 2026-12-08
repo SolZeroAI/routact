@@ -1282,7 +1282,7 @@ export class AdminProvidersGroup extends HttpApiGroup.make("adminProviders")
       .middleware(AccessMiddleware),
   ) {}
 
-export class RoutactApi extends HttpApi.make("routact")
+export class KinhinRelayApi extends HttpApi.make("kinhin-relay")
   .add(HealthGroup)
   .add(StatusGroup)
   .add(FlagsGroup)

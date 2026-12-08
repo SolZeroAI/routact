@@ -48,7 +48,7 @@ any clean checkout of main. A dry run leaves the DMG and zip in the worktree's `
 It signs every part with the Developer ID certificate in the keychain, notarizes and staples the
 app and a DMG, and signs a zip for Sparkle. It bundles the CLI from the same commit, whose version
 the About tab shows. Publishing makes a `mac-v<version>` GitHub release with the DMG and zip, bumps the cask in [kinhin-relay/homebrew-tap](https://github.com/kinhin-relay/homebrew-tap)
-(`brew install --cask relayrunner/tap/relayrunner`), and opens a PR with the new
+(`brew install --cask rabinapps/tap/kinhin-relay`), and opens a PR with the new
 `apps/site/public/mac/appcast.xml`. Installed apps check that feed about once a day and offer the
 update once the PR merges and the site deploys. The update window shows that version's
 `CHANGELOG.md` section, which the appcast carries inline as Markdown.

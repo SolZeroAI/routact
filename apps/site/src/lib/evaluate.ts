@@ -16,7 +16,7 @@ export const evaluable = (id: string) =>
   id !== "github" && AUTO_SIZES.some((vcpus) => labelForSize(id, vcpus, 0));
 
 /** The evaluation's first step for `id`. */
-export const evaluateHref = (id: string) => `https://app.relayrunner.dev/evaluate/${id}`;
+export const evaluateHref = (id: string) => `https://relay.kinhin.dev/evaluate/${id}`;
 
 /**
  * The run times on the Evaluate share image (/og/evaluate/<id>.png): a sample workflow that takes

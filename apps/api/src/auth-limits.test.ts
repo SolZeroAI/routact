@@ -5,7 +5,7 @@ import type { Env } from "./env.ts";
 import { log } from "./log.ts";
 import { createTestEnv } from "./testing.ts";
 
-const production = "https://app.relayrunner.dev";
+const production = "https://relay.kinhin.dev";
 
 let env: Env;
 

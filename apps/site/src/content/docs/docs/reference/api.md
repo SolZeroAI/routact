@@ -10,14 +10,14 @@ Use the [MCP server](/docs/reference/mcp) instead. Claude, Cursor, VS Code and o
 :::
 
 ```text
-https://api.relayrunner.dev/api
+https://relay.kinhin.dev/api
 ```
 
 [API routes](/docs/reference/api/routes) lists every route with its parameters and responses, and you can try them there. The [OpenAPI spec](/openapi.json) has the same in JSON.
 
 ## Sign in
 
-The API uses OAuth 2.1 with PKCE and the `workspace:read` scope. Clients can register themselves, and the authorization server publishes its endpoints at `https://app.relayrunner.dev/.well-known/oauth-authorization-server/api/auth`. While signing in, you pick which workspaces the token may read.
+The API uses OAuth 2.1 with PKCE and the `workspace:read` scope. Clients can register themselves, and the authorization server publishes its endpoints at `https://relay.kinhin.dev/.well-known/oauth-authorization-server/api/auth`. While signing in, you pick which workspaces the token may read.
 
 Send the access token as `Authorization: Bearer <token>`. Tokens last 15 minutes; use the refresh token for a new one. When a token covers more than one workspace, name the one you're asking about in the `x-kinhin-relay-workspace` header.
 

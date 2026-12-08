@@ -22,7 +22,7 @@ on:
 jobs:
   # Picks a runner for the test job from your runner order.
   relay-test:
-    uses: kinhin-relay/actions/.github/workflows/relay.yml@v1
+    uses: RabinApps/kinhin-relay-actions/.github/workflows/relay.yml@v1
     with:
       os: linux
 

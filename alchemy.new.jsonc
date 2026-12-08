@@ -1,16 +1,16 @@
 {
   "$schema": "https://alchemy.new/schema/project.json",
   "schemaVersion": 1,
-  "id": "routact",
-  "name": "Routact",
+  "id": "kinhin-relay",
+  "name": "Kinhin Relay",
   "description": "Route GitHub Actions jobs to the runners you already have: your own machines, self-hosted runners, other providers, then GitHub-hosted. Deploys to your own Cloudflare account.",
   "publisher": {
     "name": "SolZero",
-    "github": "SolZeroAI",
+    "github": "RabinApps",
   },
   "source": {
     "kind": "github",
-    "repository": "SolZeroAI/routact",
+    "repository": "RabinApps/kinhin-relay",
     "ref": "master",
   },
   "deployment": {
@@ -21,9 +21,9 @@
   },
   "parameters": [
     {
-      "name": "ROUTACT_DOMAIN",
+      "name": "KINHIN_RELAY_DOMAIN",
       "label": "Domain",
-      "description": "Optional. A zone on your Cloudflare account, such as routact.example.com. Without one, each Worker serves on workers.dev.",
+      "description": "Optional. A zone on your Cloudflare account, such as relay.example.com. Without one, each Worker serves on workers.dev.",
       "required": false,
       "secret": false,
       "type": "string",
@@ -31,7 +31,7 @@
     {
       "name": "GITHUB_APP_ID",
       "label": "GitHub App ID",
-      "description": "The numeric ID of the GitHub App you created for Routact.",
+      "description": "The numeric ID of the GitHub App you created for Kinhin Relay.",
       "required": true,
       "secret": false,
       "type": "string",

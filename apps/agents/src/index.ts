@@ -1,6 +1,6 @@
 import { AppError } from "@kinhin-relay/errors";
 /**
- * Kinhin Relay's MCP server, at https://agents.relayrunner.app/mcp. Agents sign in with OAuth
+ * Kinhin Relay's MCP server, at https://relay.kinhin.dev/mcp. Agents sign in with OAuth
  * against the dashboard (apps/api/src/auth/agent-auth.ts) and get a token for the workspaces they pick.
  * They read (tools.ts), and change routing settings where the person allows it
  * (write-tools.ts). Example prompts (prompts.ts) give clients ready-made questions.

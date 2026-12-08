@@ -10,7 +10,7 @@ const lastmod = lastModified();
 export default defineConfig({
   // One site: the landing pages (src/pages/*.astro) at /, the docs at /docs/. The canonical and
   // share-image tags need an absolute origin; SITE_URL overrides it for preview builds.
-  site: process.env.SITE_URL ?? "https://relayrunner.dev",
+  site: process.env.SITE_URL ?? "https://relay.kinhin.dev",
   // Keep the landing HTML's whitespace as written. Astro's default compression drops the line break
   // between text and an inline link wrapped onto its own line ("Or<a>copy one line</a>into").
   compressHTML: false,
@@ -42,8 +42,8 @@ export default defineConfig({
       logo: { src: "./public/favicon.png", alt: "Kinhin Relay" },
       favicon: "/favicon.png",
       social: [
-        { icon: "github", label: "GitHub", href: "https://github.com/SolZeroAI/routact" },
-        { icon: "x.com", label: "Kinhin Relay on X", href: "https://x.com/relayrunnerCI" },
+        { icon: "github", label: "GitHub", href: "https://github.com/RabinApps/kinhin-relay" },
+        { icon: "x.com", label: "Kinhin Relay on X", href: "https://x.com/jonbeckman" },
       ],
       customCss: [
         // Landing tokens (and its fonts) and the shared header, then the Starlight theme.

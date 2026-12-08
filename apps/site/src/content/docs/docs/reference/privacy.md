@@ -35,4 +35,4 @@ The service runs on Cloudflare. Data is kept while you use the service.
 
 ## Delete your data
 
-Delete your account from **Settings → Profile** in the dashboard. Email [privacy@relayrunner.app](mailto:privacy@relayrunner.app) to get a copy of your data or for anything else you want deleted. See [Remove Kinhin Relay](/docs/dashboard/remove) for switching off each part.
+Delete your account from **Settings → Profile** in the dashboard. Email [privacy@kinhin.dev](mailto:privacy@kinhin.dev) to get a copy of your data or for anything else you want deleted. See [Remove Kinhin Relay](/docs/dashboard/remove) for switching off each part.

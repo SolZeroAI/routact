@@ -1,6 +1,6 @@
 {
   "relayRef": "v1",
-  "relayWorkflow": "kinhin-relay/actions/.github/workflows/relay.yml",
+  "relayWorkflow": "RabinApps/kinhin-relay-actions/.github/workflows/relay.yml",
   "labelPrefixes": {
     "blacksmith": ["blacksmith-"],
     "depot": ["depot-"],

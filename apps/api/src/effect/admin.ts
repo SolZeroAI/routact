@@ -3,12 +3,12 @@ import { adminAiRoutes } from "../routes/admin-ai.ts";
 import { adminPriceRoutes } from "../routes/admin-prices.ts";
 import { adminStripeRoutes } from "../routes/admin-stripe.ts";
 import { adminRoutes } from "../routes/admin.ts";
-import { RoutactApi } from "./api.ts";
+import { KinhinRelayApi } from "./api.ts";
 import { fromRoute } from "./request.ts";
 
 // Operator admin over D1: users, workspaces, jobs, routing health, AI settings, runner prices and Stripe status. requireAccess, requireUser and requireOperator run first in app.ts.
 
-export const AdminAiLive = HttpApiBuilder.group(RoutactApi, "adminAi", (handlers) =>
+export const AdminAiLive = HttpApiBuilder.group(KinhinRelayApi, "adminAi", (handlers) =>
   handlers
     .handle("list", fromRoute("adminAi.list", adminAiRoutes.list))
     .handle("putList", fromRoute("adminAi.putList", adminAiRoutes.putList))
@@ -19,7 +19,7 @@ export const AdminAiLive = HttpApiBuilder.group(RoutactApi, "adminAi", (handlers
     .handle("postTest", fromRoute("adminAi.postTest", adminAiRoutes.postTest)),
 );
 
-export const AdminPricesLive = HttpApiBuilder.group(RoutactApi, "adminPrices", (handlers) =>
+export const AdminPricesLive = HttpApiBuilder.group(KinhinRelayApi, "adminPrices", (handlers) =>
   handlers
     .handle("list", fromRoute("adminPrices.list", adminPriceRoutes.list))
     .handle("postCheck", fromRoute("adminPrices.postCheck", adminPriceRoutes.postCheck))
@@ -35,11 +35,11 @@ export const AdminPricesLive = HttpApiBuilder.group(RoutactApi, "adminPrices", (
     .handle("deleteById", fromRoute("adminPrices.deleteById", adminPriceRoutes.deleteById)),
 );
 
-export const AdminStripeLive = HttpApiBuilder.group(RoutactApi, "adminStripe", (handlers) =>
+export const AdminStripeLive = HttpApiBuilder.group(KinhinRelayApi, "adminStripe", (handlers) =>
   handlers.handle("list", fromRoute("adminStripe.list", adminStripeRoutes.list)),
 );
 
-export const AdminLive = HttpApiBuilder.group(RoutactApi, "admin", (handlers) =>
+export const AdminLive = HttpApiBuilder.group(KinhinRelayApi, "admin", (handlers) =>
   handlers
     .handle("routing", fromRoute("admin.routing", adminRoutes.routing))
     .handle("users", fromRoute("admin.users", adminRoutes.users))

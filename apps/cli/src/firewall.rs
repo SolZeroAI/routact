@@ -10,7 +10,7 @@ use crate::isolated::{DAEMON_FILE, JOB_NETWORKS, JOB_NETWORKS_V6, MOST_NETWORKS,
 
 // macOS's main ruleset already evaluates every anchor under `com.apple/`.
 const ANCHOR: &str = "com.apple/kinhin-relay";
-const LABEL: &str = "app.relayrunner.firewall";
+const LABEL: &str = "dev.kinhin.relay.firewall";
 // Apple's tool puts each VM network on its own bridge, numbered from bridge100 as networks come
 // and go: one for each slot's network and one for Apple's default. Rules for one that doesn't
 // exist yet wait for it.

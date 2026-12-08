@@ -1,6 +1,6 @@
 // Native checks: small checks a PickRunner answers itself, with no VM and no billed minute. A job
-// is a native check when its steps use a check action from kinhin-relay/actions, such as
-// `uses: kinhin-relay/actions/checks/pr-title@v1`. The action also runs as an ordinary action, so
+// is a native check when its steps use a check action from RabinApps/kinhin-relay-actions, such as
+// `uses: RabinApps/kinhin-relay-actions/checks/pr-title@v1`. The action also runs as an ordinary action, so
 // the same job still works if it's pointed at any other runner.
 //
 // `checks/lint` runs the lint container (src/checks/lint-check.ts) on the job's commit with the tools in
@@ -13,7 +13,7 @@ import type { FreeCheck as FreeCheckData } from "./free-checks.ts";
 import { context, dictionary, isRecord, scalar } from "../routing/pipeline-context.ts";
 import type { JobAnnotation } from "../routing/runner-protocol.ts";
 
-const CHECKS_REPO = "kinhin-relay/actions";
+const CHECKS_REPO = "rabinapps/kinhin-relay-actions";
 const CHECKS_PATH = "checks/";
 
 const CHECKS = ["pr-title", "lint"] as const;
@@ -210,7 +210,7 @@ export function checkConventionalTitle(title: string, types: string[] = []): Che
   return { ok: true };
 }
 
-// `kinhin-relay/actions/checks/<name>` on any ref, or null for any other step.
+// `RabinApps/kinhin-relay-actions/checks/<name>` on any ref, or null for any other step.
 function checkReference(step: unknown): string | null {
   if (!isRecord(step) || !isRecord(step.reference)) return null;
   const { name, path } = step.reference;

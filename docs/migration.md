@@ -1,6 +1,6 @@
-# Routact migration
+# Migration
 
-Routact starts from RelayRunner's code (Apache 2.0, see [NOTICE](../NOTICE)) and moves it, in
+Kinhin Relay starts from Apache 2.0 code (see [NOTICE](../NOTICE)) and moves it, in
 stages, to the stack below. Each stage lands on `master` with lint, type check, format, knip and the
 Vitest suite green.
 
@@ -21,7 +21,7 @@ lockfile is `nub.lock`). `nub run typecheck` runs tsrs. `oxlint.config.ts` exten
 pre-push hook replaces Husky and lint-staged. CI runs on `master` with nub on GitHub-hosted
 runners and skips draft pull requests.
 
-The modules that came from RelayRunner carry one scoped override in `oxlint.config.ts`
+The modules written before the move carry one scoped override in `oxlint.config.ts`
 (`inheritedFiles`) for the anti-slop and React compiler rules they don't meet yet. New code, such as
 `packages/infra`, gets every rule. Each module leaves that list when the Effect rewrite reaches it.
 
@@ -30,7 +30,7 @@ The modules that came from RelayRunner carry one scoped override in `oxlint.conf
 bucket, the Durable Objects, a Secrets Store with the deploy's secrets, a Flagship app, rate limits,
 Workers AI, and the `webhooks`, `api`, `agents` and `web` Workers. Settings come from environment
 variables (`packages/infra/src/config.ts`), which `alchemy.new.jsonc` lists as deploy parameters.
-`ROUTACT_DOMAIN` is optional: without it each Worker serves on workers.dev.
+`KINHIN_RELAY_DOMAIN` is optional: without it each Worker serves on workers.dev.
 
 ```sh
 nub run infra:dev     # alchemy dev, stage dev
@@ -122,25 +122,25 @@ changelog generator keeps the `CHANGELOG.md` shape the site reads. The Release w
 `tegami version` to open the version PR and keeps building and publishing the per-platform CLI
 packages itself. Renovate (the shared SolZeroAI preset) replaces Dependabot, container base
 images included. The publish workflows (`publish-npm.yml`, `mcp-registry.yml`,
-`d1-migrations.yml`) still target RelayRunner's package names and account and only run on a
+`d1-migrations.yml`) still target the old package names and Cloudflare account and only run on a
 `main` branch, so they stay idle until stage 5.
 
 **Stage 5: rename and product.** The product is **Kinhin Relay**. Done: packages
 (`@kinhin-relay/*`), the CLI and npm package (`kinhin-relay`, Rust crate `kinhin-relay`), the
 `runs-on: kinhin-relay` label, `~/.kinhin-relay`, `KINHIN_RELAY_*` variables, `x-kinhin-relay-*`
 headers, Cloudflare resource names, the Mac app (`KinhinRelay` targets, "Kinhin Relay" in copy),
-the agent skills and the Claude Code plugin. Release notes already published keep the old name.
+the agent skills, the Claude Code plugin and the release notes.
 
-Still named for RelayRunner, because each is an outside account or a choice still open:
+One host, `relay.kinhin.dev`, serves everything by path. The dashboard Worker (`apps/web`) is its
+front door: `/api/webhooks/*` goes to the webhook Worker, `/api/*` and the OAuth discovery
+documents to the API, `/mcp` to the MCP server, the dashboard's own routes and files to its SPA,
+and every other path (the landing page and `/docs`) to the site Worker. The status page is
+`status.relay.kinhin.dev`. IDs follow the domain: Mac bundle ID `dev.kinhin.relay.mac`, MCP
+registry name `dev.kinhin.relay/mcp`. The Homebrew tap is `rabinapps/tap`, the actions repo
+`RabinApps/kinhin-relay-actions`, and the GitHub Apps `kinhin-relay` and `kinhin-relay-spend`.
 
-- Domains `relayrunner.dev` and `relayrunner.app`, their email addresses, and the IDs derived
-  from them (Mac bundle ID `app.relayrunner.mac`, `app.relayrunner.firewall`, MCP registry name
-  `dev.relayrunner/mcp`).
-- The Homebrew tap (`relayrunner/tap`) and the X account.
-- The companion repo for the relay workflow and check actions, referenced as
-  `kinhin-relay/actions`, which doesn't exist yet.
-- The GitHub Apps are referenced as `kinhin-relay` and `kinhin-relay-spend` and still need
-  creating.
+Still to set up outside the repo: the `kinhin.dev` zone records, the actions repo, the tap, the
+GitHub Apps and a Cloudflare account for the deploy (the Wrangler configs still name the old one).
 
 Next: a Kinhin provider for self-hosted CI alongside the existing providers; keep Stripe billing
 for the hosted offering, off when no Stripe key is set.

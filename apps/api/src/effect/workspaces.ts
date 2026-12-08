@@ -1,11 +1,11 @@
 import { HttpApiBuilder } from "effect/http-api";
 import { workspaceRoutes } from "../routes/workspaces.ts";
-import { RoutactApi } from "./api.ts";
+import { KinhinRelayApi } from "./api.ts";
 import { fromRoute } from "./request.ts";
 
 // Workspace settings and setup: the current workspace, runner order, auto-sizing, provider health, AI and retry settings. The shared handlers in src/routes/workspaces.ts; the session, membership and role middleware run first in app.ts.
 
-export const WorkspacesLive = HttpApiBuilder.group(RoutactApi, "workspaces", (handlers) =>
+export const WorkspacesLive = HttpApiBuilder.group(KinhinRelayApi, "workspaces", (handlers) =>
   handlers
     .handle("current", fromRoute("workspaces.current", workspaceRoutes.current))
     .handle("enterprises", fromRoute("workspaces.enterprises", workspaceRoutes.enterprises))

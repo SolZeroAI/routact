@@ -71,7 +71,7 @@ const alsoLabel =
 const diff: ["ctx" | "add" | "del", string][] = [
   ["ctx", "jobs:"],
   ["add", "+  relay:"],
-  ["add", "+    uses: kinhin-relay/actions/.github/workflows/relay.yml@v1"],
+  ["add", "+    uses: RabinApps/kinhin-relay-actions/.github/workflows/relay.yml@v1"],
   ["add", "+    with:"],
   ...shape.inputs.map((input): ["add", string] => ["add", `+      ${input}`]),
   ["ctx", "   test:"],
@@ -199,7 +199,7 @@ if (throughputFirst) groups.reverse();
           {card.price && <small>/min</small>}
         </p>
         {card.line && <p class="pp-line">{card.line}</p>}
-        <a class="btn-go btn-lg pp-try" href={canTry ? evaluateHref(id) : "https://app.relayrunner.dev"}>
+        <a class="btn-go btn-lg pp-try" href={canTry ? evaluateHref(id) : "https://relay.kinhin.dev/login"}>
           {canTry ? "Try it" : "Get started"}
         </a>
         {canTry && <p class="pp-help">Compares 5 runs of your workflow with today. No workflow edits.</p>}

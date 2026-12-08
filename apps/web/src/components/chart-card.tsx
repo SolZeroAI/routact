@@ -34,7 +34,7 @@ const LABELS = {
 
 /**
  * Copy and download buttons for the chart card they sit in (marked with CHART_CARD). Both give the
- * same PNG: the card with a small relayrunner.dev mark, and the workspace (and repo, see useScope)
+ * same PNG: the card with a small relay.kinhin.dev mark, and the workspace (and repo, see useScope)
  * under it. Download saves `<name>-<today>.png`; copy falls back to it where the browser can't put
  * images on the clipboard.
  */

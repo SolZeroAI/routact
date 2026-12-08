@@ -71,7 +71,7 @@ flowchart LR
   Q -. "no runner has the label yet" .-> def
 ```
 
-The `relay` job comes from `relay.yml` in [kinhin-relay/actions](https://github.com/kinhin-relay/actions) and asks for `runs-on: kinhin-relay`. GitHub looks for a runner that has every label the job asks for. No runner has `kinhin-relay` yet, so the job waits in the queue. GitHub keeps a self-hosted job queued for up to 24 hours.
+The `relay` job comes from `relay.yml` in [RabinApps/kinhin-relay-actions](https://github.com/RabinApps/kinhin-relay-actions) and asks for `runs-on: kinhin-relay`. GitHub looks for a runner that has every label the job asks for. No runner has `kinhin-relay` yet, so the job waits in the queue. GitHub keeps a self-hosted job queued for up to 24 hours.
 
 ### 2. GitHub tells the gateway
 
@@ -148,7 +148,7 @@ flowchart LR
   D --> X
 ```
 
-The PickRunner claims the job and completes it without running any steps. A job made only of `kinhin-relay/actions/checks/*` steps is answered as a check (`apps/api/src/checks/native-checks.ts`). Otherwise the workspace's Router picks a runner (see routing), and the relay completes with a `runner` output or fails with a reason. The decision is recorded for the Activity page. A JIT runner gets one job, so GitHub removes it afterwards. The PickRunner logs `kinhin-relay pick finished` with a `result`: `routed`, `no_runner`, `check_passed`, `check_failed`, `no-job` or `error`.
+The PickRunner claims the job and completes it without running any steps. A job made only of `RabinApps/kinhin-relay-actions/checks/*` steps is answered as a check (`apps/api/src/checks/native-checks.ts`). Otherwise the workspace's Router picks a runner (see routing), and the relay completes with a `runner` output or fails with a reason. The decision is recorded for the Activity page. A JIT runner gets one job, so GitHub removes it afterwards. The PickRunner logs `kinhin-relay pick finished` with a `result`: `routed`, `no_runner`, `check_passed`, `check_failed`, `no-job` or `error`.
 
 ## Who gets the job: labels and runner groups
 
@@ -191,7 +191,7 @@ What a repo runner changes:
 
 ## Failure modes
 
-- **The org refuses repo-level runners, and Default leaves the repo out (public repos not allowed, private only, or a selected list without it).** GitHub would never offer the relay to an org runner. Before falling back, the PickRunner reads the Default group (`apps/api/src/routing/pick-access.ts`) and, when it leaves the repo out, registers no runner: it logs `kinhin-relay pick blocked`, adds a `job.unroutable` entry to Activity with the reason and the fix, posts a failed `Kinhin Relay` check run on the commit, and doesn't retry (the sweep skips it too). The relay job itself still stays queued on GitHub until someone cancels it or GitHub's 24-hour queue limit ends it, because only a runner GitHub hands the job to can fail it. Before this check the PickRunner logged `no-job` after 4 minutes with no explanation anywhere (kinhin-relay/kinhin-relay and kinhin-relay/actions on 2026-11-06, kinhin-relay-ci-tests on 2026-11-08). If the group can't be read, the pick goes ahead as before.
+- **The org refuses repo-level runners, and Default leaves the repo out (public repos not allowed, private only, or a selected list without it).** GitHub would never offer the relay to an org runner. Before falling back, the PickRunner reads the Default group (`apps/api/src/routing/pick-access.ts`) and, when it leaves the repo out, registers no runner: it logs `kinhin-relay pick blocked`, adds a `job.unroutable` entry to Activity with the reason and the fix, posts a failed `Kinhin Relay` check run on the commit, and doesn't retry (the sweep skips it too). The relay job itself still stays queued on GitHub until someone cancels it or GitHub's 24-hour queue limit ends it, because only a runner GitHub hands the job to can fail it. Before this check the PickRunner logged `no-job` after 4 minutes with no explanation anywhere (kinhin-relay/kinhin-relay and RabinApps/kinhin-relay-actions on 2026-11-06, kinhin-relay-ci-tests on 2026-11-08). If the group can't be read, the pick goes ahead as before.
 - **Org fallback, Default limited to selected workflows.** This isn't checked yet, so a workflow outside the list still fails silently with `no-job`.
 - **A pick runner takes a different relay job.** GitHub matches on the label, not the job, so a runner made for one relay can be handed another one from the same repo (or, for an org fallback runner, any repo) that's waiting (often an older one). That job is answered correctly, but the runner's own job is left with nobody. When a runner finishes, it asks GitHub whether its own job is still queued and, if so, starts a replacement, up to 4 runners per job (`apps/api/src/routing/pick-attempts.ts`). Before this, one lost job stole the next job's runner, and so on, until the queue emptied (2026-11-06 to 2026-11-09).
 - **A pick runner is left registered.** If closing its session or deleting it fails, GitHub keeps showing it idle and can hand it a job nobody will ever take. Failures are logged (`kinhin-relay pick cleanup failed`), the delete is tried twice, and the 15-minute sweep removes `kinhin-relay-pick-*` runners whose run has ended (`apps/api/src/routing/pick-sweep.ts`).

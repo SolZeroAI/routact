@@ -2246,8 +2246,8 @@ mod tests {
     #[test]
     fn links_to_the_evaluation_in_its_workspace() {
         assert_eq!(
-            dashboard_url("https://app.relayrunner.dev/", "depot", "9631d4b1", "acme"),
-            "https://app.relayrunner.dev/providers/depot/evaluate?id=9631d4b1&workspace=acme"
+            dashboard_url("https://relay.kinhin.dev/", "depot", "9631d4b1", "acme"),
+            "https://relay.kinhin.dev/providers/depot/evaluate?id=9631d4b1&workspace=acme"
         );
     }
 

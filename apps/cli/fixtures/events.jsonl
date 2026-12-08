@@ -1,5 +1,5 @@
-{"at":"2026-11-23T14:00:00.000Z","code":"ABCD-EFGH","type":"sign-in","url":"https://app.relayrunner.dev/device?user_code=ABCD-EFGH","v":1}
-{"at":"2026-11-23T14:00:00.000Z","id":"m1","name":"ada-mbp","server":"https://app.relayrunner.dev/","type":"machine","v":1}
+{"at":"2026-11-23T14:00:00.000Z","code":"ABCD-EFGH","type":"sign-in","url":"https://relay.kinhin.dev/device?user_code=ABCD-EFGH","v":1}
+{"at":"2026-11-23T14:00:00.000Z","id":"m1","name":"ada-mbp","server":"https://relay.kinhin.dev/","type":"machine","v":1}
 {"at":"2026-11-23T14:00:00.000Z","attempt":1,"type":"connecting","v":1}
 {"at":"2026-11-23T14:00:00.000Z","type":"connected","v":1}
 {"at":"2026-11-23T14:00:00.000Z","jobs":[],"link":"online","paused":false,"queue":[],"slots":2,"spilled":[],"type":"state","v":1,"waiting":0}

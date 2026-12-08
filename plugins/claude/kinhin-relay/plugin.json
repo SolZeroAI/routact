@@ -4,10 +4,10 @@
   "description": "Route GitHub Actions jobs across your own machines and other runner providers, and read your CI from your agent. Bundles the Kinhin Relay MCP server and skills.",
   "author": {
     "name": "Kinhin Relay",
-    "url": "https://relayrunner.dev"
+    "url": "https://relay.kinhin.dev"
   },
-  "homepage": "https://relayrunner.dev/docs/get-started/agents",
-  "repository": "https://github.com/SolZeroAI/routact",
+  "homepage": "https://relay.kinhin.dev/docs/get-started/agents",
+  "repository": "https://github.com/RabinApps/kinhin-relay",
   "license": "Apache-2.0",
   "keywords": ["github-actions", "ci", "self-hosted-runners", "mcp"],
   "extensions": {
@@ -19,9 +19,9 @@
         "developerName": "Kinhin Relay",
         "category": "Developer Tools",
         "capabilities": ["Read", "Write"],
-        "websiteURL": "https://relayrunner.dev",
-        "privacyPolicyURL": "https://relayrunner.dev/privacy",
-        "termsOfServiceURL": "https://relayrunner.dev/terms",
+        "websiteURL": "https://relay.kinhin.dev",
+        "privacyPolicyURL": "https://relay.kinhin.dev/privacy",
+        "termsOfServiceURL": "https://relay.kinhin.dev/terms",
         "defaultPrompt": [
           "Why did my last CI run take so long?",
           "Route this repo's jobs through Kinhin Relay."

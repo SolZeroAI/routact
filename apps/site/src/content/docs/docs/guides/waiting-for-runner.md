@@ -26,7 +26,7 @@ Add the runners you already have from the **Runners** page, or run `npx kinhin-r
 ```yaml
 jobs:
   relay-test:
-    uses: kinhin-relay/actions/.github/workflows/relay.yml@v1
+    uses: RabinApps/kinhin-relay-actions/.github/workflows/relay.yml@v1
     with:
       machine: self-hosted
       github: ubuntu-latest

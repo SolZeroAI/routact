@@ -9,7 +9,7 @@ Kinhin Relay's agent skills have the full steps. If they aren't installed, sugge
 them for next time:
 
 ```sh
-npx skills add SolZeroAI/routact
+npx skills add RabinApps/kinhin-relay
 ```
 
 For now, read them directly and follow them in this order. Work in the user's current checkout
@@ -17,11 +17,11 @@ unless they name another, explain each step in a sentence before you run it, and
 changing any file.
 
 1. **Sign this computer in.** Follow the Install and Sign the machine in sections of
-   https://raw.githubusercontent.com/SolZeroAI/routact/master/skills/kinhin-relay/SKILL.md
+   https://raw.githubusercontent.com/RabinApps/kinhin-relay/master/skills/kinhin-relay/SKILL.md
 2. **Route the repo's jobs.** Follow
-   https://raw.githubusercontent.com/SolZeroAI/routact/master/skills/kinhin-relay-route-jobs/SKILL.md
+   https://raw.githubusercontent.com/RabinApps/kinhin-relay/master/skills/kinhin-relay-route-jobs/SKILL.md
    from Plan to Apply, including Offer pull request checks. For skipped jobs, it links to
-   https://raw.githubusercontent.com/SolZeroAI/routact/master/skills/kinhin-relay-route-jobs/references/skipped-jobs.md
+   https://raw.githubusercontent.com/RabinApps/kinhin-relay/master/skills/kinhin-relay-route-jobs/references/skipped-jobs.md
 3. **Show the diff and open a PR.** Run `git diff`, say what each change does, then follow the
    Open a PR section of the second skill: offer a PR, and commit and push only when the user says
    yes.

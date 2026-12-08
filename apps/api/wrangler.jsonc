@@ -6,20 +6,15 @@
   "compatibility_flags": ["nodejs_compat"],
   // The Kinhin Relay Cloudflare account (separate from Atticus's personal account).
   "account_id": "b233b6d6fd9eae9e093651bfb043c119",
-  // Off: everything reaches this Worker by its custom domains or the dashboard's service binding,
-  // and a workers.dev hostname skips the zones' firewall rules.
+  // Off: everything reaches this Worker by the dashboard's service binding, and a workers.dev
+  // hostname skips the zone's firewall rules.
   "workers_dev": false,
   // No preview URLs: nothing reaches this Worker by one (dashboard previews bind to production),
   // and each would be another public, unprotected hostname.
   "preview_urls": false,
-  // Custom domains for direct API calls: api.relayrunner.dev, which the docs and OpenAPI spec
-  // publish, and api.relayrunner.app, kept after the move to relayrunner.dev for anything already
-  // calling it. The dashboard reaches this Worker over its service binding instead.
-  // /api/admin/* stays behind gateAdmin on both.
-  "routes": [
-    { "pattern": "api.relayrunner.dev", "custom_domain": true },
-    { "pattern": "api.relayrunner.app", "custom_domain": true },
-  ],
+  // No hostname of its own: the dashboard Worker forwards relay.kinhin.dev/api/* here over a
+  // service binding. /api/admin/* stays behind gateAdmin there.
+
   // Workers Logs, traces and Issues (errors grouped per Worker). Wrangler deploys overwrite
   // dashboard settings, so these must stay on here. Source maps make Issues' stacks point at
   // the TypeScript source.
@@ -41,19 +36,18 @@
   // The deployed version's id, which every log line carries as `version` (src/log.ts).
   "version_metadata": { "binding": "CF_VERSION_METADATA" },
   "vars": {
-    // The dashboard origin (apps/web forwards /api/* here over a service binding): GitHub's OAuth
-    // callback and the link `kinhin-relay connect` opens. Switch to https://app.relayrunner.dev once
-    // that domain moves to this account. Local dev overrides this in .dev.vars.
-    "BETTER_AUTH_URL": "https://app.relayrunner.dev",
-    // Where links in emails point (src/email.ts): the dashboard people use, not the OAuth host.
-    "DASHBOARD_URL": "https://app.relayrunner.dev",
+    // The shared host's origin (apps/web forwards /api/* here over a service binding): GitHub's
+    // OAuth callback and the link `kinhin-relay connect` opens. Local dev overrides this in .dev.vars.
+    "BETTER_AUTH_URL": "https://relay.kinhin.dev",
+    // Where links in emails point (src/email.ts).
+    "DASHBOARD_URL": "https://relay.kinhin.dev",
     // The MCP server (apps/agents). Agent access tokens are issued for this URL only (src/auth/agent-auth.ts).
-    "AGENTS_MCP_URL": "https://agents.relayrunner.app/mcp",
+    "AGENTS_MCP_URL": "https://relay.kinhin.dev/mcp",
     // Sender for transactional email; must stay in send_email's allowed_sender_addresses below.
-    "EMAIL_FROM": "noreply@send.relayrunner.app",
+    "EMAIL_FROM": "noreply@relay.kinhin.dev",
     // Agent feedback from the MCP server's send_feedback tool (src/operator/feedback.ts) is emailed here.
-    // An Email Routing rule on relayrunner.app forwards it to the team.
-    "FEEDBACK_EMAIL": "feedback@relayrunner.app",
+    // An Email Routing rule on kinhin.dev forwards it to the team.
+    "FEEDBACK_EMAIL": "feedback@kinhin.dev",
     // Dashboard origins other than BETTER_AUTH_URL that may sign in through the oAuthProxy plugin:
     // previews (<alias>-kinhin-relay-app.relayrun.workers.dev; only this account's Workers live
     // under relayrun.workers.dev) and the old workers.dev dashboard, which older CLIs still open.
@@ -100,11 +94,11 @@
     "AI_GATEWAY_ID": "kinhin-relay-ai-gateway",
     "POSTHOG_TOKEN": "phc_rKhrH8DbYLh3TKrdXtZjP5agS5a8xmj8tsEn6EJhQpCE",
   },
-  // Transactional email through Cloudflare Email Sending (src/email.ts). send.relayrunner.app is
+  // Transactional email through Cloudflare Email Sending (src/email.ts). relay.kinhin.dev is
   // onboarded for sending on this account. Set OPERATOR_ALERT_EMAIL with `cf workers secrets update` to
   // email operator alerts to a team inbox; operators can also opt in to their own copy. `wrangler dev` simulates sends locally; add "remote": true
   // here to deliver for real while testing (remove before deploy).
-  "send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["noreply@send.relayrunner.app"] }],
+  "send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["noreply@relay.kinhin.dev"] }],
   // Agent tokens (middleware/session.ts), per user and grant: room for the MCP server's tools,
   // which make a few API calls each, and for clients calling the API directly.
   "ratelimits": [

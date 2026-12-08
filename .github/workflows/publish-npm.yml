@@ -10,7 +10,7 @@
 # npm trusted publishing is set up for this file name (publish-npm.yml), so
 # keep the name. There's no NPM_TOKEN secret. It runs on `main`, which this
 # repository doesn't have yet: it stays idle until the CLI is renamed and its
-# npm package and trusted publishing are set up for Routact.
+# npm package and trusted publishing are set up for Kinhin Relay.
 
 name: Release
 

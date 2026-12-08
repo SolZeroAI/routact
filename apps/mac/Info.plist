@@ -5,7 +5,7 @@
   <key>CFBundleExecutable</key>
   <string>KinhinRelay</string>
   <key>CFBundleIdentifier</key>
-  <string>app.relayrunner.mac</string>
+  <string>dev.kinhin.relay.mac</string>
   <key>CFBundleName</key>
   <string>Kinhin Relay</string>
   <key>CFBundleDisplayName</key>
@@ -33,7 +33,7 @@
   <!-- Updates (Sparkle): scripts/release.sh publishes the feed and signs each update with the
        private half of this key, which lives in the releasing Mac's keychain. -->
   <key>SUFeedURL</key>
-  <string>https://relayrunner.dev/mac/appcast.xml</string>
+  <string>https://relay.kinhin.dev/mac/appcast.xml</string>
   <key>SUPublicEDKey</key>
   <string>Su8dbde8agaYdpte8/A5y8r/UC5z9OjtO61S85gXIrc=</string>
   <key>SUEnableAutomaticChecks</key>

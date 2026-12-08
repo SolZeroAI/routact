@@ -2,7 +2,7 @@
  * The MCP Server Card for this server (the MCP Server Cards extension, SEP-2127): who it is and
  * where to connect, for clients that look before they connect. This Worker serves it at
  * /mcp/server-card, the location MCP reserves for it. The site lists it in
- * https://relayrunner.dev/.well-known/ai-catalog.json and redirects the older well-known card paths
+ * https://relay.kinhin.dev/.well-known/ai-catalog.json and redirects the older well-known card paths
  * here. It names no tools: clients list those
  * after signing in.
  */
@@ -17,10 +17,10 @@ export const SERVER_VERSION = "0.1.0";
 export const SERVER_CARD_TYPE = "application/mcp-server-card+json";
 
 /**
- * The name in the MCP Registry. Its reverse-DNS prefix is relayrunner.dev, which proves ownership
+ * The name in the MCP Registry. Its reverse-DNS prefix is relay.kinhin.dev, which proves ownership
  * with /.well-known/mcp-registry-auth on the site (apps/agents/server.json).
  */
-export const SERVER_NAME = "dev.relayrunner/mcp";
+export const SERVER_NAME = "dev.kinhin.relay/mcp";
 
 export const serverCard = (mcpUrl: string) => ({
   $schema: "https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json",
@@ -29,13 +29,13 @@ export const serverCard = (mcpUrl: string) => ({
   title: "Kinhin Relay",
   description:
     "Read and change your Kinhin Relay workspace: runners, workflow runs, routing and CI usage.",
-  websiteUrl: "https://relayrunner.dev/docs/reference/mcp",
+  websiteUrl: "https://relay.kinhin.dev/docs/reference/mcp",
   repository: {
-    url: "https://github.com/SolZeroAI/routact",
+    url: "https://github.com/RabinApps/kinhin-relay",
     source: "github",
     subfolder: "apps/agents",
   },
-  icons: [{ src: "https://relayrunner.dev/favicon.png", mimeType: "image/png", sizes: ["64x64"] }],
+  icons: [{ src: "https://relay.kinhin.dev/favicon.png", mimeType: "image/png", sizes: ["64x64"] }],
   remotes: [
     {
       type: "streamable-http",

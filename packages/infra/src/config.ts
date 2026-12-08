@@ -8,14 +8,15 @@ import * as Option from "effect/Option";
  * (alchemy.new.jsonc lists them).
  */
 export const deployConfig = Effect.gen(function* () {
-  // A custom domain, such as routact.example.com. Without one, every Worker serves on workers.dev.
-  const domain = yield* Config.option(Config.String("ROUTACT_DOMAIN"));
+  // A custom domain, such as relay.example.com. Without one, every Worker serves on workers.dev.
+  const domain = yield* Config.option(Config.String("KINHIN_RELAY_DOMAIN"));
 
-  // The dashboard's origin, for OAuth callbacks and links in email. It follows from the domain;
-  // a workers.dev deploy sets it after the first deploy prints the dashboard URL.
+  // The dashboard's origin, for OAuth callbacks and links in email: the domain itself, since one
+  // host serves the site, dashboard and API by path. A workers.dev deploy sets it after the first
+  // deploy prints the dashboard URL.
   const dashboardUrl = yield* Option.match(domain, {
-    onSome: (host) => Effect.succeed(`https://app.${host}`),
-    onNone: () => Config.String("ROUTACT_DASHBOARD_URL").pipe(Config.withDefault("")),
+    onSome: (host) => Effect.succeed(`https://${host}`),
+    onNone: () => Config.String("KINHIN_RELAY_DASHBOARD_URL").pipe(Config.withDefault("")),
   });
 
   return {

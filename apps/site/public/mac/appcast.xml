@@ -21,8 +21,8 @@
 
 Includes the kinhin-relay CLI 0.28.0.
 ]]></description>
-      <sparkle:fullReleaseNotesLink>https://github.com/SolZeroAI/routact/blob/master/apps/mac/CHANGELOG.md</sparkle:fullReleaseNotesLink>
-      <enclosure url="https://github.com/SolZeroAI/routact/releases/download/mac-v0.10.0/Kinhin-Relay-0.10.0.zip" sparkle:edSignature="esLO1Bs6UKUpW3OHlCmiAIg529WKWXqEOfw+0CSKwnl2SGdg0U1RRQHeZEDjgK1y7R5ysykdw7MKEaH2NsTSAg==" length="3328972" type="application/octet-stream"/>
+      <sparkle:fullReleaseNotesLink>https://github.com/RabinApps/kinhin-relay/blob/master/apps/mac/CHANGELOG.md</sparkle:fullReleaseNotesLink>
+      <enclosure url="https://github.com/RabinApps/kinhin-relay/releases/download/mac-v0.10.0/Kinhin-Relay-0.10.0.zip" sparkle:edSignature="esLO1Bs6UKUpW3OHlCmiAIg529WKWXqEOfw+0CSKwnl2SGdg0U1RRQHeZEDjgK1y7R5ysykdw7MKEaH2NsTSAg==" length="3328972" type="application/octet-stream"/>
     </item>
   </channel>
 </rss>

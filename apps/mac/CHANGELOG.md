@@ -12,7 +12,7 @@
 
 ### Patch Changes
 
-- a2581ad: The app now includes the relayrunner CLI 0.28.0. The Runners page in the dashboard can show how much tool cache and how many Docker images this Mac keeps between jobs, and warn you before a full disk fails a job.
+- a2581ad: The app now includes the kinhin-relay CLI 0.28.0. The Runners page in the dashboard can show how much tool cache and how many Docker images this Mac keeps between jobs, and warn you before a full disk fails a job.
 
 ## 0.9.0
 
@@ -36,13 +36,13 @@
 
 ### Minor Changes
 
-- ad9d8a3: After RelayRunner or its CLI crashes, the next launch offers to send the crash report. It shows everything in it first: the app and macOS versions, the error and where in the code it happened, with no repos, paths or logs. It goes without your name or email unless you tick the box to include them, so we can follow up. Choose Send Report or Don't Send, or tick Don't ask again. Settings › General can turn the offer back on.
+- ad9d8a3: After Kinhin Relay or its CLI crashes, the next launch offers to send the crash report. It shows everything in it first: the app and macOS versions, the error and where in the code it happened, with no repos, paths or logs. It goes without your name or email unless you tick the box to include them, so we can follow up. Choose Send Report or Don't Send, or tick Don't ask again. Settings › General can turn the offer back on.
 
 ## 0.6.0
 
 ### Minor Changes
 
-- 4cdfc46: The Mac Jobs window opens with the jobs it last showed and refreshes them in the background, and a job you've already opened shows its steps at once. Jobs running or waiting on the Mac come first. Filter by result, repo, workflow and time, and drag the line between the list and the job to resize them. Clicking a job in the menu's History tab opens it in the Jobs window. `relayrunner jobs` lists running jobs first and gains `--repo`, `--workflow`, `--result` and `--since`.
+- 4cdfc46: The Mac Jobs window opens with the jobs it last showed and refreshes them in the background, and a job you've already opened shows its steps at once. Jobs running or waiting on the Mac come first. Filter by result, repo, workflow and time, and drag the line between the list and the job to resize them. Clicking a job in the menu's History tab opens it in the Jobs window. `kinhin-relay jobs` lists running jobs first and gains `--repo`, `--workflow`, `--result` and `--since`.
 - 714033a: A simpler menu. It shows the switch, what this Mac is doing and each running job, then Pause New Jobs, Jobs, Open Dashboard, Settings and Quit, with no icons. The Now, Queue and History tabs, the empty slot rows and the CPU and memory meters are gone: the Jobs window lists running, waiting and finished jobs. There is one pause control, which becomes Resume New Jobs while paused. The offer to take one more job at once moved to the Jobs window. Show Log and Check for Updates moved to Settings › About.
 
 ### Patch Changes
@@ -53,7 +53,7 @@
 
 ### Minor Changes
 
-- baf94e7: RelayRunner for Mac has a Jobs window (Jobs… in the menu, ⌘J while it's open). It lists every job the Mac ran in the last week, sortable by how long each waited and ran. Pick one to see its steps on a timeline and, for a failed job, the step that failed, GitHub's annotations, the end of its log and, when the workspace has AI on, the likely cause. The CLI gains `relayrunner jobs` and `relayrunner jobs <id>`, which read the same from the gateway with the machine's own token.
+- baf94e7: Kinhin Relay for Mac has a Jobs window (Jobs… in the menu, ⌘J while it's open). It lists every job the Mac ran in the last week, sortable by how long each waited and ran. Pick one to see its steps on a timeline and, for a failed job, the step that failed, GitHub's annotations, the end of its log and, when the workspace has AI on, the likely cause. The CLI gains `kinhin-relay jobs` and `kinhin-relay jobs <id>`, which read the same from the gateway with the machine's own token.
 
 ## 0.4.0
 
@@ -67,7 +67,7 @@
 
 ### Patch Changes
 
-- 7ac67e0: New installs connect to https://app.relayrunner.dev and link to relayrunner.dev. Machines already connected keep their saved server, https://app.relayrunner.app, which keeps working.
+- 7ac67e0: New installs connect to https://relay.kinhin.dev.
 
 ## 0.3.1
 

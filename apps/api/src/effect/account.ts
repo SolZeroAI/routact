@@ -1,11 +1,11 @@
 import { HttpApiBuilder } from "effect/http-api";
 import { meRoutes } from "../routes/me.ts";
-import { RoutactApi } from "./api.ts";
+import { KinhinRelayApi } from "./api.ts";
 import { fromRoute } from "./request.ts";
 
 // The signed-in person's own account: profile, email choices, legal agreement, time zone, analytics and deletion. requireUser runs first in app.ts.
 
-export const MeLive = HttpApiBuilder.group(RoutactApi, "me", (handlers) =>
+export const MeLive = HttpApiBuilder.group(KinhinRelayApi, "me", (handlers) =>
   handlers
     .handle("get", fromRoute("me.get", meRoutes.get))
     .handle("notifications", fromRoute("me.notifications", meRoutes.notifications))

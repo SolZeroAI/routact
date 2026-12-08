@@ -1,12 +1,12 @@
 import { HttpApiBuilder } from "effect/http-api";
 import { providerRoutes } from "../providers/routes/providers.ts";
 import { providerAccountRoutes } from "../providers/routes/provider-account.ts";
-import { RoutactApi } from "./api.ts";
+import { KinhinRelayApi } from "./api.ts";
 import { fromRoute } from "./request.ts";
 
 // CI providers: the catalog, each provider's connection (tokens and OAuth trips), minutes, spend and trends, and a provider's own account page. The shared handlers are in src/providers/routes.
 
-export const ProvidersLive = HttpApiBuilder.group(RoutactApi, "providers", (handlers) =>
+export const ProvidersLive = HttpApiBuilder.group(KinhinRelayApi, "providers", (handlers) =>
   handlers
     .handle("catalog", fromRoute("providers.catalog", providerRoutes.catalog))
     .handle("connections", fromRoute("providers.connections", providerRoutes.connections))
@@ -57,10 +57,13 @@ export const ProvidersLive = HttpApiBuilder.group(RoutactApi, "providers", (hand
     .handle("byProvider", fromRoute("providers.byProvider", providerRoutes.byProvider)),
 );
 
-export const ProviderAccountLive = HttpApiBuilder.group(RoutactApi, "providerAccount", (handlers) =>
-  handlers
-    .handle("list", fromRoute("providerAccount.list", providerAccountRoutes.list))
-    .handle("putList", fromRoute("providerAccount.putList", providerAccountRoutes.putList))
-    .handle("postHide", fromRoute("providerAccount.postHide", providerAccountRoutes.postHide))
-    .handle("postCheck", fromRoute("providerAccount.postCheck", providerAccountRoutes.postCheck)),
+export const ProviderAccountLive = HttpApiBuilder.group(
+  KinhinRelayApi,
+  "providerAccount",
+  (handlers) =>
+    handlers
+      .handle("list", fromRoute("providerAccount.list", providerAccountRoutes.list))
+      .handle("putList", fromRoute("providerAccount.putList", providerAccountRoutes.putList))
+      .handle("postHide", fromRoute("providerAccount.postHide", providerAccountRoutes.postHide))
+      .handle("postCheck", fromRoute("providerAccount.postCheck", providerAccountRoutes.postCheck)),
 );

@@ -166,8 +166,8 @@ describe("telemetry settings", () => {
       "https://10.0.0.1",
       "https://localhost:4318",
       "https://user:pass@example.com",
-      "https://api.relayrunner.app",
-      "https://relayrunner.dev",
+      "https://status.relay.kinhin.dev",
+      "https://relay.kinhin.dev",
     ]) {
       const response = await save(cookie, { ...settings, endpoint });
       expect(await response.json(), endpoint).toMatchObject({

@@ -3,12 +3,12 @@ title: relay.yml inputs
 description: Every input and output of the relay, a reusable GitHub Actions workflow.
 ---
 
-The relay is a reusable workflow in [kinhin-relay/actions](https://github.com/kinhin-relay/actions). Add one in front of each job you want routed.
+The relay is a reusable workflow in [RabinApps/kinhin-relay-actions](https://github.com/RabinApps/kinhin-relay-actions). Add one in front of each job you want routed.
 
 ```yaml
 jobs:
   relay-test:
-    uses: kinhin-relay/actions/.github/workflows/relay.yml@v1
+    uses: RabinApps/kinhin-relay-actions/.github/workflows/relay.yml@v1
     with:
       os: linux
       cpus: 4
@@ -81,7 +81,7 @@ With `auto`, you change a job's size on the dashboard instead of in the workflow
 ```yaml
 jobs:
   relay-test:
-    uses: kinhin-relay/actions/.github/workflows/relay.yml@v1
+    uses: RabinApps/kinhin-relay-actions/.github/workflows/relay.yml@v1
     with:
       machine: auto
       blacksmith: auto
@@ -111,11 +111,11 @@ jobs:
 ## Requirements
 
 - The [Kinhin Relay GitHub App](https://github.com/apps/kinhin-relay) is installed on the repo's owner and connected to a workspace.
-- If your organization limits which actions and reusable workflows can run, allow `kinhin-relay/actions/*`.
+- If your organization limits which actions and reusable workflows can run, allow `RabinApps/kinhin-relay-actions/*`.
 
 ## Versions
 
-`@v1` gets fixes and new features without breaking changes. See [releases](https://github.com/kinhin-relay/actions/releases).
+`@v1` gets fixes and new features without breaking changes. See [releases](https://github.com/RabinApps/kinhin-relay-actions/releases).
 
 ## Good to know
 

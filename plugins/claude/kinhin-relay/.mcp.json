@@ -2,7 +2,7 @@
   "mcpServers": {
     "kinhin-relay": {
       "type": "http",
-      "url": "https://agents.relayrunner.app/mcp"
+      "url": "https://relay.kinhin.dev/mcp"
     }
   }
 }

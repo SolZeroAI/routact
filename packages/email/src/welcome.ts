@@ -1,6 +1,6 @@
 import { code, link, renderEmailCard, type RenderedEmail } from "./card.ts";
 
-const DOCS = "https://github.com/SolZeroAI/routact#readme";
+const DOCS = "https://github.com/RabinApps/kinhin-relay#readme";
 
 /** First sign-in: point at the one command that gets a machine connected. */
 export function renderWelcomeEmail(ctx: { name?: string; dashboardUrl: string }): RenderedEmail {

@@ -8,7 +8,7 @@
 #   apps/mac/scripts/release.sh --dry-run  build and notarize only, into apps/mac/dist
 #
 # Publishing makes the mac-v<version> GitHub release with the DMG and the update zip, bumps the cask in
-# relayrunner/homebrew-tap, and opens a PR with the new apps/site/public/mac/appcast.xml. Apps
+# rabinapps/homebrew-tap, and opens a PR with the new apps/site/public/mac/appcast.xml. Apps
 # see the update once that PR merges and the site deploys.
 set -euo pipefail
 
@@ -17,7 +17,7 @@ root="$(cd ../.. && pwd)"
 dry_run=false
 [[ "${1:-}" == "--dry-run" ]] && dry_run=true
 
-repo=SolZeroAI/routact
+repo=RabinApps/kinhin-relay
 version="$(node -p "require('./package.json').version")"
 cli_version="$(node -p "require('$root/apps/cli/package.json').version")"
 tag="mac-v$version"
@@ -122,9 +122,9 @@ gh release create "$tag" "$dmg" "$zip" --repo "$repo" --target "$(git -C "$root"
 step "Bumping the Homebrew cask"
 sha="$(shasum -a 256 "$dmg" | cut -d' ' -f1)"
 tap="$(mktemp -d)/homebrew-tap"
-gh repo clone relayrunner/homebrew-tap "$tap" -- --quiet
+gh repo clone rabinapps/homebrew-tap "$tap" -- --quiet
 mkdir -p "$tap/Casks"
-cat >"$tap/Casks/relayrunner.rb" <<RUBY
+cat >"$tap/Casks/kinhin-relay.rb" <<RUBY
 cask "kinhin-relay" do
   version "$version"
   sha256 "$sha"
@@ -132,10 +132,10 @@ cask "kinhin-relay" do
   url "https://github.com/$repo/releases/download/mac-v#{version}/Kinhin-Relay-#{version}.dmg"
   name "Kinhin Relay"
   desc "Take GitHub Actions jobs on your Mac from the menu bar"
-  homepage "https://relayrunner.dev/"
+  homepage "https://relay.kinhin.dev/"
 
   livecheck do
-    url "https://relayrunner.dev/mac/appcast.xml"
+    url "https://relay.kinhin.dev/mac/appcast.xml"
     strategy :sparkle
   end
 
@@ -146,10 +146,10 @@ cask "kinhin-relay" do
   app "KinhinRelay.app"
 
   # ~/.kinhin-relay is shared with the kinhin-relay CLI, so it stays.
-  zap trash: "~/Library/Preferences/app.relayrunner.mac.plist"
+  zap trash: "~/Library/Preferences/dev.kinhin.relay.mac.plist"
 end
 RUBY
-git -C "$tap" add Casks/relayrunner.rb
+git -C "$tap" add Casks/kinhin-relay.rb
 git -C "$tap" commit --quiet -m "kinhin-relay $version"
 git -C "$tap" push --quiet
 

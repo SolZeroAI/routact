@@ -10,14 +10,14 @@ The API talks to Stripe through one client (`apps/api/src/stripe/client.ts`) and
   - Stripe delivers each event at least once, so a redelivery of an event that was already processed is acknowledged and skipped. Write handlers so running one twice does no harm.
   - A handler that throws makes the endpoint answer 500. The event keeps its error in `stripe_event.error`, and Stripe retries it with backoff for up to three days.
   - Until the signing secret is set, the endpoint answers 503, so Stripe keeps retrying instead of dropping events.
-- **Admin check.** `GET /api/admin/stripe` (operators, behind Access) shows the key's mode, whether a call with it works, whether the signing secret is set, and the last 20 events the webhook recorded. Open `https://app.relayrunner.dev/api/admin/stripe` in a browser signed in to Access.
+- **Admin check.** `GET /api/admin/stripe` (operators, behind Access) shows the key's mode, whether a call with it works, whether the signing secret is set, and the last 20 events the webhook recorded. Open `https://relay.kinhin.dev/api/admin/stripe` in a browser signed in to Access.
 
 ## Set up a Stripe sandbox
 
 1. In the Stripe dashboard, open the Kinhin Relay sandbox.
 2. Create a restricted key (Developers › API keys › Create restricted key). Give it **Write** on Customers, Checkout Sessions, SetupIntents, PaymentIntents and Customer portal, and **Read** on PaymentMethods and Charges. Billing needs those later; the admin check only lists customers.
 3. Add a webhook endpoint (Developers › Webhooks › Add destination):
-   - URL: `https://api.relayrunner.dev/api/stripe/webhook`
+   - URL: `https://relay.kinhin.dev/api/stripe/webhook`
    - API version: the one `GET /api/admin/stripe` shows as `apiVersion`.
    - Events: pick any for now, such as `customer.created`. Billing will list the ones it handles.
 4. Save both secrets in the account's Secrets Store (`eac3493b9fef4234a832f5f3fdcc8a41`), where the GitHub App keys are. `apps/api/wrangler.jsonc` binds them to `kinhin-relay-api` by name:

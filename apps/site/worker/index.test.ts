@@ -33,7 +33,7 @@ const FILES = {
 };
 
 const get = (path: string, accept?: string, method = "GET") =>
-  new Request(`https://relayrunner.dev${path}`, {
+  new Request(`https://relay.kinhin.dev${path}`, {
     method,
     headers: accept ? { Accept: accept } : {},
   });
@@ -71,7 +71,7 @@ describe("site worker", () => {
     expect(md.headers.get("Content-Type")).toBe("text/markdown; charset=utf-8");
     const body = await md.text();
     expect(body).toContain("# Page not found");
-    expect(body).toContain("https://relayrunner.dev/llms.txt");
+    expect(body).toContain("https://relay.kinhin.dev/llms.txt");
 
     const html = await worker.fetch(get("/nope", "text/html"), env);
     expect(html.status).toBe(404);
@@ -99,7 +99,7 @@ describe("agent copies of docs pages", () => {
       expect(res.status).toBe(200);
       expect(res.headers.get("X-Robots-Tag")).toBe("noindex");
       expect(res.headers.get("Link")).toBe(
-        '<https://relayrunner.dev/docs/concepts/routing>; rel="canonical"',
+        '<https://relay.kinhin.dev/docs/concepts/routing>; rel="canonical"',
       );
     }
   });
@@ -112,11 +112,14 @@ describe("agent copies of docs pages", () => {
   });
 
   test.each([
-    ["http://relayrunner.dev/docs/reference/api.txt", "https://relayrunner.dev/docs/reference/api"],
-    ["https://relayrunner.dev/docs/changelog.md", "https://relayrunner.dev/docs/changelog"],
-    ["https://relayrunner.dev/docs/llms.txt", null],
-    ["https://relayrunner.dev/docs/concepts/routing", undefined],
-    ["https://relayrunner.dev/llms.txt", undefined],
+    [
+      "http://relay.kinhin.dev/docs/reference/api.txt",
+      "https://relay.kinhin.dev/docs/reference/api",
+    ],
+    ["https://relay.kinhin.dev/docs/changelog.md", "https://relay.kinhin.dev/docs/changelog"],
+    ["https://relay.kinhin.dev/docs/llms.txt", null],
+    ["https://relay.kinhin.dev/docs/concepts/routing", undefined],
+    ["https://relay.kinhin.dev/llms.txt", undefined],
   ])("%s", (url, canonical) => {
     const headers = agentCopyHeaders(new URL(url));
 

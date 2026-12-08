@@ -38,7 +38,7 @@ pub const VERSION: &str = env!("KINHIN_RELAY_VERSION");
 pub static USER_AGENT: LazyLock<String> = LazyLock::new(|| format!("kinhin-relay-cli/{VERSION}"));
 
 const SERVER_HELP: &str =
-    "Kinhin Relay URL (default: $KINHIN_RELAY_URL or https://app.relayrunner.dev)";
+    "Kinhin Relay URL (default: $KINHIN_RELAY_URL or https://relay.kinhin.dev)";
 const SHARE_HELP: &str = "Who can run jobs on this machine: only-me (jobs you started) or anyone in your workspaces. Skips the question.";
 
 /// A command's name, what it does, its usage line, and its options with what each does.

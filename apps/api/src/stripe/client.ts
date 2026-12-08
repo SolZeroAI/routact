@@ -50,7 +50,7 @@ export async function stripeClient(
     httpClient: Stripe.createFetchHttpClient(fetchFn),
     // A failed call retries twice, with Stripe's idempotency keys, so a retry never repeats a write.
     maxNetworkRetries: 2,
-    appInfo: { name: "Kinhin Relay", url: "https://relayrunner.dev" },
+    appInfo: { name: "Kinhin Relay", url: "https://relay.kinhin.dev" },
   });
 }
 

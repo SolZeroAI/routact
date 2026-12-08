@@ -211,7 +211,7 @@ export function homeCard() {
       { id: "blacksmith", name: "Blacksmith", note: "Takes the job", state: "on" },
       { id: "github", name: "GitHub-hosted" },
     ],
-    url: "relayrunner.dev",
+    url: "relay.kinhin.dev",
   });
 }
 
@@ -396,7 +396,7 @@ export function integrationsCard() {
 }
 
 /**
- * The share image for the dashboard's public Evaluate page (app.relayrunner.dev/evaluate/<id>),
+ * The share image for the dashboard's public Evaluate page (relay.kinhin.dev/evaluate/<id>),
  * drawn at build time as /og/evaluate/<id>.png. "Benchmark your CI on <provider>", the provider in
  * a pill of its own brand colours, beside a card like the dashboard's Performance views: a
  * workflow's runs on GitHub over two weeks with the provider's evaluation runs under them, then

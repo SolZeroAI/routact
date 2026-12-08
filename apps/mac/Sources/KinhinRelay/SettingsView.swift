@@ -161,9 +161,9 @@ private struct AboutView: View {
           .foregroundStyle(.secondary)
       }
       HStack(spacing: 16) {
-        Link("Website", destination: URL(string: "https://relayrunner.dev")!)
-        Link("Docs", destination: URL(string: "https://relayrunner.dev/docs")!)
-        Link("GitHub", destination: URL(string: "https://github.com/SolZeroAI/routact")!)
+        Link("Website", destination: URL(string: "https://relay.kinhin.dev")!)
+        Link("Docs", destination: URL(string: "https://relay.kinhin.dev/docs")!)
+        Link("GitHub", destination: URL(string: "https://github.com/RabinApps/kinhin-relay")!)
       }
       .padding(.top, 4)
       HStack(spacing: 10) {

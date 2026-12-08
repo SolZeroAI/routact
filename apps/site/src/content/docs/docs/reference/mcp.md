@@ -6,7 +6,7 @@ description: Let AI agents read your workspace's runners, runs and usage, and ch
 The MCP server lets your agent answer questions about your CI without you opening the dashboard. Where you allow it, the agent can also change your routing, such as the runner order or a job's size. It comes with Kinhin Relay's [skills](#skills), which tell your agent which tool answers which question.
 
 ```text
-https://agents.relayrunner.app/mcp
+https://relay.kinhin.dev/mcp
 ```
 
 ## Connect an agent
@@ -16,7 +16,7 @@ https://agents.relayrunner.app/mcp
 Add the server, then run `/mcp` in Claude Code to sign in.
 
 ```sh
-claude mcp add --transport http kinhin-relay https://agents.relayrunner.app/mcp
+claude mcp add --transport http kinhin-relay https://relay.kinhin.dev/mcp
 ```
 
 Or install the [plugin](/docs/get-started/agents#claude-code-and-codex-plugin), which adds the server and the skills together. It works in Codex too.
@@ -30,7 +30,7 @@ In Claude, open **Settings → Connectors** and choose **Add custom connector**.
 Add this to `~/.cursor/mcp.json`, then choose **Connect** next to Kinhin Relay in Cursor's MCP settings.
 
 ```json
-{ "mcpServers": { "kinhin-relay": { "url": "https://agents.relayrunner.app/mcp" } } }
+{ "mcpServers": { "kinhin-relay": { "url": "https://relay.kinhin.dev/mcp" } } }
 ```
 
 ### VS Code
@@ -38,7 +38,7 @@ Add this to `~/.cursor/mcp.json`, then choose **Connect** next to Kinhin Relay i
 Add the server, then start it from the **MCP Servers** list to sign in.
 
 ```sh
-code --add-mcp '{"name":"kinhin-relay","type":"http","url":"https://agents.relayrunner.app/mcp"}'
+code --add-mcp '{"name":"kinhin-relay","type":"http","url":"https://relay.kinhin.dev/mcp"}'
 ```
 
 ### Other agents
@@ -72,7 +72,7 @@ The server ships Kinhin Relay's skills over MCP. Agents that support skills over
 If your agent doesn't load skills from MCP servers, install them with the [skills CLI](https://skills.sh). It asks which agents to install for:
 
 ```sh
-npx skills add SolZeroAI/routact
+npx skills add RabinApps/kinhin-relay
 ```
 
 Or copy a skill into your agent's skills folder by hand. For Claude Code:
@@ -80,10 +80,10 @@ Or copy a skill into your agent's skills folder by hand. For Claude Code:
 ```sh
 mkdir -p ~/.claude/skills/kinhin-relay-ci-insights
 curl -fsSL -o ~/.claude/skills/kinhin-relay-ci-insights/SKILL.md \
-  https://raw.githubusercontent.com/SolZeroAI/routact/master/skills/kinhin-relay-ci-insights/SKILL.md
+  https://raw.githubusercontent.com/RabinApps/kinhin-relay/master/skills/kinhin-relay-ci-insights/SKILL.md
 ```
 
-Use `.claude/skills` inside a repo instead to share it with everyone who works there. Other agents take the same `<name>/SKILL.md` folder in their own skills folder. The skills live in [`skills/`](https://github.com/SolZeroAI/routact/tree/master/skills) on GitHub; `kinhin-relay-route-jobs` also needs its `references` folder.
+Use `.claude/skills` inside a repo instead to share it with everyone who works there. Other agents take the same `<name>/SKILL.md` folder in their own skills folder. The skills live in [`skills/`](https://github.com/RabinApps/kinhin-relay/tree/master/skills) on GitHub; `kinhin-relay-route-jobs` also needs its `references` folder.
 
 ## Things to ask
 

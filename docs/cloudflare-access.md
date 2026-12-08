@@ -4,16 +4,14 @@ Cloudflare Access keeps dashboard preview URLs and the operator admin views priv
 
 ## What is protected
 
-| Hostname                                                             | Access          | Why                                                                                                |
-| -------------------------------------------------------------------- | --------------- | -------------------------------------------------------------------------------------------------- |
-| `<alias>-kinhin-relay-app.relayrun.workers.dev` (dashboard previews) | Yes, whole host | Previews run unreviewed code against production data.                                              |
-| `<alias>-kinhin-relay-site.relayrun.workers.dev` (site previews)     | Yes, whole host | Previews run unreviewed code and receive the session cookie shared across `relayrun.workers.dev`.  |
-| `kinhin-relay-app.relayrun.workers.dev` (dashboard)                  | No              | The old dashboard host, which older CLIs still open. `app.relayrunner.dev` is the live one.        |
-| `app.relayrunner.dev`, `app.relayrunner.app` (dashboard)             | Only `/admin`   | Same Worker as above. `/admin` and `/api/admin` sit behind the `kinhin-relay-app admin views` app. |
-| `webhooks.relayrunner.app`                                           | No              | GitHub posts webhooks here and can't log in. The signature check protects it.                      |
-| `api.relayrunner.dev`, `api.relayrunner.app`                         | No              | The dashboard reaches it over a service binding. `/api/admin/*` checks the Access JWT itself.      |
+| Hostname                                                             | Access          | Why                                                                                                                                                                                                                                                                                |
+| -------------------------------------------------------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `<alias>-kinhin-relay-app.relayrun.workers.dev` (dashboard previews) | Yes, whole host | Previews run unreviewed code against production data.                                                                                                                                                                                                                              |
+| `<alias>-kinhin-relay-site.relayrun.workers.dev` (site previews)     | Yes, whole host | Previews run unreviewed code and receive the session cookie shared across `relayrun.workers.dev`.                                                                                                                                                                                  |
+| `kinhin-relay-app.relayrun.workers.dev` (dashboard)                  | No              | Production workers.dev. `relay.kinhin.dev` is the live host.                                                                                                                                                                                                                       |
+| `relay.kinhin.dev` (site, dashboard, API, MCP, webhooks)             | Only `/admin`   | Same Worker as above, fronting the others. `/admin` and `/api/admin` sit behind the `kinhin-relay-app admin views` app; the API also checks the Access JWT on `/api/admin/*` itself. GitHub posts webhooks to `/api/webhooks/*` and can't log in; the signature check protects it. |
 
-The API, webhooks and agents Workers set `"workers_dev": false` and `"preview_urls": false`, so they have no hostnames under `relayrun.workers.dev`. Keep it that way: the session cookie is shared across `relayrun.workers.dev` (`SESSION_COOKIE_DOMAIN`), so every host there either runs reviewed production code or sits behind Access.
+The API, webhooks, agents and site Workers set `"workers_dev": false` and `"preview_urls": false`, so they have no hostnames under `relayrun.workers.dev`. Keep it that way: the session cookie is shared across `relayrun.workers.dev` (`SESSION_COOKIE_DOMAIN`), so every host there either runs reviewed production code or sits behind Access.
 
 ## Admin views
 
@@ -68,7 +66,7 @@ Once a day (06:30 UTC, its own cron in `wrangler.jsonc`) the API reads each prov
 
 `/admin/webhooks` is the first admin view. It lists GitHub webhook deliveries that failed every retry and reached `kinhin-relay-github-webhooks-dlq`, with Replay and Discard buttons and a bulk replay by event or repository. The API's DLQ consumer archives each one to the R2 bucket `kinhin-relay-webhook-dead-letters` as `YYYY/MM/DD/<delivery-id>.json`, and acks only after that write succeeds. A lifecycle rule deletes objects after 30 days. The archive is in R2, not D1, because D1 failing is the likeliest reason a delivery dead-letters.
 
-Agents can call these routes on `app.relayrunner.dev` with the service token. The API accepts only the admin views app's JWT, so `/api/admin/*` answers 403 through a preview host, where unreviewed code runs:
+Agents can call these routes on `relay.kinhin.dev` with the service token. The API accepts only the admin views app's JWT, so `/api/admin/*` answers 403 through a preview host, where unreviewed code runs:
 
 | Route                                              | What it does                                                                                                     |
 | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
@@ -86,12 +84,12 @@ Every 15 minutes the API also posts operator pings to `OPERATOR_SLACK_WEBHOOK_UR
 All of this is already set up in the Kinhin Relay Zero Trust organization (team domain `kinhin-relay.cloudflareaccess.com`). Look in Zero Trust > Access to find each item.
 
 - **Application** `kinhin-relay-app previews`: self-hosted, with the destinations `*-kinhin-relay-app.relayrun.workers.dev` and `*-kinhin-relay-site.relayrun.workers.dev` and 24-hour sessions. Its AUD tag is in `previews.vars.ACCESS_AUD` in `apps/web/wrangler.jsonc`.
-- **Application** `kinhin-relay-app admin views`: self-hosted, with the destinations `app.relayrunner.dev/admin`, `app.relayrunner.dev/api/admin`, `app.relayrunner.app/admin` and `app.relayrunner.app/api/admin`, 24-hour sessions, and the same login methods and policies. Its AUD is the second entry of `vars.ACCESS_AUD` in `apps/web/wrangler.jsonc`, and the only entry in `apps/api/wrangler.jsonc`.
+- **Application** `kinhin-relay-app admin views`: self-hosted, with the destinations `relay.kinhin.dev/admin` and `relay.kinhin.dev/api/admin`, 24-hour sessions, and the same login methods and policies. Its AUD is the second entry of `vars.ACCESS_AUD` in `apps/web/wrangler.jsonc`, and the only entry in `apps/api/wrangler.jsonc`.
 - **Login methods**: GitHub (the `Kinhin Relay Cloudflare` OAuth app in the kinhin-relay org), Cloudflare login (limited to members of the Kinhin Relay account), and One-time PIN.
 - **Policy** `Kinhin Relay team` (Allow): members of the `kinhin-relay` GitHub org, plus the team's email addresses as a fallback. Adding someone to the GitHub org gives them access.
 - **Policy** `Kinhin Relay agents` (Service Auth): the `kinhin-relay-agents` service token. The token expires after one year.
 
-To rebuild the setup, create the application with the same domain and attach both policies, then copy the new AUD into `wrangler.jsonc`. Copy the admin views AUD (never the previews one) into `vars.ACCESS_AUD` in `apps/api/wrangler.jsonc`, which checks the JWT on `/api/admin/*`. Deploy `api`, `webhooks` and `web` so that the `preview_urls` settings apply.
+To rebuild the setup, create the application with the same domain and attach both policies, then copy the new AUD into `wrangler.jsonc`. Copy the admin views AUD (never the previews one) into `vars.ACCESS_AUD` in `apps/api/wrangler.jsonc`, which checks the JWT on `/api/admin/*`. Deploy `api`, `webhooks`, `agents`, `site` and `web` so that the `preview_urls` settings apply.
 
 ## Agent access
 
@@ -107,7 +105,7 @@ Send both headers with every request:
 ```sh
 curl -H "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID" \
      -H "CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET" \
-     https://app.relayrunner.dev/admin/access
+     https://relay.kinhin.dev/admin/access
 ```
 
 For a browser, such as Playwright, set the headers as `extraHTTPHeaders` on the context. Access then sets a `CF_Authorization` cookie for the host.
@@ -116,4 +114,4 @@ To rotate the token, create a new one, add it to the Service Auth policy, update
 
 ## Custom domains
 
-The dashboard serves `app.relayrunner.dev`. It also keeps `app.relayrunner.app`, where CLIs and Mac apps connected before the move still call `/api/*`; a Redirect Rule on the relayrunner.app zone sends every other path there to `app.relayrunner.dev`. `kinhin-relay-app admin views` covers both hosts. For each new host, add a destination to that app, or add a self-hosted Access application for the paths `<host>/admin` and `<host>/api/admin`, with the same two policies. Add any new AUD to the top-level `vars.ACCESS_AUD` in both `apps/web/wrangler.jsonc` and `apps/api/wrangler.jsonc`, separated by a comma from the AUDs already there. Admin views then work in production for allowed people and agents.
+The dashboard Worker serves `relay.kinhin.dev` and fronts every other Worker on it. `kinhin-relay-app admin views` covers its admin paths. For each new host, add a destination to that app, or add a self-hosted Access application for the paths `<host>/admin` and `<host>/api/admin`, with the same two policies. Add any new AUD to the top-level `vars.ACCESS_AUD` in both `apps/web/wrangler.jsonc` and `apps/api/wrangler.jsonc`, separated by a comma from the AUDs already there. Admin views then work in production for allowed people and agents.

@@ -8,7 +8,7 @@ final class CrashReportTests: XCTestCase {
     path: String = "/Applications/KinhinRelay.app/Contents/MacOS/KinhinRelay",
     bugType: String = "309"
   ) -> Data {
-    let header = #"{"app_name":"Kinhin Relay","timestamp":"2026-11-23 14:02:12.00 -0800","app_version":"0.6.0","bug_type":"\#(bugType)","os_version":"macOS 15.1 (24B83)","bundleID":"app.relayrunner.mac","incident_id":"8C1F0E7A-0000-0000-0000-000000000000","name":"Kinhin Relay"}"#
+    let header = #"{"app_name":"Kinhin Relay","timestamp":"2026-11-23 14:02:12.00 -0800","app_version":"0.6.0","bug_type":"\#(bugType)","os_version":"macOS 15.1 (24B83)","bundleID":"dev.kinhin.relay.mac","incident_id":"8C1F0E7A-0000-0000-0000-000000000000","name":"Kinhin Relay"}"#
     let body = #"""
       {
         "uptime": 12345,
@@ -17,7 +17,7 @@ final class CrashReportTests: XCTestCase {
         "captureTime": "2026-11-23 14:02:11.8123 -0800",
         "procName": "Kinhin Relay",
         "procPath": "\#(path)",
-        "bundleInfo": {"CFBundleShortVersionString": "0.6.0", "CFBundleIdentifier": "app.relayrunner.mac"},
+        "bundleInfo": {"CFBundleShortVersionString": "0.6.0", "CFBundleIdentifier": "dev.kinhin.relay.mac"},
         "crashReporterKey": "A1B2C3D4-SECRET-KEY",
         "sleepWakeUUID": "2F0E5D7C-0000-0000-0000-000000000000",
         "exception": {"codes": "0x1, 0x0", "type": "EXC_BREAKPOINT", "signal": "SIGTRAP"},

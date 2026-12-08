@@ -3,7 +3,7 @@ import { ArrowUpRightIcon } from "lucide-react";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
-export const STATUS_URL = "https://status.relayrunner.dev";
+export const STATUS_URL = "https://status.relay.kinhin.dev";
 
 export type ServiceState = "operational" | "degraded" | "downtime" | "maintenance";
 
@@ -35,7 +35,7 @@ function upstreamLabel({ name, state }: UpstreamStatus) {
 }
 
 /**
- * Kinhin Relay's own status from GET /api/status (status.relayrunner.dev, read by the API), and the
+ * Kinhin Relay's own status from GET /api/status (status.relay.kinhin.dev, read by the API), and the
  * worst upstream service with trouble. Until the first answer, and when the status page can't be
  * read, it reads as operational: a missing status never puts a banner up.
  */

@@ -3,11 +3,11 @@
 //! which works on the file's lines, so everything it doesn't add or change stays byte for byte,
 //! and it checks that the result reads back routed.
 //!
-//! A routed job gets a relay job in front of it, the reusable workflow in kinhin-relay/actions,
+//! A routed job gets a relay job in front of it, the reusable workflow in RabinApps/kinhin-relay-actions,
 //! and runs wherever the relay answers:
 //!
 //!   relay-test:
-//!     uses: kinhin-relay/actions/.github/workflows/relay.yml@<relay version>
+//!     uses: RabinApps/kinhin-relay-actions/.github/workflows/relay.yml@<relay version>
 //!     with:
 //!       os: linux
 //!   test:
@@ -26,7 +26,7 @@ use yaml_rust2::{Yaml, YamlLoader, yaml::Hash};
 
 /// What the CLI shares with @kinhin-relay/providers: the relay version `init` writes, the relay
 /// workflow, and how each hosted provider's labels start. Bump the version with each
-/// kinhin-relay/actions release, along with the skills and agent guide that show it (a test in
+/// RabinApps/kinhin-relay-actions release, along with the skills and agent guide that show it (a test in
 /// packages/providers checks them).
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -1425,7 +1425,7 @@ mod tests {
             "on: push
 jobs:
   relay-test:
-    uses: kinhin-relay/actions/.github/workflows/relay.yml@v1.0.0-beta.2
+    uses: RabinApps/kinhin-relay-actions/.github/workflows/relay.yml@v1.0.0-beta.2
     with:
       machine: self-hosted
       github: ubuntu-latest
@@ -1506,7 +1506,7 @@ on:
 
 jobs:
   relay-test:
-    uses: kinhin-relay/actions/.github/workflows/relay.yml@REF
+    uses: RabinApps/kinhin-relay-actions/.github/workflows/relay.yml@REF
     with:
       os: linux
 
@@ -1524,7 +1524,7 @@ jobs:
 
   # Builds after both checks pass.
   relay-build:
-    uses: kinhin-relay/actions/.github/workflows/relay.yml@REF
+    uses: RabinApps/kinhin-relay-actions/.github/workflows/relay.yml@REF
     with:
       os: linux
 

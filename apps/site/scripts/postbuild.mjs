@@ -27,10 +27,11 @@ if (!macZip) throw new Error("public/mac/appcast.xml has no .zip enclosure to fi
 
 const macDmg = macZip.replace(/\.zip$/, ".dmg");
 
-const AUTH_METADATA = "https://app.relayrunner.dev/.well-known";
+// The API answers the metadata at these paths with the issuer appended (apps/api/src/auth/well-known.ts).
+const AUTH_METADATA = "/.well-known";
 
 // The same origin astro.config.mjs writes into canonical tags.
-const SITE = process.env.SITE_URL ?? "https://relayrunner.dev";
+const SITE = process.env.SITE_URL ?? "https://relay.kinhin.dev";
 
 writeFileSync(
   new URL("../dist/_redirects", import.meta.url),
@@ -48,8 +49,8 @@ writeFileSync(
     "/sitemap.xml /sitemap-index.xml 301",
     "/mac /docs/get-started/mac-app 302",
     `/mac/download ${macDmg} 302`,
-    "/.well-known/mcp.json https://agents.relayrunner.app/mcp/server-card 302",
-    "/.well-known/mcp/server-card.json https://agents.relayrunner.app/mcp/server-card 302",
+    "/.well-known/mcp.json https://relay.kinhin.dev/mcp/server-card 302",
+    "/.well-known/mcp/server-card.json https://relay.kinhin.dev/mcp/server-card 302",
     `/.well-known/oauth-authorization-server ${AUTH_METADATA}/oauth-authorization-server/api/auth 302`,
     `/.well-known/openid-configuration ${AUTH_METADATA}/openid-configuration/api/auth 302`,
     "/pricing /docs/reference/faq#is-kinhin-relay-free 302",

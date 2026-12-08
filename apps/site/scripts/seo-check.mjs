@@ -12,7 +12,7 @@
 import { existsSync, readFileSync } from "node:fs";
 
 const DIST = new URL("../dist/", import.meta.url);
-const SITE = process.env.SITE_URL ?? "https://relayrunner.dev";
+const SITE = process.env.SITE_URL ?? "https://relay.kinhin.dev";
 const TITLE_MAX = 60;
 const DESCRIPTION = [25, 160];
 const HTML_MAX_KB = 125;

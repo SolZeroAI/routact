@@ -1,25 +1,25 @@
 # Kinhin Relay agents
 
-The MCP server at `https://agents.relayrunner.app/mcp`. An AI agent connects to it to ask about a workspace's runners, runs and usage, and, where the person allows it, to change the workspace's routing settings. `send_feedback` lets an agent report a problem to the Kinhin Relay team.
+The MCP server at `https://relay.kinhin.dev/mcp`. An AI agent connects to it to ask about a workspace's runners, runs and usage, and, where the person allows it, to change the workspace's routing settings. `send_feedback` lets an agent report a problem to the Kinhin Relay team.
 
 ```
 agent ──▶ kinhin-relay-agents ──▶ kinhin-relay-api (service binding)
           MCP, stateless          checks the token, reads D1
    │
-   └─ OAuth sign-in ──▶ app.relayrunner.dev (Better Auth in kinhin-relay-api)
+   └─ OAuth sign-in ──▶ relay.kinhin.dev (Better Auth in kinhin-relay-api)
 ```
 
 ## Signing in
 
 The server speaks MCP's OAuth flow, so clients sign in on their own when you add the URL:
 
-1. The first request gets a `401` pointing at `/.well-known/oauth-protected-resource/mcp`, which names the dashboard's auth server (`https://app.relayrunner.dev/api/auth`).
+1. The first request gets a `401` pointing at `/.well-known/oauth-protected-resource/mcp`, which names the dashboard's auth server (`https://relay.kinhin.dev/api/auth`).
 2. The client registers itself (dynamic client registration) and opens the dashboard. The person signs in with GitHub if needed, picks the workspaces it may read (`/agents/workspace`, all of them checked to start) and approves the client (`/agents/consent`).
 3. The client gets a 15-minute access token for this server's URL, naming that grant of workspaces, with the `workspace:read` scope, plus a refresh token.
 
 Each tool call forwards that token to the API, with the workspace it's about in `x-kinhin-relay-workspace`. The API verifies the token and only lets it read that one workspace, if the grant covers it, through a fixed list of routes (`apps/api/src/auth/agent-auth.ts`). Every tool takes an optional `workspace` (an id or name from `list_workspaces`), needed only when the connection reads more than one; no answer mixes workspaces. The grant and membership are checked on every call and every refresh, so removing someone from a workspace, or disconnecting the agent from it under Settings → Agents, cuts it off from that workspace at once. Workspaces joined later need a new connection.
 
-Clients that look before they connect can read the server's [MCP Server Card](https://modelcontextprotocol.io/seps/2127-mcp-server-cards) at `/mcp/server-card` (`src/server-card.ts`), with no sign-in. https://relayrunner.dev/.well-known/ai-catalog.json points there. The same details are listed in the official MCP Registry as `dev.relayrunner/mcp` (`server.json`, [docs/mcp-registry.md](../../docs/mcp-registry.md)).
+Clients that look before they connect can read the server's [MCP Server Card](https://modelcontextprotocol.io/seps/2127-mcp-server-cards) at `/mcp/server-card` (`src/server-card.ts`), with no sign-in. https://relay.kinhin.dev/.well-known/ai-catalog.json points there. The same details are listed in the official MCP Registry as `dev.kinhin.relay/mcp` (`server.json`, [docs/mcp-registry.md](../../docs/mcp-registry.md)).
 
 This Worker holds no secrets and no state. It doesn't call GitHub or the Router: runners added from GitHub show `github.unreachable` instead of a live status. Each connection gets 120 requests a minute here, and the API caps agent tokens at 300 calls a minute (`AGENT_LIMITER`), which also covers clients that call it directly.
 
@@ -74,7 +74,7 @@ Emails are the person's own, not a workspace's, so `set_notification` changes on
 
 ## Feedback
 
-`send_feedback` takes a category (`bug`, `confusing`, `feature_request`, `other`), a one-line summary (200 characters), optional details (4,000) and the tool it's about. It POSTs to `/api/feedback` (`apps/api/src/routes/feedback.ts`). The API strips control, zero-width and bidi characters, trims to those limits, redacts anything that looks like a credential (GitHub, Kinhin Relay machine and cloud tokens, JWTs, private keys, `key=value` secrets, passwords in URLs), stores it in the `feedback` table (with the dashboard's feedback) and emails it to `FEEDBACK_EMAIL` (feedback@relayrunner.app), with the person's address as Reply-To. Each person can send 10 an hour and 30 a day across all their agents. The answer is only an id and how many values were redacted; it never repeats the text.
+`send_feedback` takes a category (`bug`, `confusing`, `feature_request`, `other`), a one-line summary (200 characters), optional details (4,000) and the tool it's about. It POSTs to `/api/feedback` (`apps/api/src/routes/feedback.ts`). The API strips control, zero-width and bidi characters, trims to those limits, redacts anything that looks like a credential (GitHub, Kinhin Relay machine and cloud tokens, JWTs, private keys, `key=value` secrets, passwords in URLs), stores it in the `feedback` table (with the dashboard's feedback) and emails it to `FEEDBACK_EMAIL` (feedback@kinhin.dev), with the person's address as Reply-To. Each person can send 10 an hour and 30 a day across all their agents. The answer is only an id and how many values were redacted; it never repeats the text.
 
 ## Run it locally
 
@@ -82,4 +82,4 @@ Start the API (`pnpm --filter @kinhin-relay/api dev`), then `pnpm --filter @kinh
 
 ## Deploy
 
-`pnpm deploy:agents`. The first deploy creates the `agents.relayrunner.app` custom domain.
+`pnpm deploy:agents`. It has no hostname of its own: the dashboard Worker (`apps/web`) forwards `relay.kinhin.dev/mcp` here, so deploy this Worker first.

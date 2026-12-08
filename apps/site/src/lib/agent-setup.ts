@@ -17,7 +17,7 @@ const skills = import.meta.glob("../../../../skills/*/**/*.md", {
   eager: true,
 }) as Record<string, string>;
 
-const RAW_SKILLS = "https://raw.githubusercontent.com/SolZeroAI/routact/master/skills/";
+const RAW_SKILLS = "https://raw.githubusercontent.com/RabinApps/kinhin-relay/master/skills/";
 
 export const SETUP_PATH = "/setup.md";
 export const skillPath = (file: string) => `/skills/${file}`;

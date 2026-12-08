@@ -1,6 +1,6 @@
 /*
  * The OpenAPI description of the agent API, served at /openapi.json. These are the routes an
- * agent's OAuth token may call on https://api.relayrunner.dev (AGENT_ROUTES_BY_METHOD in
+ * agent's OAuth token may call on https://relay.kinhin.dev (AGENT_ROUTES_BY_METHOD in
  * apps/api/src/auth/agent-auth.ts); the MCP server's tools call the same routes. A test in
  * apps/api/src/agent-openapi.test.ts keeps the two lists in step.
  *
@@ -33,7 +33,7 @@ import { AUTO_SIZES } from "@kinhin-relay/providers";
 import { RETRY_RUNNERS, RUNNER_KEYS } from "@kinhin-relay/runner-order";
 import { MCP_URL } from "./mcp";
 
-const AUTH = "https://app.relayrunner.dev/api/auth";
+const AUTH = "https://relay.kinhin.dev/api/auth";
 
 const workspaceHeader = {
   name: "x-kinhin-relay-workspace",
@@ -173,11 +173,11 @@ export const openApi = {
     summary:
       "Read a workspace's runners, workflow runs, routing activity and CI usage, and change its routing.",
     description: `The API behind the Kinhin Relay MCP server: a workspace's runners, runs, routing and usage. Sign in with OAuth (the \`workspace:read\` scope): the person picks which workspaces the token may read. The routes that change settings work only in workspaces where the person turned on Allow changes for the connection in Settings › Agents. To connect an AI agent, use the MCP server at ${MCP_URL} instead: MCP clients sign in on their own and get these routes as tools. Call this API directly only from your own OAuth client. Each connection can make 300 requests a minute; past that the API answers 429.`,
-    contact: { url: "https://github.com/SolZeroAI/routact/issues" },
+    contact: { url: "https://github.com/RabinApps/kinhin-relay/issues" },
     license: { name: "Apache-2.0", identifier: "Apache-2.0" },
   },
-  externalDocs: { url: "https://relayrunner.dev/docs/reference/api" },
-  servers: [{ url: "https://api.relayrunner.dev/api" }],
+  externalDocs: { url: "https://relay.kinhin.dev/docs/reference/api" },
+  servers: [{ url: "https://relay.kinhin.dev/api" }],
   security: [{ oauth: ["workspace:read"] }],
   paths: {
     "/me": read(
@@ -682,7 +682,7 @@ export const openApi = {
       oauth: {
         type: "oauth2",
         description:
-          "OAuth 2.1 with PKCE. Clients can register themselves (dynamic client registration). Discovery: https://app.relayrunner.dev/.well-known/oauth-authorization-server/api/auth",
+          "OAuth 2.1 with PKCE. Clients can register themselves (dynamic client registration). Discovery: https://relay.kinhin.dev/.well-known/oauth-authorization-server/api/auth",
         flows: {
           authorizationCode: {
             authorizationUrl: `${AUTH}/oauth2/authorize`,
@@ -696,7 +696,7 @@ export const openApi = {
     responses: {
       Error: {
         description:
-          "The request failed. Branch on `error.code`; `error.message` is for people and can change. See https://relayrunner.dev/docs/reference/errors.",
+          "The request failed. Branch on `error.code`; `error.message` is for people and can change. See https://relay.kinhin.dev/docs/reference/errors.",
         content: {
           "application/json": {
             schema: {

@@ -16,7 +16,7 @@ const checkStep = (path: string, inputs?: unknown) => ({
   type: "action",
   reference: {
     type: "repository",
-    name: "kinhin-relay/actions",
+    name: "RabinApps/kinhin-relay-actions",
     ref: "v1",
     repositoryType: "GitHub",
     path,
@@ -163,7 +163,7 @@ describe("jobSteps", () => {
         { ...runStep, id: "b" },
       ]),
     ).toEqual([
-      { id: "a", name: "Run kinhin-relay/actions/checks/lint@v1" },
+      { id: "a", name: "Run RabinApps/kinhin-relay-actions/checks/lint@v1" },
       { id: "b", name: "Run pnpm lint" },
     ]);
   });

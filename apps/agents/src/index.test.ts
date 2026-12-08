@@ -6,7 +6,7 @@ import registryEntry from "../server.json" with { type: "json" };
 import { serverCard } from "./server-card.ts";
 import type { Env } from "./env.ts";
 
-const MCP_URL = "https://agents.relayrunner.app/mcp";
+const MCP_URL = "https://relay.kinhin.dev/mcp";
 
 // kinhin-relay-api as the agent sees it: /api/me plus canned answers, recording each path asked.
 // An answer can depend on the workspace the request names (x-kinhin-relay-workspace).
@@ -21,7 +21,7 @@ function fakeEnv(
 
   const env = {
     MCP_URL,
-    AUTH_ISSUER: "https://app.relayrunner.dev/api/auth",
+    AUTH_ISSUER: "https://relay.kinhin.dev/api/auth",
     LIMITER: { limit: async () => ({ success: !limited }) },
     API: {
       fetch: async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -114,13 +114,13 @@ describe("mcp server", () => {
     const { env } = fakeEnv();
 
     const response = await worker.fetch(
-      new Request("https://agents.relayrunner.app/.well-known/oauth-protected-resource/mcp"),
+      new Request("https://relay.kinhin.dev/.well-known/oauth-protected-resource/mcp"),
       env,
     );
 
     expect(await response.json()).toMatchObject({
       resource: MCP_URL,
-      authorization_servers: ["https://app.relayrunner.dev/api/auth"],
+      authorization_servers: ["https://relay.kinhin.dev/api/auth"],
     });
   });
 
@@ -140,7 +140,7 @@ describe("mcp server", () => {
     const card = (await response.json()) as ReturnType<typeof serverCard>;
     expect(card).toMatchObject({
       $schema: "https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json",
-      name: "dev.relayrunner/mcp",
+      name: "dev.kinhin.relay/mcp",
       remotes: [{ type: "streamable-http", url: MCP_URL }],
     });
     expect(card.description.length).toBeLessThanOrEqual(100);
@@ -161,7 +161,7 @@ describe("mcp server", () => {
     const missing = await worker.fetch(new Request(MCP_URL, { method: "POST", body: "{}" }), env);
     expect(missing.status).toBe(401);
     expect(missing.headers.get("www-authenticate")).toContain(
-      'resource_metadata="https://agents.relayrunner.app/.well-known/oauth-protected-resource/mcp"',
+      'resource_metadata="https://relay.kinhin.dev/.well-known/oauth-protected-resource/mcp"',
     );
     const bad = await rpc(env, { method: "tools/list" }, "bad");
     expect(bad.status).toBe(401);

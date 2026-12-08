@@ -387,7 +387,7 @@ mod tests {
             "{after}"
         );
         assert!(
-            after.contains("kinhin-relay/actions/.github/workflows/relay.yml@"),
+            after.contains("RabinApps/kinhin-relay-actions/.github/workflows/relay.yml@"),
             "{after}"
         );
         assert!(

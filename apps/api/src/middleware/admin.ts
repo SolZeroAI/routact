@@ -6,7 +6,7 @@ import { AppError } from "@kinhin-relay/errors";
 import { log } from "../log.ts";
 
 // Every /api/admin/* route sits behind Cloudflare Access (docs/cloudflare-access.md); app.ts mounts
-// this once for the whole prefix. This Worker's custom domains (api.relayrunner.dev) are public, so it checks the
+// this once for the whole prefix. It checks the
 // Access JWT itself and never trusts the dashboard Worker to have done it. Sets
 // c.var.accessIdentity.
 // Gives Access's own response (a 403) when the JWT is missing or wrong, else who it is.

@@ -12,7 +12,7 @@ A job opts in to routing with a relay job. The relay names the runners the job m
 ```yaml
 jobs:
   relay-test:
-    uses: kinhin-relay/actions/.github/workflows/relay.yml@v1
+    uses: RabinApps/kinhin-relay-actions/.github/workflows/relay.yml@v1
     with:
       machine: macOS, ARM64
       github: macos-latest

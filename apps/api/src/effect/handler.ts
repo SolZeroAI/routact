@@ -8,7 +8,7 @@ import * as Option from "effect/Option";
 import type { Env } from "../env.ts";
 import { renameSpan } from "../tracing.ts";
 import { answerAppErrors } from "./request.ts";
-import { RoutactApi } from "./api.ts";
+import { KinhinRelayApi } from "./api.ts";
 import { AdminProvidersLive } from "./admin-providers.ts";
 import { AdminAiLive, AdminLive, AdminPricesLive, AdminStripeLive } from "./admin.ts";
 import { StripeLive, UnsubscribeLive } from "./public.ts";
@@ -31,7 +31,7 @@ import { AuthRoutesLive } from "./auth.ts";
 import { MiddlewareLive } from "./middleware.ts";
 import { WorkerEnv, WorkerExecution } from "./worker-env.ts";
 
-const ApiLayer = Layer.mergeAll(HttpApiBuilder.layer(RoutactApi), AuthRoutesLive).pipe(
+const ApiLayer = Layer.mergeAll(HttpApiBuilder.layer(KinhinRelayApi), AuthRoutesLive).pipe(
   Layer.provide([
     HealthLive,
     StatusLive,

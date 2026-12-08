@@ -43,7 +43,7 @@ ${setupPrompt(site!)}
 
 Connect a laptop, Mac mini or home server and it starts taking jobs. Close the lid and jobs go to the next runner in your order. It's your personal runner, taking only your jobs, until you share it with your team.
 
-On a Mac, [Kinhin Relay for Mac](${abs("/docs/get-started/mac-app")}) does the same with one switch. [Download it](${abs("/download")}) or run \`brew install --cask relayrunner/tap/relayrunner\`.
+On a Mac, [Kinhin Relay for Mac](${abs("/docs/get-started/mac-app")}) does the same with one switch. [Download it](${abs("/download")}) or run \`brew install --cask rabinapps/tap/kinhin-relay\`.
 
 ## Providers
 
@@ -98,7 +98,7 @@ See the [changelog](${abs(`/${CHANGELOG_ID}`)}) for every update and release.
 - [API](${abs("/docs/reference/api")}) and its [OpenAPI spec](${abs("/openapi.json")})
 - [CLI](${abs("/docs/reference/cli")}) ([npm](https://www.npmjs.com/package/kinhin-relay))
 - [Mac app](${abs("/docs/get-started/mac-app")}) ([download](${abs("/download")}))
-- [GitHub](https://github.com/SolZeroAI/routact)
+- [GitHub](https://github.com/RabinApps/kinhin-relay)
 - [GitHub App](https://github.com/apps/kinhin-relay)
 `;
 

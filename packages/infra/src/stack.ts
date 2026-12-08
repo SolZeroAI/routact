@@ -82,10 +82,10 @@ const DURABLE_OBJECTS = {
   BLACKSMITH_SYNCER: "BlacksmithSyncer",
 } as const;
 
-export const routact = Effect.gen(function* () {
+export const kinhinRelay = Effect.gen(function* () {
   const stage = yield* Stage;
   const config = yield* deployConfig;
-  const prefix = `routact-${stage}`;
+  const prefix = `kinhin-relay-${stage}`;
 
   const db = yield* Cloudflare.D1.Database("db", {
     name: `${prefix}`,

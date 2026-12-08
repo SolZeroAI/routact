@@ -14,10 +14,10 @@ Kinhin Relay for Mac puts your Mac online from the menu bar, with nothing to kee
 Or install it with Homebrew:
 
 ```sh
-brew install --cask relayrunner/tap/relayrunner
+brew install --cask rabinapps/tap/kinhin-relay
 ```
 
-If Homebrew asks you to trust the tap first, run `brew trust relayrunner/tap` and try again.
+If Homebrew asks you to trust the tap first, run `brew trust rabinapps/tap` and try again.
 
 ## Turn it on
 

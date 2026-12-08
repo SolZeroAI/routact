@@ -1,8 +1,8 @@
 # Lists the MCP server (apps/agents) in the official MCP Registry,
 # https://registry.modelcontextprotocol.io, whenever apps/agents/server.json changes on main.
 #
-# The name dev.relayrunner/mcp belongs to relayrunner.dev. The registry checks that with the
-# public key the site serves at https://relayrunner.dev/.well-known/mcp-registry-auth
+# The name dev.kinhin.relay/mcp belongs to relay.kinhin.dev. The registry checks that with the
+# public key the site serves at https://relay.kinhin.dev/.well-known/mcp-registry-auth
 # (apps/site/public/.well-known/mcp-registry-auth) against the private key in the
 # MCP_REGISTRY_PRIVATE_KEY_PEM secret. See docs/mcp-registry.md.
 
@@ -58,12 +58,12 @@ jobs:
           set -euo pipefail
           want="$(cat apps/site/public/.well-known/mcp-registry-auth)"
           for attempt in $(seq 1 30); do
-            got="$(curl -fsS https://relayrunner.dev/.well-known/mcp-registry-auth || true)"
+            got="$(curl -fsS https://relay.kinhin.dev/.well-known/mcp-registry-auth || true)"
             if [ "$got" = "$want" ]; then exit 0; fi
             echo "Key not live yet (attempt ${attempt}/30)"
             sleep 20
           done
-          echo "https://relayrunner.dev/.well-known/mcp-registry-auth doesn't match the committed file" >&2
+          echo "https://relay.kinhin.dev/.well-known/mcp-registry-auth doesn't match the committed file" >&2
           exit 1
 
       - name: Log in and publish
@@ -83,7 +83,7 @@ jobs:
           MCP_PRIVATE_KEY="$(openssl pkey -in "$key_file" -noout -text | sed -n '/priv:/,/pub:/p' | sed '1d;$d' | tr -d ' :\n')"
           echo "::add-mask::${MCP_PRIVATE_KEY}"
           export MCP_PRIVATE_KEY
-          ../../mcp-publisher login http --domain relayrunner.dev
+          ../../mcp-publisher login http --domain relay.kinhin.dev
 
           # The registry refuses a version it already has, so a re-run is a no-op.
           if ../../mcp-publisher publish > "$RUNNER_TEMP/publish.log" 2>&1; then

@@ -6,7 +6,7 @@ on:
 
 jobs:
   relay-lint:
-    uses: kinhin-relay/actions/.github/workflows/relay.yml@<relay>
+    uses: RabinApps/kinhin-relay-actions/.github/workflows/relay.yml@<relay>
     with:
       machine: self-hosted
       github: ubuntu-latest
@@ -18,7 +18,7 @@ jobs:
       - run: npm run lint
 
   relay-test:
-    uses: kinhin-relay/actions/.github/workflows/relay.yml@<relay>
+    uses: RabinApps/kinhin-relay-actions/.github/workflows/relay.yml@<relay>
     with:
       machine: self-hosted
       github: ubuntu-24.04
@@ -30,7 +30,7 @@ jobs:
       - run: npm test
 
   relay-arm:
-    uses: kinhin-relay/actions/.github/workflows/relay.yml@<relay>
+    uses: RabinApps/kinhin-relay-actions/.github/workflows/relay.yml@<relay>
     with:
       machine: self-hosted
       github: ubuntu-24.04-arm
@@ -42,7 +42,7 @@ jobs:
       - run: npm test
 
   relay-mac:
-    uses: kinhin-relay/actions/.github/workflows/relay.yml@<relay>
+    uses: RabinApps/kinhin-relay-actions/.github/workflows/relay.yml@<relay>
     with:
       machine: macOS
       github: macos-15
@@ -54,7 +54,7 @@ jobs:
       - run: swift test
 
   relay-mac-intel:
-    uses: kinhin-relay/actions/.github/workflows/relay.yml@<relay>
+    uses: RabinApps/kinhin-relay-actions/.github/workflows/relay.yml@<relay>
     with:
       machine: macOS
       github: macos-13
@@ -66,7 +66,7 @@ jobs:
       - run: swift test
 
   relay-mac-large:
-    uses: kinhin-relay/actions/.github/workflows/relay.yml@<relay>
+    uses: RabinApps/kinhin-relay-actions/.github/workflows/relay.yml@<relay>
     with:
       machine: macOS
       github: macos-latest-large
@@ -78,7 +78,7 @@ jobs:
       - run: swift test
 
   relay-mac-xlarge:
-    uses: kinhin-relay/actions/.github/workflows/relay.yml@<relay>
+    uses: RabinApps/kinhin-relay-actions/.github/workflows/relay.yml@<relay>
     with:
       machine: macOS
       github: macos-latest-xlarge

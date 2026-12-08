@@ -172,7 +172,7 @@ npx kinhin-relay init
 
 Run inside a checkout, it routes the repo's GitHub Actions jobs through
 Kinhin Relay: each chosen job gets a `relay-<job>` job in front of it (the
-reusable workflow in [kinhin-relay/actions](https://github.com/kinhin-relay/actions)),
+reusable workflow in [RabinApps/kinhin-relay-actions](https://github.com/RabinApps/kinhin-relay-actions)),
 and its `runs-on` becomes the relay's answer. The job's old label becomes the
 fallback when no machine is free. It only edits `.github/workflows/`, keeps
 comments and formatting, and never commits.

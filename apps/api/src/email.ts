@@ -26,9 +26,9 @@ import { isNotificationType, operatorRecipients, wantsEmail } from "./notificati
 import { log } from "./log.ts";
 import type { WeeklyDigest } from "./reports/weekly-digest.ts";
 
-// send.relayrunner.app is the domain onboarded for Email Sending. Keep EMAIL_FROM inside the
+// relay.kinhin.dev is the domain onboarded for Email Sending. Keep EMAIL_FROM inside the
 // binding's allowed_sender_addresses in wrangler.jsonc.
-export const DEFAULT_FROM = "noreply@send.relayrunner.app";
+export const DEFAULT_FROM = "noreply@relay.kinhin.dev";
 
 /** A price the daily price check found, as the price-check email lists it. */
 type PriceChange = { provider: string; rate: string; usd: number; from: string };

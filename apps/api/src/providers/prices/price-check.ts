@@ -51,7 +51,7 @@ const same = (a: number, b: number) => Math.abs(a - b) < 1e-9;
 
 async function read(source: PriceSource, fetcher: typeof fetch): Promise<FoundPrice[]> {
   const response = await fetcher(source.url, {
-    headers: { "user-agent": "Kinhin Relay price check (+https://relayrunner.dev)" },
+    headers: { "user-agent": "Kinhin Relay price check (+https://relay.kinhin.dev)" },
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
   });
 

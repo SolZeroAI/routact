@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-// The site publishes this at https://relayrunner.dev/openapi.json.
+// The site publishes this at https://relay.kinhin.dev/openapi.json.
 import { openApi } from "../../site/src/lib/openapi.ts";
 import { AGENT_ROUTES_BY_METHOD, agentMayCall } from "./auth/agent-auth.ts";
 import { ProvidersGroup } from "./effect/api.ts";

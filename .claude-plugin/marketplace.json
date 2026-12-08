@@ -1,7 +1,7 @@
 {
   "name": "kinhin-relay",
   "description": "Kinhin Relay's plugin for Claude Code: the MCP server and agent skills.",
-  "owner": { "name": "Kinhin Relay", "url": "https://relayrunner.dev" },
+  "owner": { "name": "Kinhin Relay", "url": "https://relay.kinhin.dev" },
   "plugins": [
     {
       "name": "kinhin-relay",

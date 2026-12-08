@@ -322,7 +322,7 @@ export function sampleActivityPage(query: ActivityQuery): ActivityPage {
       machine: null,
       job: job(2, 38, {
         private: false,
-        repository: "kinhin-relay/actions",
+        repository: "RabinApps/kinhin-relay-actions",
         runnerName: "GitHub Actions 7",
         status: "completed",
         conclusion: "success",
@@ -476,7 +476,7 @@ function sampleResult(item: ActivityItem): ActivityResult | null {
 
 export function sampleActivityOptions(): ActivityOptions {
   return {
-    repositories: ["kinhin-relay/actions", "kinhin-relay/kinhin-relay-ci-tests"],
+    repositories: ["RabinApps/kinhin-relay-actions", "kinhin-relay/kinhin-relay-ci-tests"],
     machines: [{ id: "m1", name: "Atticuss-MacBook-Pro.local" }],
   };
 }

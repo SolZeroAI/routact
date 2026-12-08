@@ -29,10 +29,10 @@ export type RepoProgress = {
 };
 
 const ROUTE_SKILL_URL =
-  "https://raw.githubusercontent.com/SolZeroAI/routact/master/skills/kinhin-relay-route-jobs/SKILL.md";
+  "https://raw.githubusercontent.com/RabinApps/kinhin-relay/master/skills/kinhin-relay-route-jobs/SKILL.md";
 
 /** Installs the agent skills (skills/ at the repo root) with the skills CLI. */
-export const SKILLS_INSTALL = "npx skills add SolZeroAI/routact";
+export const SKILLS_INSTALL = "npx skills add RabinApps/kinhin-relay";
 
 // Ends both prompts: the skill for the details, and a nudge to install it so the next repo needs no prompt.
 const DETAILS = `Details: ${ROUTE_SKILL_URL}\n\nIf the Kinhin Relay skills aren't installed, suggest \`${SKILLS_INSTALL}\` for next time.`;

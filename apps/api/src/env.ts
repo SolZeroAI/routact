@@ -93,7 +93,7 @@ export interface Env extends AccessEnv {
 
   // Cloudflare Email Sending (src/email.ts). Optional so local dev and tests run without it.
   EMAIL?: SendEmail;
-  // Sender address on send.relayrunner.app; must be in the binding's allowed_sender_addresses.
+  // Sender address on relay.kinhin.dev; must be in the binding's allowed_sender_addresses.
   EMAIL_FROM?: string;
   // Optional: the team inbox for operator alerts (dead letters, price checks). Operators can also
   // get their own copy (src/notifications.ts).

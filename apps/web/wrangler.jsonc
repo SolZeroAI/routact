@@ -1,7 +1,7 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  // Gateway dashboard: a React SPA served as Worker static assets, plus a tiny
-  // Worker (worker/index.ts) that forwards /api/* to the API Worker.
+  // Gateway dashboard: a React SPA served as Worker static assets, plus the Worker
+  // (worker/index.ts) that fronts relay.kinhin.dev and sends each path where it belongs.
   "name": "kinhin-relay-app",
   "main": "worker/index.ts",
   "compatibility_date": "2026-11-03",
@@ -11,25 +11,17 @@
     "binding": "ASSETS",
     // Unknown paths fall back to index.html so client-side routes deep-link.
     "not_found_handling": "single-page-application",
-    // /api/* must reach the Worker, not the SPA fallback. So must the Access-gated admin views,
-    // or assets would serve their HTML without the check. Old /dev links: public/_redirects.
-    // /ingest/* is PostHog, forwarded by the Worker rather than answered with the SPA.
-    // /evaluate/* gets its share tags written into index.html (worker/evaluate-meta.ts).
-    "run_worker_first": [
-      "/api/*",
-      "/admin",
-      "/admin/*",
-      "/.well-known/*",
-      "/ingest/*",
-      "/evaluate/*",
-    ],
+    // The Worker is the host's front door (worker/index.ts): it runs for every path and sends
+    // each to the site, the API, the MCP server, the webhook Worker or these assets.
+    "run_worker_first": true,
   },
-  // Same-origin API: the dashboard forwards /api/* to apps/api over this binding,
-  // so auth cookies stay first-party on workers.dev and on the custom domain.
-  // /api/webhooks/* goes to the webhook ingress Worker instead, so API deploys never touch it.
+  // The Workers behind the front door: the API (so auth cookies stay first-party), the webhook
+  // ingress (so API deploys never touch it), the MCP server and the site.
   "services": [
     { "binding": "API", "service": "kinhin-relay-api" },
     { "binding": "WEBHOOKS", "service": "kinhin-relay-webhooks" },
+    { "binding": "AGENTS", "service": "kinhin-relay-agents" },
+    { "binding": "SITE", "service": "kinhin-relay-site" },
   ],
   "workers_dev": true,
   // Per-version and per-alias preview URLs (<alias>-kinhin-relay-app.relayrun.workers.dev). Put
@@ -39,7 +31,7 @@
     // Zero Trust team domain and Access app AUD whose JWTs the admin views accept
     // (packages/access). Per-version preview URLs (<version>-kinhin-relay-app...) use these top-level
     // vars, not `previews`, so the AUD has to be here too. The second AUD is "kinhin-relay-app admin
-    // views" (app.relayrunner.app and app.relayrunner.dev, /admin and /api/admin). Production workers.dev has no Access app,
+    // views" (relay.kinhin.dev/admin and /api/admin). Production workers.dev has no Access app,
     // so a request there carries no JWT and /admin/* answers 403.
     "ACCESS_TEAM_DOMAIN": "kinhin-relay.cloudflareaccess.com",
     "ACCESS_AUD": "bc8e87c4c78375b0b1e61b4a2a73354543030492e218d02a28c56bc0f95702f7, 45a666d9534b30a03ef5e04e9ce04da805afa430d00b6bffddeb245aef130460",
@@ -62,6 +54,8 @@
     "services": [
       { "binding": "API", "service": "kinhin-relay-api" },
       { "binding": "WEBHOOKS", "service": "kinhin-relay-webhooks" },
+      { "binding": "AGENTS", "service": "kinhin-relay-agents" },
+      { "binding": "SITE", "service": "kinhin-relay-site" },
     ],
     "observability": { "enabled": true },
     // Vars aren't inherited either. ACCESS_AUD is the Application Audience tag of the Access app
@@ -71,12 +65,7 @@
       "ACCESS_AUD": "bc8e87c4c78375b0b1e61b4a2a73354543030492e218d02a28c56bc0f95702f7",
     },
   },
-  // Custom domains. app.relayrunner.dev is BETTER_AUTH_URL (apps/api/wrangler.jsonc), so GitHub's
-  // sign-in callback lands there. app.relayrunner.app stays attached: CLIs and Mac apps connected
-  // before the move keep it as their server and still call /api/* there. A Redirect Rule on the
-  // relayrunner.app zone sends every other path on it to app.relayrunner.dev.
-  "routes": [
-    { "pattern": "app.relayrunner.app", "custom_domain": true },
-    { "pattern": "app.relayrunner.dev", "custom_domain": true },
-  ],
+  // The one public host. It is BETTER_AUTH_URL (apps/api/wrangler.jsonc), so GitHub's sign-in
+  // callback lands here too.
+  "routes": [{ "pattern": "relay.kinhin.dev", "custom_domain": true }],
 }

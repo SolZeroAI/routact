@@ -5,7 +5,7 @@
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/SolZeroAI/routact.git",
+    "url": "git+https://github.com/RabinApps/kinhin-relay.git",
     "directory": "apps/cli"
   },
   "type": "module",

@@ -43,7 +43,7 @@ jobs:
   pr-title:
     runs-on: kinhin-relay
     steps:
-      - uses: kinhin-relay/actions/checks/pr-title@v1
+      - uses: RabinApps/kinhin-relay-actions/checks/pr-title@v1
 ```
 
 Keep optimized checks in a job of their own. A job that mixes in other steps fails with the reason.

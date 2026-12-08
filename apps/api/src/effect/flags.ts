@@ -2,7 +2,7 @@ import { FLAG_KEYS, type FlagKey, type Flags } from "@kinhin-relay/api-types";
 import * as Effect from "effect/Effect";
 import { HttpApiBuilder } from "effect/http-api";
 import { evaluateFlag, flagTargeting } from "../flags.ts";
-import { RoutactApi } from "./api.ts";
+import { KinhinRelayApi } from "./api.ts";
 import { requestContext } from "./request.ts";
 
 // The dashboard's feature flags (src/flags.ts): each flag's value for the signed-in user in their
@@ -25,6 +25,6 @@ const evaluateFlags = Effect.fn("flags.evaluate")(function* () {
   return flags;
 });
 
-export const FlagsLive = HttpApiBuilder.group(RoutactApi, "flags", (handlers) =>
+export const FlagsLive = HttpApiBuilder.group(KinhinRelayApi, "flags", (handlers) =>
   handlers.handle("get", () => evaluateFlags()),
 );

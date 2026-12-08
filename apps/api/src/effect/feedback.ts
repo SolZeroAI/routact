@@ -3,7 +3,7 @@ import { HttpServerRequest, HttpServerResponse } from "effect/http";
 import { HttpApiBuilder } from "effect/http-api";
 import { AGENT_WORKSPACE_HEADER } from "../auth/agent-auth.ts";
 import { sendFeedback } from "../feedback/store.ts";
-import { RoutactApi } from "./api.ts";
+import { KinhinRelayApi } from "./api.ts";
 import { answerAppErrors, jsonBody, requestContext } from "./request.ts";
 
 // Feedback from the dashboard or an agent (src/feedback/store.ts has the rules): stored, rate
@@ -18,6 +18,6 @@ const send = Effect.fn("feedback.send")(function* () {
   return HttpServerResponse.jsonUnsafe(stored, { status: 201 });
 });
 
-export const FeedbackLive = HttpApiBuilder.group(RoutactApi, "feedback", (handlers) =>
+export const FeedbackLive = HttpApiBuilder.group(KinhinRelayApi, "feedback", (handlers) =>
   handlers.handle("send", () => answerAppErrors(send())),
 );

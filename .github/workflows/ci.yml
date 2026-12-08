@@ -19,8 +19,8 @@ permissions:
   contents: read
 
 jobs:
-  # The repo is public, so its jobs run on GitHub-hosted runners. Once Routact routes its own
-  # CI, these jobs move to `runs-on: routact`.
+  # The repo is public, so its jobs run on GitHub-hosted runners. Once Kinhin Relay routes its
+  # own CI, these jobs move to `runs-on: kinhin-relay`.
   check:
     name: Lint, type-check, and test
     if: github.event_name != 'pull_request' || github.event.pull_request.draft == false

@@ -5,7 +5,7 @@ on: [push]
 jobs:
   # The first job, with a comment above it.
   relay-build:
-    uses: kinhin-relay/actions/.github/workflows/relay.yml@<relay>
+    uses: RabinApps/kinhin-relay-actions/.github/workflows/relay.yml@<relay>
     with:
       os: linux
 
@@ -16,7 +16,7 @@ jobs:
       - run: make build
 
   relay-test:
-    uses: kinhin-relay/actions/.github/workflows/relay.yml@<relay>
+    uses: RabinApps/kinhin-relay-actions/.github/workflows/relay.yml@<relay>
     with:
       os: linux
 
@@ -27,7 +27,7 @@ jobs:
       - run: make test
 
   relay-e2e:
-    uses: kinhin-relay/actions/.github/workflows/relay.yml@<relay>
+    uses: RabinApps/kinhin-relay-actions/.github/workflows/relay.yml@<relay>
     with:
       os: linux
       cpus: 4
@@ -39,7 +39,7 @@ jobs:
       - run: make e2e
 
   relay-docs:
-    uses: kinhin-relay/actions/.github/workflows/relay.yml@<relay>
+    uses: RabinApps/kinhin-relay-actions/.github/workflows/relay.yml@<relay>
     with:
       os: linux
 
@@ -52,7 +52,7 @@ jobs:
       - run: make docs
 
   relay-relay-package:
-    uses: kinhin-relay/actions/.github/workflows/relay.yml@<relay>
+    uses: RabinApps/kinhin-relay-actions/.github/workflows/relay.yml@<relay>
     with:
       os: linux
 
@@ -63,7 +63,7 @@ jobs:
       - run: echo "a job that already has the relay's name"
 
   relay-package-2:
-    uses: kinhin-relay/actions/.github/workflows/relay.yml@<relay>
+    uses: RabinApps/kinhin-relay-actions/.github/workflows/relay.yml@<relay>
     with:
       os: linux
 

@@ -1,18 +1,18 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "dev.relayrunner/mcp",
+  "name": "dev.kinhin.relay/mcp",
   "title": "Kinhin Relay",
   "description": "Read and change your Kinhin Relay workspace: runners, workflow runs, routing and CI usage.",
-  "websiteUrl": "https://relayrunner.dev/docs/reference/mcp",
+  "websiteUrl": "https://relay.kinhin.dev/docs/reference/mcp",
   "repository": {
-    "url": "https://github.com/SolZeroAI/routact",
+    "url": "https://github.com/RabinApps/kinhin-relay",
     "source": "github",
     "subfolder": "apps/agents"
   },
   "version": "0.1.0",
   "icons": [
     {
-      "src": "https://relayrunner.dev/favicon.png",
+      "src": "https://relay.kinhin.dev/favicon.png",
       "mimeType": "image/png",
       "sizes": ["64x64"]
     }
@@ -20,7 +20,7 @@
   "remotes": [
     {
       "type": "streamable-http",
-      "url": "https://agents.relayrunner.app/mcp"
+      "url": "https://relay.kinhin.dev/mcp"
     }
   ]
 }

@@ -38,7 +38,7 @@ Say why and move on. If the user really wants a matrix job routed, they can spli
 
 Write what `init` would: the relay job from step 3 of the skill, named `relay-<job id>`, just above the job, and the job's `needs` and `runs-on` pointing at it.
 
-- Use `kinhin-relay/actions/.github/workflows/relay.yml@<relay>`, with `<relay>` from `kinhin-relay init --plan --json`.
+- Use `RabinApps/kinhin-relay-actions/.github/workflows/relay.yml@<relay>`, with `<relay>` from `kinhin-relay init --plan --json`.
 - Put the job's old `runs-on` label in `github`, or in the hosted provider's input if it was that provider's label (`depot: depot-ubuntu-24.04`). For a label list or runner group, use the hosted label you picked with the user.
 - Use `machine: macOS` instead of `self-hosted` when the old label was a macOS one.
 - If the job already has `needs:`, add the relay to the list: `needs: [build, relay-deploy]`.

@@ -11,8 +11,8 @@ interface Props {
 
 const { home = false } = Astro.props;
 const path = Astro.url.pathname;
-const GITHUB = "https://github.com/SolZeroAI/routact";
-const X = "https://x.com/relayrunnerCI";
+const GITHUB = "https://github.com/RabinApps/kinhin-relay";
+const X = "https://x.com/jonbeckman";
 
 // Launch badges under the footer columns, from Product Hunt's and Twelve Tools' own embeds.
 const PRODUCT_HUNT =
@@ -64,7 +64,7 @@ const columns = [
     links: [
       { href: GITHUB, label: "GitHub" },
       { href: "https://github.com/apps/kinhin-relay", label: "GitHub App" },
-      { href: "mailto:feedback@relayrunner.app", label: "Contact" },
+      { href: "mailto:feedback@kinhin.dev", label: "Contact" },
       { href: "/privacy", label: "Privacy" },
       { href: "/terms", label: "Terms" },
     ],
@@ -89,7 +89,7 @@ const columns = [
       </a>
       <p>Route GitHub Actions jobs across your machines and hosted runners.</p>
       <p>Free and <a href={GITHUB}>open source</a>.</p>
-      <a class="footer-status" href="https://status.relayrunner.dev" data-state="operational">
+      <a class="footer-status" href="https://status.relay.kinhin.dev" data-state="operational">
         <span class="status-dot" aria-hidden="true"></span>
         <span class="status-label">All systems operational</span>
       </a>
@@ -142,7 +142,7 @@ const columns = [
 
 <script>
   // The status line starts as a plain link to the status page, then shows the live state from the
-  // dashboard's API (apps/api/src/routes/status.ts), which reads status.relayrunner.dev. If that
+  // dashboard's API (apps/api/src/routes/status.ts), which reads status.relay.kinhin.dev. If that
   // read fails it stays "All systems operational", the same as before the read.
   const LABELS: Record<string, string> = {
     operational: "All systems operational",
@@ -172,7 +172,7 @@ const columns = [
   if (preview === "github") show("operational", { name: "GitHub Actions", state: "downtime" });
   else if (preview) show(preview);
   else
-    fetch("https://app.relayrunner.dev/api/status")
+    fetch("https://relay.kinhin.dev/api/status")
       .then((res) => (res.ok ? res.json() : null))
       .then((status) => status?.state && show(status.state, status.upstream?.[0]))
       .catch(() => {});

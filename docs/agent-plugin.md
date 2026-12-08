@@ -1,6 +1,6 @@
 # Claude Code and Codex plugin
 
-The plugin in [`plugins/claude/kinhin-relay`](../plugins/claude/kinhin-relay) bundles the hosted MCP server (`https://agents.relayrunner.app/mcp`) and the three skills in [`skills/`](../skills). This repo is also the marketplace that people install it from, in both Claude Code and Codex. The plugin's [README](../plugins/claude/kinhin-relay/README.md) covers installing and using it. This page covers maintaining it.
+The plugin in [`plugins/claude/kinhin-relay`](../plugins/claude/kinhin-relay) bundles the hosted MCP server (`https://relay.kinhin.dev/mcp`) and the three skills in [`skills/`](../skills). This repo is also the marketplace that people install it from, in both Claude Code and Codex. The plugin's [README](../plugins/claude/kinhin-relay/README.md) covers installing and using it. This page covers maintaining it.
 
 The layout matches buildinternet/uploads and buildinternet/releases.
 

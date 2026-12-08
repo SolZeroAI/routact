@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  // The MCP server agents connect to: https://agents.relayrunner.app/mcp. Stateless; read-only apart from
+  // The MCP server agents connect to: https://relay.kinhin.dev/mcp. Stateless; read-only apart from
   // send_feedback.
   // Each tool call is one or two GETs to kinhin-relay-api over the binding below, with the agent's
   // own access token; the API checks it and the workspace (apps/api/src/auth/agent-auth.ts).
@@ -10,11 +10,11 @@
   "compatibility_flags": ["nodejs_compat"],
   // The Kinhin Relay Cloudflare account (separate from Atticus's personal account).
   "account_id": "b233b6d6fd9eae9e093651bfb043c119",
-  // Only the custom domain: the OAuth tokens name https://agents.relayrunner.app/mcp as their
-  // audience, so no other hostname would work anyway.
+  // No hostname of its own: the dashboard Worker forwards relay.kinhin.dev/mcp here over a service
+  // binding. The OAuth tokens name https://relay.kinhin.dev/mcp as their audience, so no other
+  // hostname would work anyway.
   "workers_dev": false,
   "preview_urls": false,
-  "routes": [{ "pattern": "agents.relayrunner.app", "custom_domain": true }],
   "observability": {
     "enabled": true,
     "logs": { "enabled": true, "invocation_logs": true },
@@ -27,9 +27,9 @@
   "services": [{ "binding": "API", "service": "kinhin-relay-api" }],
   "vars": {
     // Must match AGENTS_MCP_URL in apps/api/wrangler.jsonc.
-    "MCP_URL": "https://agents.relayrunner.app/mcp",
+    "MCP_URL": "https://relay.kinhin.dev/mcp",
     // The OAuth issuer agents sign in with: the dashboard's Better Auth.
-    "AUTH_ISSUER": "https://app.relayrunner.dev/api/auth",
+    "AUTH_ISSUER": "https://relay.kinhin.dev/api/auth",
   },
   // Per user and workspace: generous for an agent, low enough that one can't hammer D1.
   "ratelimits": [

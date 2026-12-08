@@ -201,7 +201,7 @@ fn changes_for(plan: &Plan, chosen: &[WorkflowJob]) -> Result<Vec<Change>, Strin
     for change in &mut changes {
         change.after = workflows::route_jobs(&change.before, &change.jobs, plan.exact).map_err(|reason| {
             format!(
-                "Couldn't edit {}: {reason}. Route its jobs by hand: https://relayrunner.dev/docs/get-started/github-actions",
+                "Couldn't edit {}: {reason}. Route its jobs by hand: https://relay.kinhin.dev/docs/get-started/github-actions",
                 change.file
             )
         })?;
@@ -375,7 +375,7 @@ fn apply(plan: &Plan, list: &str, json: bool) -> Result<(), String> {
 
 /// Shown after `init` routes jobs (never in `--json`), so people find the agent skills in skills/.
 const SKILLS_TIP: &str =
-    "Using a coding agent? Give it the Kinhin Relay skills: npx skills add SolZeroAI/routact";
+    "Using a coding agent? Give it the Kinhin Relay skills: npx skills add RabinApps/kinhin-relay";
 
 /// How an interactive `init` ends: its last line, and whether to offer to sign in first.
 struct Ending {

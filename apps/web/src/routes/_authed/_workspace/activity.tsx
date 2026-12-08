@@ -193,8 +193,8 @@ function Log({
           ) : (
             <>
               Nothing yet. Add a{" "}
-              <span className="font-mono text-foreground">kinhin-relay/actions</span> relay job to a
-              workflow in a connected repo, push, and its jobs show up here.
+              <span className="font-mono text-foreground">RabinApps/kinhin-relay-actions</span>{" "}
+              relay job to a workflow in a connected repo, push, and its jobs show up here.
             </>
           )}
         </p>

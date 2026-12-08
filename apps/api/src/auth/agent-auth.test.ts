@@ -545,7 +545,7 @@ describe("agent feedback", () => {
       html: string;
     };
 
-    expect(message.to).toBe("feedback@relayrunner.app");
+    expect(message.to).toBe("feedback@kinhin.dev");
     expect(message.replyTo).toBe(user.email);
     expect(message.subject).toBe("[feedback] bug: list_runs drops queued runs");
     expect(message.text).toContain("Agent: Test agent");
@@ -653,7 +653,7 @@ describe("agent feedback", () => {
       text: string;
     };
 
-    expect(message.to).toBe("feedback@relayrunner.app");
+    expect(message.to).toBe("feedback@kinhin.dev");
     expect(message.replyTo).toBe(user.email);
     expect(message.subject).toBe("[feedback] Love the router page.");
     expect(message.text).toContain(`From: ${user.name} <${user.email}>`);

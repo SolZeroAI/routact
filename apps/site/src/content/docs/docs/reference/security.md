@@ -57,4 +57,4 @@ When a hosted provider never picks up a job routed to it, Kinhin Relay claims th
 
 ## Report a vulnerability
 
-Email [security@relayrunner.app](mailto:security@relayrunner.app).
+Email [security@kinhin.dev](mailto:security@kinhin.dev).

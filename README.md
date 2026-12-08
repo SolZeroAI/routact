@@ -11,26 +11,26 @@
 
 <p>
   <a href="https://github.com/apps/kinhin-relay"><b>Install the GitHub App</b></a> &nbsp;·&nbsp;
-  <a href="https://app.relayrunner.dev"><b>Dashboard</b></a> &nbsp;·&nbsp;
-  <a href="https://relayrunner.dev/mac/download"><b>Download for Mac</b></a> &nbsp;·&nbsp;
-  <a href="https://relayrunner.dev">Website</a> &nbsp;·&nbsp;
-  <a href="https://relayrunner.dev/docs/get-started/quickstart">Quickstart</a> &nbsp;·&nbsp;
-  <a href="https://relayrunner.dev/docs">Docs</a>
+  <a href="https://relay.kinhin.dev/login"><b>Dashboard</b></a> &nbsp;·&nbsp;
+  <a href="https://relay.kinhin.dev/mac/download"><b>Download for Mac</b></a> &nbsp;·&nbsp;
+  <a href="https://relay.kinhin.dev">Website</a> &nbsp;·&nbsp;
+  <a href="https://relay.kinhin.dev/docs/get-started/quickstart">Quickstart</a> &nbsp;·&nbsp;
+  <a href="https://relay.kinhin.dev/docs">Docs</a>
 </p>
 
 <p>
   <a href="https://github.com/apps/kinhin-relay"><img alt="GitHub App: kinhin-relay" src="https://img.shields.io/badge/GitHub%20App-kinhin-relay-181717?logo=github&logoColor=white"></a>
-  <a href="https://github.com/SolZeroAI/routact/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/SolZeroAI/routact/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/RabinApps/kinhin-relay/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/RabinApps/kinhin-relay/actions/workflows/ci.yml/badge.svg"></a>
   <a href="https://www.npmjs.com/package/kinhin-relay"><img alt="npm" src="https://img.shields.io/npm/v/kinhin-relay?color=cb3837&label=npm&logo=npm"></a>
-  <a href="https://skills.sh/SolZeroAI/routact"><img alt="skills.sh" src="https://skills.sh/b/SolZeroAI/routact"></a>
-  <a href="https://relayrunner.dev/docs/reference/mcp"><img alt="MCP server" src="https://img.shields.io/badge/MCP-server-000"></a>
+  <a href="https://skills.sh/RabinApps/kinhin-relay"><img alt="skills.sh" src="https://skills.sh/b/RabinApps/kinhin-relay"></a>
+  <a href="https://relay.kinhin.dev/docs/reference/mcp"><img alt="MCP server" src="https://img.shields.io/badge/MCP-server-000"></a>
   <a href="LICENSE"><img alt="License: Apache 2.0" src="https://img.shields.io/badge/license-Apache%202.0-blue"></a>
 </p>
 
 </div>
 
 > [!NOTE]
-> **Routact** is a fork of [Kinhin Relay](https://github.com/SolZeroAI/routact) (Apache 2.0, see [NOTICE](NOTICE)). It is moving to Alchemy for infrastructure, Effect for the API, and a one-click self-host deploy to your own Cloudflare account, alongside a hosted version. Until the rename lands, the code and docs below still say Kinhin Relay. See [docs/routact-migration.md](docs/routact-migration.md) for what has changed and what comes next.
+> Kinhin Relay builds on Apache 2.0 code; see [NOTICE](NOTICE). It is moving to Alchemy for infrastructure, Effect for the API, and a one-click self-host deploy to your own Cloudflare account, alongside a hosted version. See [docs/migration.md](docs/migration.md) for what has changed and what comes next.
 
 Each job goes to the first runner in your order that can take it right now: one of your own machines when it's online and free, an existing self-hosted runner, a hosted provider such as Blacksmith or Depot, or GitHub's hosted runners. You keep your usual push workflow and see the same checks and logs in GitHub.
 
@@ -47,7 +47,7 @@ It's for teams and individuals who want more control over their runners. Tune ca
    ```yaml
    jobs:
      relay-test:
-       uses: kinhin-relay/actions/.github/workflows/relay.yml@v1
+       uses: RabinApps/kinhin-relay-actions/.github/workflows/relay.yml@v1
        with:
          os: linux
          cpus: 2
@@ -62,7 +62,7 @@ It's for teams and individuals who want more control over their runners. Tune ca
 
    The relay job gets its answer in about a second and bills no minutes. If nothing fits, it fails with the reason instead of leaving the job queued.
 
-Public repositories never run on connected machines, since anyone could run code there through a pull request. The relay workflow and the optimized checks live in [kinhin-relay/actions](https://github.com/kinhin-relay/actions).
+Public repositories never run on connected machines, since anyone could run code there through a pull request. The relay workflow and the optimized checks live in [RabinApps/kinhin-relay-actions](https://github.com/RabinApps/kinhin-relay-actions).
 
 ## Kinhin Relay for Mac
 
@@ -73,13 +73,13 @@ Turn your Mac into a runner from the menu bar. See what's running, how long it h
   <img alt="The Kinhin Relay menu bar menu running a test job with about a minute left, next to the Jobs window listing today's jobs and one job's steps." src=".github/readme/mac-light.png">
 </picture>
 
-**[Download the latest version](https://relayrunner.dev/mac/download)** for Apple silicon and macOS 14 or newer, or install it with Homebrew:
+**[Download the latest version](https://relay.kinhin.dev/mac/download)** for Apple silicon and macOS 14 or newer, or install it with Homebrew:
 
 ```sh
-brew install --cask relayrunner/tap/relayrunner
+brew install --cask rabinapps/tap/kinhin-relay
 ```
 
-It updates itself. See the [Mac app docs](https://relayrunner.dev/docs/get-started/mac-app) for more.
+It updates itself. See the [Mac app docs](https://relay.kinhin.dev/docs/get-started/mac-app) for more.
 
 ## The dashboard
 
@@ -123,7 +123,7 @@ It updates itself. See the [Mac app docs](https://relayrunner.dev/docs/get-start
 Give your coding agent the Kinhin Relay skills, so it can set up machines, route your jobs and read your CI for you:
 
 ```sh
-npx skills add SolZeroAI/routact
+npx skills add RabinApps/kinhin-relay
 ```
 
 They work with Claude Code, Codex, Cursor and most other agents. See [`skills/`](skills) for what each one does.
@@ -132,18 +132,18 @@ In Claude Code or Codex, you can install the plugin instead, which adds the skil
 
 ```sh
 # Claude Code: run inside a session, then run /mcp to sign in
-/plugin marketplace add SolZeroAI/routact
+/plugin marketplace add RabinApps/kinhin-relay
 /plugin install kinhin-relay@kinhin-relay
 
 # Codex
-codex plugin marketplace add SolZeroAI/routact
+codex plugin marketplace add RabinApps/kinhin-relay
 codex plugin add kinhin-relay@kinhin-relay
 codex mcp login kinhin-relay
 ```
 
-Without them, the [setup guide](https://relayrunner.dev/setup.md) ([source](docs/agent-install.md)) walks an agent through the whole setup in one prompt.
+Without them, the [setup guide](https://relay.kinhin.dev/setup.md) ([source](docs/agent-install.md)) walks an agent through the whole setup in one prompt.
 
-Agents can also read your workspace through the [MCP server](https://relayrunner.dev/docs/reference/mcp) at `https://agents.relayrunner.app/mcp`.
+Agents can also read your workspace through the [MCP server](https://relay.kinhin.dev/docs/reference/mcp) at `https://relay.kinhin.dev/mcp`.
 
 ## Contributing
 

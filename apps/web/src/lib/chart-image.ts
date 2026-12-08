@@ -5,7 +5,7 @@ const SCALE = 2;
 const MARGIN = 20;
 const FOOTER = 36;
 const LOGO = 16;
-const WATERMARK = "relayrunner.dev";
+const WATERMARK = "relay.kinhin.dev";
 
 // The styles the image needs. Copying every computed style of every node takes seconds on a chart
 // with hundreds of runs (thousands of SVG nodes); this list keeps it well under one.
@@ -169,7 +169,7 @@ export async function cardImage(card: HTMLElement, size: { width: number; height
 /**
  * Draws a chart card as a PNG: the card as it shows, less its controls, on the page background.
  * Under it, `scope` (the workspace, and the repo when the chart covers one) sits on the left and
- * a small relayrunner.dev mark on the right. Follows the dashboard's light or dark theme.
+ * a small relay.kinhin.dev mark on the right. Follows the dashboard's light or dark theme.
  */
 export async function chartImage(card: HTMLElement, scope: string): Promise<Blob> {
   const page = getComputedStyle(document.body);

@@ -7,16 +7,13 @@
   "compatibility_date": "2026-11-03",
   // The Kinhin Relay Cloudflare account (separate from Atticus's personal account).
   "account_id": "b233b6d6fd9eae9e093651bfb043c119",
-  // Off: all three GitHub Apps post to the custom domain below, and a workers.dev hostname skips
-  // the zone's firewall rules.
+  // Off: all three GitHub Apps post to https://relay.kinhin.dev/api/webhooks/github (and -checks,
+  // -spend), which the dashboard Worker forwards here over a service binding, and a workers.dev
+  // hostname skips the zone's firewall rules.
   "workers_dev": false,
   // No preview URLs: nothing reaches this Worker by one (dashboard previews bind to production),
   // and each would be another public, unprotected hostname.
   "preview_urls": false,
-  // Custom domain on relayrunner.app, kept there after the move to relayrunner.dev:
-  // https://webhooks.relayrunner.app/api/webhooks/github (and -checks, -spend). All three GitHub
-  // Apps post here, so it doesn't move.
-  "routes": [{ "pattern": "webhooks.relayrunner.app", "custom_domain": true }],
   // Workers Logs, traces and Issues (errors grouped per Worker). Wrangler deploys overwrite
   // dashboard settings, so these must stay on here. Source maps make Issues' stacks point at
   // the TypeScript source.

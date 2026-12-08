@@ -4,7 +4,7 @@ on: push
 
 jobs:
   relay-blacksmith-default:
-    uses: kinhin-relay/actions/.github/workflows/relay.yml@<relay>
+    uses: RabinApps/kinhin-relay-actions/.github/workflows/relay.yml@<relay>
     with:
       os: linux
 
@@ -15,7 +15,7 @@ jobs:
       - run: make
 
   relay-blacksmith-big-arm:
-    uses: kinhin-relay/actions/.github/workflows/relay.yml@<relay>
+    uses: RabinApps/kinhin-relay-actions/.github/workflows/relay.yml@<relay>
     with:
       os: linux
       arch: arm64
@@ -28,7 +28,7 @@ jobs:
       - run: make
 
   relay-depot:
-    uses: kinhin-relay/actions/.github/workflows/relay.yml@<relay>
+    uses: RabinApps/kinhin-relay-actions/.github/workflows/relay.yml@<relay>
     with:
       os: linux
 
@@ -39,7 +39,7 @@ jobs:
       - run: make
 
   relay-depot-16:
-    uses: kinhin-relay/actions/.github/workflows/relay.yml@<relay>
+    uses: RabinApps/kinhin-relay-actions/.github/workflows/relay.yml@<relay>
     with:
       os: linux
       cpus: 16
@@ -51,7 +51,7 @@ jobs:
       - run: make
 
   relay-depot-mac:
-    uses: kinhin-relay/actions/.github/workflows/relay.yml@<relay>
+    uses: RabinApps/kinhin-relay-actions/.github/workflows/relay.yml@<relay>
     with:
       os: macos
 
@@ -62,7 +62,7 @@ jobs:
       - run: make
 
   relay-warp:
-    uses: kinhin-relay/actions/.github/workflows/relay.yml@<relay>
+    uses: RabinApps/kinhin-relay-actions/.github/workflows/relay.yml@<relay>
     with:
       os: linux
       cpus: 4
@@ -74,7 +74,7 @@ jobs:
       - run: make
 
   relay-ubicloud:
-    uses: kinhin-relay/actions/.github/workflows/relay.yml@<relay>
+    uses: RabinApps/kinhin-relay-actions/.github/workflows/relay.yml@<relay>
     with:
       os: linux
       cpus: 8
@@ -86,7 +86,7 @@ jobs:
       - run: make
 
   relay-namespace:
-    uses: kinhin-relay/actions/.github/workflows/relay.yml@<relay>
+    uses: RabinApps/kinhin-relay-actions/.github/workflows/relay.yml@<relay>
     with:
       os: linux
       cpus: 4
@@ -98,7 +98,7 @@ jobs:
       - run: make
 
   relay-boat:
-    uses: kinhin-relay/actions/.github/workflows/relay.yml@<relay>
+    uses: RabinApps/kinhin-relay-actions/.github/workflows/relay.yml@<relay>
     with:
       os: linux
 
@@ -109,7 +109,7 @@ jobs:
       - run: make
 
   relay-groundbox:
-    uses: kinhin-relay/actions/.github/workflows/relay.yml@<relay>
+    uses: RabinApps/kinhin-relay-actions/.github/workflows/relay.yml@<relay>
     with:
       os: linux
       cpus: 4

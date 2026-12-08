@@ -47,4 +47,4 @@ Workspaces for GitHub organizations stay for their other members, and Activity t
 - If you're an owner or admin there, tick it to delete it too. This uninstalls the GitHub App from the organization. Leave it unticked to keep it for the organization.
 - Otherwise, ask an organization owner to uninstall the App (step 4), or have someone else from the organization sign in first. Until then you can't delete your account.
 
-To get a copy of your data, email [privacy@relayrunner.app](mailto:privacy@relayrunner.app). See [Data and privacy](/docs/reference/privacy).
+To get a copy of your data, email [privacy@kinhin.dev](mailto:privacy@kinhin.dev). See [Data and privacy](/docs/reference/privacy).

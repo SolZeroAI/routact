@@ -1,6 +1,6 @@
 # Kinhin Relay dashboard
 
-The gateway dashboard at `app.relayrunner.dev`: a React SPA on TanStack Router,
+The gateway dashboard at `relay.kinhin.dev`: a React SPA on TanStack Router,
 built with Vite and served as static assets from a Cloudflare Worker
 (`kinhin-relay-app`). The Worker script (`worker/index.ts`) only forwards
 `/api/*` to the API Worker over a service binding, so the dashboard and API
@@ -66,7 +66,7 @@ Add components with `pnpm dlx shadcn@latest add <name>` from `apps/web`
 
 `wrangler.jsonc` pins the Kinhin Relay Cloudflare account (`account_id`); run
 `pnpm run deploy:web` from the repo root.
-Deploy `apps/api` first: the `API` service binding needs `kinhin-relay-api` to
-exist. In production `app.relayrunner.dev` and `app.relayrunner.app` (kept for older CLIs) are this
-Worker's custom domains, and
-`/api/*` reaches the API Worker through the binding, so the API needs no route.
+Deploy `apps/api`, `apps/webhooks`, `apps/agents` and `apps/site` first: the service bindings need
+them to exist. In production `relay.kinhin.dev` is this Worker's custom domain, and it is the
+host's front door (`worker/index.ts`): `/api/*`, `/mcp`, webhooks and the site's pages reach their
+Workers through the bindings, so none of them needs a route.
