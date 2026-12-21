@@ -6,7 +6,7 @@
 # host publishes (https://clireleases.blacksmith.sh/cli/<version>/linux/amd64/blacksmith.sha256),
 # so the image only rebuilds when the version changes (apps/api/scripts/deploy.ts tags images by
 # their contents). Auto-update is off: a new CLI version only runs after someone bumps it here.
-FROM node:24-bookworm-slim
+FROM node:24.24.0-bookworm-slim
 
 ARG BLACKSMITH_VERSION=v0.5.3
 ARG BLACKSMITH_SHA256=089a301ea5cc93a7560c7f1106911547fdfd46fc5c0cef7079e2a62a22e971ce
