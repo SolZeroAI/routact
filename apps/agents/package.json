@@ -9,7 +9,7 @@
     "typecheck": "tsrs --noEmit"
   },
   "dependencies": {
-    "@modelcontextprotocol/server": "^2.4.0",
+    "@modelcontextprotocol/server": "2.6.0",
     "@kinhin-relay/activity": "workspace:*",
     "@kinhin-relay/api-types": "workspace:*",
     "@kinhin-relay/errors": "workspace:*",

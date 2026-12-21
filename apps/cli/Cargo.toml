@@ -7,14 +7,14 @@ description = "The kinhin-relay CLI in Rust."
 license = "Apache-2.0"
 
 [dependencies]
-base64 = "0.22"
-fastrand = "2"
-futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
-libc = "0.2"
-serde = { version = "1", features = ["derive"] }
-serde_json = "1"
-sha2 = "0.10"
-tokio = { version = "1", features = [
+base64 = "=0.22.1"
+fastrand = "=2.5.0"
+futures-util = { version = "=0.3.34", default-features = false, features = ["sink", "std"] }
+libc = "=0.2.191"
+serde = { version = "=1.0.229", features = ["derive"] }
+serde_json = "=1.0.157"
+sha2 = "=0.10.9"
+tokio = { version = "=1.54.1", features = [
   "rt",
   "macros",
   "process",
@@ -25,17 +25,17 @@ tokio = { version = "1", features = [
   "sync",
   "fs",
 ] }
-tokio-tungstenite = { version = "0.30", default-features = false, features = [
+tokio-tungstenite = { version = "=0.30.0", default-features = false, features = [
   "connect",
   "rustls-tls-native-roots",
 ] }
-ureq = { version = "3", default-features = false, features = [
+ureq = { version = "=3.5.2", default-features = false, features = [
   "rustls",
   "json",
   "platform-verifier",
 ] }
-url = "2"
-yaml-rust2 = { version = "0.13.0", default-features = false }
+url = "=2.5.9"
+yaml-rust2 = { version = "=0.13.0", default-features = false }
 
 [profile.release]
 opt-level = "z"

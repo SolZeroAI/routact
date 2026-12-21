@@ -10,7 +10,7 @@
   },
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": "v26.15.1"
   },
   "bin": {
     "kinhin-relay": "./bin/kinhin-relay.js"

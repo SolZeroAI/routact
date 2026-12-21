@@ -18,22 +18,22 @@
     "wrangler": "catalog:"
   },
   "dependencies": {
-    "@astrojs/sitemap": "^3.7.4",
-    "@astrojs/starlight": "^0.42.10",
+    "@astrojs/sitemap": "3.7.8",
+    "@astrojs/starlight": "0.42.11",
     "@fontsource-variable/hanken-grotesk": "catalog:",
     "@fontsource-variable/jetbrains-mono": "catalog:",
-    "@fontsource/hanken-grotesk": "^5.3.0",
-    "@fontsource/jetbrains-mono": "^5.3.0",
+    "@fontsource/hanken-grotesk": "5.3.1",
+    "@fontsource/jetbrains-mono": "5.3.1",
     "@kinhin-relay/activity": "workspace:*",
     "@kinhin-relay/api-types": "workspace:*",
     "@kinhin-relay/errors": "workspace:*",
     "@kinhin-relay/posthog-proxy": "workspace:*",
     "@kinhin-relay/providers": "workspace:*",
     "@kinhin-relay/runner-order": "workspace:*",
-    "@resvg/resvg-js": "^2.6.2",
-    "@scalar/astro": "^0.4.37",
-    "astro": "^7.4.10",
+    "@resvg/resvg-js": "2.6.2",
+    "@scalar/astro": "0.4.51",
+    "astro": "7.5.2",
     "posthog-js": "catalog:",
-    "satori": "^0.63.2"
+    "satori": "0.63.2"
   }
 }
