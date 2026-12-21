@@ -7,7 +7,7 @@ let package = Package(
   dependencies: [
     // Updates. Keep in step with scripts/setup-sparkle.sh, which fetches the same version's
     // framework (embedded in the app) and its signing tools.
-    .package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.9.4"),
+    .package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.11.0"),
   ],
   targets: [
     // What the app reads from and says to `kinhin-relay connect --events`, kept apart from the UI so

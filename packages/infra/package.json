@@ -12,14 +12,14 @@
     "typecheck": "tsrs --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@alchemy.run/cloudflare": "2.0.0-beta.87",
-    "@effect/platform-node": "4.1.5",
-    "alchemy": "2.0.0-beta.87",
-    "effect": "4.1.5"
+    "@alchemy.run/cloudflare": "2.0.0-beta.88",
+    "@effect/platform-node": "4.2.1",
+    "alchemy": "2.0.0-beta.88",
+    "effect": "4.2.1"
   },
   "devDependencies": {
     "@types/node": "catalog:",
-    "tsrs": "7.1.0-beta.tsrs7",
+    "tsrs": "7.1.0-rc.5",
     "typescript": "catalog:"
   }
 }

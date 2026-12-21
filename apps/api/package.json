@@ -27,19 +27,19 @@
     "@kinhin-relay/machine-protocol": "workspace:*",
     "@kinhin-relay/providers": "workspace:*",
     "@kinhin-relay/runner-order": "workspace:*",
-    "aws4fetch": "^1.0.20",
+    "aws4fetch": "1.0.20",
     "better-auth": "catalog:",
-    "drizzle-orm": "^0.45.4",
-    "effect": "4.1.5",
+    "drizzle-orm": "0.45.4",
+    "effect": "4.2.1",
     "effectful-better-auth": "1.0.11",
-    "jose": "^6.2.15",
-    "stripe": "^23.2.0",
-    "yaml": "^2.9.1",
+    "jose": "6.3.1",
+    "stripe": "23.4.0",
+    "yaml": "2.9.1",
     "zod": "catalog:"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "catalog:",
-    "drizzle-kit": "^0.31.11",
+    "drizzle-kit": "0.31.11",
     "typescript": "catalog:",
     "wrangler": "catalog:"
   }
